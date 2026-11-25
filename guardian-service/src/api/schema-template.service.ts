@@ -794,6 +794,33 @@ function normalizeSnapshotSchemas(
     return result;
 }
 
+function toSnapshotIfCondition(ifCondition: any, templateSchemaByIri: Map<string, string>): any {
+    if (!ifCondition || typeof ifCondition !== 'object') {
+        return ifCondition;
+    }
+    const result = { ...ifCondition };
+    if (result.field) {
+        result.field = toSnapshotField(result.field, templateSchemaByIri);
+    }
+    for (const group of ['AND', 'OR']) {
+        if (Array.isArray(result[group])) {
+            result[group] = result[group].map((item: any) => toSnapshotIfCondition(item, templateSchemaByIri));
+        }
+    }
+    return result;
+}
+
+// A sub-schema field inside a condition branch is stored by its template schema id, like a
+// top-level one, so it does not change just because the template was imported again.
+function toSnapshotConditions(conditions: any[], templateSchemaByIri: Map<string, string>): any[] {
+    return (conditions || []).map((condition) => ({
+        ...condition,
+        ifCondition: toSnapshotIfCondition(condition?.ifCondition, templateSchemaByIri),
+        thenFields: (condition?.thenFields || []).map((field: any) => toSnapshotField(field, templateSchemaByIri)),
+        elseFields: (condition?.elseFields || []).map((field: any) => toSnapshotField(field, templateSchemaByIri))
+    }));
+}
+
 function toSnapshotSchema(
     schema: Schema,
     templateSchemaByIri: Map<string, string>
@@ -808,7 +835,7 @@ function toSnapshotSchema(
         fields: (parsed.fields || [])
             .filter((field) => !SYSTEM_ENVELOPE_FIELD_NAMES.has(field?.name))
             .map((field) => toSnapshotField(field, templateSchemaByIri)),
-        conditions: SchemaHelper.cloneSchemaRuntimeValue(parsed.conditions || []),
+        conditions: toSnapshotConditions(SchemaHelper.cloneSchemaRuntimeValue(parsed.conditions || []), templateSchemaByIri),
         arrayDependencies: SchemaHelper.cloneSchemaRuntimeValue(parsed.arrayDependencies || [])
     };
 }
@@ -941,25 +968,6 @@ function customFieldsFromParsedFields(fields: any[]): any[] {
 export function getRuntimeCustomFields(schema: Schema): any[] {
     const parsed = new InterfaceSchema(schema as ISchema, true);
     return customFieldsFromParsedFields(parsed.fields || []);
-}
-
-function conditionCustomFieldNames(conditions: any[], fields: any[]): Set<string> {
-    const customFieldNames = new Set((fields || []).map((field) => field?.name).filter(Boolean));
-    const result = new Set<string>();
-    for (const condition of conditions || []) {
-        for (const predicate of SchemaHelper.getConditionTriggerPredicates(condition?.ifCondition)) {
-            const field = (predicate as any)?.field;
-            if (!field?.templateFieldId && customFieldNames.has(field?.name)) {
-                result.add(field.name);
-            }
-        }
-        for (const field of [...(condition?.thenFields || []), ...(condition?.elseFields || [])]) {
-            if (!field?.templateFieldId && customFieldNames.has(field?.name)) {
-                result.add(field.name);
-            }
-        }
-    }
-    return result;
 }
 
 /**
@@ -1468,11 +1476,16 @@ export function normalizeFieldForDiff(field: any): any {
         result.comment = comment;
     }
     delete result.$comment;
+    const advisoryText = comment && typeof comment === 'object' ? comment.advisoryText : undefined;
+    if (result.advisoryText === undefined && typeof advisoryText === 'string' && advisoryText.trim()) {
+        result.advisoryText = advisoryText.trim();
+    }
     if (refTemplateSchemaId) {
         result.$ref = `template-schema:${refTemplateSchemaId}`;
         result.type = 'subSchema';
         delete result.context;
         delete result.fields;
+        delete result.conditions;
     }
     return result;
 }
@@ -1481,13 +1494,38 @@ function fieldHash(field: any): string {
     return SchemaHelper.stableStringify(normalizeFieldForDiff(field));
 }
 
+function normalizeIfConditionForDiff(ifCondition: any): any {
+    if (!ifCondition || typeof ifCondition !== 'object') {
+        return ifCondition;
+    }
+    const result = { ...ifCondition };
+    if (result.field) {
+        result.field = normalizeFieldForDiff(result.field);
+    }
+    for (const group of ['AND', 'OR']) {
+        if (Array.isArray(result[group])) {
+            result[group] = result[group].map((item: any) => normalizeIfConditionForDiff(item));
+        }
+    }
+    return result;
+}
+
+function normalizeConditionsForDiff(conditions: any[] | undefined): any[] {
+    return (conditions || []).map((condition) => ({
+        ...condition,
+        ifCondition: normalizeIfConditionForDiff(condition?.ifCondition),
+        thenFields: (condition?.thenFields || []).map((field: any) => normalizeFieldForDiff(field)),
+        elseFields: (condition?.elseFields || []).map((field: any) => normalizeFieldForDiff(field))
+    }));
+}
+
 function snapshotSchemaHash(schema: ISchemaTemplateSnapshotSchema | undefined): string {
     return SchemaHelper.stableStringify({
         name: schema?.name,
         description: schema?.description,
         entity: schema?.entity,
         fields: (schema?.fields || []).map((field) => normalizeFieldForDiff(field)),
-        conditions: schema?.conditions || []
+        conditions: normalizeConditionsForDiff(schema?.conditions)
     });
 }
 
@@ -1924,6 +1962,7 @@ export function buildFieldChangeDetails(previous: any, next: any): ISchemaTempla
     return buildDetails(fieldDetailsSource(previous), fieldDetailsSource(next), [
         { key: 'fieldName', label: 'Field Name' },
         { key: 'typeLabel', label: 'Type' },
+        { key: 'advisoryText', label: 'Advisory text' },
         { key: 'refTemplateSchemaId', label: 'Sub-schema' },
         { key: 'semanticId', label: 'Semantic ID' },
         { key: 'term', label: 'Term' },
@@ -2323,9 +2362,6 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
         const policyFieldsByTemplateId = fieldsByTemplateId(policySnapshot.fields);
         const previousConditions = policySnapshot.conditions || [];
         const sourceConditions = nextSchema.conditions || [];
-        const conditionFieldNamesToRemove = nextSchemaConfig.conditionsLocked
-            ? conditionCustomFieldNames(previousConditions, policyCustomFields)
-            : new Set<string>();
 
         // Per-condition lock-change visibility, independent of conditionsLocked/customFieldsLocked
         // - same blind spot buildFieldLockChangeDetails already fixed for fields, extended here.
@@ -2472,11 +2508,19 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             templateDocument: templateSchema?.document
         }));
 
+        // Only customFieldsLocked removes custom fields. conditionsLocked removes the policy's own
+        // conditions, but a custom field that sat in one stays: back in the matching template
+        // condition when there is one, otherwise as a regular field.
+        const fieldsWithoutSurvivingCondition = new Set<string>(
+            analyzeConditionFieldPlacements(previousConditions, sourceConditions, policyCustomFields)
+                .filter((placement) => placement.matchedIndex === -1)
+                .map((placement) => placement.field.name)
+        );
         for (const field of policyCustomFields) {
-            if (nextSchemaConfig.customFieldsLocked || conditionFieldNamesToRemove.has(field.name)) {
+            if (nextSchemaConfig.customFieldsLocked) {
                 changes.push(createChange(
                     SchemaTemplateUpdateChangeType.CUSTOM_FIELD_REMOVE,
-                    `Custom field "${field.title || field.name}" will be removed from schema "${nextSchema.name}".`,
+                    `Custom field "${field.title || field.name}" will be removed from schema "${nextSchema.name}" because the template locks custom fields.`,
                     {
                         templateSchemaId,
                         schemaName: nextSchema.name,
@@ -2487,9 +2531,12 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
                     }
                 ));
             } else {
+                const losesCondition = nextSchemaConfig.conditionsLocked && fieldsWithoutSurvivingCondition.has(field.name);
                 changes.push(createChange(
                     SchemaTemplateUpdateChangeType.CUSTOM_FIELD_PRESERVE,
-                    `Custom field "${field.title || field.name}" will be preserved in schema "${nextSchema.name}".`,
+                    losesCondition
+                        ? `Custom field "${field.title || field.name}" will be kept in schema "${nextSchema.name}" as a regular field, because the template locks conditions and removes the condition it was in.`
+                        : `Custom field "${field.title || field.name}" will be preserved in schema "${nextSchema.name}".`,
                     {
                         templateSchemaId,
                         schemaName: nextSchema.name,
@@ -2531,8 +2578,9 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             }
         }
 
-        // customFieldsLocked removes every custom field, and conditionsLocked removes
-        // every policy-authored condition addition, so nothing is left to resolve.
+        // customFieldsLocked removes every custom field, and conditionsLocked removes every
+        // policy-authored condition (its custom fields stay as regular fields), so nothing is
+        // left to resolve.
         const hasNothingToResolve = !!(nextSchemaConfig.customFieldsLocked || nextSchemaConfig.conditionsLocked);
         const placements = analyzeConditionFieldPlacements(previousConditions, sourceConditions, policyCustomFields);
         const orphanedFieldsByConditionIndex = new Map<number, any[]>();
@@ -2705,7 +2753,7 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             if (root.templateFieldId) {
                 return nextFields.has(String(root.templateFieldId));
             }
-            return !nextSchemaConfig.customFieldsLocked && !conditionFieldNamesToRemove.has(name);
+            return !nextSchemaConfig.customFieldsLocked;
         };
         for (const linkIndex of linkClassification.whollyCustomIndices) {
             const dependency = previousLinks[linkIndex];
@@ -3018,14 +3066,11 @@ export function preparePolicySchemaUpdate(
     const previousConditions = previousParsed.conditions || [];
     const sourceConditions = sourceParsed.conditions || [];
     const placements = analyzeConditionFieldPlacements(previousConditions, sourceConditions, custom);
-    const conditionFieldNamesToRemove = schemaConfig.conditionsLocked
-        ? conditionCustomFieldNames(previousConditions, custom)
-        : new Set<string>();
 
     // dropFieldNames also excludes the field from the root-properties merge below, so an
     // orphaned condition the user didn't choose to keep is dropped entirely, not left
     // behind as a detached root field.
-    const dropFieldNames = new Set<string>(conditionFieldNamesToRemove);
+    const dropFieldNames = new Set<string>();
     const carryOverConditionIndices = new Set<number>();
     const matchedIndexByOldIndex = new Map<number, number>();
     if (!schemaConfig.customFieldsLocked && !schemaConfig.conditionsLocked) {
