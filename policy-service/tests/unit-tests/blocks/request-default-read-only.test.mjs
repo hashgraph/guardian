@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
+import { Schema } from '@guardian/interfaces';
 import { RequestVcDocumentBlock } from '../../../dist/policy-engine/blocks/request-vc-document-block.js';
 import { RequestVcDocumentBlockAddon } from '../../../dist/policy-engine/blocks/request-vc-document-block-addon.js';
 import { RecordActionStep } from '../../../dist/policy-engine/record-action-step.js';
@@ -32,6 +33,14 @@ const formula = (name, expression) => ({ name, type: 'number', autocalculate: tr
 const condition = (field, fieldValue, target = country) => ({
     ifCondition: { field, fieldValue }, thenFields: [target], elseFields: []
 });
+const lockedNumber = { name: 'amount', type: 'number', default: '12.5', defaultReadOnly: true };
+const number = { name: 'amount', type: 'number' };
+const list = (name, fields, conditions = []) => ({ name, type: '#Row', isRef: true, isArray: true, fields, conditions });
+const link = (on, field, source = ['amount'], target = ['amount']) => ({
+    on: [on], field: [field], kind: 'array', valueMappings: [{ source, target }]
+});
+const linkedSchema = (fields, arrayDependencies, conditions = []) =>
+    ({ iri: '#Defaults', fields, arrayDependencies, conditions });
 
 describe('@unit Request blocks read-only defaults', () => {
     after(() => restoreHarness());
@@ -86,6 +95,96 @@ describe('@unit Request blocks read-only defaults', () => {
             assert.deepEqual(prepared.document, { country: 'ABC', count: 1, calls: 1 });
             if (mode === 'preview') {
                 assert.deepEqual(prepared.source.document, { country: 'ABC', calls: 0 });
+            }
+        });
+
+        it(`${mode}: converts locked Defaults before calculations and keeps ordinary input`, async () => {
+            const amount = { name: 'amount', type: 'number', default: '12.5', defaultReadOnly: true };
+            const rates = { name: 'rates', type: 'number', isArray: true, default: ['1', '2'], defaultReadOnly: true };
+            const recordedAt = { name: 'recordedAt', type: 'string', format: 'date-time',
+                default: '2026-11-29T14:30', defaultReadOnly: true };
+            const ordinary = { name: 'ordinary', type: 'number', default: '6' };
+            const total = formula('total', 'this.amount + this.rates[0] + this.rates[1]');
+            const schema = { iri: '#Defaults', fields: [amount, rates, recordedAt, ordinary, total] };
+            const expected = {
+                amount: 12.5, rates: [1, 2], recordedAt: new Date(2026, 10, 29, 14, 30).toISOString(), ordinary: '5',
+            };
+            const prepared = await prepare(schema, { amount: 99, rates: [99], ordinary: '5' }, mode);
+            assert.deepEqual(prepared.document, { ...expected, total: 15.5 });
+            if (mode === 'preview') {
+                assert.deepEqual(prepared.source.document, expected);
+            }
+            assert.equal(amount.default, '12.5');
+            assert.deepEqual(rates.default, ['1', '2']);
+            assert.equal(recordedAt.default, '2026-11-29T14:30');
+        });
+
+        it(`${mode}: gives the source and target of a Repeatable Link the same converted Number`, async () => {
+            const schema = new Schema({ uuid: 'linked', iri: '#linked', document: {
+                $id: '#linked', type: 'object',
+                $comment: JSON.stringify({ arrayDependencies: [link('sources', 'targets')] }),
+                properties: {
+                    sources: { type: 'array', items: { $ref: '#Source' } },
+                    targets: { type: 'array', items: { $ref: '#Target' } },
+                    total: { type: 'number', $comment: JSON.stringify({
+                        autocalculate: true, expression: 'this.sources[0].amount + this.targets[0].amount',
+                    }) },
+                },
+                $defs: {
+                    '#Source': { type: 'object', properties: { amount: {
+                        type: 'number', default: '12.5', $comment: '{"defaultReadOnly":true}',
+                    } } },
+                    '#Target': { type: 'object', properties: { amount: { type: 'number' } } },
+                },
+            } });
+            const input = { sources: [{ amount: '12.5' }], targets: [{ amount: '12.5' }] };
+            const expected = { sources: [{ amount: 12.5 }], targets: [{ amount: 12.5 }] };
+            const prepared = await prepare(schema, input, mode);
+            assert.deepEqual(prepared.document, { ...expected, total: 25 });
+            if (mode === 'preview') {
+                assert.deepEqual(prepared.source.document, expected);
+            }
+        });
+
+        it(`${mode}: keeps valid Time and DateTime strings in both Repeatable Link fields`, async () => {
+            const at = { name: 'at', type: 'string', format: 'time' };
+            const when = { name: 'when', type: 'string', format: 'date-time' };
+            const expected = { at: '14:30:00Z', when: '2026-11-29T14:30:45Z' };
+            const fields = [
+                list('sources', [
+                    { ...at, default: expected.at, defaultReadOnly: true },
+                    { ...when, default: expected.when, defaultReadOnly: true },
+                ]),
+                list('targets', [at, when]),
+            ];
+            const dependency = link('sources', 'targets', ['at'], ['at']);
+            dependency.valueMappings.push({ source: ['when'], target: ['when'] });
+            const input = { sources: [{}], targets: [{ at: '14:30:00', when: '2026-11-29T14:30' }] };
+            const prepared = await prepare(linkedSchema(fields, [dependency]), input, mode);
+            assert.deepEqual(prepared.document, { sources: [expected], targets: [expected] });
+            if (mode === 'preview') {
+                assert.deepEqual(prepared.source.document, prepared.document);
+            }
+        });
+
+        it(`${mode}: keeps a branch open when its locked DateTime condition includes seconds`, async () => {
+            const timestamp = '2026-11-29T14:30:45.000Z';
+            const schema = new Schema({ uuid: 'timestamps', iri: '#timestamps', document: {
+                $id: '#timestamps', type: 'object',
+                properties: {
+                    when: { type: 'string', format: 'date-time', default: timestamp, $comment: '{"defaultReadOnly":true}' },
+                    extra: { type: 'string', default: 'visible', $comment: '{"defaultReadOnly":true}' },
+                },
+                allOf: [{
+                    if: { properties: { when: { const: timestamp } }, required: ['when'] },
+                    then: { properties: { extra: { type: 'string' } } },
+                    else: { properties: { extra: false } },
+                }],
+            } });
+            const prepared = await prepare(schema, { when: timestamp }, mode);
+            assert.deepEqual(prepared.document, { when: timestamp, extra: 'visible' });
+            if (mode === 'preview') {
+                assert.deepEqual(prepared.source.document, prepared.document);
             }
         });
 
@@ -173,6 +272,137 @@ describe('@unit Request blocks read-only defaults', () => {
             assert.deepEqual(document, { country: value, label: 'string' });
         });
     }
+
+    it('follows a Repeatable Link chain regardless of declaration order', async () => {
+        const fields = [list('sources', [lockedNumber]), list('copies', [number]), list('reports', [number])];
+        const links = [link('copies', 'reports'), link('sources', 'copies')];
+        const input = { sources: [{}], copies: [{ amount: 'first' }], reports: [{ amount: 'second' }] };
+        const prepared = await prepare(linkedSchema(fields, links), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: 12.5 }], copies: [{ amount: 12.5 }],
+            reports: [{ amount: 12.5 }] });
+    });
+
+    it('keeps the locked value when a submitted schema has a cyclic mapping', async () => {
+        const fields = [list('sources', [lockedNumber]), list('targets', [number])];
+        const links = [link('targets', 'sources'), link('sources', 'targets')];
+        const prepared = await prepare(linkedSchema(fields, links), { sources: [{}], targets: [{}] }, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: 12.5 }], targets: [{ amount: 12.5 }] });
+    });
+
+    it('reads a Repeatable Link declared within an embedded schema', async () => {
+        const fields = [{ name: 'section', isRef: true, fields: [
+            list('sources', [lockedNumber]), list('targets', [number]),
+        ] }];
+        const schema = {
+            ...linkedSchema(fields, []),
+            document: {
+                properties: { section: { $ref: '#Section' } },
+                $defs: { '#Section': { $comment: JSON.stringify({ arrayDependencies: [link('sources', 'targets')] }) } },
+            },
+        };
+        const input = { section: { sources: [{}], targets: [{ amount: '12.5' }] } };
+        const prepared = await prepare(schema, input, 'request');
+        assert.deepEqual(prepared.document, { section: { sources: [{ amount: 12.5 }], targets: [{ amount: 12.5 }] } });
+    });
+
+    it('uses the declared field rule when selecting a locked Default in a cloned sub-schema', async () => {
+        const schema = new Schema({ uuid: 'alternatives', iri: '#alternatives', document: {
+            $id: '#alternatives', type: 'object',
+            properties: { rows: { type: 'array', items: { $ref: '#Row' } } },
+            $defs: {
+                '#Row': { type: 'object', properties: { amount: { oneOf: [
+                    { type: 'number', default: '012.5', $comment: '{"defaultReadOnly":true}' },
+                    { type: 'string', pattern: '^0' },
+                ] } } },
+            },
+        } });
+        const prepared = await prepare(schema, { rows: [{}] }, 'request');
+        assert.deepEqual(prepared.document, { rows: [{ amount: '012.5' }] });
+    });
+
+    it('uses only the mapped locked source in a link with ordinary mappings', async () => {
+        const note = { name: 'note', type: 'string' };
+        const fields = [list('sources', [lockedNumber, note]), list('targets', [number, note])];
+        const dependency = link('sources', 'targets');
+        dependency.valueMappings.push({ source: ['note'], target: ['note'] });
+        const input = { sources: [{ note: 'source' }], targets: [{ amount: '12.5', note: 'submitted' }] };
+        const prepared = await prepare(linkedSchema(fields, [dependency]), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: 12.5, note: 'source' }],
+            targets: [{ amount: 12.5, note: 'submitted' }] });
+    });
+
+    it('keeps a count-only link and an ordinary linked source unchanged', async () => {
+        const fields = [list('sources', [lockedNumber]), list('copies', [number]), list('ordinary', [number]),
+            list('targets', [number])];
+        const dependencies = [{ on: ['sources'], field: ['copies'], kind: 'array' }, link('ordinary', 'targets')];
+        const input = { sources: [{}], copies: [{ amount: 4 }], ordinary: [{ amount: 7 }], targets: [{ amount: 9 }] };
+        const prepared = await prepare(linkedSchema(fields, dependencies), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: 12.5 }], copies: [{ amount: 4 }],
+            ordinary: [{ amount: 7 }], targets: [{ amount: 9 }] });
+    });
+
+    it('copies only to existing target rows and does not create a missing nested parent', async () => {
+        const section = { name: 'entry', isRef: true, fields: [number] };
+        const fields = [list('sources', [lockedNumber]), list('targets', [section])];
+        const dependencies = [link('sources', 'targets', ['amount'], ['entry', 'amount'])];
+        const input = { sources: [{}, {}, {}], targets: [{ entry: {} }, {}] };
+        const prepared = await prepare(linkedSchema(fields, dependencies), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: 12.5 }, { amount: 12.5 }, { amount: 12.5 }],
+            targets: [{ entry: { amount: 12.5 } }, {}] });
+    });
+
+    it('copies the same server-local DateTime and clones a mapped list', async () => {
+        const date = { name: 'recordedAt', type: 'string', format: 'date-time' };
+        const rates = { name: 'rates', type: 'integer', isArray: true };
+        const fields = [
+            list('sources', [
+                { ...date, default: '2026-11-29T14:30', defaultReadOnly: true },
+                { ...rates, default: ['1', '2'], defaultReadOnly: true },
+            ]),
+            list('targets', [date, rates]),
+        ];
+        const dependency = link('sources', 'targets', ['recordedAt'], ['recordedAt']);
+        dependency.valueMappings.push({ source: ['rates'], target: ['rates'] });
+        const input = { sources: [{}], targets: [{ recordedAt: '2026-11-29T09:30:00.000Z', rates: ['1', '2'] }] };
+        const prepared = await prepare(linkedSchema(fields, [dependency]), input, 'preview');
+        const values = { recordedAt: new Date(2026, 10, 29, 14, 30).toISOString(), rates: [1, 2] };
+        assert.deepEqual(prepared.document, { sources: [values], targets: [values] });
+        assert.deepEqual(prepared.source.document, prepared.document);
+        assert.notEqual(prepared.document.sources[0].rates, prepared.document.targets[0].rates);
+        assert.notEqual(prepared.source.document.targets[0].rates, prepared.document.targets[0].rates);
+    });
+
+    it('keeps the submitted target for a hidden source row', async () => {
+        const gate = { name: 'gate', type: 'string' };
+        const source = list('sources', [gate, lockedNumber], [condition(gate, 'open', lockedNumber)]);
+        const fields = [source, list('targets', [number])];
+        const input = { sources: [{ gate: 'open' }, { gate: 'closed' }],
+            targets: [{ amount: '12.5' }, { amount: 9 }] };
+        const prepared = await prepare(linkedSchema(fields, [link('sources', 'targets')]), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ gate: 'open', amount: 12.5 }, { gate: 'closed' }],
+            targets: [{ amount: 12.5 }, { amount: 9 }] });
+    });
+
+    it('restores linked targets if a formula closes the source branch', async () => {
+        const gate = { ...formula('gate', '"closed"'), type: 'string' };
+        const source = list('sources', [gate, lockedNumber], [condition(gate, 'open', lockedNumber)]);
+        const fields = [source, list('targets', [number])];
+        const input = { sources: [{ gate: 'open' }, { gate: 'open' }], targets: [{ amount: 9 }, {}] };
+        const prepared = await prepare(linkedSchema(fields, [link('sources', 'targets')]), input, 'preview');
+        assert.deepEqual(prepared.document, { sources: [{ gate: 'closed' }, { gate: 'closed' }],
+            targets: [{ amount: 9 }, {}] });
+        assert.deepEqual(prepared.source.document, { sources: [{ gate: 'open' }, { gate: 'open' }],
+            targets: [{ amount: 9 }, {}] });
+    });
+
+    it('does not run table hydration on text copied from its locked source', async () => {
+        const value = '{"type":"table","fileId":"unused"}';
+        const fields = [list('sources', [{ ...country, name: 'amount', default: value }]),
+            list('targets', [{ name: 'amount', type: 'string' }])];
+        const input = { sources: [{}], targets: [{}] };
+        const prepared = await prepare(linkedSchema(fields, [link('sources', 'targets')]), input, 'request');
+        assert.deepEqual(prepared.document, { sources: [{ amount: value }], targets: [{ amount: value }] });
+    });
 
     it('applies the locked child Default before formulas when Preview discovery creates the parent', async () => {
         const rate = { name: 'rate', type: 'number', default: 7, defaultReadOnly: true };

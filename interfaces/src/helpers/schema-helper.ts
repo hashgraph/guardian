@@ -1,6 +1,4 @@
 import { GenerateUUIDv4, IOwner, ISchema, ISchemaDocument, SchemaCondition, SchemaIfCondition, SchemaField, SchemaFieldPredicate, SchemaPredicateComparator, ISchemaArrayDependency } from '../index.js';
-import { Ajv } from 'ajv';
-import addFormats from 'ajv-formats';
 
 import { SchemaDataTypes } from '../interface/schema-document.interface.js';
 import { SchemaCategory } from '../type/schema-category.type.js';
@@ -8,12 +6,14 @@ import { IIwaFieldRemap, IIwaUpgradeReport, mapIwaPathV1ToV3 } from '../type/iwa
 import { Schema } from '../models/schema.js';
 import geoJson from './geojson-schema/geo-json.js';
 import { ModelHelper } from './model-helper.js';
+import { createReadOnlyDefaultValidator, getReadOnlyDefaultValue } from './schema-field-value.js';
 import SentinelHubSchema from './sentinel-hub/sentinel-hub-schema.js';
 
 /**
  * Schema helper class
  */
 export class SchemaHelper {
+    private static readonly readOnlyDefaultRules = new WeakMap<SchemaField, object>();
     private static readonly SCHEMA_FIELD_RUNTIME_KEYS = new Set([
         'path',
         'fullPath',
@@ -453,6 +453,7 @@ export class SchemaHelper {
         }
         if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly })) {
             field.defaultReadOnly = true;
+            SchemaHelper.readOnlyDefaultRules.set(field, prop);
         }
         return field;
     }
@@ -1374,6 +1375,10 @@ export class SchemaHelper {
     private static cloneFields(fields: SchemaField[]): SchemaField[] {
         return fields.map((f) => {
             const clone: SchemaField = { ...f };
+            const rule = SchemaHelper.readOnlyDefaultRules.get(f);
+            if (rule) {
+                SchemaHelper.readOnlyDefaultRules.set(clone, rule);
+            }
             if (Array.isArray(f.fields)) {
                 clone.fields = SchemaHelper.cloneFields(f.fields);
             }
@@ -1852,6 +1857,13 @@ export class SchemaHelper {
         return false;
     }
 
+    public static getReadOnlyDefaultValue(
+        field: SchemaField,
+        validate = createReadOnlyDefaultValidator()
+    ): unknown {
+        return getReadOnlyDefaultValue(field, SchemaHelper.readOnlyDefaultRules.get(field), validate);
+    }
+
     public static validateReadOnlyDefaults(
         schema: Pick<ISchema, 'category' | 'system'> & { document?: ISchemaDocument | string },
         category = schema?.category ?? (schema?.system ? SchemaCategory.SYSTEM : undefined),
@@ -1863,39 +1875,11 @@ export class SchemaHelper {
         }
         const document: ISchemaDocument = typeof raw === 'string' ? JSON.parse(raw) : raw;
         const scopes: { comment: string; path: string[] }[] = [];
-        const locked: { path: string[]; field: SchemaField; property: object }[] = [];
+        const locked: { path: string[]; value: unknown; property: object }[] = [];
         const lockedProperties = new Set<object>();
         const conditionTargets: string[][] = [];
         const branchRules = new Map<string, object[]>();
-        let validator: Ajv;
-        const containsReference = (rule: any): boolean => {
-            if (!rule || typeof rule !== 'object') {
-                return false;
-            }
-            if (Array.isArray(rule)) {
-                return rule.some(containsReference);
-            }
-            return typeof rule.$ref === 'string'
-                || ['properties', 'patternProperties', 'dependencies'].some(key =>
-                    Object.values(rule[key] || {}).some(containsReference))
-                || ['items', 'additionalItems', 'additionalProperties', 'propertyNames', 'contains',
-                    'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else'].some(key => containsReference(rule[key]));
-        };
-        const validateDefault = (property: object, field: SchemaField): boolean => {
-            if (containsReference(property)) {
-                return true;
-            }
-            if (!validator) {
-                validator = new Ajv({ strictSchema: false, addUsedSchema: false });
-                addFormats.default(validator);
-            }
-            const value = field.isArray && !Array.isArray(field.default) ? [field.default] : field.default;
-            try {
-                return validator.validate(property, value) === true;
-            } catch {
-                return false;
-            }
-        };
+        const validateDefault = createReadOnlyDefaultValidator();
         const collectConditionTargets = (branch: any, prefix: string[], collectRules = true): void => {
             if (!branch || typeof branch !== 'object') {
                 return;
@@ -1985,10 +1969,11 @@ export class SchemaHelper {
                                 throw new Error(`${label}: remove Updatable field or Read-only Default.`);
                             }
                             collectConditionsInField(property, path);
-                            if (!validateDefault(property, field)) {
+                            const defaultValue = SchemaHelper.getReadOnlyDefaultValue(field, validateDefault);
+                            if (!validateDefault(property, defaultValue)) {
                                 throw new Error(`${label}: the Read-only Default does not match the field's format.`);
                             }
-                            locked.push({ path, field, property });
+                            locked.push({ path, value: defaultValue, property });
                             lockedProperties.add(target);
                         }
                     }
@@ -2051,13 +2036,13 @@ export class SchemaHelper {
         }
         const startsWith = (path: string[], prefix: string[]) =>
             prefix.length <= path.length && prefix.every((part, index) => path[index] === part);
-        for (const { path, field, property } of locked) {
+        for (const { path, value, property } of locked) {
             const part = conditionTargets.find(target => target.length > path.length && startsWith(target, path));
             if (part) {
                 throw new Error(`Field "${path.join('.')}": remove the condition on its part "${part.join('.')}" or Read-only Default.`);
             }
             const rules = branchRules.get(JSON.stringify(path)) || [];
-            if (rules.some(rule => rule !== property && !validateDefault(rule, field))) {
+            if (rules.some(rule => rule !== property && !validateDefault(rule, value))) {
                 throw new Error(`Field "${path.join('.')}": the Read-only Default does not match the field's rule in a condition.`);
             }
         }

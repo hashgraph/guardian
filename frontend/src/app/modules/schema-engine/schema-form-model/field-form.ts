@@ -1,5 +1,5 @@
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, ValidatorFn, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, isGeoCustomType } from '@guardian/interfaces';
+import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
 import { fullFormats } from 'ajv-formats/dist/formats';
 import moment from 'moment';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -1532,68 +1532,17 @@ export class FieldForm {
         return listItem;
     }
 
-    private postFormat(item: any, control: UntypedFormControl): any {
-        const format = item.format;
-        const type = item.type;
-        const pattern = item.pattern;
-        const customType = item.customType;
-        const patternByNumberType: any = {
-            number: /^-?\d*(\.\d+)?$/,
-            integer: /^-?\d*$/
-        };
-
+    private postFormat(item: SchemaField, control: UntypedFormControl): void {
+        const { type, format, pattern, customType } = item;
+        const field = { type, format, pattern, customType };
         control.valueChanges
             .pipe(takeUntil(this.destroy$))
-            .subscribe((val: any) => {
-                let valueToSet: any = val;
-                if (format === 'date') {
-                    const momentDate = moment(val);
-                    if (momentDate.isValid()) {
-                        valueToSet = momentDate.format("YYYY-MM-DD");
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (format === 'date-time') {
-                    const momentDate = moment(val);
-                    if (momentDate.isValid()) {
-                        momentDate.seconds(0);
-                        momentDate.milliseconds(0);
-                        valueToSet = momentDate.toISOString();
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (format === 'time') {
-                    const momentDate = moment(val, 'hh:mm:ss');
-                    if (momentDate.isValid()) {
-                        momentDate.milliseconds(0);
-                        valueToSet = momentDate.format('HH:mm:ss');
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (type === 'number' || type === 'integer') {
-                    if (typeof (val) === 'string') {
-                        if ((!pattern && !patternByNumberType[type].test(val)) ||
-                            (pattern && !val?.match(pattern))) {
-                            valueToSet = null;
-                        } else if (type == 'integer') {
-                            valueToSet = parseInt(val);
-                        } else if (type == 'number') {
-                            valueToSet = parseFloat(val);
-                        }
-                    }
-                    if (!Number.isFinite(valueToSet)) {
-                        valueToSet = val;
-                    }
-                } else if (customType === 'geo' || customType === 'sentinel') {
-                    try {
-                        valueToSet = JSON.parse(val);
-                    } catch {
-                        valueToSet = val;
-                    }
-                } else {
+            .subscribe((value: unknown) => {
+                const formatted = formatSchemaFieldValue(field, value);
+                if (!formatted) {
                     return;
                 }
-                control.setValue(valueToSet, {
+                control.setValue(formatted.value, {
                     emitEvent: false,
                     emitModelToViewChange: false
                 });

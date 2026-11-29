@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -32,6 +32,17 @@ interface ReadOnlyDefaultTarget {
     field: SchemaField;
     parent: object;
     path: string[];
+}
+
+interface ReadOnlyLinkTarget {
+    parent: object;
+    path: string[];
+    name: string;
+}
+
+interface ReadOnlyLinkWrite {
+    target: ReadOnlyLinkTarget;
+    value: unknown;
 }
 
 interface ReadOnlyDefaults {
@@ -2072,7 +2083,8 @@ export class PolicyUtils {
     public static setReadOnlyDefaultFields(
         fields: SchemaField[] | undefined,
         document: unknown,
-        conditions?: SchemaCondition[]
+        conditions?: SchemaCondition[],
+        schema?: Pick<Schema, 'document' | 'arrayDependencies'>
     ): ReadOnlyDefaults | undefined {
         const hasLockedField = (scope: SchemaField[]): boolean =>
             (scope || []).some(field => SchemaHelper.isDefaultReadOnly(field) || (field.isRef && hasLockedField(field.fields)));
@@ -2110,42 +2122,167 @@ export class PolicyUtils {
             names.add(field.name);
             lockedNames.set(parent, names);
         }
-        const copyDefault = (field: SchemaField): unknown =>
-            structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default);
+        const links = schema
+            ? SchemaHelper.collectArrayDependencies(schema.document, schema.arrayDependencies)
+                .filter(link => Array.isArray(link?.on) && Array.isArray(link.field) &&
+                    Array.isArray(link.valueMappings) && link.valueMappings.length > 0)
+            : [];
+        const convertedDefaults = new Map<SchemaField, unknown>();
+        const validateDefault = createReadOnlyDefaultValidator();
+        const readDefault = (field: SchemaField): unknown => {
+            if (!convertedDefaults.has(field)) {
+                convertedDefaults.set(field, SchemaHelper.getReadOnlyDefaultValue(field, validateDefault));
+            }
+            return convertedDefaults.get(field);
+        };
+        const saveOriginal = (parent: object, name: string): void => {
+            let saved = originals.get(parent);
+            if (!saved) {
+                saved = new Map();
+                originals.set(parent, saved);
+            }
+            if (!saved.has(name)) {
+                saved.set(name, { present: Object.hasOwn(parent, name), value: Reflect.get(parent, name) });
+            }
+        };
+        const restoreOriginal = (parent: object, name: string): boolean => {
+            const saved = originals.get(parent);
+            const original = saved?.get(name);
+            if (!original) {
+                return false;
+            }
+            if (original.present) {
+                Reflect.set(parent, name, original.value);
+            } else {
+                Reflect.deleteProperty(parent, name);
+            }
+            saved.delete(name);
+            return true;
+        };
+        const readPath = (root: unknown, path: string[]): unknown => {
+            let node = root;
+            for (const part of path) {
+                if (!node || typeof node !== 'object' || !Object.hasOwn(node, part)) {
+                    return undefined;
+                }
+                node = Reflect.get(node, part);
+            }
+            return node;
+        };
+        const writeLinkValue = (parent: object, name: string, value: unknown): void => {
+            const copy = structuredClone(value);
+            if (Object.hasOwn(parent, name)) {
+                Reflect.set(parent, name, copy);
+            } else {
+                Object.defineProperty(parent, name, { value: copy, enumerable: true, writable: true, configurable: true });
+            }
+        };
+        const collectLinkTargets = (): Map<string, ReadOnlyLinkTarget[]> => {
+            const outgoing = new Map<string, ReadOnlyLinkTarget[]>();
+            for (const link of links) {
+                const from = readPath(document, link.on);
+                const to = readPath(document, link.field);
+                if (!Array.isArray(from) || !Array.isArray(to)) {
+                    continue;
+                }
+                const length = Math.min(from.length, to.length);
+                for (let index = 0; index < length; index++) {
+                    if (!from[index] || typeof from[index] !== 'object') {
+                        continue;
+                    }
+                    const row = String(index);
+                    for (const mapping of link.valueMappings) {
+                        if (!Array.isArray(mapping?.source) || !mapping.source.length ||
+                            !Array.isArray(mapping.target) || !mapping.target.length) {
+                            continue;
+                        }
+                        const path = [...link.field, row, ...mapping.target];
+                        const parent = readPath(document, path.slice(0, -1));
+                        if (!parent || typeof parent !== 'object' || Array.isArray(parent)) {
+                            continue;
+                        }
+                        const key = JSON.stringify([...link.on, row, ...mapping.source]);
+                        const target = { parent, path, name: path.at(-1) };
+                        const destinations = outgoing.get(key);
+                        if (destinations) {
+                            destinations.push(target);
+                        } else {
+                            outgoing.set(key, [target]);
+                        }
+                    }
+                }
+            }
+            return outgoing;
+        };
+        let linkedWrites = new Map<string, ReadOnlyLinkWrite>();
+        const synchronizeLinks = (
+            outgoing: Map<string, ReadOnlyLinkTarget[]>,
+            lockedPaths: Set<string>,
+            enforced: Set<ReadOnlyDefaultTarget>,
+            visible: (path: string[]) => boolean
+        ): boolean => {
+            const reachable = new Map<string, unknown>();
+            for (const { field, path } of enforced) {
+                reachable.set(JSON.stringify(path), readDefault(field));
+            }
+            const active = new Map<string, ReadOnlyLinkWrite>();
+            for (const [key, value] of reachable) {
+                for (const target of outgoing.get(key) || []) {
+                    const targetKey = JSON.stringify(target.path);
+                    if (lockedPaths.has(targetKey) || reachable.has(targetKey) || !visible(target.path)) {
+                        continue;
+                    }
+                    reachable.set(targetKey, value);
+                    active.set(targetKey, { target, value });
+                }
+            }
+
+            let changed = false;
+            for (const [key, { target }] of linkedWrites) {
+                if (active.get(key)?.target.parent !== target.parent) {
+                    restoreOriginal(target.parent, target.name);
+                    changed = true;
+                }
+            }
+            for (const [key, { target, value }] of active) {
+                const previous = linkedWrites.get(key);
+                changed ||= !previous || previous.target.parent !== target.parent || !Object.is(previous.value, value);
+                saveOriginal(target.parent, target.name);
+                writeLinkValue(target.parent, target.name, value);
+            }
+            linkedWrites = active;
+            return changed;
+        };
         const apply = (source?: object, includeDiscoveredDefaults = false): void => {
             const enforced = new Set<ReadOnlyDefaultTarget>();
-            for (let pass = 0; pass <= targets.length; pass++) {
+            const outgoing = links.length ? collectLinkTargets() : null;
+            const lockedPaths = outgoing && new Set(targets.map(({ path }) => JSON.stringify(path)));
+            const linkedTargetCount = outgoing ? [...outgoing.values()].reduce((count, next) => count + next.length, 0) : 0;
+            const maxPasses = targets.length + linkedTargetCount;
+            for (let pass = 0; pass <= maxPasses; pass++) {
                 const unavailable = hasConditions
                     ? new Set(collectPreviewUnavailablePaths(fields, conditions, document))
                     : null;
+                const visible = (path: string[]): boolean =>
+                    !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));
                 let changed = false;
                 for (const target of targets) {
                     const { field, parent, path } = target;
                     const { name } = field;
-                    const visible = !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));
-                    let saved = originals.get(parent);
-                    if (visible && !enforced.has(target)) {
-                        if (!saved) {
-                            saved = new Map();
-                            originals.set(parent, saved);
+                    if (visible(path)) {
+                        if (!enforced.has(target)) {
+                            saveOriginal(parent, name);
+                            Reflect.set(parent, name, structuredClone(readDefault(field)));
+                            enforced.add(target);
+                            changed = true;
                         }
-                        if (!saved.has(name)) {
-                            saved.set(name, { present: Object.hasOwn(parent, name), value: Reflect.get(parent, name) });
-                        }
-                        Reflect.set(parent, name, copyDefault(field));
-                        enforced.add(target);
-                        changed = true;
-                    } else if (!visible && saved?.has(name)) {
-                        const original = saved.get(name);
-                        if (original.present) {
-                            Reflect.set(parent, name, original.value);
-                        } else {
-                            Reflect.deleteProperty(parent, name);
-                        }
-                        saved.delete(name);
+                    } else if (restoreOriginal(parent, name)) {
                         enforced.delete(target);
                         changed = true;
                     }
+                }
+                if (outgoing && (outgoing.size || linkedWrites.size)) {
+                    changed = synchronizeLinks(outgoing, lockedPaths, enforced, visible) || changed;
                 }
                 if (!changed || !hasConditions) {
                     break;
@@ -2169,7 +2306,13 @@ export class PolicyUtils {
                         parent = Reflect.get(parent, part);
                     }
                     if (parent && typeof parent === 'object') {
-                        Reflect.set(parent, field.name, copyDefault(field));
+                        Reflect.set(parent, field.name, structuredClone(readDefault(field)));
+                    }
+                }
+                for (const { target, value } of linkedWrites.values()) {
+                    const parent = readPath(source, target.path.slice(0, -1));
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeLinkValue(parent, target.name, value);
                     }
                 }
             }
@@ -2177,14 +2320,14 @@ export class PolicyUtils {
         const refresh = (source?: object, includeDiscoveredDefaults = false): void => {
             targets.length = 0;
             collect(fields, document, []);
-            if (targets.length) {
+            if (targets.length || linkedWrites.size) {
                 apply(source, includeDiscoveredDefaults);
             }
         };
         if (targets.length) { apply(); }
         return {
             refresh,
-            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) ?? false,
+            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) || originals.get(parent)?.has(name) || false,
             finish: refresh
         };
     }

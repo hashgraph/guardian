@@ -125,6 +125,76 @@ describe('Schema read-only defaults', () => {
         });
     }
 
+    for (const [name, rule, value] of [
+        ['Number', { type: 'number' }, '12.5'],
+        ['Integer', { type: 'integer' }, '12'],
+        ['list of Numbers', { type: 'array', items: { type: 'number' } }, ['1', '2']],
+        ['DateTime', { type: 'string', format: 'date-time' }, '2026-11-29T14:30'],
+        ['Time with a zone', { type: 'string', format: 'time' }, '14:30:00Z'],
+        ['DateTime with seconds', { type: 'string', format: 'date-time' }, '2026-11-29T14:30:45Z'],
+        ['API Number', { type: 'number' }, 12.5],
+    ]) {
+        it(`validates a locked ${name} Default without changing its stored value`, () => {
+            const document = { properties: { answer: lock({ ...rule, default: value }) } };
+            const original = structuredClone(document);
+            assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document }));
+            assert.deepEqual(document, original);
+        });
+    }
+
+    for (const [name, rule, value] of [
+        ['Number', { type: 'number' }, 'abc'],
+        ['Number list', { type: 'array', items: { type: 'number' } }, ['1', 'abc']],
+        ['Time', { type: 'string', format: 'time' }, '14:30'],
+    ]) {
+        it(`names the field when a locked ${name} Default cannot meet the field rule`, () => {
+            const answer = lock({ ...rule, default: value });
+            const document = { properties: { answer } };
+            const original = structuredClone(document);
+            assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document }),
+                /Field "answer": the Read-only Default does not match the field's format/);
+            assert.deepEqual(document, original);
+            delete answer.$comment;
+            assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document }));
+            assert.deepEqual(answer.default, value);
+        });
+    }
+
+    it('validates a converted locked Number Default against a direct condition rule', () => {
+        const answer = lock({ type: 'number', default: '12.5' });
+        const branch = { enum: [12.5] };
+        const document = {
+            properties: { answer, kind: { type: 'string' } },
+            allOf: [{
+                if: { properties: { kind: { const: 'project' } } },
+                then: { properties: { answer: branch } },
+            }],
+        };
+        assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document }));
+        assert.equal(answer.default, '12.5');
+        branch.enum = [12];
+        assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document }),
+            /Field "answer": the Read-only Default does not match the field's rule in a condition/);
+    });
+
+    it('checks direct condition rules against the valid value chosen by the field rule', () => {
+        const value = '2026-11-29T14:30:45Z';
+        const when = lock({ type: 'string', format: 'date-time', default: value });
+        const restriction = { const: value };
+        const document = {
+            properties: { when, kind: { type: 'string' } },
+            allOf: [{
+                if: { properties: { kind: { const: 'project' } } },
+                then: { properties: { when: restriction } },
+            }],
+        };
+        assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document }));
+        assert.equal(when.default, value);
+        restriction.const = '2026-11-29T14:30:00.000Z';
+        assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document }),
+            /Field "when": the Read-only Default does not match the field's rule in a condition/);
+    });
+
     it('defers a reference in an array items rule to document validation', () => {
         const property = lock({
             type: 'array', items: { type: 'string', allOf: [{ $ref: '#/properties/allowed' }] },

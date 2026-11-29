@@ -409,7 +409,7 @@ export class RequestVcDocumentBlock {
         }
         const source = actionStatus?.preview ? structuredClone(document) : null;
         const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
-            this._schema.fields, document, this._schema.conditions
+            this._schema.fields, document, this._schema.conditions, this._schema
         );
 
         const loadTable = (fileId: string) => loadFileTextById(ref, fileId);

@@ -249,6 +249,34 @@ describe('Read-only Default validation on schema save paths', () => {
         assert.equal(JSON.parse(fields.id.$comment).defaultReadOnly, undefined);
     });
 
+    for (const [action, event] of [['create', MessageAPI.CREATE_SCHEMA], ['update', MessageAPI.UPDATE_SCHEMA]]) {
+        it(`accepts a locked Number Default supplied as text on schema ${action}`, async () => {
+            const amount = { ...scalar({ defaultReadOnly: true }, '12.5'), type: 'number' };
+            const item = makeSchema({ amount });
+            const expected = structuredClone(amount);
+            const result = await run(event, { item: action === 'update' ? { ...item, id: 'saved' } : item });
+            assert.ok(ok(result), result.error);
+            assert.deepEqual(stored.map(row => row.document.properties.amount), [expected]);
+        });
+
+        it(`rejects an unconvertible locked Number Default on schema ${action}`, async () => {
+            const amount = { ...scalar({ defaultReadOnly: true }, 'abc'), type: 'number' };
+            const item = makeSchema({ amount });
+            const result = await run(event, { item: action === 'update' ? { ...item, id: 'saved' } : item });
+            assert.match(result.error, /Field "amount": the Read-only Default does not match the field's format/);
+            assert.deepEqual(stored, []);
+        });
+
+        it(`keeps the time zone of a valid locked Time Default on schema ${action}`, async () => {
+            const at = { ...scalar({ defaultReadOnly: true }, '14:30:00Z'), format: 'time' };
+            const item = makeSchema({ at });
+            const result = await run(event, { item: action === 'update' ? { ...item, id: 'saved' } : item });
+            assert.ok(ok(result), result.error);
+            assert.equal(stored[0].document.properties.at.default, '14:30:00Z');
+            assert.equal(JSON.parse(stored[0].document.properties.at.$comment).defaultReadOnly, true);
+        });
+    }
+
     for (const [$ref, value] of [
         ['#/properties/allowed', 'A'],
         ['#/properties/allowed', 'B'],

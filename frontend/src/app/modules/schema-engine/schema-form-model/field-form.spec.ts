@@ -69,6 +69,56 @@ const setEntryValue = (item: IFieldControl<any>, index: number, path: string, va
     item.list?.[index]?.control?.get(path)?.setValue(value);
 };
 
+describe('FieldForm — value formatting after input', () => {
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    const cases = [
+        { name: 'Date', property: { type: 'string', format: 'date' }, input: '2026-11-29T14:30', expected: '2026-11-29' },
+        { name: 'DateTime', property: { type: 'string', format: 'date-time' }, input: '2026-11-29T14:30:49.250',
+            expected: new Date(2026, 10, 29, 14, 30).toISOString() },
+        { name: 'Time', property: { type: 'string', format: 'time' }, input: '14:30', expected: '14:30:00' },
+        { name: 'Number', property: { type: 'number' }, input: '12.5', expected: 12.5 },
+        { name: 'Integer', property: { type: 'integer' }, input: '-12', expected: -12 },
+        { name: 'invalid Number', property: { type: 'number' }, input: 'abc', expected: 'abc' },
+        { name: 'Number with a field pattern', property: { type: 'number', pattern: '^\\+\\d+$' }, input: '+12', expected: 12 },
+        { name: 'GeoJSON', property: { type: 'object', $comment: '{"customType":"geo"}' }, input: '{"type":"Point"}',
+            expected: { type: 'Point' } },
+        { name: 'SentinelHUB', property: { type: 'object', $comment: '{"customType":"sentinel"}' }, input: '{"layer":"TRUE-COLOR"}',
+            expected: { layer: 'TRUE-COLOR' } },
+    ];
+
+    for (const { name, property, input, expected } of cases) {
+        it(`formats ${name} on a control value change without emitting the formatted value`, () => {
+            form = buildForm({ ...documentOf([]), properties: { answer: property } });
+            const control = form.form.get('answer')!;
+            const setValue = vi.spyOn(control, 'setValue');
+            control.setValue(input);
+            expect(control.value).toEqual(expected);
+            expect(setValue).toHaveBeenCalledTimes(2);
+            expect(setValue).toHaveBeenLastCalledWith(expected, { emitEvent: false, emitModelToViewChange: false });
+        });
+    }
+
+    it('keeps an initial unlocked numeric Default as text until input changes', () => {
+        form = buildForm({ ...documentOf([]), properties: { amount: { type: 'number', default: '12.5' } } });
+        const control = form.form.get('amount')!;
+        expect(control.value).toBe('12.5');
+        control.setValue('12.5');
+        expect(control.value).toBe(12.5);
+    });
+
+    it('leaves an ordinary String input without an extra setValue call', () => {
+        form = buildForm({ ...documentOf([]), properties: { answer: { type: 'string' } } });
+        const control = form.form.get('answer')!;
+        const setValue = vi.spyOn(control, 'setValue');
+        control.setValue('Verra');
+        expect(control.value).toBe('Verra');
+        expect(setValue).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('FieldForm — repeatable link graph', () => {
     let form: FieldForm;
 

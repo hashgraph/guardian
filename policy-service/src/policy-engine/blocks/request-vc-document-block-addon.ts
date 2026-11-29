@@ -200,7 +200,7 @@ export class RequestVcDocumentBlockAddon {
                 const document = _data.document;
                 const options = await ref.getOptions(user);
                 const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
-                    this._schema.fields, document, this._schema.conditions
+                    this._schema.fields, document, this._schema.conditions, this._schema
                 );
 
                 const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
