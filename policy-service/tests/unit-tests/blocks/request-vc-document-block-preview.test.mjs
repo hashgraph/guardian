@@ -86,16 +86,6 @@ describe('@unit RequestVcDocumentBlock preview', () => {
         });
     }
 
-    it('preserves empty optional properties inside a locked spatial Default in preview', async () => {
-        const { block } = mk();
-        const value = { type: 'Feature', geometry: { type: 'Point', coordinates: [1, 2] }, properties: { note: '', source: null } };
-        block._schema.fields = [{ name: 'area', isRef: true, customType: 'geo', type: '#GeoJSON', fields: [],
-            default: value, defaultReadOnly: true }];
-        const document = await block.prepareDocument({ document: {} }, previewStep());
-        assert.deepEqual(document.area, value);
-        assert.notEqual(document.area, value);
-    });
-
     it('passes an unsigned document with the user as issuer down the chain without publishing a DID or signing', async () => {
         const { block, events } = mk();
         const step = previewStep();

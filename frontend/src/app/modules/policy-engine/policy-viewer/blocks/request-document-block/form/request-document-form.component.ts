@@ -1096,9 +1096,15 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         this.screen = 'results';
     }
 
+    private isFormReady(): boolean {
+        return this.dataForm.valid
+            || (this.dataForm.disabled && !this.formRoot?.isEditMode
+                && !!this.formRoot?.model?.hasOnlyReadOnlyDefaults(this.dataForm, true));
+    }
+
     /** Stepper click on 'Validation results': checks again and never submits. */
     public revalidate(): void {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             this.issues = [];
             this.ruleIssues = [];
             this.screen = 'form';
@@ -1126,7 +1132,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
 
     /** In Preview an invalid form first asks again which fields its current values need. */
     private async isValidForPreview(refreshed: boolean = false): Promise<boolean> {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             return true;
         }
         if (!this.previewMode) {
@@ -1139,7 +1145,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             return false;
         }
         this.changeDetectorRef.detectChanges();
-        return this.dataForm.valid;
+        return this.isFormReady();
     }
 
     public showForm(): void {

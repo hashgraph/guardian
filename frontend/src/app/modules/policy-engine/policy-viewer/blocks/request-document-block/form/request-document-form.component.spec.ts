@@ -18,6 +18,8 @@ import { CalculationPreviewService } from 'src/app/services/calculation-preview.
 import { PolicyProgressService } from '../../../../services/policy-progress.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { SchemaService } from 'src/app/services/schema.service';
+import { FieldForm } from 'src/app/modules/schema-engine/schema-form-model/field-form';
+import { Schema, SchemaHelper } from '@guardian/interfaces';
 
 describe('RequestDocumentFormComponent', () => {
     const progress = {
@@ -100,6 +102,144 @@ describe('RequestDocumentFormComponent', () => {
     });
 
     describe('validation results', () => {
+        const useForm = (component: RequestDocumentFormComponent, model: FieldForm) => {
+            component.dataForm = model.form;
+            const root = { model, revealErrors: vi.fn(), getIssues: () => [] };
+            Object.defineProperty(component, 'formRoot', { get: () => root, set: () => undefined, configurable: true });
+            return model.form;
+        };
+
+        const withLockedDefault = (component: RequestDocumentFormComponent) => {
+            const model = new FieldForm(new UntypedFormGroup({}));
+            const fields = [SchemaHelper.parseField('country', {
+                type: 'string', default: 'Verra', $comment: '{"defaultReadOnly":true}',
+            }, true, '')];
+            model.setData({ fields });
+            model.build();
+            return useForm(component, model);
+        };
+
+        const withLinkedAnswers = (
+            component: RequestDocumentFormComponent, sourceReadOnly: boolean, presetFields: string[] = []
+        ) => {
+            const source = SchemaHelper.parseField('country', {
+                type: 'string', default: 'Verra', $comment: JSON.stringify({ defaultReadOnly: sourceReadOnly }),
+            }, true, '');
+            const target = SchemaHelper.parseField('country', { type: 'string' }, true, '');
+            const plots = SchemaHelper.parseField('plots', { type: 'array', items: { $ref: '#Plot' } }, true, '');
+            const reports = SchemaHelper.parseField('reports', { type: 'array', items: { $ref: '#Report' } }, true, '');
+            const region = SchemaHelper.parseField('region', { type: 'string' }, true, '');
+            const schema = new Schema();
+            schema.setFields([
+                { ...plots, fields: [{ ...source, path: 'plots.country' }], conditions: [] },
+                { ...reports, fields: [{ ...target, path: 'reports.country' }], conditions: [] },
+                ...(presetFields.includes('region') ? [region] : []),
+            ], []);
+            schema.arrayDependencies = [{
+                field: ['reports'], on: ['plots'], kind: 'array',
+                valueMappings: [{ source: ['country'], target: ['country'] }],
+            }];
+            const model = new FieldForm(new UntypedFormGroup({}));
+            model.setData({
+                schema,
+                readonlyFields: presetFields.map(name => ({ name })),
+                preset: { plots: [{ country: 'Verra' }], region: 'North' },
+            });
+            model.build();
+            return useForm(component, model);
+        };
+
+        it('submits the locked Default when the only answer is disabled by its schema', async () => {
+            const { fixture, component } = create();
+            const form = withLockedDefault(component);
+            const submit = vi.spyOn(component as any, 'onSubmit').mockResolvedValue(undefined);
+            expect(form.status).toBe('DISABLED');
+            await component.onStep();
+            expect(submit).toHaveBeenCalledWith(false);
+            expect(form.getRawValue()).toEqual({ country: 'Verra' });
+            fixture.destroy();
+        });
+
+        it('runs Preview when every answer comes from a locked Default', async () => {
+            const { fixture, component } = create();
+            withLockedDefault(component);
+            component.previewMode = true;
+            const preview = vi.spyOn(component as any, 'runPreview').mockResolvedValue(undefined);
+            await component.onStep();
+            expect(preview).toHaveBeenCalledTimes(1);
+            expect(preview).toHaveBeenCalledWith(false);
+            fixture.destroy();
+        });
+
+        for (const previewMode of [false, true]) {
+            it(`accepts a fully disabled form with a Read-only source and its linked answers in ${previewMode ? 'Preview' : 'submit'}`, async () => {
+                const { fixture, component } = create();
+                const form = withLinkedAnswers(component, true);
+                component.previewMode = previewMode;
+                const action = vi.spyOn(component as any, previewMode ? 'runPreview' : 'onSubmit').mockResolvedValue(undefined);
+                expect(form.status).toBe('DISABLED');
+                expect(form.getRawValue()).toEqual({
+                    plots: [{ country: 'Verra' }], reports: [{ country: 'Verra' }],
+                });
+                const model = component.formRoot!.model!;
+                const plots = model.controls!.find(item => item.name === 'plots')!;
+                model.addItem(plots);
+                expect(form.getRawValue()).toEqual({
+                    plots: [{ country: 'Verra' }, { country: 'Verra' }],
+                    reports: [{ country: 'Verra' }, { country: 'Verra' }],
+                });
+                expect(form.get('reports.1.country')!.disabled).toBe(true);
+                model.removeItem(plots, plots.list![0]);
+                expect(form.status).toBe('DISABLED');
+                await component.onStep();
+                expect(action).toHaveBeenCalledWith(false);
+                fixture.destroy();
+            });
+        }
+
+        it('keeps submission available when an ordinary Repeatable Link source is editable', async () => {
+            const { fixture, component } = create();
+            const form = withLinkedAnswers(component, false);
+            const submit = vi.spyOn(component as any, 'onSubmit').mockResolvedValue(undefined);
+            expect(form.get('reports.0.country')!.disabled).toBe(true);
+            expect(form.status).toBe('VALID');
+            await component.onStep();
+            expect(submit).toHaveBeenCalledWith(false);
+            fixture.destroy();
+        });
+
+        for (const presetField of ['plots.country', 'reports.country', 'region']) {
+            it(`blocks a fully disabled form with a readonly preset on ${presetField}`, fakeAsync(() => {
+                const { fixture, component } = create();
+                const form = withLinkedAnswers(component, presetField !== 'plots.country', [presetField]);
+                const submit = vi.spyOn(component as any, 'onSubmit').mockResolvedValue(undefined);
+                tick();
+                expect(form.status).toBe('DISABLED');
+                void component.onStep();
+                flushMicrotasks();
+                expect(component.screen).toBe('results');
+                expect(submit).not.toHaveBeenCalled();
+                fixture.destroy();
+            }));
+        }
+
+        for (const status of ['INVALID', 'PENDING', 'DISABLED']) {
+            it(`blocks submission when an ordinary answer is ${status.toLowerCase()}`, async () => {
+                const { fixture, component } = create();
+                const form = withLockedDefault(component);
+                const editable = new FormControl('', Validators.required);
+                form.addControl('editable', editable);
+                if (status === 'PENDING') { editable.markAsPending(); }
+                if (status === 'DISABLED') { editable.disable(); }
+                expect(form.status).toBe(status);
+                const submit = vi.spyOn(component as any, 'onSubmit').mockResolvedValue(undefined);
+                await component.onStep();
+                expect(component.screen).toBe('results');
+                expect(submit).not.toHaveBeenCalled();
+                fixture.destroy();
+            });
+        }
+
         const invalid = (component: RequestDocumentFormComponent) => {
             const form = new UntypedFormGroup({ name: new FormControl('', Validators.required) });
             component.dataForm = form;

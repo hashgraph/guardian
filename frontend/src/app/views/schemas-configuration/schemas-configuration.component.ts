@@ -2644,9 +2644,11 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private richTextPresetInitial: any = undefined;
+    private richTextDefaultReadOnlyInitial: boolean | undefined;
 
     public openRichTextPresetDialog(target: 'default' | 'suggest' | 'test'): void {
         this.richTextPresetTarget = target;
+        this.richTextDefaultReadOnlyInitial = this.selectedField?.defaultReadOnly;
         this.richTextPresetInitial = target === 'test'
             ? (this.selectedField as any)?.examples
             : (this.selectedField as any)?.[target];
@@ -2662,6 +2664,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 (this.selectedField as any).examples = this.richTextPresetInitial;
             } else {
                 (this.selectedField as any)[target] = this.richTextPresetInitial;
+                if (target === 'default' && this.richTextDefaultReadOnlyInitial === true) {
+                    this.selectedField.defaultReadOnly = true;
+                }
             }
         }
         this.closeRichTextPresetDialog();
@@ -2843,9 +2848,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             return;
         }
         this.refPresetFormFields = [
-            { ...f, name: 'default', description: 'Default Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
-            { ...f, name: 'suggest', description: 'Suggested Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
-            { ...f, name: 'example', description: 'Test Value',      required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
+            { ...f, name: 'default', description: 'Default Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
+            { ...f, name: 'suggest', description: 'Suggested Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
+            { ...f, name: 'example', description: 'Test Value',      required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
         ] as SchemaField[];
         this.refPresetValues = {
             default: f.default ?? null,
@@ -2862,7 +2867,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 if (!this._selectedField) { return; }
                 const f = this._selectedField as any;
                 f.default = value.default ?? null;
-                this.resetDefaultReadOnly();
                 f.suggest = value.suggest ?? null;
                 const ex = value.example;
                 f.examples = (ex !== null && ex !== undefined) ? [ex] : undefined;

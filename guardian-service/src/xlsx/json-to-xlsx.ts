@@ -562,9 +562,7 @@ export class JsonToXlsx {
             .setValue(examplesToXlsx(field));
         worksheet
             .getCell(table.getCol(Dictionary.DEFAULT), row)
-            .setValue(FieldTypes.isBuiltInRef(field) && field.isArray
-                ? JSON.stringify(field.default)
-                : anyToXlsx(geoDisplayValue(field.customType, field.default)));
+            .setValue(anyToXlsx(geoDisplayValue(field.customType, field.default)));
         worksheet
             .getCell(table.getCol(Dictionary.SUGGEST), row)
             .setValue(anyToXlsx(geoDisplayValue(field.customType, field.suggest)));
@@ -620,8 +618,7 @@ export class JsonToXlsx {
         pathPrefix?: string[],
         iwaPropertyRange?: string
     ): number {
-        if (!parent || !parent.isRef || !Array.isArray(parent.fields) || parent.fields.length === 0
-            || FieldTypes.isBuiltInRef(parent)) {
+        if (!parent || !parent.isRef || !Array.isArray(parent.fields) || parent.fields.length === 0) {
             return row;
         }
 

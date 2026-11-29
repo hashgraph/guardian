@@ -25,6 +25,8 @@ interface ICondition {
     comparator?: 'contains';
 }
 
+class UnsupportedReadOnlyDefaultError extends Error {}
+
 export class XlsxToJson {
     // Sub-schema display name, kept off field.property so it doesn't collide with the IWA property path.
     private static readonly subSchemaNames = new WeakMap<SchemaField, string>();
@@ -88,9 +90,12 @@ export class XlsxToJson {
 
             return xlsxResult;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError && !preview) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
-                text: 'Failed to parse file.',
+                text: error instanceof UnsupportedReadOnlyDefaultError ? error.message : 'Failed to parse file.',
                 message: error?.toString()
             }, null);
             xlsxResult.clear();
@@ -462,15 +467,8 @@ export class XlsxToJson {
             const fieldPaths = new Map<string, string[]>();
 
             let parents: SchemaField[] = [];
-            let builtInRefLevel: number | null = null;
-            const ignoredRows = new Set<number>();
             for (; row < range.e.r; row++) {
                 const groupIndex = worksheet.getRow(row).getOutline();
-                if (builtInRefLevel !== null && groupIndex > builtInRefLevel) {
-                    ignoredRows.add(row);
-                    continue;
-                }
-                builtInRefLevel = null;
                 const field: SchemaField = XlsxToJson.readField(
                     worksheet,
                     table,
@@ -480,9 +478,6 @@ export class XlsxToJson {
                     groupIndex > 0
                 );
                 if (field) {
-                    if (FieldTypes.isBuiltInRef(field)) {
-                        builtInRefLevel = groupIndex;
-                    }
                     allFields.set(field.title, field);
                     parents = parents.slice(0, groupIndex);
                     parents[groupIndex] = field;
@@ -541,7 +536,6 @@ export class XlsxToJson {
             row = table.end.r + 1;
             const conditionCache: XlsxSchemaConditions[] = [];
             for (; row < range.e.r; row++) {
-                if (ignoredRows.has(row)) { continue; }
                 const condition = XlsxToJson.readCondition(
                     worksheet,
                     table,
@@ -561,13 +555,11 @@ export class XlsxToJson {
                 table,
                 allFields,
                 fieldPaths,
-                xlsxResult,
-                ignoredRows
+                xlsxResult
             );
             row = table.end.r + 1;
             const expressions: XlsxExpressions = new XlsxExpressions();
             for (; row < range.e.r; row++) {
-                if (ignoredRows.has(row)) { continue; }
                 XlsxToJson.readExpression(
                     worksheet,
                     table,
@@ -639,6 +631,9 @@ export class XlsxToJson {
             schema.update(fields, conditions, expressions);
             return schema;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse sheet.',
@@ -798,7 +793,7 @@ export class XlsxToJson {
                     text: `Unknown field type (cell is empty).`,
                     message: `Field Type cell is empty. `
                         + `Supported types: Number, Integer, String, Boolean, Date, Time, DateTime, Duration, `
-                        + `URL, URI, Email, Image, File, Table, Pattern, Help Text, GeoJSON, SentinelHUB, HederaAccount, `
+                        + `URL, URI, Email, Image, File, Table, Pattern, Help Text, GeoJSON, HederaAccount, `
                         + `Rich Text, Prefix, Postfix, Auto-Calculate, Enum, Sub-Schema, `
                         + `Country, Continent, State/Province.`,
                     worksheet: worksheet.name,
@@ -818,9 +813,7 @@ export class XlsxToJson {
                 }
             }
 
-            const readOnlyDefault = table.hasCol(Dictionary.READ_ONLY_DEFAULT)
-                && xlsxToBoolean(worksheet.getValue<string>(table.getCol(Dictionary.READ_ONLY_DEFAULT), row));
-            if (!typeError && (!XlsxToJson.isAutoCalculate(type, field) || readOnlyDefault)) {
+            if (!typeError && !XlsxToJson.isAutoCalculate(type, field)) {
                 let parseType = (val: any) => val;
                 if (fieldType) {
                     parseType = fieldType.pars.bind(fieldType);
@@ -838,19 +831,34 @@ export class XlsxToJson {
                 );
 
                 if (table.hasCol(Dictionary.DEFAULT)) {
-                    const defaultValue = worksheet
-                        .getCell(table.getCol(Dictionary.DEFAULT), row)
-                        .getValue<any>();
-                    if (readOnlyDefault && field.isArray && typeof defaultValue === 'string' && /^\[\s*\]$/.test(defaultValue.trim())) {
-                        field.default = [];
-                    } else {
-                        field.default = field.isArray && !field.isRef
-                            ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
-                            : parseType(xlsxToPresetValue(field, defaultValue));
-                    }
+                    const lockCol = table.getCol(Dictionary.READ_ONLY_DEFAULT);
+                    const readOnlyDefault = table.hasCol(Dictionary.READ_ONLY_DEFAULT)
+                        && !SchemaHelper.isDefaultReadOnlySystemField(field)
+                        && xlsxToBoolean(worksheet.getValue<string>(lockCol, row));
+                    const defaultCell = worksheet.getCell(table.getCol(Dictionary.DEFAULT), row);
+                    const defaultValue = readOnlyDefault ? defaultCell.getValue<any>(true) : defaultCell.getValue<any>();
+                    field.default = field.isArray && !field.isRef
+                        ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
+                        : parseType(xlsxToPresetValue(field, defaultValue));
                     XlsxToJson.checkGeoPreset(
                         worksheet, table, field, Dictionary.DEFAULT, defaultValue, field.default, row, xlsxResult
                     );
+                    if (readOnlyDefault) {
+                        if (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)
+                            || (field.isRef && SchemaHelper.hasVisibleDefault(field))) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": Read-only Default is not supported for this field type.`
+                            );
+                        }
+                        if (defaultValue !== undefined && defaultValue !== null && defaultValue !== ''
+                            && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
+                            field.defaultReadOnly = true;
+                        } else {
+                            const message = 'Read-only Default is ignored without a saved Default or for an unsupported field type.';
+                            xlsxResult.addError({ type: 'warning', text: message, message,
+                                worksheet: worksheet.name, row, col: lockCol, cell: worksheet.getPath(lockCol, row) }, field);
+                        }
+                    }
                 }
 
                 if (table.hasCol(Dictionary.SUGGEST)) {
@@ -866,18 +874,11 @@ export class XlsxToJson {
                 }
             }
 
-            if (readOnlyDefault) {
-                if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
-                    field.defaultReadOnly = true;
-                } else {
-                    const col = table.getCol(Dictionary.READ_ONLY_DEFAULT);
-                    xlsxResult.addError({ type: 'warning', text: 'Read-only Default is ignored without a saved Default or for an unsupported field type.',
-                        message: 'Read-only Default is ignored without a saved Default or for an unsupported field type.',
-                        worksheet: worksheet.name, row, col, cell: worksheet.getPath(col, row) }, field);
-                }
-            }
             return field;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse field.',
@@ -1506,8 +1507,7 @@ export class XlsxToJson {
         table: Table,
         allFields: Map<string, SchemaField>,
         fieldPaths: Map<string, string[]>,
-        xlsxResult: XlsxResult,
-        ignoredRows: ReadonlySet<number> = new Set()
+        xlsxResult: XlsxResult
     ): ISchemaArrayDependency[] {
         const dependencies: ISchemaArrayDependency[] = [];
         if (!table.hasCol(Dictionary.REPEATABLE_LINKS)) {
@@ -1546,7 +1546,6 @@ export class XlsxToJson {
         };
 
         for (let row = table.end.r + 1; row < range.e.r; row++) {
-            if (ignoredRows.has(row)) { continue; }
             if (worksheet.outColumnRange(col)) {
                 break;
             }

@@ -1,26 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
-import { By } from '@angular/platform-browser';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectModule } from 'primeng/select';
 import { IPFSService } from 'src/app/services/ipfs.service';
 import { FieldForm } from '../schema-form-model/field-form';
 import { SchemaFormComponent } from './schema-form.component';
 import { FormTextareaComponent } from './form-textarea/form-textarea.component';
-
-@Component({ selector: 'app-geojson-type', template: '', standalone: false })
-class GeoWidgetStub {
-    @Input('form-model') model: any;
-    @Input('disabled') disabled = false;
-}
-
-@Component({ selector: 'app-sentinel-hub-type', template: '', standalone: false })
-class SentinelWidgetStub {
-    @Input('form-model') model: any;
-    @Input('disabled') disabled = false;
-}
 
 const field = (extra: any = {}): any => ({ name: 'country', description: 'Country', type: 'string',
     required: true, isArray: false, isRef: false, default: 'Verra', defaultReadOnly: true, ...extra });
@@ -34,7 +21,7 @@ function build(fields: any[], preset?: any) {
 
 function view(model: FieldForm) {
     TestBed.configureTestingModule({
-        declarations: [SchemaFormComponent, FormTextareaComponent, GeoWidgetStub, SentinelWidgetStub],
+        declarations: [SchemaFormComponent, FormTextareaComponent],
         imports: [CommonModule, ReactiveFormsModule, SelectModule],
         providers: [{ provide: IPFSService, useValue: {} }, { provide: DialogService, useValue: {} }],
         schemas: [NO_ERRORS_SCHEMA],
@@ -91,25 +78,51 @@ describe('Schema form read-only defaults', () => {
         }
     });
 
-    for (const customType of ['geo', 'sentinel']) {
-        for (const isArray of [false, true]) {
-            it(`shows the ${customType} Default and disables its ${isArray ? 'array' : 'single'} widget`, () => {
-                const value = customType === 'geo' ? { type: 'Point', coordinates: [1, 2] }
-                    : { layers: 'NATURAL-COLOR', format: 'image/jpeg', maxcc: 30, width: 100, height: 100,
-                        bbox: '1,2,3,4', time: '2026-01-01/2026-02-01' };
-                const model = build([field({ isRef: true, isArray, type: customType === 'geo' ? '#GeoJSON' : '#SentinelHUB',
-                    customType, fields: [], conditions: [], default: value })], { country: { changed: true } });
-                const item = model.controls![0];
-                expect(item.control.disabled).toBe(true);
-                const control = isArray ? item.list![0].control : item.control;
-                expect(control.value.type || control.value.layers).toBe(value.type || value.layers);
-                const fixture = view(model);
-                const widget = fixture.debugElement.query(By.directive(customType === 'geo' ? GeoWidgetStub : SentinelWidgetStub));
-                expect(widget.componentInstance.disabled).toBe(true);
-                expect(fixture.nativeElement.querySelector('.add-btn')).toBeNull();
-                expect(fixture.nativeElement.querySelector('.sf-remove')).toBeNull();
-            });
-        }
+    it('shows row and group actions for containers whose answers are all locked', () => {
+        const child = field({ name: 'child', description: 'Section', isRef: true, required: false,
+            type: '#Child', customType: 'subSchema', fields: [field()], conditions: [] });
+        const rows = { ...child, name: 'rows', description: 'Rows', isArray: true };
+        const model = build([child, rows], { child: { country: 'ABC' }, rows: [{ country: 'ABC' }] });
+        const fixture = view(model);
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.querySelector('.sf-record-head .sf-remove')).not.toBeNull();
+        const add = element.querySelector<HTMLButtonElement>('.add-btn')!;
+        expect(add).not.toBeNull();
+        add.click();
+        fixture.detectChanges();
+        expect(model.form.getRawValue().rows).toEqual([{ country: 'Verra' }, { country: 'Verra' }]);
+        element.querySelector<HTMLButtonElement>('.sf-record-head .sf-remove')!.click();
+        fixture.detectChanges();
+        expect(model.form.getRawValue().rows).toEqual([{ country: 'Verra' }]);
+        element.querySelector<HTMLButtonElement>('[aria-label="Remove Section"]')!.click();
+        expect(model.form.get('child')).toBeNull();
+    });
+
+    it('keeps image links and hides upload buttons for a locked list', () => {
+        const model = build([field({ name: 'pictures', isArray: true, customType: 'image', pattern: '^ipfs:\\/\\/.+',
+            default: ['ipfs://example'] })]);
+        const fixture = view(model);
+        expect(fixture.nativeElement.querySelector('.upload-btn')).toBeNull();
+        expect(fixture.nativeElement.querySelector('ipfs-link')).not.toBeNull();
+    });
+
+    it('uses the Default label for a schema lock and the preset label for a block preset', () => {
+        const model = build([field(), field({ name: 'preset', defaultReadOnly: false })]);
+        const [locked, preset] = model.controls!;
+        preset.readonly = true;
+        const fixture = view(model);
+        expect(fixture.componentInstance.metaTags(locked).map(tag => tag.text)).toContain('read-only Default');
+        expect(fixture.componentInstance.metaTags(locked).map(tag => tag.text)).not.toContain('read-only preset');
+        expect(fixture.componentInstance.metaTags(preset).map(tag => tag.text)).toContain('read-only preset');
+    });
+
+    for (const [type, value] of [['number', 0], ['boolean', false]] as const) {
+        it(`shows a locked ${type} Default of ${value}`, () => {
+            const model = build([field({ type, default: value })], { country: 'replaced' });
+            const control = model.form.get('country')!;
+            expect(control.value).toBe(value);
+            expect(control.disabled).toBe(true);
+        });
     }
 
     it('does not replace a locked geographic Default when its parent changes', () => {
@@ -121,7 +134,7 @@ describe('Schema form read-only defaults', () => {
         model.form.get('continent')!.setValue('SA');
         fixture.detectChanges();
         expect(model.form.get('country')!.value).toBe('CA');
-        expect(fixture.nativeElement.querySelector('.sf-lock code').textContent).toBe('CA');
+        expect(model.form.get('country')!.disabled).toBe(true);
     });
 
     it('does not copy linked values over a locked Default', () => {
@@ -157,7 +170,7 @@ describe('Schema form read-only defaults', () => {
     });
 
     it('does not lock stale flags without a saved Default', () => {
-        for (const value of [undefined, null, '', false, 0]) {
+        for (const value of [undefined, null, '', []]) {
             const model = build([field({ default: value })], { country: 'kept' });
             expect(model.controls![0].control.value).toBe('kept');
             expect(model.controls![0].control.enabled).toBe(true);

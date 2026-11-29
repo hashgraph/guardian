@@ -35,7 +35,8 @@ interface ReadOnlyDefaultTarget {
 }
 
 interface ReadOnlyDefaults {
-    finish(source?: object): void;
+    refresh(): void;
+    finish(source?: object, includeDiscoveredDefaults?: boolean): void;
     isLockedField(parent: object, name: string): boolean;
 }
 
@@ -2111,7 +2112,7 @@ export class PolicyUtils {
         }
         const copyDefault = (field: SchemaField): unknown =>
             structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default);
-        const apply = (source?: object): void => {
+        const apply = (source?: object, includeDiscoveredDefaults = false): void => {
             const enforced = new Set<ReadOnlyDefaultTarget>();
             for (let pass = 0; pass <= targets.length; pass++) {
                 const unavailable = hasConditions
@@ -2152,48 +2153,61 @@ export class PolicyUtils {
             }
             if (source) {
                 for (const { field, path } of enforced) {
-                    const parent = path.slice(0, -1).reduce<unknown>((node, part) =>
-                        node && typeof node === 'object' ? Reflect.get(node, part) : undefined, source);
+                    let parent: unknown = source;
+                    let current: unknown = document;
+                    for (const part of path.slice(0, -1)) {
+                        if (!parent || typeof parent !== 'object' || !current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
+                        }
+                        current = Reflect.get(current, part);
+                        if (includeDiscoveredDefaults && !Object.hasOwn(parent, part)) {
+                            Object.defineProperty(parent, part, {
+                                value: Array.isArray(current) ? [] : {}, enumerable: true, writable: true, configurable: true
+                            });
+                        }
+                        parent = Reflect.get(parent, part);
+                    }
                     if (parent && typeof parent === 'object') {
                         Reflect.set(parent, field.name, copyDefault(field));
                     }
                 }
             }
         };
-        if (targets.length) {
-            apply();
-        }
-        return {
-            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) ?? false,
-            finish: (source?: object) => {
-                targets.length = 0;
-                collect(fields, document, []);
-                if (targets.length) {
-                    apply(source);
-                }
+        const refresh = (source?: object, includeDiscoveredDefaults = false): void => {
+            targets.length = 0;
+            collect(fields, document, []);
+            if (targets.length) {
+                apply(source, includeDiscoveredDefaults);
             }
+        };
+        if (targets.length) { apply(); }
+        return {
+            refresh,
+            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) ?? false,
+            finish: refresh
         };
     }
 
-    public static setAutoCalculateFields(schema: Schema, document: any): void {
-        PolicyUtils.autoCalculateFields(schema.fields, document);
+    public static setAutoCalculateFields(schema: Schema, document: any, beforeFormula?: () => void): void {
+        PolicyUtils.autoCalculateFields(schema.fields, document, beforeFormula);
     }
 
-    private static autoCalculateFields(fields: SchemaField[], document: any): any {
+    private static autoCalculateFields(fields: SchemaField[], document: any, beforeFormula?: () => void): any {
         if (!document || typeof document !== 'object' || Array.isArray(document)) {
             return;
         }
         for (const field of fields) {
-            if (SchemaHelper.isDefaultReadOnly(field)) { continue; }
             if (field.isRef) {
                 if (Array.isArray(document[field.name])) {
                     for (const element of document[field.name]) {
-                        PolicyUtils.autoCalculateFields(field.fields, element);
+                        PolicyUtils.autoCalculateFields(field.fields, element, beforeFormula);
                     }
                 } else if (typeof document[field.name] === 'object') {
-                    PolicyUtils.autoCalculateFields(field.fields, document[field.name]);
+                    PolicyUtils.autoCalculateFields(field.fields, document[field.name], beforeFormula);
                 }
             } else if (field.autocalculate) {
+                beforeFormula?.();
                 document[field.name] = PolicyUtils.autoCalculateField(field, document);
                 if (document[field.name] === undefined) {
                     delete document[field.name];

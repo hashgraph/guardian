@@ -276,9 +276,7 @@ export class SchemaImport {
         for (const file of schemas) {
             this.updateId(file);
             file.category = category;
-            if (!SchemaHelper.allowsDefaultReadOnly(category)) {
-                SchemaHelper.validateReadOnlyDefaults(file);
-            }
+            SchemaHelper.validateReadOnlyDefaults(file, category, !SchemaHelper.allowsDefaultReadOnly(category));
             file.readonly = system;
             file.creator = user.creator;
             file.owner = user.owner;

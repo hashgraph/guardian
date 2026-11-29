@@ -13,7 +13,7 @@ export function validateReadonlyPresets(
         return;
     }
     const targets = (Array.isArray(mappings) ? mappings : []).filter(mapping =>
-        mapping?.readonly === true && typeof mapping.name === 'string' && mapping.name && mapping.value
+        mapping?.readonly && mapping.value && typeof mapping.name === 'string' && mapping.name
         && (!PresetPath.isNested(mapping) || PresetPath.isCompatible(mapping)));
     if (!targets.length) {
         return;

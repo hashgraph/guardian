@@ -47,6 +47,15 @@ for (const Block of [RequestVcDocumentBlock, RequestVcDocumentBlockAddon]) {
             assert.deepEqual(result, { errors: [], reads: 0 });
         });
 
+        for (const readonly of [true, 'true', 'false', 1, false, 0, undefined]) {
+            it(`matches the runtime readonly check for ${JSON.stringify(readonly)}`, async () => {
+                const result = await validate(Block, [{ name: 'country', value: 'country', readonly }]);
+                assert.deepEqual(result, readonly
+                    ? { errors: ['Field "country": remove preset readonly or Read-only Default.'], reads: 1 }
+                    : { errors: [], reads: 0 });
+            });
+        }
+
         it('allows readonly preset mappings when the schema has no locks', async () => {
             const result = await validate(Block, [{ name: 'country', value: 'country', readonly: true }], false);
             assert.deepEqual(result, { errors: [], reads: 1 });

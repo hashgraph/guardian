@@ -208,7 +208,11 @@ export class RequestVcDocumentBlockAddon {
                     ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
                     : await hydrateTablesInObject(document, loadTable);
 
-                PolicyUtils.setAutoCalculateFields(this._schema, document);
+                if (readOnlyDefaults) {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+                } else {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document);
+                }
 
                 disposeTables();
                 readOnlyDefaults?.finish();

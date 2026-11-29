@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 import { RequestVcDocumentBlock } from '../../../dist/policy-engine/blocks/request-vc-document-block.js';
 import { RequestVcDocumentBlockAddon } from '../../../dist/policy-engine/blocks/request-vc-document-block-addon.js';
 import { RecordActionStep } from '../../../dist/policy-engine/record-action-step.js';
@@ -88,6 +89,30 @@ describe('@unit Request blocks read-only defaults', () => {
             }
         });
 
+        for (const [choice, expectedTotal] of [['open', 20], ['closed', 0]]) {
+            it(`${mode}: formulas use the locked Default only after the calculated gate opens (${choice})`, async () => {
+                const gate = { ...formula('gate', 'this.choice'), type: 'string' };
+                const price = { name: 'price', type: 'number', default: 10, defaultReadOnly: true };
+                const total = formula('total', '(this.price ?? 0) * 2');
+                const count = formula('count', '((this.calls = this.calls + 1), this.calls)');
+                const schema = { iri: '#Prices', fields: [gate, price, total, count], conditions: [condition(gate, 'open', price)] };
+                for (const submittedGate of [undefined, 'open', 'closed']) {
+                    for (const submittedPrice of [undefined, 3]) {
+                        const input = { choice, calls: 0 };
+                        if (submittedGate !== undefined) { input.gate = submittedGate; }
+                        if (submittedPrice !== undefined) { input.price = submittedPrice; }
+                        const { document } = await prepare(schema, input, mode);
+                        assert.deepEqual(document, {
+                            choice, calls: 1, count: 1, gate: choice,
+                            total: choice === 'closed' && submittedPrice !== undefined ? submittedPrice * 2 : expectedTotal,
+                            ...(choice === 'open' ? { price: 10 }
+                                : submittedPrice !== undefined ? { price: submittedPrice } : {})
+                        });
+                    }
+                }
+            });
+        }
+
         for (const incoming of [undefined, 2]) {
             it(`${mode}: opens the branch on the calculated value when the API sends ${incoming ?? 'nothing'}`, async () => {
                 const kind = formula('kind', '1');
@@ -139,7 +164,46 @@ describe('@unit Request blocks read-only defaults', () => {
             const prepared = await prepare(schema, input, mode);
             assert.deepEqual(prepared.document, { kind: 1, country: 'Verra' });
         });
+
+        it(`${mode}: treats a table-shaped locked text Default as text`, async () => {
+            const value = '{"type":"table","fileId":"unused"}';
+            const field = { ...country, default: value };
+            const label = formula('label', 'typeof this.country');
+            const { document } = await prepare({ iri: '#Defaults', fields: [field, label] }, {}, mode);
+            assert.deepEqual(document, { country: value, label: 'string' });
+        });
     }
+
+    it('applies the locked child Default before formulas when Preview discovery creates the parent', async () => {
+        const rate = { name: 'rate', type: 'number', default: 7, defaultReadOnly: true };
+        const section = { name: 'section', isRef: true, fields: [rate] };
+        const total = formula('total', '(this.section?.rate ?? 0) * 2');
+        const schema = { iri: '#Defaults', fields: [section, total] };
+        for (const input of [{}, { section: {} }]) {
+            const result = await prepare(schema, input, 'preview', true);
+            assert.deepEqual(result.document, { section: { rate: 7 }, total: 14 });
+            assert.deepEqual(result.source.document, { section: { rate: 7 } });
+        }
+    });
+
+    it('resolves a chain of ten locks through twenty-six conditions within one second', async () => {
+        const gate = formula('gate', '1');
+        const fields = Array.from({ length: 10 }, (_, index) =>
+            ({ ...country, name: `answer${index}`, type: 'number', default: 1 }));
+        const conditions = fields.map((field, index) => condition(fields[index - 1] ?? gate, 1, field));
+        const open = { name: 'choice', type: 'boolean' };
+        const extras = Array.from({ length: 16 }, (_, index) => ({ name: `extra${index}`, type: 'string' }));
+        conditions.push(...extras.map(field => condition(open, true, field)));
+        const total = formula('total', 'this.answer0 + this.answer9');
+        const counted = formula('count', 'this.total + 1');
+        const schema = { iri: '#Defaults', fields: [gate, open, ...fields, ...extras, total, counted], conditions };
+        const start = performance.now();
+        const { document } = await prepare(schema, { choice: false }, 'request');
+        assert.equal(document.total, 2);
+        assert.equal(document.count, 3);
+        assert.ok(fields.every(field => document[field.name] === 1));
+        assert.ok(performance.now() - start < 1000);
+    });
 
     it('keeps a closed locked field absent in Preview discovery', async () => {
         const kind = formula('kind', '2');

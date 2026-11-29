@@ -1,7 +1,6 @@
 import { SchemaCondition, SchemaPredicateComparator } from '../interface/schema-condition.interface.js';
 import { SchemaField } from '../interface/schema-field.interface.js';
 import { Schema } from '../models/schema.js';
-import { SchemaHelper } from './schema-helper.js';
 import { SchemaEntity } from '../type/schema-entity.type.js';
 import { UnitSystem } from '../type/unit-system.type.js';
 import { FieldTypesDictionary, DefaultFieldDictionary } from './field-types-dictionary.js';
@@ -33,7 +32,6 @@ export interface IFieldJson {
     title: string;
     description: string;
     advisoryText?: string;
-    defaultReadOnly?: boolean;
     required: string;
     type: string;
     isArray: boolean;
@@ -320,10 +318,6 @@ export class SchemaToJson {
 
         if (field.advisoryText?.trim()) {
             fieldJson.advisoryText = field.advisoryText.trim();
-        }
-
-        if (SchemaHelper.isDefaultReadOnly(field)) {
-            fieldJson.defaultReadOnly = true;
         }
 
         const privateValue = SchemaToJson.getPrivate(field);
@@ -1159,10 +1153,6 @@ export class JsonToSchema {
             order: index,
 
             readOnly: false,
-        }
-        const defaultReadOnly = JsonToSchema.fromBoolean(value.defaultReadOnly, context.add('defaultReadOnly'));
-        if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly })) {
-            field.defaultReadOnly = true;
         }
         if (allFields.has(field.name)) {
             throw JsonToSchema.createErrorWithValue(

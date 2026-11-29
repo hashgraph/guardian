@@ -3,7 +3,7 @@ import { ModuleImportExport } from '@guardian/common/import-export/module';
 import { SchemaConverterUtils } from '@guardian/common/helpers/schema-converter-utils';
 import { Users } from '@guardian/common/helpers/users';
 import { TopicConfig } from '@guardian/hedera/topic';
-import { IwaVersion, MessageAPI, Schema, SchemaCategory, SchemaEntity } from '@guardian/interfaces';
+import { IwaVersion, MessageAPI, Schema, SchemaCategory, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { modulesAPI } from '../../dist/api/module.service.js';
 import { schemaAPI } from '../../dist/api/schema.service.js';
 import { SchemaImportExportHelper } from '../../dist/helpers/import-helpers/index.js';
@@ -29,6 +29,9 @@ const withComment = link => ({ $comment: JSON.stringify({ arrayDependencies: [li
 const conflicts = [
     ['Auto Calculate', () => makeSchema({ country: locked({ autocalculate: true, expression: '"other"' }) }), /Field "country": remove Auto Calculate/],
     ['Updatable field', () => makeSchema({ country: locked({ isUpdatable: true }) }), /Field "country": remove Updatable field/],
+    ['invalid locked Default', () => makeSchema({ country: {
+        ...scalar({ defaultReadOnly: true }, 'missing-at'), format: 'email'
+    } }), /Field "country": the Read-only Default does not match the field's format/],
     ['Repeatable Link', () => makeSchema({
         sources: array({ $ref: '#source-entry' }), targets: array({ $ref: '#target-entry' })
     }, {
@@ -199,6 +202,119 @@ describe('Read-only Default validation on schema save paths', () => {
         assert.deepEqual(stored[0].document.properties.tags.default, []);
         assert.deepEqual(JSON.parse(stored[0].document.properties.tags.$comment), { hidden: true });
     });
+
+    const unsupported = [
+        ['Table', { ...scalar({ defaultReadOnly: true, customType: 'table' }), type: 'object', default: {} }],
+        ['GeoJSON', { ...scalar({ defaultReadOnly: true, customType: 'geo' }), $ref: '#GeoJSON', type: undefined,
+            default: { type: 'Point', coordinates: [1, 2] } }],
+        ['SentinelHUB', { ...scalar({ defaultReadOnly: true, customType: 'sentinel' }), $ref: '#SentinelHUB', type: undefined,
+            default: { layers: 'NATURAL-COLOR' } }],
+        ['Rich Text with a file', scalar({ defaultReadOnly: true, customType: 'richText' }, '![sample](ipfs://sample)')],
+    ];
+    for (const [type, property] of unsupported) {
+        it(`rejects a lock on ${type} through create, update, and file import`, async () => {
+            const definitions = property.$ref
+                ? { $defs: SchemaHelper.findRefs({ fields: [{ isRef: true, type: property.$ref }] }, []) }
+                : {};
+            const item = makeSchema({ project: property }, definitions);
+            const message = /Field "project": Read-only Default is not supported for this field type/;
+            const create = await run(MessageAPI.CREATE_SCHEMA, { item: structuredClone(item) });
+            const update = await run(MessageAPI.UPDATE_SCHEMA, { item: { ...structuredClone(item), id: 'saved' } });
+            const file = await run(MessageAPI.IMPORT_SCHEMAS_BY_FILE, {
+                files: { schemas: [structuredClone(item)], tags: [] }, topicId: 'draft'
+            });
+            for (const result of [create, update, file]) {
+                assert.match(result.error, message);
+            }
+            assert.deepEqual(stored, []);
+        });
+    }
+
+    it('saves numeric zero and Boolean false with their locks on raw updates and drops the lock on id', async () => {
+        const flag = { defaultReadOnly: true };
+        const item = makeSchema({
+            amount: { ...scalar(flag, 0), type: 'number' },
+            accepted: { ...scalar(flag, false), type: 'boolean' },
+            id: scalar(flag, 'urn:uuid:example'),
+            note: scalar({ ...flag, customType: 'richText' }, '**Plain formatting**'),
+        });
+        const result = await run(MessageAPI.UPDATE_SCHEMA, { item: { ...item, id: 'saved' } });
+        assert.ok(ok(result), result.error);
+        const fields = stored[0].document.properties;
+        assert.equal(fields.amount.default, 0);
+        assert.equal(fields.accepted.default, false);
+        for (const field of [fields.amount, fields.accepted, fields.note]) {
+            assert.equal(JSON.parse(field.$comment).defaultReadOnly, true);
+        }
+        assert.equal(JSON.parse(fields.id.$comment).defaultReadOnly, undefined);
+    });
+
+    for (const [$ref, value] of [
+        ['#/properties/allowed', 'A'],
+        ['#/properties/allowed', 'B'],
+        ['https://example.invalid/allowed.json', 'B'],
+    ]) {
+        it(`saves a Read-only Default of ${value} whose field rule references ${$ref}`, async () => {
+            const item = makeSchema({
+                allowed: { type: 'string', enum: ['A'] },
+                answer: { ...scalar({ defaultReadOnly: true }, value), $ref },
+            });
+            const result = await run(MessageAPI.CREATE_SCHEMA, { item });
+            assert.ok(ok(result), result.error);
+            const answer = stored[0].document.properties.answer;
+            assert.equal(answer.default, value);
+            assert.equal(answer.$ref, $ref);
+            assert.equal(JSON.parse(answer.$comment).defaultReadOnly, true);
+        });
+    }
+
+    for (const [description, branch, defaultReadOnly, rejects] of [
+        ['rejects an incompatible inline condition rule', { enum: ['B'] }, true, true],
+        ['accepts a compatible inline condition rule', { enum: ['A', 'B'] }, true, false],
+        ['keeps existing behavior without Read-only', { enum: ['B'] }, false, false],
+    ]) {
+        it(`${description} on schema create and update`, async () => {
+            const item = makeSchema({
+                kind: { type: 'string' },
+                answer: scalar(defaultReadOnly ? { defaultReadOnly: true } : {}, 'A'),
+            }, {
+                allOf: [{
+                    if: { properties: { kind: { const: 'project' } } },
+                    then: { properties: { answer: branch } },
+                }],
+            });
+            const create = await run(MessageAPI.CREATE_SCHEMA, { item: structuredClone(item) });
+            const update = await run(MessageAPI.UPDATE_SCHEMA, { item: { ...structuredClone(item), id: 'saved' } });
+            if (rejects) {
+                for (const result of [create, update]) {
+                    assert.match(result.error, /Field "answer": the Read-only Default does not match the field's rule in a condition/);
+                }
+                assert.deepEqual(stored, []);
+            } else {
+                assert.ok(ok(create), create.error);
+                assert.ok(ok(update), update.error);
+                assert.deepEqual(stored.map(row => row.document.properties.answer), [item.document.properties.answer, item.document.properties.answer]);
+            }
+        });
+    }
+
+    for (const format of ['file', 'Excel']) {
+        it(`preserves the locks on numeric zero and Boolean false during ${format} import`, async () => {
+            const item = makeSchema({
+                amount: { ...scalar({ defaultReadOnly: true }, 0), type: 'number' },
+                accepted: { ...scalar({ defaultReadOnly: true }, false), type: 'boolean' },
+            });
+            const result = format === 'file'
+                ? await run(MessageAPI.IMPORT_SCHEMAS_BY_FILE, { files: { schemas: [item], tags: [] }, topicId: 'draft' })
+                : await run(MessageAPI.SCHEMA_IMPORT_XLSX, { xlsx: { data: await toWorkbook(item) }, topicId: 'draft' });
+            assert.ok(ok(result), result.error);
+            const { amount, accepted } = stored[0].document.properties;
+            assert.equal(amount.default, 0);
+            assert.equal(accepted.default, false);
+            assert.equal(JSON.parse(amount.$comment).defaultReadOnly, true);
+            assert.equal(JSON.parse(accepted.$comment).defaultReadOnly, true);
+        });
+    }
 
     it('stores an ordinary Excel schema with its original Default', async () => {
         const result = await run(MessageAPI.SCHEMA_IMPORT_XLSX, {

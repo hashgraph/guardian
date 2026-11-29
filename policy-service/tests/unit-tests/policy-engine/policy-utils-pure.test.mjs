@@ -196,22 +196,6 @@ describe('@unit PolicyUtils read-only defaults', () => {
         assert.deepEqual(document, { country: ['Verra'], codes: ['A', 'B'] });
     });
 
-    for (const customType of ['geo', 'sentinel']) {
-        it(`replaces a ${customType} value with an independent copy of its Default`, () => {
-            const value = customType === 'geo' ? { type: 'Point', coordinates: [1, 2] } : { layers: 'NATURAL-COLOR', bbox: '1,2,3,4' };
-            const field = locked({ isRef: true, customType, default: value });
-            const first = { country: { invalid: true } };
-            const second = {};
-            PolicyUtils.setReadOnlyDefaultFields([field], first);
-            PolicyUtils.setReadOnlyDefaultFields([field], second);
-            assert.deepEqual(first.country, value);
-            assert.notStrictEqual(first.country, value);
-            first.country.changed = true;
-            assert.notProperty(value, 'changed');
-            assert.deepEqual(second.country, value);
-        });
-    }
-
     it('enforces all defaults before expressions, even when the calculated field comes first', () => {
         const schema = { fields: [{ name: 'label', autocalculate: true, expression: 'country + "!"' }, locked()] };
         const document = { country: 'ABC' };
@@ -220,16 +204,8 @@ describe('@unit PolicyUtils read-only defaults', () => {
         assert.deepEqual(document, { country: 'Verra', label: 'Verra!' });
     });
 
-    it('keeps the Default when a flagged field also has an expression', () => {
-        const schema = { fields: [locked({ autocalculate: true, expression: '"changed"' })] };
-        const document = {};
-        PolicyUtils.setReadOnlyDefaultFields(schema.fields, document);
-        PolicyUtils.setAutoCalculateFields(schema, document);
-        assert.equal(document.country, 'Verra');
-    });
-
     it('ignores flags without a saved Default and system fields', () => {
-        for (const value of [undefined, null, '', false, 0, []]) {
+        for (const value of [undefined, null, '', []]) {
             const document = { country: 'kept' };
             PolicyUtils.setReadOnlyDefaultFields([locked({ default: value })], document);
             assert.equal(document.country, 'kept');

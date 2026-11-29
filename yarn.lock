@@ -1638,6 +1638,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:24.19.2"
     ajv: "npm:^8.17.1"
+    ajv-formats: "npm:^3.0.1"
     countries-list: "npm:3.4.1"
     country-region-data: "npm:4.1.0"
     mocha: "npm:10.8.2"

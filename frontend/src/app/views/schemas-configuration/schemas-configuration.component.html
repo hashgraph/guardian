@@ -1,5 +1,5 @@
-<ng-template #defaultReadOnlyOption let-item>
-    @if ((!item || item.name === 'default') && selectedFieldAllowsDefaultReadOnly) {
+<ng-template #defaultReadOnlyOption>
+    @if (selectedFieldAllowsDefaultReadOnly) {
         <span class="sc-default-read-only-slot">
             @if (selectedFieldSupportsDefaultReadOnly) {
                 <label class="sc-default-read-only" for="default-read-only"
@@ -1632,7 +1632,7 @@
                                 <div class="sc-fv-ref-form">
                                     <app-schema-form-root
                                         [fields]="refPresetFormFields!"
-                                        [fieldLabelActions]="defaultReadOnlyOption"
+                                        [editPresets]="true"
                                         [preset]="refPresetValues"
                                         [showButtons]="false"
                                         layout="single"

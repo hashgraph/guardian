@@ -380,7 +380,8 @@ export function calculatePreviewAutoFields(
     errors: string[],
     prefix: string = '',
     discovery: boolean = false,
-    fullPrefix: string = prefix
+    fullPrefix: string = prefix,
+    beforeFormula?: () => void
 ): void {
     if (!document || typeof document !== 'object' || Array.isArray(document)) {
         return;
@@ -388,13 +389,12 @@ export function calculatePreviewAutoFields(
     const names = new Set((fields || []).map((field) => field.name));
     const paths = collectPreviewPaths(fields, prefix);
     for (const field of fields || []) {
-        if (SchemaHelper.isDefaultReadOnly(field)) { continue; }
         const value = Reflect.get(document, field.name);
         if (field.isRef) {
             const children = Array.isArray(value) ? value : [value];
             for (const [index, child] of children.entries()) {
                 const childPrefix = `${fullPrefix}${field.name}.${Array.isArray(value) ? index + '.' : ''}`;
-                calculatePreviewAutoFields(field.fields, child, dependencies, errors, `${prefix}${field.name}.`, discovery, childPrefix);
+                calculatePreviewAutoFields(field.fields, child, dependencies, errors, `${prefix}${field.name}.`, discovery, childPrefix, beforeFormula);
             }
             continue;
         }
@@ -445,6 +445,7 @@ export function calculatePreviewAutoFields(
         let failed = false;
         let thrown: Error | null = null;
         try {
+            beforeFormula?.();
             const result = tracker.unwrap(PolicyUtils.autoCalculateField(field, scope, (name: string, body: string) => {
                 source = body;
                 tracker.configure(body);

@@ -324,13 +324,6 @@ export class FieldTypes {
             pars: (value: any) => (value)
         },
         {
-            name: 'SentinelHUB',
-            type: '#SentinelHUB',
-            isRef: true,
-            customType: 'sentinel',
-            pars: (value: any) => value
-        },
-        {
             name: 'Postfix',
             type: 'number',
             format: undefined,
@@ -483,10 +476,6 @@ export class FieldTypes {
             // FieldTypes._equal(defaultType.hidden, field.hidden) &&
             FieldTypes._equalPattern(defaultType.pattern, field.pattern)
         )
-    }
-
-    public static isBuiltInRef(field: IFieldTypes): boolean {
-        return !!field.isRef && (field.customType === 'geo' || field.customType === 'sentinel');
     }
 
     public static findByName(name: string): IFieldTypes {

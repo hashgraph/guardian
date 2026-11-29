@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
-import { Schema, SchemaCategory, SchemaEntity, SchemaHelper, IwaVersion } from '@guardian/interfaces';
+import { SchemaEntity, IwaVersion } from '@guardian/interfaces';
 import { JsonToXlsx } from '../../dist/xlsx/json-to-xlsx.js';
 import { XlsxToJson } from '../../dist/xlsx/xlsx-to-json.js';
 import { XlsxResult } from '../../dist/xlsx/models/xlsx-result.js';
@@ -84,25 +84,6 @@ describe('Read-only Default workbook column', () => {
         assert.match(errors[0].text, /Read-only Default.*ignored/);
     });
 
-    it('warns and ignores Yes on a sub-schema', async () => {
-        const { workbook, worksheet, table } = write({ isRef: true, type: '#Child', customType: 'subSchema', default: { name: 'A' },
-            fields: [{ name: 'name', description: 'Name', type: 'string', isRef: false, isArray: false }], conditions: [] });
-        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
-        const { field, errors } = await read(workbook);
-        assert.equal(field.defaultReadOnly, undefined);
-        assert.ok(errors.some(error => error.type === 'warning' && /Read-only Default/.test(error.text)));
-    });
-
-    it('keeps an explicit empty list Default and warns about its Yes cell', async () => {
-        const { workbook, worksheet, table } = write({ isArray: true, default: [] });
-        worksheet.setValue('[]', table.getCol(Dictionary.DEFAULT), 7);
-        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
-        const { field, errors } = await read(workbook);
-        assert.deepEqual(field.default, []);
-        assert.equal(field.defaultReadOnly, undefined);
-        assert.ok(errors.some(error => error.type === 'warning' && /Read-only Default.*ignored/.test(error.text)));
-    });
-
     it('reads an auto calculated multiple-answer row without the flag as before', async () => {
         const { workbook } = write({ autocalculate: true, expression: '"x"', isArray: true, default: ['A', 'B'], defaultReadOnly: false });
         const { field } = await read(workbook);
@@ -110,21 +91,6 @@ describe('Read-only Default workbook column', () => {
         assert.equal(field.default, 'A,B');
         assert.equal(field.defaultReadOnly, undefined);
     });
-
-    for (const customType of ['geo', 'sentinel']) {
-        for (const isArray of [false, true]) {
-            it(`keeps a ${customType} ${isArray ? 'array' : 'object'} Default and flag`, async () => {
-                const value = customType === 'geo' ? { type: 'Point', coordinates: [1, 2] }
-                    : { layers: 'NATURAL-COLOR', format: 'image/jpeg', maxcc: 30, width: 100, height: 100, bbox: '1,2,3,4', time: '2026-01-01/2026-02-01' };
-                const preset = isArray ? [value] : value;
-                const { workbook } = write({ isRef: true, type: customType === 'geo' ? '#GeoJSON' : '#SentinelHUB', customType, isArray, default: preset });
-                const { field, errors } = await read(workbook);
-                assert.deepEqual(errors, []);
-                assert.equal(field.defaultReadOnly, true);
-                assert.deepEqual(field.default, preset);
-            });
-        }
-    }
 
     it('keeps a simple array Default and flag', async () => {
         const { workbook } = write({ isArray: true, default: ['A', 'B'] });
@@ -135,131 +101,126 @@ describe('Read-only Default workbook column', () => {
     });
 });
 
-function sentinelSchema(defaultReadOnly, isArray = false, nested = false) {
-    const value = { layers: 'NATURAL-COLOR', format: 'image/jpeg', maxcc: 30, width: 100, height: 100,
-        bbox: '1,2,3,4', time: '2026-01-01/2026-02-01' };
-    const fields = [{ name: 'image', description: 'Satellite image', type: '#SentinelHUB', isRef: true,
-        customType: 'sentinel', isArray, required: false, default: isArray ? [value] : value, defaultReadOnly },
-    { name: 'following', description: 'Following field', type: 'string', required: false, isRef: false,
-        isArray: false, default: 'kept' }];
-    const schema = new Schema();
-    schema.name = 'SentinelDefaults';
-    schema.description = 'Satellite defaults';
-    schema.entity = SchemaEntity.VC;
-    schema.category = SchemaCategory.POLICY;
-    schema.iwaVersion = IwaVersion.V1;
-    const referenced = [];
-    if (nested) {
-        const section = new Schema();
-        section.name = 'Section';
-        section.update(fields, []);
-        SchemaHelper.updateIRI(section);
-        section.updateRefs([]);
-        referenced.push(section);
+describe('Read-only Default import restrictions', () => {
+    for (const [type, visibility] of [['Auto-Calculate', 'Auto'], ['Auto-Calculate', ''], ['String', 'Hidden']]) {
+        it(`ignores the lock and Default on a ${type} row with visibility ${JSON.stringify(visibility)}`, async () => {
+            const { workbook, worksheet, table } = write({ default: 12 });
+            worksheet.setValue(type, table.getCol(Dictionary.FIELD_TYPE), 7);
+            worksheet.setValue(visibility, table.getCol(Dictionary.VISIBILITY), 7);
+            worksheet.setValue('3 + 4', table.getCol(Dictionary.PARAMETER), 7);
+            worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+            const { field, errors } = await read(workbook);
+            assert.equal(field.default, undefined);
+            assert.equal(field.defaultReadOnly, undefined);
+            assert.ok(!errors.some(error => /Read-only Default/.test(error.text)));
+        });
     }
-    schema.update(nested ? [{ name: 'section', description: 'Section', type: referenced[0].iri, isRef: true,
-        isArray: false, required: false, customType: 'subSchema', fields, conditions: [] }] : fields, []);
-    SchemaHelper.updateIRI(schema);
-    schema.updateRefs(referenced);
-    const parsed = new Schema(schema);
-    const level = nested ? parsed.fields.find(field => field.name === 'section').fields : parsed.fields;
-    const image = level.find(field => field.name === 'image');
-    assert.ok(image.fields.some(field => field.name === 'layers'), 'use a fully resolved built-in schema');
-    return { schema: parsed, image, value: isArray ? [value] : value };
-}
 
-function sentinelWorkbook(defaultReadOnly, { legacy = false, isArray = false, nested = false } = {}) {
-    const { schema, image, value } = sentinelSchema(defaultReadOnly, isArray, nested);
-    const workbook = new Workbook();
-    const worksheet = workbook.createWorksheet(schema.name);
-    const table = new Table({ c: 1, r: 1 });
-    table.setDefault(false);
-    const fieldCache = new Map();
-    if (!legacy) {
+    it('reads a list cell exactly as it did before the Read-only column', async () => {
+        const { workbook, worksheet, table } = write({ isArray: true, default: undefined });
+        worksheet.setValue('[]', table.getCol(Dictionary.DEFAULT), 7);
+        worksheet.setValue('No', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        const withoutLock = (await read(workbook)).field;
+        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        const withLock = (await read(workbook)).field;
+        assert.deepEqual(withLock.default, withoutLock.default);
+    });
+
+    for (const type of ['number', 'boolean']) {
+        it(`does not lock a blank ${type} Default cell`, async () => {
+            const { workbook, worksheet, table } = write({ type, default: undefined });
+            worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+            const { field, errors } = await read(workbook);
+            assert.equal(field.defaultReadOnly, undefined);
+            assert.ok(errors.some(error => error.type === 'warning' && /Read-only Default/.test(error.text)));
+        });
+    }
+
+    const unsupported = [
+        ['Table', { customType: 'table', default: 'example' }],
+        ['GeoJSON', { isRef: true, type: '#GeoJSON', customType: 'geo', default: { type: 'Point', coordinates: [1, 2] } }],
+        ['SentinelHUB', { isRef: true, type: '#SentinelHUB', customType: 'sentinel', default: { layers: 'NATURAL-COLOR' } }],
+        ['Rich Text with a file', { customType: 'richText', default: '![image](ipfs://example)' }],
+    ];
+    for (const [type, options] of unsupported) {
+        it(`rejects Yes for ${type} with the field name`, async () => {
+            const { workbook, worksheet, table } = write(options);
+            assert.equal(worksheet.getValue(table.getCol(Dictionary.READ_ONLY_DEFAULT), 7), 'No');
+            worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+            const buffer = await workbook.write();
+            await assert.rejects(() => XlsxToJson.parse(buffer),
+                /Field "project": Read-only Default is not supported for this field type/);
+        });
+    }
+
+    it('keeps the flag on a Rich Text Default with formatting and no file', async () => {
+        const { workbook } = write({ customType: 'richText', default: '**Example**' });
+        const { field, errors } = await read(workbook);
+        assert.deepEqual(errors, []);
+        assert.equal(field.default, '**Example**');
+        assert.equal(field.defaultReadOnly, true);
+    });
+
+    it('silently ignores a lock on the subject identifier', async () => {
+        const { workbook, worksheet, table } = write({ name: 'id' });
+        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        const result = await XlsxToJson.parse(await workbook.write(), { preview: true });
+        assert.ok(!result.toJson().errors.some(error => /Read-only Default/.test(error.text)));
+    });
+
+    it('keeps the existing GeoJSON list export and reimport behavior', async () => {
+        const points = [{ type: 'Point', coordinates: [1, 2] }, { type: 'Point', coordinates: [3, 4] }];
+        const { workbook, worksheet, table } = write({
+            isRef: true, isArray: true, type: '#GeoJSON', customType: 'geo', default: points,
+        });
+        assert.equal(worksheet.getValue(table.getCol(Dictionary.DEFAULT), 7),
+            points.map(point => JSON.stringify(point)).join(','));
+        const { field } = await read(workbook);
+        assert.equal(field.default, '');
+        assert.equal(field.defaultReadOnly, undefined);
+    });
+});
+
+describe('SentinelHUB workbook compatibility', () => {
+    it('writes inline child rows and imports a condition and a Repeatable Link that use them', async () => {
+        const workbook = new Workbook();
+        const worksheet = workbook.createWorksheet('Defaults');
+        const table = new Table({ c: 1, r: 1 });
+        table.setDefault(false);
+        const field = (name, extra = {}) => ({
+            name, title: name, description: name, type: 'string', isArray: false, isRef: false, conditions: [], ...extra,
+        });
+        const layers = field('layers', { required: true });
+        const gate = field('gate');
+        const link = { on: ['images'], field: ['copies'], kind: 'array',
+            valueMappings: [{ source: ['layers'], target: ['label'] }] };
+        const schema = {
+            name: 'Defaults', entity: SchemaEntity.NONE, iwaVersion: IwaVersion.V1,
+            arrayDependencies: [link],
+            fields: [
+                gate,
+                field('images', { type: '#SentinelHUB', isArray: true, isRef: true, customType: 'sentinel', fields: [layers] }),
+                field('copies', { type: '#Copy', isArray: true, isRef: true, customType: 'subSchema', fields: [field('label')] }),
+            ],
+            conditions: [{
+                ifCondition: { field: gate, fieldValue: 'open' }, thenFields: [], elseFields: [],
+                thenTargets: [{ field: layers, fieldPath: ['images', 'layers'] }],
+            }],
+        };
         JsonToXlsx.writeSchema(worksheet, schema, null, new Map(), new Map(), new Map());
-        return { workbook, worksheet, table, schema, value };
-    }
-    JsonToXlsx.writeSchema(worksheet, { ...schema, fields: [] }, null, new Map(), new Map(), new Map());
-    let row = 7;
-    const writeRow = (field, level) => {
-        JsonToXlsx.writeField(worksheet, table, { ...field, enum: undefined }, new Map(), new Map(), fieldCache, row);
-        worksheet.getRow(row).setOutline(level);
-        return row++;
-    };
-    if (nested) {
-        writeRow(schema.fields.find(field => field.name === 'section'), 0);
-    }
-    const imageRow = writeRow(image, nested ? 1 : 0);
-    const innerRows = image.fields.map(field => writeRow(field, nested ? 2 : 1));
-    const level = nested ? schema.fields.find(field => field.name === 'section').fields : schema.fields;
-    writeRow(level.find(field => field.name === 'following'), nested ? 1 : 0);
-    return { workbook, worksheet, table, schema, imageRow, innerRows, value };
-}
-
-async function importWorkbook(workbook) {
-    const result = await XlsxToJson.parse(await workbook.write(), { preview: true });
-    result.updateSchemas();
-    assert.deepEqual(result.toJson().errors, []);
-    return new Schema(result.schemas.find(schema => schema.name === 'SentinelDefaults'));
-}
-
-describe('SentinelHUB survives complete Excel import', () => {
-    for (const defaultReadOnly of [false, true]) {
-        for (const isArray of [false, true]) {
-            for (const legacy of [false, true]) {
-                it(`keeps the built-in type and Default with flag ${defaultReadOnly}, array ${isArray}, inner rows ${legacy}`, async () => {
-                    const { workbook, worksheet, table, value } = sentinelWorkbook(defaultReadOnly, { legacy, isArray });
-                    if (!legacy) {
-                        assert.equal(worksheet.getValue(table.getCol(Dictionary.KEY), 8), 'following');
-                        assert.equal(worksheet.getRow(8).getOutline() || 0, 0);
-                    }
-                    const schema = await importWorkbook(workbook);
-                    const image = schema.fields.find(field => field.name === 'image');
-                    assert.equal(image.type, '#SentinelHUB');
-                    assert.equal(image.customType, 'sentinel');
-                    assert.equal(image.isArray, isArray);
-                    assert.deepEqual(image.default, value);
-                    assert.equal(image.defaultReadOnly, defaultReadOnly ? true : undefined);
-                    assert.equal(schema.fields.find(field => field.name === 'following').default, 'kept');
-                });
-            }
+        assert.equal(worksheet.getValue(table.getCol(Dictionary.FIELD_TYPE), 8), 'Sub-Schema');
+        assert.equal(worksheet.getValue(table.getCol(Dictionary.KEY), 9), 'layers');
+        assert.ok(worksheet.getCell(table.getCol(Dictionary.VISIBILITY), 9).isFormulae());
+        assert.ok(worksheet.getCell(table.getCol(Dictionary.REPEATABLE_LINKS), 11).isFormulae());
+        for (let row = 6; row <= 11; row++) {
+            worksheet.setValue('', table.getCol(Dictionary.READ_ONLY_DEFAULT), row);
         }
-    }
-
-    it('skips old internal rows in conditions, expressions and repeatable links', async () => {
-        const { workbook, worksheet, table, innerRows, value } = sentinelWorkbook(true, { legacy: true });
-        worksheet.getCell(table.getCol(Dictionary.VISIBILITY), innerRows[0]).setFormulae('UNSUPPORTED(A999)');
-        worksheet.getCell(table.getCol(Dictionary.REPEATABLE_LINKS), innerRows[1]).setFormulae('A999');
-        const schema = await importWorkbook(workbook);
-        const image = schema.fields.find(field => field.name === 'image');
-        assert.deepEqual(image.default, value);
-        assert.equal(image.defaultReadOnly, true);
-        assert.equal(image.fields.length, 7);
-        assert.deepEqual(schema.conditions, []);
-        assert.deepEqual(schema.arrayDependencies || [], []);
-    });
-
-    it('resumes normal nested fields after old built-in rows inside a sub-schema', async () => {
-        const { workbook, value } = sentinelWorkbook(true, { legacy: true, nested: true });
-        const schema = await importWorkbook(workbook);
-        const fields = schema.fields.find(field => field.name === 'section').fields;
-        const image = fields.find(field => field.name === 'image');
-        assert.equal(image.type, '#SentinelHUB');
-        assert.deepEqual(image.default, value);
-        assert.equal(image.defaultReadOnly, true);
-        assert.equal(fields.find(field => field.name === 'following').default, 'kept');
-    });
-
-    it('keeps ordinary sub-schema rows with the same inner field names', async () => {
-        const { workbook, worksheet, table, imageRow, value } = sentinelWorkbook(false, { legacy: true });
-        worksheet.setValue('Sub-Schema', table.getCol(Dictionary.FIELD_TYPE), imageRow);
-        worksheet.setValue('Satellite settings', table.getCol(Dictionary.PARAMETER), imageRow);
-        const schema = await importWorkbook(workbook);
-        const field = schema.fields.find(field => field.name === 'image');
-        assert.equal(field.customType, 'subSchema');
-        assert.notEqual(field.type, '#SentinelHUB');
-        assert.deepEqual(field.default, value);
-        assert.equal(field.fields.length, 7);
-        assert.ok(field.fields.some(child => child.name === 'bbox'));
+        const result = new XlsxResult();
+        const loaded = new Workbook();
+        await loaded.read(await workbook.write());
+        const imported = await XlsxToJson.readSchemaSheet(loaded.getWorksheet('Defaults'), result, new Map());
+        assert.deepEqual(result.toJson().errors, []);
+        assert.deepEqual(imported.schema.conditions[0].thenTargets.map(target => target.fieldPath), [['images', 'layers']]);
+        assert.deepEqual(imported.schema.arrayDependencies, [link]);
     });
 });

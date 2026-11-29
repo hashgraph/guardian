@@ -1,7 +1,9 @@
 import { of, Subject, throwError } from 'rxjs';
+import { UntypedFormGroup } from '@angular/forms';
 import { Schema, SchemaCategory, SchemaEntity, SchemaField } from '@guardian/interfaces';
 import { SchemasConfigurationComponent } from './schemas-configuration.component';
 import { FIELD_TYPES_UI } from 'src/app/modules/schema-engine/field-type-ui';
+import { FieldForm } from 'src/app/modules/schema-engine/schema-form-model/field-form';
 
 describe('SchemasConfigurationComponent', () => {
 
@@ -174,20 +176,55 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.selectedField.defaultReadOnly).toBeUndefined();
         });
 
-        for (const customType of ['geo', 'sentinel', 'subSchema']) {
-            it(`offers the option on ${customType} only when supported`, () => {
+        for (const customType of ['geo', 'sentinel', 'subSchema', 'table']) {
+            it(`hides the option for ${customType}`, () => {
                 const component = createComponent();
-                component.selectedField = makeField({ isRef: true, type: '#Ref', customType, default: { type: 'Point', coordinates: [1, 2] } });
-                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(customType !== 'subSchema');
+                component.selectedField = makeField({
+                    isRef: customType !== 'table', type: customType === 'table' ? 'object' : '#Ref',
+                    customType, default: { type: 'Point', coordinates: [1, 2] },
+                });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
             });
         }
 
-        it('clears the flag when the nested Default is removed', () => {
+        it('keeps the nested Default, Suggested and Test answers when editing one preset', () => {
             const component = createComponent();
-            component.selectedField = makeField({ isRef: true, type: '#GeoJSON', customType: 'geo', default: {}, defaultReadOnly: true });
-            const values = new Subject();
-            component.onRefPresetFormChange({ valueChanges: values });
-            values.next({ default: null });
+            const country = makeField({ name: 'country', default: 'Verra', defaultReadOnly: true });
+            component.selectedField = makeField({
+                isRef: true, type: '#Child', customType: 'subSchema', fields: [country, makeField({ name: 'note' })],
+                default: { country: 'ABC', note: 'default' }, suggest: { country: 'DEF', note: 'suggested' },
+                examples: [{ country: 'GHI', note: 'test' }],
+            });
+            const form = new UntypedFormGroup({});
+            const model = new FieldForm(form);
+            model.setData({ fields: component.refPresetFormFields, preset: component.refPresetValues, editPresets: true });
+            model.build();
+            component.onRefPresetFormChange(form);
+            form.get('suggest.note')!.setValue('edited');
+            expect(component.selectedField.default).toEqual({ country: 'ABC', note: 'default' });
+            expect(component.selectedField.suggest).toEqual({ country: 'DEF', note: 'edited' });
+            expect(component.selectedField.examples).toEqual([{ country: 'GHI', note: 'test' }]);
+            expect(country.defaultReadOnly).toBe(true);
+        });
+
+        it('restores both a Rich Text Default and its lock when an empty edit is cancelled', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ customType: 'richText', default: 'Original', defaultReadOnly: true });
+            component.openRichTextPresetDialog('default');
+            component.setRichTextPresetValue('');
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+            component.cancelRichTextPresetDialog();
+            expect(component.selectedField.default).toBe('Original');
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+        });
+
+        it('turns off and hides the lock when a file is added to a Rich Text Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ customType: 'richText', default: 'Original', defaultReadOnly: true });
+            component.openRichTextPresetDialog('default');
+            component.setRichTextPresetValue('![image](ipfs://sample)');
+            component.closeRichTextPresetDialog();
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
             expect(component.selectedField.defaultReadOnly).toBeUndefined();
         });
 

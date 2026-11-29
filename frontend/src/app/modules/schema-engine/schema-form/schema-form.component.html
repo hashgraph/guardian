@@ -518,7 +518,7 @@
                                   [autoResize]="scriptAutoResize"
                                   class="auto-grow"
                                 ></app-form-textarea>
-                                @if (isIPFS(item)) {
+                                @if (isIPFS(item) && !item.defaultReadOnly) {
                                   <div
                                     [attr.readonly-field]="
                                         isEditMode && !item.isUpdatable
@@ -757,11 +757,10 @@
                                 <span class="sf-chip">Optional</span>
                               }
                             </button>
-                            <ng-container *ngTemplateOutlet="fieldLabelActions || null; context: { $implicit: item }"></ng-container>
                             @if (
                               item.control &&
                               !item.required &&
-                              !item.control.disabled && (!isEditMode || item?.isUpdatable)
+                              canEditContainer(item) && (!isEditMode || item?.isUpdatable)
                               ) {
                               <button
                                 type="button"
@@ -909,7 +908,6 @@
                               }
                               <span class="sf-chip" [class.sf-chip-err]="err">{{ item.list?.length || 0 }} {{ item.list?.length === 1 ? 'entry' : 'entries' }}</span>
                             </button>
-                            <ng-container *ngTemplateOutlet="fieldLabelActions || null; context: { $implicit: item }"></ng-container>
                           </div>
                           @if (showMetadata) {
                             <ng-container *ngTemplateOutlet="sfMeta; context: { $implicit: item }"></ng-container>
@@ -973,7 +971,7 @@
                                       {{ listItem.open ? 'Close' : 'Edit' }}
                                     </button>
                                     @if (
-                                      !item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)
+                                      canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)
                                       ) {
                                       <button
                                         type="button"
@@ -1042,7 +1040,7 @@
                                   }
                                 </div>
                               }
-                              @if (!item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)) {
+                              @if (canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)) {
                                 <button
               type="button"
               (click)="addItem(item)"

@@ -425,10 +425,12 @@ export class RequestVcDocumentBlock {
             }
             const dependencies: Record<string, string[]> = {};
             const errors: string[] = [];
-            calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
             if (readOnlyDefaults) {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields, '', readOnlyDefaults.refresh);
                 disposeTables();
-                readOnlyDefaults.finish(source);
+                readOnlyDefaults.finish(source, previewFields);
+            } else {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
             }
             actionStatus.setPreviewSource({
                 schema: this._schema.iri,
@@ -453,7 +455,11 @@ export class RequestVcDocumentBlock {
                 actionStatus.addError(new Error(error), ref.blockType);
             }
         } else {
-            PolicyUtils.setAutoCalculateFields(this._schema, document);
+            if (readOnlyDefaults) {
+                PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+            } else {
+                PolicyUtils.setAutoCalculateFields(this._schema, document);
+            }
             disposeTables();
             readOnlyDefaults?.finish();
         }
