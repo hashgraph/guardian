@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaEntity, SchemaField, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -2057,6 +2057,24 @@ export class PolicyUtils {
         }
     }
 
+    public static setReadOnlyDefaultFields(fields: SchemaField[] | undefined, document: any): void {
+        if (!document || typeof document !== 'object' || Array.isArray(document)) {
+            return;
+        }
+        for (const field of fields || []) {
+            if (SchemaHelper.isDefaultReadOnly(field)) {
+                document[field.name] = structuredClone(
+                    field.isArray && !Array.isArray(field.default) ? [field.default] : field.default
+                );
+            } else if (field.isRef) {
+                const value = document[field.name];
+                for (const child of Array.isArray(value) ? value : [value]) {
+                    PolicyUtils.setReadOnlyDefaultFields(field.fields, child);
+                }
+            }
+        }
+    }
+
     public static setAutoCalculateFields(schema: Schema, document: any): void {
         PolicyUtils.autoCalculateFields(schema.fields, document);
     }
@@ -2066,6 +2084,7 @@ export class PolicyUtils {
             return;
         }
         for (const field of fields) {
+            if (SchemaHelper.isDefaultReadOnly(field)) { continue; }
             if (field.isRef) {
                 if (Array.isArray(document[field.name])) {
                     for (const element of document[field.name]) {

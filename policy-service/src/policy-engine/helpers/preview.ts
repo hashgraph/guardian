@@ -388,6 +388,7 @@ export function calculatePreviewAutoFields(
     const names = new Set((fields || []).map((field) => field.name));
     const paths = collectPreviewPaths(fields, prefix);
     for (const field of fields || []) {
+        if (SchemaHelper.isDefaultReadOnly(field)) { continue; }
         const value = Reflect.get(document, field.name);
         if (field.isRef) {
             const children = Array.isArray(value) ? value : [value];

@@ -1,3 +1,19 @@
+<ng-template #defaultReadOnlyOption let-item>
+    @if ((!item || item.name === 'default') && selectedFieldAllowsDefaultReadOnly) {
+        <span class="sc-default-read-only-slot">
+            @if (selectedFieldSupportsDefaultReadOnly) {
+                <label class="sc-default-read-only" for="default-read-only"
+                       pTooltip="Users can't change this value; the document always gets the Default"
+                       tooltipPosition="top">
+                    <p-checkbox inputId="default-read-only" [binary]="true"
+                                [ngModel]="selectedField?.defaultReadOnly || false"
+                                (ngModelChange)="toggleDefaultReadOnly($event)"></p-checkbox>
+                    <span>Read-only</span>
+                </label>
+            }
+        </span>
+    }
+</ng-template>
 <div class="sc-page">
 
     <header class="sc-topnav">
@@ -1616,6 +1632,7 @@
                                 <div class="sc-fv-ref-form">
                                     <app-schema-form-root
                                         [fields]="refPresetFormFields!"
+                                        [fieldLabelActions]="defaultReadOnlyOption"
                                         [preset]="refPresetValues"
                                         [showButtons]="false"
                                         layout="single"
@@ -1630,6 +1647,7 @@
                                     <div class="sc-fv-item">
                                         <div class="sc-fv-label">
                                             <span class="sc-fv-label-text"><i class="pi pi-map-marker"></i>Default</span>
+                                            <ng-container *ngTemplateOutlet="defaultReadOnlyOption"></ng-container>
                                             @if (!isFormattedPresetField()) {
                                                 <button class="sc-fv-clear" title="Clear" (click)="clearFieldValue('default')">✕</button>
                                             }

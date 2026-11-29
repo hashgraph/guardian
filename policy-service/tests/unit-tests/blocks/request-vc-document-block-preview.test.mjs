@@ -72,6 +72,30 @@ describe('@unit RequestVcDocumentBlock preview', () => {
         return { block, events };
     };
 
+    for (const incoming of [{ country: 'ABC' }, {}]) {
+        it(`enforces read-only defaults before preview calculations for ${JSON.stringify(incoming)}`, async () => {
+            const { block } = mk();
+            block._schema.fields = [
+                { name: 'label', type: 'string', autocalculate: true, expression: 'country + "!"' },
+                { name: 'country', type: 'string', default: 'Verra', defaultReadOnly: true },
+            ];
+            const step = previewStep();
+            const document = await block.prepareDocument({ document: { ...incoming } }, step);
+            assert.equal(document.country, 'Verra');
+            assert.equal(document.label, 'Verra!');
+        });
+    }
+
+    it('preserves empty optional properties inside a locked spatial Default in preview', async () => {
+        const { block } = mk();
+        const value = { type: 'Feature', geometry: { type: 'Point', coordinates: [1, 2] }, properties: { note: '', source: null } };
+        block._schema.fields = [{ name: 'area', isRef: true, customType: 'geo', type: '#GeoJSON', fields: [],
+            default: value, defaultReadOnly: true }];
+        const document = await block.prepareDocument({ document: {} }, previewStep());
+        assert.deepEqual(document.area, value);
+        assert.notEqual(document.area, value);
+    });
+
     it('passes an unsigned document with the user as issuer down the chain without publishing a DID or signing', async () => {
         const { block, events } = mk();
         const step = previewStep();

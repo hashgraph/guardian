@@ -4371,9 +4371,56 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 14px;
+    line-height: 14px;
     font-size: 11px;
     font-weight: 500;
     color: var(--guardian-font-color-secondary, #848FA9);
+}
+
+.sc-default-read-only-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 90px;
+    height: 14px;
+    margin-left: auto;
+}
+
+.sc-default-read-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 14px;
+    margin-left: auto;
+    margin-right: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--guardian-font-color-secondary, #848FA9);
+    cursor: pointer;
+
+    ::ng-deep .p-checkbox,
+    ::ng-deep .p-checkbox-box {
+        width: 14px;
+        height: 14px;
+    }
+
+    ::ng-deep .p-checkbox-box {
+        border: 1px solid var(--guardian-grey-color-2, #DCE2EC);
+        border-radius: 3px;
+    }
+
+    ::ng-deep .p-checkbox-checked .p-checkbox-box {
+        border-color: var(--color-primary);
+        background: var(--color-primary);
+        color: #fff;
+    }
+
+    ::ng-deep .p-checkbox-icon {
+        width: 10px;
+        height: 10px;
+    }
 }
 
 .sc-fv-label-text {

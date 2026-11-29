@@ -78,6 +78,7 @@ export enum Dictionary {
     SUGGEST = 'Suggest Value',
     REPEATABLE_LINKS = 'Repeatable Links',
     ADVISORY_TEXT = 'Advisory Text',
+    READ_ONLY_DEFAULT = 'Read-only Default',
 }
 
 /**
@@ -321,6 +322,13 @@ export class FieldTypes {
             customType: 'geo',
             hidden: false,
             pars: (value: any) => (value)
+        },
+        {
+            name: 'SentinelHUB',
+            type: '#SentinelHUB',
+            isRef: true,
+            customType: 'sentinel',
+            pars: (value: any) => value
         },
         {
             name: 'Postfix',

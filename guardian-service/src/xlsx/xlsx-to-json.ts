@@ -785,7 +785,7 @@ export class XlsxToJson {
                     text: `Unknown field type (cell is empty).`,
                     message: `Field Type cell is empty. `
                         + `Supported types: Number, Integer, String, Boolean, Date, Time, DateTime, Duration, `
-                        + `URL, URI, Email, Image, File, Table, Pattern, Help Text, GeoJSON, HederaAccount, `
+                        + `URL, URI, Email, Image, File, Table, Pattern, Help Text, GeoJSON, SentinelHUB, HederaAccount, `
                         + `Rich Text, Prefix, Postfix, Auto-Calculate, Enum, Sub-Schema, `
                         + `Country, Continent, State/Province.`,
                     worksheet: worksheet.name,
@@ -805,7 +805,9 @@ export class XlsxToJson {
                 }
             }
 
-            if (!typeError && !XlsxToJson.isAutoCalculate(type, field)) {
+            const readOnlyDefault = table.hasCol(Dictionary.READ_ONLY_DEFAULT)
+                && xlsxToBoolean(worksheet.getValue<string>(table.getCol(Dictionary.READ_ONLY_DEFAULT), row));
+            if (!typeError && (!XlsxToJson.isAutoCalculate(type, field) || readOnlyDefault)) {
                 let parseType = (val: any) => val;
                 if (fieldType) {
                     parseType = fieldType.pars.bind(fieldType);
@@ -847,6 +849,16 @@ export class XlsxToJson {
                 }
             }
 
+            if (readOnlyDefault) {
+                if (SchemaHelper.hasDefaultValue(field) && SchemaHelper.supportsDefaultReadOnly(field)) {
+                    field.defaultReadOnly = true;
+                } else {
+                    const col = table.getCol(Dictionary.READ_ONLY_DEFAULT);
+                    xlsxResult.addError({ type: 'warning', text: 'Read-only Default is ignored without a saved Default or for an unsupported field type.',
+                        message: 'Read-only Default is ignored without a saved Default or for an unsupported field type.',
+                        worksheet: worksheet.name, row, col, cell: worksheet.getPath(col, row) }, field);
+                }
+            }
             return field;
         } catch (error) {
             xlsxResult.addError({

@@ -407,6 +407,7 @@ export class RequestVcDocumentBlock {
         if (actionStatus?.preview) {
             removePreviewEmptyValues(document);
         }
+        PolicyUtils.setReadOnlyDefaultFields(this._schema.fields, document);
         const source = actionStatus?.preview ? structuredClone(document) : null;
 
         const disposeTables = await hydrateTablesInObject(

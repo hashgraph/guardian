@@ -199,6 +199,7 @@ export class RequestVcDocumentBlockAddon {
                 }
                 const document = _data.document;
                 const options = await ref.getOptions(user);
+                PolicyUtils.setReadOnlyDefaultFields(this._schema.fields, document);
 
                 const disposeTables = await hydrateTablesInObject(
                     document,

@@ -1,11 +1,12 @@
 import { TableFormulas } from '../../formulas/models/table-formulas';
 import { FormulasViewDialog } from '../../formulas/dialogs/formulas-view-dialog/formulas-view-dialog.component';
-import { ChangeDetectorRef, Component, DoCheck, EventEmitter, Input, OnInit, Output, QueryList, SimpleChanges, ViewChildren } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, EventEmitter, Input, OnInit, Output, QueryList, SimpleChanges, TemplateRef, ViewChildren } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import {
     isGeoCustomType,
     Schema,
     SchemaField,
+    SchemaHelper,
     SchemaRuleValidateResult,
     UnitSystem
 } from '@guardian/interfaces';
@@ -89,6 +90,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
     @Input() submitHidden: boolean = false;
     @Input() saveShown: boolean = false;
     @Input() showButtons: boolean = true;
+    @Input() fieldLabelActions?: TemplateRef<{ $implicit: IFieldControl<any> }>;
     @Input() isChildSchema: boolean = false;
     @Input() comesFromDialog: boolean = false;
     @Input() dryRun?: boolean = false;
@@ -715,7 +717,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         const customType = item.customType || '';
         const value = item.control.value;
         return customType !== 'table' && customType !== 'richText' && !this.isBoolean(item)
-            && !this.isGeoLocation(item) && this.isChosen(item) && typeof value !== 'object';
+            && (!this.isGeoLocation(item) || SchemaHelper.isDefaultReadOnly(item.field)) && this.isChosen(item) && typeof value !== 'object';
     }
 
     public get showMetadata(): boolean {
@@ -924,6 +926,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
             }));
             const result = resolveGeoDependencies(input, changed?.name || null);
             for (const field of fields) {
+                if (SchemaHelper.isDefaultReadOnly(field.field)) { continue; }
                 const value = result.values[field.name];
                 if (field.control.value !== value) {
                     field.control.setValue(value, { emitEvent: false });
@@ -1108,6 +1111,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         listItem: IFieldControl<any> | IFieldIndexControl<any>,
         isFile: boolean
     ): void {
+        if (SchemaHelper.isDefaultReadOnly(item.field)) { return; }
         const input = document.createElement('input');
         const control = listItem.control;
 

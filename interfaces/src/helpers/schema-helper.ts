@@ -391,6 +391,7 @@ export class SchemaHelper {
             conditionRequired,
             conditionUserOrdered,
             advisoryText,
+            defaultReadOnly,
         } = SchemaHelper.parseFieldComment(field.comment);
         field.suggest = suggest;
         if (typeof advisoryText === 'string' && advisoryText.trim()) {
@@ -447,6 +448,9 @@ export class SchemaHelper {
         if (Array.isArray(tableColumns)) {
             field.tableColumns = tableColumns;
         }
+        if (defaultReadOnly === true && SchemaHelper.hasDefaultValue(field) && SchemaHelper.supportsDefaultReadOnly(field)) {
+            field.defaultReadOnly = true;
+        }
         return field;
     }
 
@@ -471,7 +475,7 @@ export class SchemaHelper {
         if (field.examples) {
             property.examples = field.examples;
         }
-        if (field.default) {
+        if (SchemaHelper.hasDefaultValue(field)) {
             property.default = field.default;
         }
 
@@ -1764,6 +1768,22 @@ export class SchemaHelper {
         return document;
     }
 
+    public static hasDefaultValue(field: SchemaField): boolean {
+        return !!field.default;
+    }
+
+    public static supportsDefaultReadOnly(field: SchemaField): boolean {
+        return !!field && !field.readOnly
+            && !['policyId', 'ref', 'guardianVersion'].includes(field.name)
+            && field.type !== 'null' && !['file', 'table'].includes(field.customType)
+            && (!field.isRef || field.customType === 'geo' || field.customType === 'sentinel');
+    }
+
+    public static isDefaultReadOnly(field: SchemaField): boolean {
+        return !!field && field.defaultReadOnly === true && SchemaHelper.hasDefaultValue(field)
+            && SchemaHelper.supportsDefaultReadOnly(field);
+    }
+
     /**
      * Check that the field can carry advisory text
      * @param field
@@ -1793,6 +1813,9 @@ export class SchemaHelper {
         }
         if (field.advisoryText?.trim() && SchemaHelper.supportsAdvisoryText({ ...field, name })) {
             comment.advisoryText = field.advisoryText.trim();
+        }
+        if (SchemaHelper.isDefaultReadOnly({ ...field, name })) {
+            comment.defaultReadOnly = true;
         }
         if (field.unit) {
             comment.unit = field.unit;

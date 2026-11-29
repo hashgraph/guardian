@@ -2807,6 +2807,32 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         return !SchemasConfigurationComponent.HIDE_VALUES_TYPES.has(this.getFieldCurrentType(this.selectedField));
     }
 
+    public get selectedFieldAllowsDefaultReadOnly(): boolean {
+        return !!this.selectedField && SchemaHelper.supportsDefaultReadOnly(this.selectedField);
+    }
+
+    public get selectedFieldSupportsDefaultReadOnly(): boolean {
+        const field = this.selectedField;
+        return !!field && this.selectedFieldAllowsDefaultReadOnly
+            && field.default !== null && field.default !== undefined && field.default !== '';
+    }
+
+    public toggleDefaultReadOnly(value: boolean): void {
+        if (!this.selectedField) { return; }
+        if (value && this.selectedFieldSupportsDefaultReadOnly) {
+            this.selectedField.defaultReadOnly = true;
+        } else {
+            delete this.selectedField.defaultReadOnly;
+        }
+        this.markDirty();
+    }
+
+    private resetDefaultReadOnly(): void {
+        if (this.selectedField && !this.selectedFieldSupportsDefaultReadOnly) {
+            delete this.selectedField.defaultReadOnly;
+        }
+    }
+
     private _rebuildRefPreset(): void {
         this._refPresetFormSub?.unsubscribe();
         this._refPresetFormSub = null;
@@ -2817,9 +2843,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             return;
         }
         this.refPresetFormFields = [
-            { ...f, name: 'default', description: 'Default Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
-            { ...f, name: 'suggest', description: 'Suggested Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
-            { ...f, name: 'example', description: 'Test Value',      required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined },
+            { ...f, name: 'default', description: 'Default Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
+            { ...f, name: 'suggest', description: 'Suggested Value', required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
+            { ...f, name: 'example', description: 'Test Value',      required: false, hidden: false, default: null, suggest: null, examples: undefined, advisoryText: undefined, defaultReadOnly: undefined },
         ] as SchemaField[];
         this.refPresetValues = {
             default: f.default ?? null,
@@ -2836,6 +2862,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 if (!this._selectedField) { return; }
                 const f = this._selectedField as any;
                 f.default = value.default ?? null;
+                this.resetDefaultReadOnly();
                 f.suggest = value.suggest ?? null;
                 const ex = value.example;
                 f.examples = (ex !== null && ex !== undefined) ? [ex] : undefined;
@@ -2869,6 +2896,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public setFieldBooleanValue(key: 'default' | 'suggest', val: boolean | null): void {
         if (!this.selectedField) { return; }
         (this.selectedField as any)[key] = val;
+        this.resetDefaultReadOnly();
         this.markDirty();
     }
 
@@ -2881,12 +2909,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public setFieldPresetValue(key: 'default' | 'suggest', val: any): void {
         if (!this.selectedField) { return; }
         (this.selectedField as any)[key] = (val === '' || val === undefined) ? null : val;
+        this.resetDefaultReadOnly();
         this.markDirty();
     }
 
     public clearFieldValue(key: 'default' | 'suggest'): void {
         if (!this.selectedField) { return; }
         (this.selectedField as any)[key] = null;
+        this.resetDefaultReadOnly();
         this.markDirty();
     }
 
@@ -3477,6 +3507,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             sub.unitSystem = '';
             delete sub.enum;
             sub.default = null;
+            delete sub.defaultReadOnly;
             sub.suggest = null;
             sub.examples = undefined;
             delete sub.advisoryText;
@@ -3509,6 +3540,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             f.hidden = false;
         }
         f.default = null;
+        delete f.defaultReadOnly;
         f.suggest = null;
         f.examples = undefined;
         this._rebuildRefPreset();
@@ -3522,6 +3554,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         f.isRef = true;
         f.type = schema.iri || '';
         f.customType = 'subSchema';
+        delete f.defaultReadOnly;
         delete f.advisoryText;
         this.advisoryTextEnabled = false;
         f.format = '';

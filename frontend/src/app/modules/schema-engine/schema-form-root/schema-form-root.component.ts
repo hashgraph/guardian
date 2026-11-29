@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnInit, Optional, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnInit, Optional, Output, SimpleChanges, TemplateRef, ViewChild } from '@angular/core';
 import { SchemaFormComponent } from '../schema-form/schema-form.component';
 import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Schema, SchemaField, SchemaRuleValidateResult } from '@guardian/interfaces';
@@ -89,6 +89,7 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
     @Input() submitHidden: boolean = false;
     @Input() saveShown: boolean = false;
     @Input() showButtons: boolean = true;
+    @Input() fieldLabelActions?: TemplateRef<{ $implicit: IFieldControl<any> }>;
     @Input() isChildSchema: boolean = false;
     @Input() comesFromDialog: boolean = false;
     @Input() dryRun: boolean = false;

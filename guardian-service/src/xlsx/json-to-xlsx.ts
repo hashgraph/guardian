@@ -453,6 +453,10 @@ export class JsonToXlsx {
             .getCell(table.getCol(Dictionary.ADVISORY_TEXT), row)
             .setValue(stringToXlsx(field.advisoryText?.trim()));
 
+        worksheet
+            .getCell(table.getCol(Dictionary.READ_ONLY_DEFAULT), row)
+            .setValue(booleanToXlsx(SchemaHelper.isDefaultReadOnly(field)));
+
         const iwaPropertyCell = worksheet
             .getCell(table.getCol(Dictionary.IWA_PROPERTY), row)
             .setValue(stringToXlsx(field.property));
@@ -558,7 +562,9 @@ export class JsonToXlsx {
             .setValue(examplesToXlsx(field));
         worksheet
             .getCell(table.getCol(Dictionary.DEFAULT), row)
-            .setValue(anyToXlsx(geoDisplayValue(field.customType, field.default)));
+            .setValue(SchemaHelper.isDefaultReadOnly(field) && field.isRef && field.isArray
+                ? JSON.stringify(field.default)
+                : anyToXlsx(geoDisplayValue(field.customType, field.default)));
         worksheet
             .getCell(table.getCol(Dictionary.SUGGEST), row)
             .setValue(anyToXlsx(geoDisplayValue(field.customType, field.suggest)));

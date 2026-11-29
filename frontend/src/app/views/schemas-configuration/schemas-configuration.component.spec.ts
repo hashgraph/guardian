@@ -114,6 +114,84 @@ describe('SchemasConfigurationComponent', () => {
         return component;
     }
 
+    describe('read-only Default option', () => {
+        for (const value of ['A', '   ', false, 0, 0.5]) {
+            it(`offers the option for a nonempty editor Default ${JSON.stringify(value)}`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({ default: value });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+                component.toggleDefaultReadOnly(true);
+                expect(component.selectedField.defaultReadOnly).toBe(true);
+            });
+        }
+
+        for (const value of [null, undefined, '']) {
+            it(`hides the option for an empty Default ${JSON.stringify(value)}`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({ default: value });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            });
+        }
+
+        it('removes the flag when the Default is cleared and starts off for a new Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ default: 'A', defaultReadOnly: true });
+            component.clearFieldValue('default');
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            expect(Object.hasOwn(component.selectedField, 'defaultReadOnly')).toBe(false);
+            component.setFieldPresetValue('default', 'B');
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+            component.toggleDefaultReadOnly(true);
+            component.setFieldPresetValue('default', '');
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('keeps the option for Boolean No until save, and removes it when the Default is cleared', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ type: 'boolean', default: true, defaultReadOnly: true });
+            component.setFieldBooleanValue('default', false);
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+            component.setFieldBooleanValue('default', null);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        for (const customType of ['geo', 'sentinel', 'subSchema']) {
+            it(`offers the option on ${customType} only when supported`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({ isRef: true, type: '#Ref', customType, default: { type: 'Point', coordinates: [1, 2] } });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(customType !== 'subSchema');
+            });
+        }
+
+        it('clears the flag when the nested Default is removed', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ isRef: true, type: '#GeoJSON', customType: 'geo', default: {}, defaultReadOnly: true });
+            const values = new Subject();
+            component.onRefPresetFormChange({ valueChanges: values });
+            values.next({ default: null });
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('drops the flag on type changes that reset the Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ default: 'A', defaultReadOnly: true });
+            component.changeFieldType(FIELD_TYPES_UI.find(type => type.key === 'number')!);
+            expect(component.selectedField.default).toBeNull();
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('uses the same option in template configuration mode', () => {
+            const component = createComponent();
+            component.templateRouteValue = 'configuration';
+            expect(component.isTemplateConfigMode).toBe(true);
+            component.selectedField = makeField({ default: 'A' });
+            component.toggleDefaultReadOnly(true);
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+        });
+    });
+
     describe('field advisory text', () => {
         it('starts off, opens for typing, and deletes text when turned off', () => {
             const component = createComponent();

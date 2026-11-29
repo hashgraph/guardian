@@ -113,6 +113,7 @@ export class FieldForm {
 
     private privateFields: { [x: string]: boolean; };
     private readonlyFields: { name: string }[];
+    private readonly defaultReadOnlyControls = new WeakSet<AbstractControl>();
     private preset: any = null;
     private requiredFields: Set<string> | null = null;
     private previewPath: () => string = () => '';
@@ -704,6 +705,7 @@ export class FieldForm {
         visited.add(source);
         const expected = source.list?.length || 0;
         for (const entry of this.getDependentArrays(source)) {
+            if (SchemaHelper.isDefaultReadOnly(entry.control.field)) { continue; }
             while ((entry.control.list?.length || 0) < expected) {
                 entry.owner.appendListItem(entry.control);
             }
@@ -730,7 +732,7 @@ export class FieldForm {
                 for (const mapping of dependency.valueMappings) {
                     const sourceControl = source.control.list?.[index]?.control?.get(mapping.source.join('.'));
                     const targetControl = target.control.list?.[index]?.control?.get(mapping.target.join('.'));
-                    if (!sourceControl || !targetControl) { continue; }
+                    if (!sourceControl || !targetControl || this.rootForm.defaultReadOnlyControls.has(targetControl)) { continue; }
                     const value = sourceControl.value ?? null;
                     if (targetControl.disabled && targetControl.value === value) { continue; }
                     targetControl.setValue(value, { emitEvent: false });
@@ -1311,8 +1313,10 @@ export class FieldForm {
 
     private createFieldControl(field: SchemaField, preset?: any): IFieldControl<any> {
         const comment = this.getComment(field);
+        const defaultReadOnly = SchemaHelper.isDefaultReadOnly(field);
         const item: IFieldControl<any> = {
             ...field,
+            defaultReadOnly,
             hide: false,
             autocalculate: !!comment?.autocalculate,
             advisoryText: SchemaHelper.supportsAdvisoryText(field) && !comment?.autocalculate
@@ -1332,8 +1336,10 @@ export class FieldForm {
         if (field.isArray) {
             item.previewNamed = this.isPreviewNamed(field);
         }
-        item.preset = field.default;
-        if (preset) {
+        item.preset = defaultReadOnly
+            ? structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default)
+            : field.default;
+        if (preset && !defaultReadOnly) {
             item.isPreset = !this.rootForm.keepDefaultLabels;
             item.preset = preset[field.name];
         }
@@ -1423,7 +1429,11 @@ export class FieldForm {
             item.model = null;
         }
 
-        if (this.readonlyFields?.find((readonlyItem) =>
+        if (defaultReadOnly) {
+            if (item.control) { this.rootForm.defaultReadOnlyControls.add(item.control); }
+            item.readonly = true;
+            item.control?.disable({ emitEvent: false });
+        } else if (this.readonlyFields?.find((readonlyItem) =>
             readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
         )) {
             item.readonly = true;
@@ -1596,6 +1606,7 @@ export class FieldForm {
     }
 
     public addItem(item: IFieldControl<UntypedFormArray>, visited?: Set<IFieldControl<any>>) {
+        if (SchemaHelper.isDefaultReadOnly(item.field)) { return; }
         this.appendListItem(item);
         const seen = visited || new Set<IFieldControl<any>>();
         seen.add(item);
@@ -1609,6 +1620,7 @@ export class FieldForm {
     }
 
     public removeGroup(item: IFieldControl<any>) {
+        if (SchemaHelper.isDefaultReadOnly(item.field)) { return; }
         item.control = null;
         item.model?.destroy();
         this.form.removeControl(item.name);
@@ -1686,6 +1698,7 @@ export class FieldForm {
         listItem: IFieldIndexControl<any>,
         visited?: Set<IFieldControl<any>>
     ) {
+        if (SchemaHelper.isDefaultReadOnly(item.field)) { return; }
         if (item.list) {
             listItem.model?.destroy?.();
             const index = item.list.indexOf(listItem);
@@ -1735,6 +1748,7 @@ export class FieldForm {
     }
 
     public patchSuggestValue(item: IFieldControl<any>) {
+        if (SchemaHelper.isDefaultReadOnly(item.field)) { return; }
         const suggest = item.suggest;
         if (item.isRef) {
             const newItem = this.createFieldControl(item.field, {

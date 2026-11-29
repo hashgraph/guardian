@@ -73,7 +73,7 @@
                   }
                   @if (
                     !isFormForFinishSetup &&
-                    item.suggest &&
+                    !item.defaultReadOnly && item.suggest &&
                     isEmpty(item.control.value)
                     ) {
                     <div
@@ -187,7 +187,7 @@
                           [autoResize]="scriptAutoResize"
                           class="auto-grow"
                         ></app-form-textarea>
-                        @if (isIPFS(item)) {
+                        @if (isIPFS(item) && !item.defaultReadOnly) {
                           <div>
                             <div class="file-upload">
                               @switch (item.fileUploading) {
@@ -420,7 +420,7 @@
                     }
                     @if (
                       !isFormForFinishSetup &&
-                      item.suggest &&
+                      !item.defaultReadOnly && item.suggest &&
                       isEmpty(item.control.value)
                       ) {
                       <div
@@ -757,6 +757,7 @@
                                 <span class="sf-chip">Optional</span>
                               }
                             </button>
+                            <ng-container *ngTemplateOutlet="fieldLabelActions || null; context: { $implicit: item }"></ng-container>
                             @if (
                               item.control &&
                               !item.required &&
@@ -784,7 +785,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
@@ -908,6 +909,7 @@
                               }
                               <span class="sf-chip" [class.sf-chip-err]="err">{{ item.list?.length || 0 }} {{ item.list?.length === 1 ? 'entry' : 'entries' }}</span>
                             </button>
+                            <ng-container *ngTemplateOutlet="fieldLabelActions || null; context: { $implicit: item }"></ng-container>
                           </div>
                           @if (showMetadata) {
                             <ng-container *ngTemplateOutlet="sfMeta; context: { $implicit: item }"></ng-container>
@@ -916,7 +918,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
