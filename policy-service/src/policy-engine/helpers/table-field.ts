@@ -57,7 +57,8 @@ function defineHidden<T extends object, K extends string>(
 export async function hydrateTablesInObject(
     root: unknown,
     loadFileText: TableFileLoader,
-    delimiter: string = ','
+    delimiter: string = ',',
+    skipField?: (parent: object, name: string) => boolean
 ): Promise<() => void> {
     if (root === null || root === undefined) {
         return () => {
@@ -140,6 +141,9 @@ export async function hydrateTablesInObject(
         const keys = Object.keys(objectNode);
 
         for (const key of keys) {
+            if (skipField?.(objectNode, key)) {
+                continue;
+            }
             const original = objectNode[key];
             await processCandidate(original, (v) => { objectNode[key] = v; });
         }

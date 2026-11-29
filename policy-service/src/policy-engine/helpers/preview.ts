@@ -287,7 +287,7 @@ export function fillPreviewPlaceholders(fields: SchemaField[] | undefined, docum
         return;
     }
     for (const field of fields || []) {
-        if (field.autocalculate) {
+        if (field.autocalculate || SchemaHelper.isDefaultReadOnly(field)) {
             continue;
         }
         const current = Reflect.get(document, field.name);

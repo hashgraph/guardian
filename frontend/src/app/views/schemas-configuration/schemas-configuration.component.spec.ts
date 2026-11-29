@@ -1,5 +1,5 @@
 import { of, Subject, throwError } from 'rxjs';
-import { Schema, SchemaEntity, SchemaField } from '@guardian/interfaces';
+import { Schema, SchemaCategory, SchemaEntity, SchemaField } from '@guardian/interfaces';
 import { SchemasConfigurationComponent } from './schemas-configuration.component';
 import { FIELD_TYPES_UI } from 'src/app/modules/schema-engine/field-type-ui';
 
@@ -125,13 +125,30 @@ describe('SchemasConfigurationComponent', () => {
             });
         }
 
-        for (const value of [null, undefined, '']) {
+        for (const value of [null, undefined, '', []]) {
             it(`hides the option for an empty Default ${JSON.stringify(value)}`, () => {
                 const component = createComponent();
                 component.selectedField = makeField({ default: value });
                 expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
             });
         }
+
+        for (const category of [SchemaCategory.TAG, SchemaCategory.SYSTEM, SchemaCategory.STATISTIC, SchemaCategory.LABEL]) {
+            it(`hides the option for a ${category} schema with a Default`, () => {
+                const component = createComponent();
+                component.selectedSchema = { category };
+                component.selectedField = makeField({ default: 'A' });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            });
+        }
+
+        it('retains an empty list Default and turns the lock off', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ isArray: true, default: ['A'], defaultReadOnly: true });
+            component.setFieldPresetValue('default', []);
+            expect(component.selectedField.default).toEqual([]);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
 
         it('removes the flag when the Default is cleared and starts off for a new Default', () => {
             const component = createComponent();

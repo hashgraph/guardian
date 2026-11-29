@@ -407,13 +407,15 @@ export class RequestVcDocumentBlock {
         if (actionStatus?.preview) {
             removePreviewEmptyValues(document);
         }
-        PolicyUtils.setReadOnlyDefaultFields(this._schema.fields, document);
         const source = actionStatus?.preview ? structuredClone(document) : null;
-
-        const disposeTables = await hydrateTablesInObject(
-            document,
-            async (fileId: string) => loadFileTextById(ref, fileId),
+        const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+            this._schema.fields, document, this._schema.conditions
         );
+
+        const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+        const disposeTables = readOnlyDefaults
+            ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+            : await hydrateTablesInObject(document, loadTable);
 
         if (actionStatus?.preview) {
             const unavailable = collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
@@ -424,6 +426,10 @@ export class RequestVcDocumentBlock {
             const dependencies: Record<string, string[]> = {};
             const errors: string[] = [];
             calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            if (readOnlyDefaults) {
+                disposeTables();
+                readOnlyDefaults.finish(source);
+            }
             actionStatus.setPreviewSource({
                 schema: this._schema.iri,
                 document: source,
@@ -438,7 +444,9 @@ export class RequestVcDocumentBlock {
                 actionStatus.addPreviewRead(this._schema.iri, path);
             }
             if (errors.length && !previewFields) {
-                disposeTables();
+                if (!readOnlyDefaults) {
+                    disposeTables();
+                }
                 throw new Error(errors[0]);
             }
             for (const error of errors) {
@@ -446,9 +454,13 @@ export class RequestVcDocumentBlock {
             }
         } else {
             PolicyUtils.setAutoCalculateFields(this._schema, document);
+            disposeTables();
+            readOnlyDefaults?.finish();
         }
 
-        disposeTables();
+        if (actionStatus?.preview && !readOnlyDefaults) {
+            disposeTables();
+        }
 
         return document;
     }

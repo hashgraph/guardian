@@ -462,8 +462,15 @@ export class XlsxToJson {
             const fieldPaths = new Map<string, string[]>();
 
             let parents: SchemaField[] = [];
+            let builtInRefLevel: number | null = null;
+            const ignoredRows = new Set<number>();
             for (; row < range.e.r; row++) {
                 const groupIndex = worksheet.getRow(row).getOutline();
+                if (builtInRefLevel !== null && groupIndex > builtInRefLevel) {
+                    ignoredRows.add(row);
+                    continue;
+                }
+                builtInRefLevel = null;
                 const field: SchemaField = XlsxToJson.readField(
                     worksheet,
                     table,
@@ -473,6 +480,9 @@ export class XlsxToJson {
                     groupIndex > 0
                 );
                 if (field) {
+                    if (FieldTypes.isBuiltInRef(field)) {
+                        builtInRefLevel = groupIndex;
+                    }
                     allFields.set(field.title, field);
                     parents = parents.slice(0, groupIndex);
                     parents[groupIndex] = field;
@@ -531,6 +541,7 @@ export class XlsxToJson {
             row = table.end.r + 1;
             const conditionCache: XlsxSchemaConditions[] = [];
             for (; row < range.e.r; row++) {
+                if (ignoredRows.has(row)) { continue; }
                 const condition = XlsxToJson.readCondition(
                     worksheet,
                     table,
@@ -550,11 +561,13 @@ export class XlsxToJson {
                 table,
                 allFields,
                 fieldPaths,
-                xlsxResult
+                xlsxResult,
+                ignoredRows
             );
             row = table.end.r + 1;
             const expressions: XlsxExpressions = new XlsxExpressions();
             for (; row < range.e.r; row++) {
+                if (ignoredRows.has(row)) { continue; }
                 XlsxToJson.readExpression(
                     worksheet,
                     table,
@@ -828,9 +841,13 @@ export class XlsxToJson {
                     const defaultValue = worksheet
                         .getCell(table.getCol(Dictionary.DEFAULT), row)
                         .getValue<any>();
-                    field.default = field.isArray && !field.isRef
-                        ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
-                        : parseType(xlsxToPresetValue(field, defaultValue));
+                    if (readOnlyDefault && field.isArray && typeof defaultValue === 'string' && /^\[\s*\]$/.test(defaultValue.trim())) {
+                        field.default = [];
+                    } else {
+                        field.default = field.isArray && !field.isRef
+                            ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
+                            : parseType(xlsxToPresetValue(field, defaultValue));
+                    }
                     XlsxToJson.checkGeoPreset(
                         worksheet, table, field, Dictionary.DEFAULT, defaultValue, field.default, row, xlsxResult
                     );
@@ -850,7 +867,7 @@ export class XlsxToJson {
             }
 
             if (readOnlyDefault) {
-                if (SchemaHelper.hasDefaultValue(field) && SchemaHelper.supportsDefaultReadOnly(field)) {
+                if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
                     field.defaultReadOnly = true;
                 } else {
                     const col = table.getCol(Dictionary.READ_ONLY_DEFAULT);
@@ -1489,7 +1506,8 @@ export class XlsxToJson {
         table: Table,
         allFields: Map<string, SchemaField>,
         fieldPaths: Map<string, string[]>,
-        xlsxResult: XlsxResult
+        xlsxResult: XlsxResult,
+        ignoredRows: ReadonlySet<number> = new Set()
     ): ISchemaArrayDependency[] {
         const dependencies: ISchemaArrayDependency[] = [];
         if (!table.hasCol(Dictionary.REPEATABLE_LINKS)) {
@@ -1528,6 +1546,7 @@ export class XlsxToJson {
         };
 
         for (let row = table.end.r + 1; row < range.e.r; row++) {
+            if (ignoredRows.has(row)) { continue; }
             if (worksheet.outColumnRange(col)) {
                 break;
             }

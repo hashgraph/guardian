@@ -138,6 +138,32 @@ describe('Schema template artifact', () => {
         assert.equal(validation.formulae[0], `'IWA Properties'!$A$2:$A$${lastDataRow}`);
     });
 
+    it('documents SentinelHUB immediately after GeoJSON in Supported Field Types', async () => {
+        const raw = new ExcelJS.Workbook();
+        await raw.xlsx.readFile(TEMPLATE);
+        const readme = raw.getWorksheet('README');
+        const rows = [];
+        readme.eachRow(row => rows.push(row));
+        const start = rows.find(row => row.getCell(1).text.trim() === 'SUPPORTED FIELD TYPES');
+        assert.ok(start, 'Supported Field Types section is missing');
+        const end = rows.find(row => row.number > start.number && row.getCell(1).text.trim() === 'ENUMS TAB');
+        assert.ok(end, 'Enums section following the supported types is missing');
+        const types = rows.filter(row => row.number > start.number && row.number < end.number);
+        const geo = types.find(row => row.getCell(1).text === 'GeoJSON');
+        const sentinel = types.filter(row => row.getCell(1).text === 'SentinelHUB');
+        assert.ok(geo, 'GeoJSON documentation is missing');
+        assert.equal(sentinel.length, 1, 'SentinelHUB must appear exactly once in Supported Field Types');
+        assert.equal(sentinel[0].number, geo.number + 1);
+        assert.deepEqual([1, 2, 3].map(col => sentinel[0].getCell(col).text), [
+            'SentinelHUB',
+            'Satellite image request (layers, format, cloud cover, size, time range, area).',
+            '—',
+        ]);
+        for (const col of [1, 2, 3]) {
+            assert.deepEqual(sentinel[0].getCell(col).style, geo.getCell(col).style);
+        }
+    });
+
     it('lists the IWA warnings right after the other common errors', () => {
         const readme = workbook.getWorksheet('README');
         let row = 1;
@@ -167,6 +193,8 @@ describe('Schema template artifact column layout', () => {
         assert.deepEqual(sheet.getCell('N6').style, sheet.getCell('M6').style);
         assert.deepEqual(sheet.getCell('O6').style, sheet.getCell('M6').style);
         assert.deepEqual(sheet.getCell('P6').style, sheet.getCell('M6').style);
+        assert.equal(sheet.getColumn('P').width, 25);
+        assert.equal(sheet.getColumn('K').width, 15);
         for (let row = 7; row <= 46; row++) {
             assert.deepEqual(sheet.getCell(row, 14).style, sheet.getCell(row, 13).style);
             assert.deepEqual(sheet.getCell(row, 15).style, sheet.getCell(row, 13).style);

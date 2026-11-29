@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -26,7 +26,18 @@ import { AnyBlockType, IPolicyDocument } from '../policy-engine.interface.js';
 import { IHederaCredentials, IRelayerAccount, PolicyUser, UserCredentials } from '../policy-user.js';
 import { guardianVersion } from '../../version.js';
 import { buildTableHelper } from '../helpers/table-field-core.js';
-import { assertPreviewFiniteResult, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
+import { assertPreviewFiniteResult, collectPreviewUnavailablePaths, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
+
+interface ReadOnlyDefaultTarget {
+    field: SchemaField;
+    parent: object;
+    path: string[];
+}
+
+interface ReadOnlyDefaults {
+    finish(source?: object): void;
+    isLockedField(parent: object, name: string): boolean;
+}
 
 export enum QueryType {
     eq = 'equal',
@@ -2057,22 +2068,111 @@ export class PolicyUtils {
         }
     }
 
-    public static setReadOnlyDefaultFields(fields: SchemaField[] | undefined, document: any): void {
-        if (!document || typeof document !== 'object' || Array.isArray(document)) {
+    public static setReadOnlyDefaultFields(
+        fields: SchemaField[] | undefined,
+        document: unknown,
+        conditions?: SchemaCondition[]
+    ): ReadOnlyDefaults | undefined {
+        const hasLockedField = (scope: SchemaField[]): boolean =>
+            (scope || []).some(field => SchemaHelper.isDefaultReadOnly(field) || (field.isRef && hasLockedField(field.fields)));
+        if (!hasLockedField(fields)) {
             return;
         }
-        for (const field of fields || []) {
-            if (SchemaHelper.isDefaultReadOnly(field)) {
-                document[field.name] = structuredClone(
-                    field.isArray && !Array.isArray(field.default) ? [field.default] : field.default
-                );
-            } else if (field.isRef) {
-                const value = document[field.name];
-                for (const child of Array.isArray(value) ? value : [value]) {
-                    PolicyUtils.setReadOnlyDefaultFields(field.fields, child);
+
+        const targets: ReadOnlyDefaultTarget[] = [];
+        let hasConditions = !!conditions?.length;
+        const collect = (scope: SchemaField[], node: unknown, prefix: string[]): void => {
+            if (!node || typeof node !== 'object' || Array.isArray(node)) {
+                return;
+            }
+            for (const field of scope || []) {
+                if (SchemaHelper.isDefaultReadOnly(field)) {
+                    targets.push({ field, parent: node, path: [...prefix, field.name] });
+                } else if (field.isRef) {
+                    const value = Reflect.get(node, field.name);
+                    const path = [...prefix, field.name];
+                    hasConditions ||= !!field.conditions?.length;
+                    if (Array.isArray(value)) {
+                        value.forEach((entry, index) => collect(field.fields, entry, [...path, String(index)]));
+                    } else {
+                        collect(field.fields, value, path);
+                    }
                 }
             }
+        };
+        collect(fields, document, []);
+
+        const originals = new WeakMap<object, Map<string, { present: boolean; value: unknown }>>();
+        const lockedNames = new WeakMap<object, Set<string>>();
+        for (const { field, parent } of targets) {
+            const names = lockedNames.get(parent) || new Set<string>();
+            names.add(field.name);
+            lockedNames.set(parent, names);
         }
+        const copyDefault = (field: SchemaField): unknown =>
+            structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default);
+        const apply = (source?: object): void => {
+            const enforced = new Set<ReadOnlyDefaultTarget>();
+            for (let pass = 0; pass <= targets.length; pass++) {
+                const unavailable = hasConditions
+                    ? new Set(collectPreviewUnavailablePaths(fields, conditions, document))
+                    : null;
+                let changed = false;
+                for (const target of targets) {
+                    const { field, parent, path } = target;
+                    const { name } = field;
+                    const visible = !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));
+                    let saved = originals.get(parent);
+                    if (visible && !enforced.has(target)) {
+                        if (!saved) {
+                            saved = new Map();
+                            originals.set(parent, saved);
+                        }
+                        if (!saved.has(name)) {
+                            saved.set(name, { present: Object.hasOwn(parent, name), value: Reflect.get(parent, name) });
+                        }
+                        Reflect.set(parent, name, copyDefault(field));
+                        enforced.add(target);
+                        changed = true;
+                    } else if (!visible && saved?.has(name)) {
+                        const original = saved.get(name);
+                        if (original.present) {
+                            Reflect.set(parent, name, original.value);
+                        } else {
+                            Reflect.deleteProperty(parent, name);
+                        }
+                        saved.delete(name);
+                        enforced.delete(target);
+                        changed = true;
+                    }
+                }
+                if (!changed || !hasConditions) {
+                    break;
+                }
+            }
+            if (source) {
+                for (const { field, path } of enforced) {
+                    const parent = path.slice(0, -1).reduce<unknown>((node, part) =>
+                        node && typeof node === 'object' ? Reflect.get(node, part) : undefined, source);
+                    if (parent && typeof parent === 'object') {
+                        Reflect.set(parent, field.name, copyDefault(field));
+                    }
+                }
+            }
+        };
+        if (targets.length) {
+            apply();
+        }
+        return {
+            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) ?? false,
+            finish: (source?: object) => {
+                targets.length = 0;
+                collect(fields, document, []);
+                if (targets.length) {
+                    apply(source);
+                }
+            }
+        };
     }
 
     public static setAutoCalculateFields(schema: Schema, document: any): void {

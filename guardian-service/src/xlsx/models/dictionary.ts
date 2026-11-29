@@ -485,6 +485,10 @@ export class FieldTypes {
         )
     }
 
+    public static isBuiltInRef(field: IFieldTypes): boolean {
+        return !!field.isRef && (field.customType === 'geo' || field.customType === 'sentinel');
+    }
+
     public static findByName(name: string): IFieldTypes {
         for (const type of FieldTypes.default) {
             if (type.name === name) {

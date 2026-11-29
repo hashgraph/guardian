@@ -5,7 +5,8 @@ import { Schema } from '../dist/models/schema.js';
 import { SCHEMA_FIELD_PROPERTIES } from '../dist/helpers/schema-field-properties.js';
 
 const field = (extra = {}) => ({ name: 'project', description: 'Project', type: 'string',
-    required: false, isArray: false, isRef: false, default: 'Verra', defaultReadOnly: true, ...extra });
+    required: false, isArray: false, isRef: false, availableOptions: [],
+    default: 'Verra', defaultReadOnly: true, ...extra });
 const build = (extra) => SchemaHelper.buildField(field(extra), 'project', 'ctx');
 const read = (prop) => SchemaHelper.parseField('project', prop, false, 'ctx');
 
@@ -77,5 +78,64 @@ describe('Schema read-only defaults', () => {
         for (const $comment of [undefined, '{bad', '{"hidden":true}']) {
             assert.equal(read({ type: 'string', default: 'A', $comment }).defaultReadOnly, undefined);
         }
+    });
+
+    it('keeps the empty list Default without the flag in JSON and JSON Schema', () => {
+        const property = build({ isArray: true, default: [] });
+        assert.deepEqual(property.default, []);
+        assert.equal(JSON.parse(property.$comment).defaultReadOnly, undefined);
+        assert.equal(read({ ...property, $comment: '{"defaultReadOnly":true}' }).defaultReadOnly, undefined);
+
+        const json = SchemaToJson.fieldToJson(field({ isArray: true, default: [] }), 0);
+        assert.equal(json.defaultReadOnly, undefined);
+        const restored = JsonToSchema.fromField({ ...json, defaultReadOnly: true }, 0, [], 'VC', new Set(), new ErrorContext());
+        assert.deepEqual(restored.default, []);
+        assert.equal(restored.defaultReadOnly, undefined);
+    });
+
+    it('drops a flag on an empty list in a raw schema and keeps its other metadata', () => {
+        const property = { type: 'array', items: { type: 'string' }, default: [], $comment: '{"hidden":true,"defaultReadOnly":true}' };
+        const schema = { category: 'POLICY', document: { properties: { project: property } } };
+        SchemaHelper.validateReadOnlyDefaults(schema);
+        assert.deepEqual(property.default, []);
+        assert.deepEqual(JSON.parse(property.$comment), { hidden: true });
+    });
+
+    it('allows a locked source and a count-only link into a list with locked children', () => {
+        const document = {
+            $comment: JSON.stringify({ arrayDependencies: [{
+                on: ['source'], field: ['target'], kind: 'array'
+            }] }),
+            properties: {
+                source: build({ isArray: true, default: ['Verra'] }),
+                target: { type: 'array', items: { $ref: '#Entry' } }
+            },
+            $defs: { '#Entry': { properties: { project: build() } } }
+        };
+        assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document }));
+        document.properties.target = build({ isArray: true, default: ['Verra'] });
+        assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document }), /Field "target": remove the Repeatable Link/);
+    });
+
+    it('rejects a link from an embedded schema into part of a locked SentinelHUB field', () => {
+        const source = { type: 'array', items: { $ref: '#Source' } };
+        const target = { type: 'array', items: { $ref: '#Target' } };
+        const image = build({ isRef: true, type: '#SentinelHUB', customType: 'sentinel', default: { layers: ['Layer'] } });
+        const schema = { document: {
+            properties: { section: { $ref: '#Section' } },
+            $defs: {
+                '#Section': {
+                    properties: { source, target },
+                    $comment: JSON.stringify({ arrayDependencies: [{
+                        on: ['source'], field: ['target'], kind: 'array',
+                        valueMappings: [{ source: ['layer'], target: ['image', 'layers'] }]
+                    }] })
+                },
+                '#Source': { properties: { layer: { type: 'string' } } },
+                '#Target': { properties: { image } }
+            }
+        } };
+        assert.throws(() => SchemaHelper.validateReadOnlyDefaults(schema), /Field "section.target.image": remove the Repeatable Link/);
+        assert.doesNotThrow(() => SchemaHelper.validateReadOnlyDefaults({ document: schema.document.$defs['#Target'] }));
     });
 });

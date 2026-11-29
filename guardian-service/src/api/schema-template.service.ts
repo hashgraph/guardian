@@ -3266,6 +3266,7 @@ async function updateAppliedSchemaTemplate(
                 resolutions,
                 previousSnapshot.schemas?.schemas?.[templateSchemaId]
             );
+            SchemaHelper.validateReadOnlyDefaults(target);
             await DatabaseServer.updateSchema(target.id, target);
             schemaMap[templateSchemaId] = target.id;
             if (targetSourceIri && target.iri) {

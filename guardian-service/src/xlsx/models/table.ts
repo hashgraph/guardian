@@ -253,7 +253,7 @@ export class Table {
         this._fieldHeaders.set(Dictionary.READ_ONLY_DEFAULT,
             new TableHeader(Dictionary.READ_ONLY_DEFAULT, false)
                 .setStyle(this.fieldHeadersStyle)
-                .setWidth(20)
+                .setWidth(25)
         );
         // Separate from _fieldHeaders so aliases do not count as columns
         this._fieldAliases = new Map(LEGACY_FIELD_HEADERS);

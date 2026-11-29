@@ -1,7 +1,39 @@
-import { CheckResult, PresetPath, removeObjectProperties, SchemaHelper } from '@guardian/interfaces';
+import { CheckResult, IPresetFieldMapping, PresetPath, removeObjectProperties, Schema, SchemaField, SchemaHelper } from '@guardian/interfaces';
 import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
 import deepEqual from 'deep-equal';
+import type { BlockValidator } from '../block-validators/index.js';
 import { PolicyUtils } from './utils.js';
+
+export function validateReadonlyPresets(
+    validator: Pick<BlockValidator, 'getSchema' | 'addError'>,
+    options: { schema?: unknown; presetSchema?: unknown; presetFields?: IPresetFieldMapping[] }
+): void {
+    const { schema: iri, presetSchema, presetFields: mappings } = options;
+    if (!presetSchema || typeof iri !== 'string') {
+        return;
+    }
+    const targets = (Array.isArray(mappings) ? mappings : []).filter(mapping =>
+        mapping?.readonly === true && typeof mapping.name === 'string' && mapping.name && mapping.value
+        && (!PresetPath.isNested(mapping) || PresetPath.isCompatible(mapping)));
+    if (!targets.length) {
+        return;
+    }
+    const schema = validator.getSchema(iri);
+    if (!SchemaHelper.hasDefaultReadOnlyComment(schema?.document)) {
+        return;
+    }
+    const fields = new Schema(schema).fields;
+    const locked = (items: SchemaField[], prefix: string): string[] =>
+        (items || []).flatMap(field => {
+            const path = prefix + field.name;
+            return SchemaHelper.isDefaultReadOnly(field) ? [path] : locked(field.fields, path + '.');
+        });
+    for (const path of locked(fields, '')) {
+        if (targets.some(({ name }) => name === path || name.startsWith(path + '.') || path.startsWith(name + '.'))) {
+            validator.addError(`Field "${path}": remove preset readonly or Read-only Default.`);
+        }
+    }
+}
 
 /**
  * Checks that the readonly preset fields of a request were not modified.

@@ -1,6 +1,7 @@
 import { GenerateUUIDv4, IOwner, ISchema, ISchemaDocument, SchemaCondition, SchemaIfCondition, SchemaField, SchemaFieldPredicate, SchemaPredicateComparator, ISchemaArrayDependency } from '../index.js';
 
 import { SchemaDataTypes } from '../interface/schema-document.interface.js';
+import { SchemaCategory } from '../type/schema-category.type.js';
 import { IIwaFieldRemap, IIwaUpgradeReport, mapIwaPathV1ToV3 } from '../type/iwa-version.type.js';
 import { Schema } from '../models/schema.js';
 import geoJson from './geojson-schema/geo-json.js';
@@ -448,7 +449,7 @@ export class SchemaHelper {
         if (Array.isArray(tableColumns)) {
             field.tableColumns = tableColumns;
         }
-        if (defaultReadOnly === true && SchemaHelper.hasDefaultValue(field) && SchemaHelper.supportsDefaultReadOnly(field)) {
+        if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly })) {
             field.defaultReadOnly = true;
         }
         return field;
@@ -1772,6 +1773,17 @@ export class SchemaHelper {
         return !!field.default;
     }
 
+    public static hasVisibleDefault(field: SchemaField): boolean {
+        const value = field.default;
+        return value !== null && value !== undefined && value !== ''
+            && (!Array.isArray(value) || value.length > 0);
+    }
+
+    public static allowsDefaultReadOnly(category: SchemaCategory): boolean {
+        return category === SchemaCategory.POLICY || category === SchemaCategory.MODULE
+            || category === SchemaCategory.TOOL || category === SchemaCategory.TEMPLATE;
+    }
+
     public static supportsDefaultReadOnly(field: SchemaField): boolean {
         return !!field && !field.readOnly
             && !['policyId', 'ref', 'guardianVersion'].includes(field.name)
@@ -1781,7 +1793,112 @@ export class SchemaHelper {
 
     public static isDefaultReadOnly(field: SchemaField): boolean {
         return !!field && field.defaultReadOnly === true && SchemaHelper.hasDefaultValue(field)
-            && SchemaHelper.supportsDefaultReadOnly(field);
+            && SchemaHelper.hasVisibleDefault(field) && SchemaHelper.supportsDefaultReadOnly(field);
+    }
+
+    public static hasDefaultReadOnlyComment(document: ISchemaDocument | string): boolean {
+        if (typeof document === 'string') {
+            return document.includes('defaultReadOnly') || document.includes('\\u');
+        }
+        const seen = new Set<ISchemaDocument>();
+        const visit = (node: ISchemaDocument): boolean => {
+            if (!node || seen.has(node)) {
+                return false;
+            }
+            seen.add(node);
+            let found = false;
+            SchemaHelper.walkDocumentProperties(node, (property) => {
+                const comment = SchemaHelper.getCommentTarget(property)?.$comment;
+                found ||= typeof comment === 'string' && (comment.includes('defaultReadOnly') || comment.includes('\\u'));
+            });
+            return found || Object.values(node.$defs || {}).some(visit);
+        };
+        return visit(document);
+    }
+
+    public static validateReadOnlyDefaults(
+        schema: Pick<ISchema, 'category' | 'system'> & { document?: ISchemaDocument | string },
+        category = schema?.category ?? (schema?.system ? SchemaCategory.SYSTEM : undefined)
+    ): void {
+        const raw = schema?.document;
+        if (!SchemaHelper.hasDefaultReadOnlyComment(raw)) {
+            return;
+        }
+        const document: ISchemaDocument = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const scopes: { comment: string; path: string[] }[] = [];
+        const locked: string[][] = [];
+        let changed = false;
+        const visit = (node: ISchemaDocument, prefix: string[], ancestors: Set<ISchemaDocument>): void => {
+            if (!node || ancestors.has(node)) {
+                return;
+            }
+            const next = new Set(ancestors).add(node);
+            if (node.$comment) {
+                scopes.push({ comment: node.$comment, path: prefix });
+            }
+            SchemaHelper.walkDocumentProperties(node, (property, path, name) => {
+                const target = SchemaHelper.getCommentTarget(property);
+                if (typeof target?.$comment === 'string'
+                    && (target.$comment.includes('defaultReadOnly') || target.$comment.includes('\\u'))) {
+                    const comment = SchemaHelper.parseFieldComment(target.$comment);
+                    if (Object.hasOwn(comment, 'defaultReadOnly')) {
+                        const value = target.default;
+                        const label = `Field "${path.join('.')}"`;
+                        if (comment.defaultReadOnly === true && category && !SchemaHelper.allowsDefaultReadOnly(category)
+                            && (!Array.isArray(value) || value.length > 0)) {
+                            throw new Error(`${label}: Read-only Default is only supported in policy, module, tool and template schemas.`);
+                        }
+                        const field = SchemaHelper.parseField(name, property, false, '');
+                        if (SchemaHelper.isDefaultReadOnly(field)) {
+                            if (field.autocalculate) {
+                                throw new Error(`${label}: remove Auto Calculate or Read-only Default.`);
+                            }
+                            if (field.isUpdatable) {
+                                throw new Error(`${label}: remove Updatable field or Read-only Default.`);
+                            }
+                            locked.push(path);
+                        } else {
+                            delete comment.defaultReadOnly;
+                            target.$comment = JSON.stringify(comment);
+                            changed = true;
+                        }
+                    }
+                }
+                const ref = (target?.type === SchemaDataTypes.array ? target.items : target)?.$ref;
+                if (ref) {
+                    visit(node.$defs?.[ref] || document.$defs?.[ref], path, next);
+                }
+            }, prefix);
+        };
+        visit(document, [], new Set());
+        if (changed && typeof raw === 'string') {
+            schema.document = document;
+        }
+        if (!locked.length) {
+            return;
+        }
+        const startsWith = (path: string[], prefix: string[]) =>
+            prefix.length <= path.length && prefix.every((part, index) => path[index] === part);
+        for (const scope of scopes) {
+            const links = SchemaHelper.parseSchemaComment(scope.comment).arrayDependencies;
+            for (const link of Array.isArray(links) ? links : []) {
+                if (!Array.isArray(link?.field)) {
+                    continue;
+                }
+                const list = [...scope.path, ...link.field];
+                const conflict = locked.find(path => startsWith(list, path)
+                    || (Array.isArray(link.valueMappings) && link.valueMappings.some(mapping => {
+                        if (!Array.isArray(mapping?.target) || !mapping.target.length) {
+                            return false;
+                        }
+                        const target = [...list, ...mapping.target];
+                        return startsWith(target, path) || startsWith(path, target);
+                    })));
+                if (conflict) {
+                    throw new Error(`Field "${conflict.join('.')}": remove the Repeatable Link targeting this field or Read-only Default.`);
+                }
+            }
+        }
     }
 
     /**

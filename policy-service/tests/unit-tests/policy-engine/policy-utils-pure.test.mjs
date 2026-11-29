@@ -229,7 +229,7 @@ describe('@unit PolicyUtils read-only defaults', () => {
     });
 
     it('ignores flags without a saved Default and system fields', () => {
-        for (const value of [undefined, null, '', false, 0]) {
+        for (const value of [undefined, null, '', false, 0, []]) {
             const document = { country: 'kept' };
             PolicyUtils.setReadOnlyDefaultFields([locked({ default: value })], document);
             assert.equal(document.country, 'kept');

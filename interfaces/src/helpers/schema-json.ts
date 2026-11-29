@@ -1160,8 +1160,8 @@ export class JsonToSchema {
 
             readOnly: false,
         }
-        if (JsonToSchema.fromBoolean(value.defaultReadOnly, context.add('defaultReadOnly'))
-            && SchemaHelper.hasDefaultValue(field) && SchemaHelper.supportsDefaultReadOnly(field)) {
+        const defaultReadOnly = JsonToSchema.fromBoolean(value.defaultReadOnly, context.add('defaultReadOnly'));
+        if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly })) {
             field.defaultReadOnly = true;
         }
         if (allFields.has(field.name)) {

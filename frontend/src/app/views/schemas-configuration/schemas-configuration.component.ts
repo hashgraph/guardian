@@ -2808,13 +2808,13 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public get selectedFieldAllowsDefaultReadOnly(): boolean {
-        return !!this.selectedField && SchemaHelper.supportsDefaultReadOnly(this.selectedField);
+        return !!this.selectedField && SchemaHelper.supportsDefaultReadOnly(this.selectedField)
+            && SchemaHelper.allowsDefaultReadOnly(this.selectedSchema?.category ?? this.getCategory());
     }
 
     public get selectedFieldSupportsDefaultReadOnly(): boolean {
         const field = this.selectedField;
-        return !!field && this.selectedFieldAllowsDefaultReadOnly
-            && field.default !== null && field.default !== undefined && field.default !== '';
+        return !!field && this.selectedFieldAllowsDefaultReadOnly && SchemaHelper.hasVisibleDefault(field);
     }
 
     public toggleDefaultReadOnly(value: boolean): void {
