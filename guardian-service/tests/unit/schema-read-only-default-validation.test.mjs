@@ -203,6 +203,27 @@ describe('Read-only Default validation on schema save paths', () => {
         assert.deepEqual(JSON.parse(stored[0].document.properties.tags.$comment), { hidden: true });
     });
 
+    for (const value of [undefined, null, '', []]) {
+        it(`creates and updates a Table with an empty Default of ${JSON.stringify(value)}`, async () => {
+            const table = {
+                type: 'string', $comment: '{"customType":"table","defaultReadOnly":true}',
+                ...(value === undefined ? {} : { default: value }),
+            };
+            const item = makeSchema({ table });
+            const create = await run(MessageAPI.CREATE_SCHEMA, { item: structuredClone(item) });
+            const update = await run(MessageAPI.UPDATE_SCHEMA, { item: { ...structuredClone(item), id: 'saved' } });
+            assert.ok(ok(create), create.error);
+            assert.ok(ok(update), update.error);
+            assert.equal(stored.length, 2);
+            for (const row of stored) {
+                const property = row.document.properties.table;
+                assert.deepEqual(JSON.parse(property.$comment), { customType: 'table' });
+                assert.equal(Object.hasOwn(property, 'default'), value !== undefined);
+                assert.deepEqual(property.default, value);
+            }
+        });
+    }
+
     const unsupported = [
         ['Table', { ...scalar({ defaultReadOnly: true, customType: 'table' }), type: 'object', default: {} }],
         ['GeoJSON', { ...scalar({ defaultReadOnly: true, customType: 'geo' }), $ref: '#GeoJSON', type: undefined,
@@ -293,6 +314,29 @@ describe('Read-only Default validation on schema save paths', () => {
             assert.equal(answer.default, value);
             assert.equal(answer.$ref, $ref);
             assert.equal(JSON.parse(answer.$comment).defaultReadOnly, true);
+        });
+    }
+
+    for (const [placement, place] of [
+        ['root if/then', entry => entry],
+        ['allOf inside a condition branch', entry => ({
+            allOf: [{ if: entry.if, then: { allOf: [entry.then] } }],
+        })],
+    ]) {
+        it(`keeps the lock on create and update with a rule in a ${placement}`, async () => {
+            const item = makeSchema({
+                kind: { type: 'string', enum: ['other'] },
+                answer: scalar({ defaultReadOnly: true }, 'A'),
+            }, place({
+                if: { properties: { kind: { const: 'project' } }, required: ['kind'] },
+                then: { properties: { answer: { enum: ['B'] } } },
+            }));
+            const create = await run(MessageAPI.CREATE_SCHEMA, { item: structuredClone(item) });
+            const update = await run(MessageAPI.UPDATE_SCHEMA, { item: { ...structuredClone(item), id: 'saved' } });
+            assert.ok(ok(create), create.error);
+            assert.ok(ok(update), update.error);
+            assert.deepEqual(stored.map(row => row.document.properties.answer),
+                [item.document.properties.answer, item.document.properties.answer]);
         });
     }
 

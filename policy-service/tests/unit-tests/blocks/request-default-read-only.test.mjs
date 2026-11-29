@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
+import Ajv from 'ajv';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { Schema } from '@guardian/interfaces';
 import { RequestVcDocumentBlock } from '../../../dist/policy-engine/blocks/request-vc-document-block.js';
 import { RequestVcDocumentBlockAddon } from '../../../dist/policy-engine/blocks/request-vc-document-block-addon.js';
@@ -47,6 +49,103 @@ describe('@unit Request blocks read-only defaults', () => {
 
     const examples = nestedDefaultCases();
     for (const mode of ['request', 'addon', 'preview']) {
+        for (const [keyword, forbiddenBranch, paired] of [
+            ['allOf', 'then', false],
+            ['anyOf', 'else', false],
+            ['allOf', 'then', true],
+        ]) {
+            it(`${mode}: applies a locked Default only outside a false ${keyword} ${forbiddenBranch} rule${paired ? ' with a paired branch' : ''}`, async () => {
+                const gate = { properties: { kind: { const: 'hidden' } }, required: ['kind'] };
+                const rule = { if: gate, [forbiddenBranch]: { properties: { country: false, ordinary: false } } };
+                if (paired) {
+                    rule.else = { properties: { country: { type: 'string' } } };
+                }
+
+                for (const locked of [false, true]) {
+                    const raw = {
+                        type: 'object',
+                        properties: {
+                            kind: { type: 'string' },
+                            country: { type: 'string', default: 'Verra', ...(locked && { $comment: '{"defaultReadOnly":true}' }) },
+                            ordinary: { type: 'string', default: 'ordinary' },
+                        },
+                        [keyword]: [rule],
+                    };
+                    const schema = Schema.fromDocument(raw);
+                    const validate = new Ajv({ strict: false }).compile(raw);
+                    for (const kind of ['hidden', 'open']) {
+                        const forbidden = (kind === 'hidden') === (forbiddenBranch === 'then');
+                        const { document, source } = await prepare(schema, { kind }, mode);
+                        const expected = { kind, ...(locked && !forbidden && { country: 'Verra' }) };
+                        assert.deepEqual(document, expected);
+                        assert.equal(validate(document), true, JSON.stringify(validate.errors));
+                        if (mode === 'preview') {
+                            assert.deepEqual(source.document, expected);
+                            assert.deepEqual(source.unavailable, forbidden && (locked || paired) ? ['country'] : []);
+                        }
+                    }
+                }
+            });
+        }
+
+        it(`${mode}: omits a locked Default declared in one branch when another branch forbids it`, async () => {
+            for (const locked of [false, true]) {
+                const raw = {
+                    type: 'object',
+                    properties: { kind: { type: 'string' }, hide: { type: 'boolean' } },
+                    allOf: [
+                        {
+                            if: { properties: { kind: { const: 'open' } }, required: ['kind'] },
+                            then: { properties: { answer: { type: 'string', default: 'A', ...(locked && { $comment: '{"defaultReadOnly":true}' }) } } }
+                        },
+                        {
+                            if: { properties: { hide: { const: true } }, required: ['hide'] },
+                            then: { properties: { answer: false } }
+                        }
+                    ]
+                };
+                const schema = Schema.fromDocument(raw);
+                const validate = new Ajv({ strict: false }).compile(raw);
+                for (const hide of [true, false]) {
+                    const { document } = await prepare(schema, { kind: 'open', hide }, mode);
+                    const expected = { kind: 'open', hide, ...(locked && !hide && { answer: 'A' }) };
+                    assert.deepEqual(document, expected);
+                    assert.equal(validate(document), true, JSON.stringify(validate.errors));
+                }
+            }
+        });
+
+        it(`${mode}: applies a locked Default only in allowed rows of an embedded schema`, async () => {
+            const raw = {
+                type: 'object',
+                properties: { rows: { type: 'array', items: { $ref: '#Row' } } },
+                $defs: {
+                    '#Row': {
+                        $id: '#Row',
+                        type: 'object',
+                        properties: {
+                            kind: { type: 'string' },
+                            country: { type: 'string', default: 'Verra', $comment: '{"defaultReadOnly":true}' },
+                        },
+                        allOf: [{
+                            if: { properties: { kind: { const: 'open' } }, required: ['kind'] },
+                            else: { properties: { country: false } },
+                        }],
+                    },
+                },
+            };
+            const schema = Schema.fromDocument(raw);
+            const validate = new Ajv({ strict: false }).compile(raw);
+            const prepared = await prepare(schema, { rows: [{ kind: 'hidden' }, { kind: 'open' }] }, mode);
+            const expected = { rows: [{ kind: 'hidden' }, { kind: 'open', country: 'Verra' }] };
+            assert.deepEqual(prepared.document, expected);
+            assert.equal(validate(prepared.document), true, JSON.stringify(validate.errors));
+            if (mode === 'preview') {
+                assert.deepEqual(prepared.source.document, expected);
+                assert.deepEqual(prepared.source.unavailable, ['rows.0.country']);
+            }
+        });
+
         for (const { name, schema, active, flagged, value, forbidsInactive, create, validate } of examples) {
             for (const kind of ['project', 'other']) {
                 for (const incoming of [undefined, 'ABC']) {
@@ -185,6 +284,44 @@ describe('@unit Request blocks read-only defaults', () => {
             assert.deepEqual(prepared.document, { when: timestamp, extra: 'visible' });
             if (mode === 'preview') {
                 assert.deepEqual(prepared.source.document, prepared.document);
+            }
+        });
+
+        it(`${mode}: uses the locked Default while keeping a Table ready for calculation`, async () => {
+            const getGridFile = DatabaseServer.getGridFile;
+            const reads = [];
+            DatabaseServer.getGridFile = async fileId => {
+                reads.push(fileId);
+                return { buffer: Buffer.from('Value\n1\n') };
+            };
+            try {
+                const table = '{"type":"table","fileId":"fixture"}';
+                const rowCount = formula('rowCount', '(this.gate.rows?.length ?? 0)');
+                const total = formula('total', '(this.price ?? 0) * 2');
+                for (const { input, locked, supplied, amount, expectedTotal } of [
+                    { input: table, locked: true, supplied: 3, amount: 10, expectedTotal: 20 },
+                    { input: table, locked: true, supplied: undefined, amount: 10, expectedTotal: 20 },
+                    { input: table, locked: false, supplied: 3, amount: 3, expectedTotal: 6 },
+                    { input: table, locked: false, supplied: undefined, amount: undefined, expectedTotal: 0 },
+                    { input: 'open', locked: true, supplied: 3, amount: 10, expectedTotal: 20 },
+                ]) {
+                    const gate = { name: 'gate', type: 'string', ...(input === table ? { customType: 'table' } : {}) };
+                    const price = { name: 'price', type: 'number', default: 10, defaultReadOnly: locked };
+                    const schema = { iri: '#Prices', fields: [gate, price, rowCount, total], conditions: [condition(gate, input, price)] };
+                    const submitted = { gate: input, ...(supplied === undefined ? {} : { price: supplied }) };
+                    const result = await prepare(schema, submitted, mode);
+                    assert.deepEqual(result.document, {
+                        gate: input, ...(amount === undefined ? {} : { price: amount }),
+                        rowCount: input === table ? 1 : 0, total: expectedTotal,
+                    });
+                    if (mode === 'preview' && locked) {
+                        assert.deepEqual(result.source.document, { gate: input, price: amount });
+                        assert.deepEqual(result.source.unavailable, []);
+                    }
+                }
+                assert.deepEqual(reads, Array(4).fill('fixture'));
+            } finally {
+                DatabaseServer.getGridFile = getGridFile;
             }
         });
 

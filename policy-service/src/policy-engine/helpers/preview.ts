@@ -330,6 +330,10 @@ export function collectPreviewUnavailablePaths(
     for (const condition of conditions || []) {
         const reachable = SchemaHelper.isConditionReachable(condition, revealMap, evaluate);
         const matches = reachable && evaluate(condition);
+        const forbiddenDefaults = matches ? condition.thenForbiddenDefaults : condition.elseForbiddenDefaults;
+        for (const name of forbiddenDefaults || []) {
+            unavailable.add(`${prefix}${name}`);
+        }
         const active = new Set((reachable ? matches ? condition.thenFields : condition.elseFields : []).map((field) => field.name));
         for (const field of [...condition.thenFields, ...condition.elseFields]) {
             if (!active.has(field.name)) {

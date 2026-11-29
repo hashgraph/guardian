@@ -283,6 +283,103 @@ describe('FieldForm — copied values', () => {
     });
 });
 
+describe('FieldForm — linked answers from a locked Default', () => {
+    const onward = {
+        field: ['reports'],
+        on: ['instances'],
+        kind: 'array',
+        valueMappings: [{ source: ['copiedName'], target: ['reportName'] }],
+    };
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    function makeForm(locked: boolean, chained: boolean, approval?: 'readonly' | 'required') {
+        const document = documentOf(chained ? [onward, link] : [link], chained);
+        Object.assign(document.$defs['#loc'].properties.instanceName, {
+            type: 'number', default: 12.5,
+            ...(locked ? { $comment: '{"defaultReadOnly":true}' } : {}),
+        });
+        document.$defs['#inst'].properties.copiedName.type = 'number';
+        if (chained) {
+            document.$defs['#rep'].properties.reportName.type = 'number';
+        }
+        if (approval) {
+            document.properties.approval = { type: 'string' };
+            if (approval === 'required') {
+                document.required = ['approval'];
+            }
+        }
+        const model = new FieldForm(new UntypedFormGroup({}));
+        model.setData({
+            schema: new Schema({ iri: '#u-1&1.0.0', document }),
+            preset: { locations: [{ instanceName: 12.5 }], ...(approval === 'readonly' ? { approval: 'Preset' } : {}) },
+            ...(approval === 'readonly' ? { readonlyFields: [{ name: 'approval' }] } : {}),
+        });
+        model.build();
+        return model;
+    }
+
+    const isReady = (model: FieldForm): boolean => Reflect.apply(
+        Reflect.get(RequestDocumentFormComponent.prototype, 'isFormReady'),
+        { dataForm: model.form, formRoot: { model } },
+        []
+    );
+
+    it('can submit a form with only a locked source and two linked answers', () => {
+        form = makeForm(true, true);
+        expect(form.form.getRawValue()).toEqual({
+            locations: [{ instanceName: 12.5 }], instances: [{ copiedName: 12.5 }], reports: [{ reportName: 12.5 }],
+        });
+        expect(form.form.disabled).toBe(true);
+        expect(form.hasOnlyReadOnlyDefaults(form.form, true)).toBe(true);
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('keeps a locked chain ready after adding and removing a source row', () => {
+        form = makeForm(true, true);
+        const locations = controlOf(form, 'locations');
+        form.addItem(locations);
+        expect(form.form.get('reports.1.reportName')?.value).toBe(12.5);
+        expect(isReady(form)).toBe(true);
+        form.removeItem(locations, locations.list![0]);
+        expect(form.form.get('reports.0.reportName')?.value).toBe(12.5);
+        expect(form.form.get('reports.1')).toBeNull();
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('keeps an editable source and a direct locked link ready for submission', () => {
+        form = makeForm(false, true);
+        expect(form.form.valid).toBe(true);
+        expect(form.form.get('reports.0.reportName')?.value).toBe(12.5);
+        expect(isReady(form)).toBe(true);
+        form.destroy();
+
+        form = makeForm(true, false);
+        expect(form.form.disabled).toBe(true);
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('blocks a locked chain with an unrelated readonly preset', () => {
+        vi.useFakeTimers();
+        try {
+            form = makeForm(true, true, 'readonly');
+            vi.runOnlyPendingTimers();
+            expect(form.form.get('approval')?.disabled).toBe(true);
+            expect(form.form.disabled).toBe(true);
+            expect(isReady(form)).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('blocks a locked chain with an empty required answer', () => {
+        form = makeForm(true, true, 'required');
+        expect(form.form.get('approval')?.invalid).toBe(true);
+        expect(isReady(form)).toBe(false);
+    });
+});
+
 describe('FieldForm — entry titles', () => {
     let form: FieldForm;
 

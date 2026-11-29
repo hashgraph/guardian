@@ -74,6 +74,43 @@ describe('Schema read-only defaults', () => {
             assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document, category: 'TAG' }),
                 /Field "country": Read-only Default is only supported/);
         });
+
+        it(`records standalone false branches separately from form fields in ${keyword}`, () => {
+            const gate = { properties: { kind: { const: 'hidden' } }, required: ['kind'] };
+            const properties = {
+                kind: { type: 'string' },
+                country: lock({ type: 'string', default: 'A' }),
+                ordinary: { type: 'string', default: 'B' },
+            };
+            const forbidden = { properties: { country: false, ordinary: false } };
+            const schema = Schema.fromDocument({ properties, [keyword]: [
+                { if: gate, then: forbidden },
+                { if: gate, else: forbidden },
+                { if: gate, then: forbidden, else: { properties: { country: { type: 'string' } } } },
+            ] });
+
+            const [thenOnly, elseOnly, paired] = schema.conditions;
+            assert.deepEqual(thenOnly.thenForbiddenDefaults, ['country']);
+            assert.equal(thenOnly.elseForbiddenDefaults, undefined);
+            assert.deepEqual(elseOnly.elseForbiddenDefaults, ['country']);
+            assert.equal(elseOnly.thenForbiddenDefaults, undefined);
+            assert.equal(paired.thenForbiddenDefaults, undefined);
+            assert.deepEqual(thenOnly.thenFields, []);
+            assert.deepEqual(elseOnly.elseFields, []);
+            assert.deepEqual(paired.elseFields.map(field => field.name), ['country']);
+        });
+
+        it(`records a false branch for a locked field declared in another branch in ${keyword}`, () => {
+            const schema = Schema.fromDocument({ properties: { kind: { type: 'string' }, hide: { type: 'boolean' } }, [keyword]: [
+                { if: { properties: { kind: { const: 'open' } }, required: ['kind'] }, then: { properties: { answer: lock({ type: 'string', default: 'A' }) } } },
+                { if: { properties: { hide: { const: true } }, required: ['hide'] }, then: { properties: { answer: false } } },
+            ] });
+
+            const [declares, forbids] = schema.conditions;
+            assert.equal(declares.thenForbiddenDefaults, undefined);
+            assert.deepEqual(forbids.thenForbiddenDefaults, ['answer']);
+            assert.deepEqual(forbids.thenFields, []);
+        });
     }
 
     it('takes lock settings from the declared field and ignores condition-only children', () => {
@@ -227,6 +264,27 @@ describe('Schema read-only defaults', () => {
         });
     }
 
+    for (const [placement, place] of [
+        ['root if/then', entry => entry],
+        ['allOf inside a condition branch', entry => ({
+            allOf: [{ if: entry.if, then: { allOf: [entry.then] } }],
+        })],
+    ]) {
+        it(`defers the Default rule in a ${placement} to document validation`, () => {
+            const answer = lock({ type: 'string', default: 'A' });
+            const document = {
+                properties: { answer, kind: { type: 'string', enum: ['other'] } },
+                ...place({
+                    if: { properties: { kind: { const: 'project' } }, required: ['kind'] },
+                    then: { properties: { answer: { enum: ['B'] } } },
+                }),
+            };
+            SchemaHelper.validateReadOnlyDefaults({ document });
+            assert.equal(JSON.parse(answer.$comment).defaultReadOnly, true);
+            assert.equal(answer.default, 'A');
+        });
+    }
+
     it('checks branch rules in a referenced child schema and names the full field path', () => {
         const answer = lock({ type: 'string', default: 'A' });
         const child = {
@@ -302,6 +360,25 @@ describe('Schema read-only defaults', () => {
         SchemaHelper.validateReadOnlyDefaults(schema);
         assert.deepEqual(property.default, []);
         assert.deepEqual(JSON.parse(property.$comment), { hidden: true });
+    });
+
+    for (const value of [undefined, null, '', []]) {
+        it(`drops the Table lock for an empty Default of ${JSON.stringify(value)}`, () => {
+            const table = {
+                type: 'string', $comment: '{"customType":"table","defaultReadOnly":true}',
+                ...(value === undefined ? {} : { default: value }),
+            };
+            SchemaHelper.validateReadOnlyDefaults({ document: { properties: { table } } });
+            assert.deepEqual(JSON.parse(table.$comment), { customType: 'table' });
+            assert.equal(Object.hasOwn(table, 'default'), value !== undefined);
+            assert.deepEqual(table.default, value);
+        });
+    }
+
+    it('rejects a Table lock with a nonempty Default and names the field', () => {
+        const table = { type: 'string', default: 'sample', $comment: '{"customType":"table","defaultReadOnly":true}' };
+        assert.throws(() => SchemaHelper.validateReadOnlyDefaults({ document: { properties: { table } } }),
+            /Field "table": Read-only Default is not supported for this field type/);
     });
 
     for (const category of ['TAG', 'SYSTEM']) {

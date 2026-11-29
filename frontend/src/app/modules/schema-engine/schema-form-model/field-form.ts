@@ -733,7 +733,7 @@ export class FieldForm {
             ordered.push(...pending.splice(Math.max(next, 0), 1));
         }
         let changed = false;
-        let readOnlyLinkSources = readOnlySourcesOnly ? this.readOnlyLinkSources : undefined;
+        let readOnlyLinkSources: WeakMap<AbstractControl, AbstractControl> | undefined;
         for (const dependency of ordered) {
             if (!dependency.valueMappings?.length) { continue; }
             const source = this.resolveArrayEntry(dependency.on);
@@ -745,8 +745,10 @@ export class FieldForm {
                     const sourceControl = source.control.list?.[index]?.control?.get(mapping.source.join('.'));
                     const targetControl = target.control.list?.[index]?.control?.get(mapping.target.join('.'));
                     if (!sourceControl || !targetControl || this.rootForm.defaultReadOnlyControls.has(targetControl)) { continue; }
-                    if (this.defaultReadOnlyControls.has(sourceControl)) {
-                        (readOnlyLinkSources ??= new WeakMap()).set(targetControl, sourceControl);
+                    const lockedSource = this.defaultReadOnlyControls.has(sourceControl)
+                        ? sourceControl : readOnlyLinkSources?.get(sourceControl);
+                    if (lockedSource) {
+                        (readOnlyLinkSources ??= new WeakMap()).set(targetControl, lockedSource);
                     } else {
                         if (readOnlySourcesOnly) { continue; }
                         readOnlyLinkSources?.delete(targetControl);

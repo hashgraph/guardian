@@ -13,7 +13,7 @@ import { PolicyComponentsUtils } from '../policy-components-utils.js';
 import { PolicyUser } from '../policy-user.js';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
-import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
+import { hydrateTablesInObject, loadFileTextById, withSubmittedTableValues } from '../helpers/table-field.js';
 import { RecordActionStep } from '../record-action-step.js';
 import { GeospatialFileValidator } from '../helpers/geospatial-file-validator.js';
 import {
@@ -418,7 +418,8 @@ export class RequestVcDocumentBlock {
             : await hydrateTablesInObject(document, loadTable);
 
         if (actionStatus?.preview) {
-            const unavailable = collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const collectUnavailable = () => collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const unavailable = readOnlyDefaults ? withSubmittedTableValues(document, collectUnavailable) : collectUnavailable();
             const previewFields = Reflect.get(data, 'previewFields') === true;
             if (previewFields) {
                 fillPreviewPlaceholders(this._schema.fields, document);

@@ -26,6 +26,7 @@ import { AnyBlockType, IPolicyDocument } from '../policy-engine.interface.js';
 import { IHederaCredentials, IRelayerAccount, PolicyUser, UserCredentials } from '../policy-user.js';
 import { guardianVersion } from '../../version.js';
 import { buildTableHelper } from '../helpers/table-field-core.js';
+import { withSubmittedTableValues } from './table-field.js';
 import { assertPreviewFiniteResult, collectPreviewUnavailablePaths, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
 
 interface ReadOnlyDefaultTarget {
@@ -2261,7 +2262,7 @@ export class PolicyUtils {
             const maxPasses = targets.length + linkedTargetCount;
             for (let pass = 0; pass <= maxPasses; pass++) {
                 const unavailable = hasConditions
-                    ? new Set(collectPreviewUnavailablePaths(fields, conditions, document))
+                    ? new Set(withSubmittedTableValues(document, () => collectPreviewUnavailablePaths(fields, conditions, document)))
                     : null;
                 const visible = (path: string[]): boolean =>
                     !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));

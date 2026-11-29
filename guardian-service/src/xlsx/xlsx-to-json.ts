@@ -844,14 +844,14 @@ export class XlsxToJson {
                         worksheet, table, field, Dictionary.DEFAULT, defaultValue, field.default, row, xlsxResult
                     );
                     if (readOnlyDefault) {
-                        if (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)
-                            || (field.isRef && SchemaHelper.hasVisibleDefault(field))) {
+                        const hasDefault = SchemaHelper.hasVisibleDefault({ default: defaultValue });
+                        if (hasDefault && (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)
+                            || (field.isRef && SchemaHelper.hasVisibleDefault(field)))) {
                             throw new UnsupportedReadOnlyDefaultError(
                                 `Field "${field.name}": Read-only Default is not supported for this field type.`
                             );
                         }
-                        if (defaultValue !== undefined && defaultValue !== null && defaultValue !== ''
-                            && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
+                        if (hasDefault && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
                             field.defaultReadOnly = true;
                         } else {
                             const message = 'Read-only Default is ignored without a saved Default or for an unsupported field type.';

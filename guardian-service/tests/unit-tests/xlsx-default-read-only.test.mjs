@@ -136,6 +136,21 @@ describe('Read-only Default import restrictions', () => {
         });
     }
 
+    it('imports a Table with a blank Default and warns that its lock was ignored', async () => {
+        const { workbook, worksheet, table } = write({ customType: 'table', default: undefined });
+        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        const buffer = await workbook.write();
+        const result = await XlsxToJson.parse(buffer);
+        const preview = await XlsxToJson.parse(buffer, { preview: true });
+        for (const parsed of [result, preview]) {
+            assert.deepEqual(parsed.toJson().errors.map(({ type }) => type), ['warning']);
+            assert.match(parsed.toJson().errors[0].text, /Read-only Default is ignored/);
+        }
+        const { field } = await read(workbook);
+        assert.equal(field.customType, 'table');
+        assert.equal(field.defaultReadOnly, undefined);
+    });
+
     const unsupported = [
         ['Table', { customType: 'table', default: 'example' }],
         ['GeoJSON', { isRef: true, type: '#GeoJSON', customType: 'geo', default: { type: 'Point', coordinates: [1, 2] } }],

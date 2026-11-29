@@ -1130,6 +1130,7 @@ export class SchemaHelper {
         const results: SchemaCondition[] = [];
 
         const subSchemas = document.$defs || defs;
+        const conditionNodes = new Map<SchemaCondition, any>();
 
         const buildFields = (node: any) =>
             SchemaHelper.parseFields(node, context, schemaCache, subSchemas) as SchemaField[];
@@ -1351,10 +1352,11 @@ export class SchemaHelper {
                 const elseFields = buildFields(cleanElse);
                 const allThenTargets = dedupeTargets([...thenTargets, ...elseForbiddenTargets]);
                 const allElseTargets = dedupeTargets([...elseTargets, ...elseRequiredTargets]);
-                const condition: any = { ifCondition, thenFields, elseFields };
+                const condition: SchemaCondition = { ifCondition, thenFields, elseFields };
                 if (allThenTargets.length) { condition.thenTargets = allThenTargets; }
                 if (allElseTargets.length) { condition.elseTargets = allElseTargets; }
-                out.push(condition as SchemaCondition);
+                conditionNodes.set(condition, n);
+                out.push(condition);
             }
             return out;
         };
@@ -1364,6 +1366,27 @@ export class SchemaHelper {
         }
         if (Array.isArray((document as any).anyOf)) {
             results.push(...parseArray((document as any).anyOf));
+        }
+
+        const lockedDefaultNames = new Set([
+            ...fields,
+            ...results.flatMap(condition => [...condition.thenFields, ...condition.elseFields])
+        ].filter(field => SchemaHelper.isDefaultReadOnly(field)).map(field => field.name));
+        if (lockedDefaultNames.size) {
+            for (const condition of results) {
+                const n = conditionNodes.get(condition);
+                if (!SchemaHelper.getConditionTriggerPredicates(condition.ifCondition).length) {
+                    continue;
+                }
+                for (const name of lockedDefaultNames) {
+                    if (n.then?.properties?.[name] === false && !condition.elseFields.some(field => field.name === name)) {
+                        (condition.thenForbiddenDefaults ??= []).push(name);
+                    }
+                    if (n.else?.properties?.[name] === false && !condition.thenFields.some(field => field.name === name)) {
+                        (condition.elseForbiddenDefaults ??= []).push(name);
+                    }
+                }
+            }
         }
 
         return results;
@@ -1785,7 +1808,7 @@ export class SchemaHelper {
         return document;
     }
 
-    public static hasVisibleDefault(field: SchemaField): boolean {
+    public static hasVisibleDefault(field: Pick<SchemaField, 'default'>): boolean {
         const value = field.default;
         return value !== null && value !== undefined && value !== ''
             && (!Array.isArray(value) || value.length > 0);
@@ -1904,7 +1927,7 @@ export class SchemaHelper {
             for (const keyword of ['allOf', 'anyOf', 'oneOf']) {
                 const group = branch[keyword];
                 for (const entry of Array.isArray(group) ? group : []) {
-                    collectConditionTargets(entry, prefix, collectRules && keyword === 'allOf');
+                    collectConditionTargets(entry, prefix, false);
                 }
             }
         };
@@ -1913,8 +1936,8 @@ export class SchemaHelper {
                 return;
             }
             if (node.if) {
-                collectConditionTargets(node.then, prefix);
-                collectConditionTargets(node.else, prefix);
+                collectConditionTargets(node.then, prefix, false);
+                collectConditionTargets(node.else, prefix, false);
             }
             for (const [name, part] of Object.entries(node.properties || {})) {
                 collectConditionsInField(part, [...prefix, name]);
@@ -1945,20 +1968,16 @@ export class SchemaHelper {
                     && (target.$comment.includes('defaultReadOnly') || target.$comment.includes('\\u'))) {
                     const comment = SchemaHelper.parseFieldComment(target.$comment);
                     if (comment.defaultReadOnly === true) {
-                        const value = target.default;
                         const label = `Field "${path.join('.')}"`;
                         const field = SchemaHelper.parseField(name, property, false, '');
                         if (SchemaHelper.isDefaultReadOnlySystemField(field)) {
                             return;
                         }
-                        if (category && !SchemaHelper.allowsDefaultReadOnly(category)
-                            && SchemaHelper.hasVisibleDefault({ ...field, default: value })) {
+                        const hasDefault = SchemaHelper.hasVisibleDefault(field);
+                        if (hasDefault && category && !SchemaHelper.allowsDefaultReadOnly(category)) {
                             throw new Error(`${label}: Read-only Default is only supported in policy, module, tool and template schemas.`);
                         }
-                        if (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)) {
-                            throw new Error(`${label}: Read-only Default is not supported for this field type.`);
-                        }
-                        if (field.isRef && SchemaHelper.hasVisibleDefault(field)) {
+                        if (hasDefault && (field.isRef || SchemaHelper.isUnsupportedDefaultReadOnlyType(field))) {
                             throw new Error(`${label}: Read-only Default is not supported for this field type.`);
                         }
                         if (SchemaHelper.isDefaultReadOnly(field)) {
@@ -1991,8 +2010,8 @@ export class SchemaHelper {
                 }
             }
             if (Reflect.get(node, 'if')) {
-                collectConditionTargets(Reflect.get(node, 'then'), prefix);
-                collectConditionTargets(Reflect.get(node, 'else'), prefix);
+                collectConditionTargets(Reflect.get(node, 'then'), prefix, false);
+                collectConditionTargets(Reflect.get(node, 'else'), prefix, false);
             }
             for (const entries of [node.allOf, Reflect.get(node, 'anyOf')]) {
                 for (const entry of Array.isArray(entries) ? entries : []) {
