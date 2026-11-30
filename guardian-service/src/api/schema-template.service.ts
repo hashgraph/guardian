@@ -2453,9 +2453,14 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
                 const comparablePolicyField = policyField && !policyField.isRef && !field.refTemplateSchemaId && !field.isRef
                     ? policyField
                     : null;
-                const contentDetails = comparablePolicyField
-                    ? buildFieldChangeDetails(comparablePolicyField, field).filter((detail) => detail.label !== 'Order')
-                    : buildFieldChangeDetails(previousField, field);
+                const templateDetails = buildFieldChangeDetails(previousField, field);
+                const policyDetails = comparablePolicyField
+                    ? [
+                        ...buildFieldChangeDetails(comparablePolicyField, field).filter((detail) => detail.label !== 'Order'),
+                        ...templateDetails.filter((detail) => detail.label === 'Order')
+                    ]
+                    : templateDetails;
+                const contentDetails = policyDetails.length ? policyDetails : templateDetails;
                 const fieldDetails = [
                     ...contentDetails,
                     ...buildFieldLockChangeDetails(previousSchemaConfig, nextSchemaConfig, templateFieldId)
