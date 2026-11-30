@@ -6239,12 +6239,12 @@ __metadata:
   linkType: hard
 
 "cron@npm:^4.3.0":
-  version: 4.4.0
-  resolution: "cron@npm:4.4.0"
+  version: 4.4.2
+  resolution: "cron@npm:4.4.2"
   dependencies:
     "@types/luxon": "npm:~3.7.0"
     luxon: "npm:~3.7.0"
-  checksum: 10c0/e3762fda4a9a2404ac2e54e1104a3c6c695747e14b2321bbc5531aa1192c75a319075695fcaf68b6927e0ffd877b5454f314c680f6586db1a78b2c25b76b8a32
+  checksum: 10c0/a526b1cfcaaa32c2ed8ad515fa8ef49f43abcbbea877358cba1a6eec4ad5ac21e893bae65401a7c841e7285f2252fd92d73f6871878df2b77fa106ad300a3fd5
   languageName: node
   linkType: hard
 
