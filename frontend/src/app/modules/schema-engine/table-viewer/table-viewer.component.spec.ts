@@ -152,6 +152,7 @@ describe('TableViewerComponent inline csv', () => {
         viewer.formulaActions = { column: (key: string) => key === 'co2' ? action : null };
         await viewer.openDialog();
         const config = vi.mocked(viewer.dialog.open).mock.lastCall![1];
+        expect(config.data.fixedColumns).toBe(true);
         TestBed.configureTestingModule({
             declarations: [TableDialogComponent],
             providers: [
@@ -166,8 +167,7 @@ describe('TableViewerComponent inline csv', () => {
         expect(columns.map((def) => def.field)).toEqual(['co2']);
         expect(columns[0].headerName).toBe('CO2');
         expect(columns[0].headerComponentParams.innerHeaderComponentParams.formulaActions.column('co2')).toBe(action);
-        expect(dialog.rowData.length).toBe(100);
-        expect(dialog.rowData.every(row => row.co2 === '')).toBe(true);
+        expect(dialog.rowData).toEqual([]);
     });
 
 });

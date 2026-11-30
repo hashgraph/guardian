@@ -99,7 +99,7 @@ export class TableDialogComponent implements OnInit {
         if (this.fixedColumns) {
             this.fixedColumnKeys = this.dataColumnDefs.map(def => String(def.field || ''));
 
-            if (!this.rowData.length) {
+            if (!this.rowData.length && !this.readOnly) {
                 this.rowData = Array.from({ length: this.initRows }, () => this.makeEmptyRow());
             }
         } else if (!this.dataColumnDefs.length || (!this.rowData.length && !this.readOnly)) {
@@ -175,7 +175,7 @@ export class TableDialogComponent implements OnInit {
     onBodyScroll(_ev: BodyScrollEvent): void {
         if (!this.api) { return; }
         const lastIdx = this.api.getLastDisplayedRowIndex() ?? (this.rowData.length - 1);
-        if (lastIdx >= this.rowData.length - this.growThreshold) {
+        if (!this.readOnly && lastIdx >= this.rowData.length - this.growThreshold) {
             this.ensureSize(this.rowData.length + this.rowGrowChunk, this.dataColumnDefs.length);
         }
 

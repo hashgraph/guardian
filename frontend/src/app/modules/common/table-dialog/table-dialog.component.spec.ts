@@ -62,7 +62,7 @@ describe('TableDialogComponent', () => {
     });
 
     for (const readOnly of [false, true]) {
-        it(`keeps columns stable while scrolling and growing rows with readOnly=${readOnly}`, () => {
+        it(`keeps columns stable and only adds rows in edit mode with readOnly=${readOnly}`, () => {
             const component = build({ columnDefs: declaredDefs, fixedColumns: true, readOnly,
                 rowData: [{ year: '2025', co2_tonnes: '10' }] });
             const columns = component.columnDefs;
@@ -81,38 +81,47 @@ describe('TableDialogComponent', () => {
             expect(component.columnDefs).toBe(columns);
             expect(dataColumns(component).map(def => def.field)).toEqual(['year', 'co2_tonnes']);
             expect(dataColumns(component).every(def => def.editable === !readOnly)).toBe(true);
-            expect(component.rowData.length).toBe(201);
             expect(component.rowData[0]).toEqual({ year: '2025', co2_tonnes: '10' });
-            expect(component.rowData[200]).toEqual({ year: '', co2_tonnes: '' });
-            expect(api.setGridOption.mock.calls.map(call => call[0])).toEqual(['rowData', 'rowData']);
             expect(api.sizeColumnsToFit).not.toHaveBeenCalled();
-            expect(api.setColumnWidths.mock.calls.every(call => call[0][0].key === '__row__')).toBe(true);
+
+            if (readOnly) {
+                expect(component.rowData.length).toBe(1);
+                expect(api.setGridOption).not.toHaveBeenCalled();
+                expect(api.setColumnWidths).not.toHaveBeenCalled();
+            } else {
+                expect(component.rowData.length).toBe(201);
+                expect(component.rowData[200]).toEqual({ year: '', co2_tonnes: '' });
+                expect(api.setGridOption.mock.calls.map(call => call[0])).toEqual(['rowData', 'rowData']);
+                expect(api.setColumnWidths.mock.calls.every(call => call[0][0].key === '__row__')).toBe(true);
+            }
         });
     }
 
-    it('updates the stored column array once when an old table grows on scroll', () => {
-        const component = build({});
-        const columns = component.columnDefs;
-        const api = {
-            getLastDisplayedRowIndex: () => 0,
-            getDisplayedCenterColumns: () => [{ getColId: () => 'C26' }],
-            setGridOption: vi.fn(),
-            sizeColumnsToFit: vi.fn(),
-        };
-        Object.assign(component, { api });
+    for (const readOnly of [false, true]) {
+        it(`updates the stored column array once when an old table grows on scroll with readOnly=${readOnly}`, () => {
+            const component = build({ readOnly });
+            const columns = component.columnDefs;
+            const api = {
+                getLastDisplayedRowIndex: () => 0,
+                getDisplayedCenterColumns: () => [{ getColId: () => 'C26' }],
+                setGridOption: vi.fn(),
+                sizeColumnsToFit: vi.fn(),
+            };
+            Object.assign(component, { api });
 
-        component.onBodyScroll({} as any);
-        const grownColumns = component.columnDefs;
-        component.onBodyScroll({} as any);
+            component.onBodyScroll({} as any);
+            const grownColumns = component.columnDefs;
+            component.onBodyScroll({} as any);
 
-        expect(component.columnDefs).not.toBe(columns);
-        expect(component.columnDefs).toBe(grownColumns);
-        expect(component.columnDefs[0]).toBe(columns[0]);
-        expect(dataColumns(component).length).toBe(36);
-        expect(dataColumns(component)[35].field).toBe('C36');
-        expect(component.rowData[0].C36).toBe('');
-        expect(api.setGridOption).toHaveBeenCalledExactlyOnceWith('columnDefs', component.columnDefs);
-    });
+            expect(component.columnDefs).not.toBe(columns);
+            expect(component.columnDefs).toBe(grownColumns);
+            expect(component.columnDefs[0]).toBe(columns[0]);
+            expect(dataColumns(component).length).toBe(36);
+            expect(dataColumns(component)[35].field).toBe('C36');
+            expect(component.rowData[0].C36).toBe('');
+            expect(api.setGridOption).toHaveBeenCalledExactlyOnceWith('columnDefs', component.columnDefs);
+        });
+    }
 
     it('saves edited cells and newly pasted rows without changing schema columns', () => {
         const component = build({ columnDefs: declaredDefs, fixedColumns: true,
