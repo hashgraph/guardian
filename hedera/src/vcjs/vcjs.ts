@@ -340,21 +340,30 @@ export class VCJS {
 
         const validate = await ajv.compileAsync(schema);
         const valid = validate(vcObject);
-        let errors = this.enhanceConditionErrors(validate.errors as any[], schema);
-        const geoErrors = validateGeoConsistency(subject, schemaObject?.fields || []);
+        const schemaErrors = this.enhanceConditionErrors(validate.errors as any[], schema);
+        const fields = schemaObject?.fields || [];
         const dependencies = schemaObject
             ? SchemaHelper.collectArrayDependencies(schemaObject.document, schemaObject.arrayDependencies) : [];
-        const groupErrors = [
-            ...validateArrayGroups(subject, dependencies),
-            ...validateLinkedArrayConditions(subject, linkedConditions, dependencies)
-        ];
-        const conditionErrors = VCJS.conditionErrors(subject, schemaObject);
-        errors = [...(errors || []), ...geoErrors, ...groupErrors, ...conditionErrors];
+        const subjectErrors = subjects.flatMap((item, index) => {
+            const errors = [
+                ...validateGeoConsistency(item, fields),
+                ...validateArrayGroups(item, dependencies),
+                ...validateLinkedArrayConditions(item, linkedConditions, dependencies),
+                ...VCJS.conditionErrors(item, schemaObject)
+            ];
+            if (subjects.length === 1) {
+                return errors;
+            }
+            return errors.map(error => ({
+                ...error,
+                instancePath: `/credentialSubject/${index}${error.instancePath}`
+            }));
+        });
 
         return new SchemaValidationResult(
-            valid && !geoErrors.length && !groupErrors.length && !conditionErrors.length,
+            valid && !subjectErrors.length,
             'JSON_SCHEMA_VALIDATION_ERROR',
-            errors as any
+            [...(schemaErrors || []), ...subjectErrors]
         );
     }
 
