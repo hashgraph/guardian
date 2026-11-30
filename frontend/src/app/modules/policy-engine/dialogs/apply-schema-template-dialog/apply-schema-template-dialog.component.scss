@@ -609,9 +609,13 @@
 
         .resolve-head {
             display: flex;
-            align-items: baseline;
-            justify-content: space-between;
+            align-items: center;
+            justify-content: flex-start;
             gap: 12px;
+
+            .resolve-bulk {
+                margin-left: 0;
+            }
         }
 
         .resolve-title {
@@ -877,11 +881,8 @@
         }
 
         .resolve-compare-value {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
-            overflow: hidden;
             overflow-wrap: anywhere;
+            white-space: pre-wrap;
             color: var(--guardian-font-color);
 
             & + .resolve-compare-value {
