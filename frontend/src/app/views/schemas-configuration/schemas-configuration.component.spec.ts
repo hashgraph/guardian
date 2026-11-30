@@ -236,6 +236,29 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.selectedField.defaultReadOnly).toBeUndefined();
         });
 
+        for (const [type, value] of [['boolean', false], ['number', 0]] as const) {
+            it(`saves a read-only ${type} Default ${value} with its lock, and drops it without the lock as before`, () => {
+                const locked = makeField({ name: 'locked', type, default: value, defaultReadOnly: true });
+                const plain = makeField({ name: 'plain', type, default: value });
+                const schema = new Schema();
+                schema.id = 'answers';
+                schema.iri = '#answers';
+                schema.uuid = 'uuid-answers';
+                schema.fields = [locked, plain];
+                schema.conditions = [];
+                const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['answers'] });
+
+                component.saveAll();
+
+                expect(component.updated.length).toBe(1);
+                const properties = component.updated[0].document.properties;
+                expect(properties.locked.default).toBe(value);
+                expect(JSON.parse(properties.locked.$comment).defaultReadOnly).toBe(true);
+                expect(Object.hasOwn(properties.plain, 'default')).toBe(false);
+                expect(JSON.parse(properties.plain.$comment).defaultReadOnly).toBeUndefined();
+            });
+        }
+
         it('uses the same option in template configuration mode', () => {
             const component = createComponent();
             component.templateRouteValue = 'configuration';

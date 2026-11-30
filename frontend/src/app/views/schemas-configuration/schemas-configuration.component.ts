@@ -2402,7 +2402,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             this._resetStaleContainsComparators(s.conditions);
             const userFields = Array.isArray(s.fields) ? s.fields : [];
             const defaultFields = DefaultFieldDictionary.getDefaultFields(s.entity as SchemaEntity);
-            s.update([...userFields, ...defaultFields], s.conditions);
+            s.update([...userFields, ...defaultFields], s.conditions, true);
             s.fields = userFields;
         });
         // Phase 2: rebuild $defs via BFS through fields — avoids circular deps from $defs recursion.
