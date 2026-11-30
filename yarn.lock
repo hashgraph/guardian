@@ -12348,7 +12348,7 @@ __metadata:
     nodemon: "npm:3.1.14"
     reflect-metadata: "npm:0.2.2"
     rxjs: "npm:7.8.2"
-    tsc-alias: "npm:1.9.10"
+    tsc-alias: "npm:1.9.12"
     tslint: "npm:^6.1.3"
     typescript: "npm:^5.8.3"
   languageName: unknown
@@ -13982,7 +13982,7 @@ __metadata:
     nodemon: "npm:3.1.14"
     reflect-metadata: "npm:0.2.2"
     rxjs: "npm:7.8.2"
-    tsc-alias: "npm:1.9.10"
+    tsc-alias: "npm:1.9.12"
     tslint: "npm:^6.1.3"
     typescript: "npm:^5.8.3"
   languageName: unknown
@@ -14115,9 +14115,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tsc-alias@npm:1.9.10":
-  version: 1.9.10
-  resolution: "tsc-alias@npm:1.9.10"
+"tsc-alias@npm:1.9.12":
+  version: 1.9.12
+  resolution: "tsc-alias@npm:1.9.12"
   dependencies:
     chokidar: "npm:^3.5.3"
     commander: "npm:^9.0.0"
@@ -14128,7 +14128,7 @@ __metadata:
     plimit-lit: "npm:^1.2.6"
   bin:
     tsc-alias: dist/bin/index.js
-  checksum: 10c0/9f4ba42f41409cf3e0291c3698e8b69ac0d273e5ecc47ba140c3304e3e01c9b00e8227261c335a5c7e3c67ac1e0f023a730cd1a8d1c328223a16c6956aea94b5
+  checksum: 10c0/546682426342407a8b5004aa1013eb9717a9ca3a5948e6326a8a89fe5ae88299d8b5f079dcd6eb9b0225aa1fadae95702b375071b012792a616e4de835b78e06
   languageName: node
   linkType: hard
 
@@ -14961,7 +14961,7 @@ __metadata:
     nodemon: "npm:3.1.14"
     reflect-metadata: "npm:0.2.2"
     rxjs: "npm:7.8.2"
-    tsc-alias: "npm:1.9.10"
+    tsc-alias: "npm:1.9.12"
     tslint: "npm:^6.1.3"
     typescript: "npm:^5.8.3"
   languageName: unknown
