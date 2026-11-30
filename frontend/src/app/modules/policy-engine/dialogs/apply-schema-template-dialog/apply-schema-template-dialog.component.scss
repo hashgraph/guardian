@@ -609,9 +609,13 @@
 
         .resolve-head {
             display: flex;
-            align-items: baseline;
-            justify-content: space-between;
+            align-items: center;
+            justify-content: flex-start;
             gap: 12px;
+
+            .resolve-bulk {
+                margin-left: 0;
+            }
         }
 
         .resolve-title {
