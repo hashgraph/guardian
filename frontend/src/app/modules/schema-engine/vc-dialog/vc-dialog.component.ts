@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Schema, UserPermissions, IntegrationDataTypes } from '@guardian/interfaces';
 import { SchemaService } from '../../../services/schema.service';
@@ -18,7 +18,7 @@ import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-d
     styleUrls: ['./vc-dialog.component.scss'],
     standalone: false
 })
-export class VCViewerDialog {
+export class VCViewerDialog implements AfterViewInit {
     public IntegrationDataTypes = IntegrationDataTypes;
     public loading: boolean = true;
     public id: string = '';
@@ -91,6 +91,11 @@ export class VCViewerDialog {
     public setView(value: boolean | string | number) {
         this.viewDocument = value;
         this.documentMounted ||= value === true;
+    }
+
+    ngAfterViewInit() {
+        // The callers open the dialog at 90%; widen it here so every caller gets the larger size
+        this.applySize();
     }
 
     ngOnInit() {
@@ -308,22 +313,19 @@ export class VCViewerDialog {
 
     public toggleSize(): void {
         this.isLargeSize = !this.isLargeSize;
-        setTimeout(() => {
-            if (this.dialogHeader) {
-                const dialogEl = this.dialogHeader.nativeElement.closest('.p-dynamic-dialog, .guardian-dialog') as HTMLElement;
-                if (dialogEl) {
-                    if (this.isLargeSize) {
-                        dialogEl.style.width = '90vw';
-                        dialogEl.style.maxWidth = '90vw';
-                    } else {
-                        dialogEl.style.width = '50vw';
-                        dialogEl.style.maxWidth = '50vw';
-                    }
-                    dialogEl.style.maxHeight = '90vh'
-                    dialogEl.style.margin = 'auto';
-                    dialogEl.style.transition = 'all 0.3s ease';
-                }
-            }
-        }, 100);
+        setTimeout(() => this.applySize(), 100);
+    }
+
+    private applySize(): void {
+        const dialogEl = this.dialogHeader?.nativeElement.closest('.p-dynamic-dialog, .guardian-dialog') as HTMLElement | null;
+        if (!dialogEl) {
+            return;
+        }
+        const width = this.isLargeSize ? '96vw' : '50vw';
+        dialogEl.style.width = width;
+        dialogEl.style.maxWidth = width;
+        dialogEl.style.maxHeight = '90vh';
+        dialogEl.style.margin = 'auto';
+        dialogEl.style.transition = 'all 0.3s ease';
     }
 }
