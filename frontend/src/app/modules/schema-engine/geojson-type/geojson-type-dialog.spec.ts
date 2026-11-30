@@ -1,5 +1,6 @@
 import type { MockedObject } from "vitest";
 import { of } from 'rxjs';
+import { GeoJsonService } from 'src/app/services/geo-json.service';
 import { GeoFileLink } from 'src/app/services/geo-file-persistence.service';
 import { GeojsonTypeComponent } from './geojson-type.component';
 
@@ -21,7 +22,7 @@ describe('GeojsonTypeComponent geometry dialog', () => {
             discard: vi.fn().mockName("GeoFilePersistenceService.discard")
         };
         geoFiles.discard.mockResolvedValue(undefined);
-        component = new GeojsonTypeComponent({ detectChanges: () => undefined } as any, { saveFile: () => undefined, getFileNames: () => [], getFile: () => undefined } as any, geoFiles, {} as any, { getGeospatialLimits: () => of({}) } as any, {} as any);
+        component = new GeojsonTypeComponent({ detectChanges: () => undefined } as any, new GeoJsonService(), geoFiles, {} as any, { getGeospatialLimits: () => of({}) } as any, {} as any);
         component.formModel = {
             getValue: () => value,
             setControlValue: (next: unknown) => value = next,
@@ -95,6 +96,77 @@ describe('GeojsonTypeComponent geometry dialog', () => {
         expect(geoFiles.discard).toHaveBeenCalledTimes(1);
         expect(geoFiles.discard).toHaveBeenCalledWith(picked);
         expect(component.dialogVisible).toBe(false);
+    });
+
+    it('reopens an empty field without discarded features or file details', async () => {
+        const point = { type: 'Point', coordinates: [3, 4] };
+        const file = new File([JSON.stringify(point)], 'discarded.geojson');
+        geoFiles.keepOriginal.mockResolvedValue(link('discarded'));
+
+        component.openDialog();
+        await component.importFromFile(file);
+        component.selectAllImportedFeatures();
+        expect(component.dialogHasPreview()).toBe(true);
+        expect(component.fileImportName).toBe(file.name);
+
+        component.cancelDialog();
+        component.openDialog();
+
+        expect(value).toEqual({});
+        expect(component.dialogHasPreview()).toBe(false);
+        expect(component.fileImportName).toBe('');
+        expect(component.geometriesList).toHaveLength(0);
+    });
+
+    it('restores the saved attachment details and pickable features after a replacement', async () => {
+        const file = (coordinates: number[], name: string) =>
+            new File([JSON.stringify({ type: 'Point', coordinates })], name);
+        const saved = link('saved');
+        const picked = link('replacement');
+        geoFiles.keepOriginal.mockResolvedValueOnce(saved).mockResolvedValueOnce(picked);
+
+        component.openDialog();
+        await component.importFromFile(file([1, 2], saved.name));
+        component.selectAllImportedFeatures();
+        component.saveDialog();
+        const savedValue = structuredClone(value);
+
+        component.openDialog();
+        await component.importFromFile(file([3, 4], picked.name));
+        component.cancelDialog();
+        component.openDialog();
+
+        expect(value).toEqual(savedValue);
+        expect(component.fileImportName).toBe(saved.name);
+        expect(component.dialogHasPreview()).toBe(true);
+        expect(component.importedLocations).toHaveLength(0);
+        expect(geoFiles.discard.mock.calls).toEqual([[picked]]);
+    });
+
+    it('discards a late original without changing a reopened dialog', async () => {
+        const original = { type: 'Point', coordinates: [1, 2], geoFile: link('saved') };
+        value = original;
+        const picked = link('replacement');
+        let finish!: (link: GeoFileLink) => void;
+        const storing = new Promise<void>(started => {
+            geoFiles.keepOriginal.mockImplementation(() => new Promise<GeoFileLink>(resolve => {
+                finish = resolve;
+                started();
+            }));
+        });
+
+        component.openDialog();
+        const importing = component.importFromFile(new File([JSON.stringify(original)], picked.name));
+        await storing;
+        component.cancelDialog();
+        component.openDialog();
+        finish(picked);
+        await importing;
+
+        expect(value).toEqual(original);
+        expect(component.fileImportName).toBe('');
+        expect(component.dialogVisible).toBe(true);
+        expect(geoFiles.discard.mock.calls).toEqual([[picked]]);
     });
 
     it('discards the previous file only when the dialog is saved', async () => {
