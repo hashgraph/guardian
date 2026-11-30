@@ -177,6 +177,13 @@ function lastGeoField() {
     return cy.get('app-geojson-type').last();
 }
 
+function pickGeoFileShapes(fileName) {
+    cy.get(GEO_DIALOG).find('app-file-drag-n-drop input[type="file"]').selectFile('cypress/fixtures/' + fileName, { force: true });
+    cy.get(GEO_DIALOG).find('.geo-file-head', { timeout: TIMEOUTS.backend }).should('contain.text', fileName);
+    cy.get(GEO_DIALOG).contains('button', 'Select all').click();
+    cy.get(GEO_DIALOG).find('.geo-file-head').should('contain.text', '2 of 2 shapes picked');
+}
+
 function openGeoDialog(getField) {
     getField().contains('button', 'Add geometry', { timeout: TIMEOUTS.ui }).click();
     cy.get(GEO_DIALOG, { timeout: TIMEOUTS.ui }).should('be.visible');
@@ -464,15 +471,23 @@ export class UserPoliciesPage {
         cy.get(UserPoliciesPageLocators.geoJSONTypeDropdownList).first().should('have.text', 'Polygon');
     }
 
-    // A file's shapes are picked in the dialog; once saved the field summarises them.
-    validateGeoJSONFileImport(fileName) {
+    openEmptyGeoField() {
         openOverviewSection();
         cy.get(UserPoliciesPageLocators.addLocButton).click();
         openGeoDialog(lastGeoField);
-        cy.get(GEO_DIALOG).find('app-file-drag-n-drop input[type="file"]').selectFile('cypress/fixtures/' + fileName, { force: true });
-        cy.get(GEO_DIALOG).find('.geo-file-head', { timeout: TIMEOUTS.backend }).should('contain.text', fileName);
-        cy.get(GEO_DIALOG).contains('button', 'Select all').click();
-        cy.get(GEO_DIALOG).find('.geo-file-head').should('contain.text', '2 of 2 shapes picked');
+    }
+
+    cancelGeoFileImportAndReopen(fileName) {
+        pickGeoFileShapes(fileName);
+        cy.get(GEO_DIALOG).contains('button', 'Cancel').click();
+        cy.get(GEO_DIALOG).should('not.exist');
+        openGeoDialog(lastGeoField);
+        cy.get(GEO_DIALOG).find('.geo-preview-placeholder').should('be.visible');
+        cy.get(GEO_DIALOG).find('.geo-file-head').should('not.exist');
+    }
+
+    validateGeoJSONFileImport(fileName) {
+        pickGeoFileShapes(fileName);
         cy.get(GEO_DIALOG).find('.validation-errors').should('not.exist');
         saveGeoDialog();
         lastGeoField().find('.geo-info-text').should('contain.text', '2 shapes');

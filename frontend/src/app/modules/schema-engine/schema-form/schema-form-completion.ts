@@ -15,7 +15,8 @@ export function isAnswered(target: IFormTarget): boolean {
 
 /**
  * Counts the required answers (F5): visible, enabled, required leaves and required arrays as
- * one unit each. An array is answered when it has at least one row and all rows are valid.
+ * one unit each, plus a required sub-schema when it has no counted descendants.
+ * An array is answered when it has at least one row and all rows are valid.
  * An optional sub-schema that was not added has no control and contributes nothing.
  */
 export function countRequired(controls: IFieldControl<any>[] | null | undefined): IRequiredCount {
@@ -96,7 +97,7 @@ export function requiredWithoutControl(
 }
 
 /**
- * Completion of a form: overall and per section. A form without sections counts its own controls.
+ * Counts the root controls for overall completion and each section’s controls for its own progress.
  * `withoutControl` holds one section index per required field that has no control yet; each
  * counts as one unanswered unit (-1 when the form has no sections).
  */
@@ -105,10 +106,8 @@ export function computeCompletion(
     sections: { id: string; title: string; controls: IFieldControl<any>[] }[],
     withoutControl: number[] = []
 ): IFormCompletion {
-    if (!sections.length) {
-        const own = countRequired(controls);
-        return { answered: own.answered, total: own.total + withoutControl.length, sections: [] };
-    }
+    // A promoted root can itself be required even when every displayed section is optional.
+    const overall = countRequired(controls);
     const result: ISectionCompletion[] = sections.map((section, index) => {
         const own = countRequired(section.controls);
         return {
@@ -120,8 +119,8 @@ export function computeCompletion(
         };
     });
     return {
-        answered: result.reduce((sum, item) => sum + item.answered, 0),
-        total: result.reduce((sum, item) => sum + item.total, 0),
+        answered: overall.answered,
+        total: overall.total + withoutControl.length,
         sections: result
     };
 }

@@ -167,3 +167,57 @@ describe('@unit PolicyUtils.parseQueryNumberValue', () => {
         assert.isNull(PolicyUtils.parseQueryNumberValue([]));
     });
 });
+
+describe('@unit PolicyUtils read-only defaults', () => {
+    const locked = (extra = {}) => ({ name: 'country', type: 'string', default: 'Verra', defaultReadOnly: true, ...extra });
+
+    for (const incoming of [{ country: 'ABC' }, {}]) {
+        it(`sets the Default for ${JSON.stringify(incoming)}`, () => {
+            const document = { ...incoming, ordinary: 'kept' };
+            PolicyUtils.setReadOnlyDefaultFields([locked(), { name: 'ordinary', type: 'string', default: 'other' }], document);
+            assert.deepEqual(document, { country: 'Verra', ordinary: 'kept' });
+        });
+    }
+
+    it('walks present sub-schemas and their array items without creating an absent sub-schema', () => {
+        const fields = [
+            { name: 'child', isRef: true, fields: [locked()] },
+            { name: 'rows', isRef: true, isArray: true, fields: [locked()] },
+            { name: 'absent', isRef: true, fields: [locked()] }
+        ];
+        const document = { child: {}, rows: [{ country: 'ABC' }, {}, null, 'invalid'] };
+        PolicyUtils.setReadOnlyDefaultFields(fields, document);
+        assert.deepEqual(document, { child: { country: 'Verra' }, rows: [{ country: 'Verra' }, { country: 'Verra' }, null, 'invalid'] });
+    });
+
+    it('uses a single array item for a scalar Default and retains array Defaults', () => {
+        const document = { country: ['ABC', 'DEF'], codes: [] };
+        PolicyUtils.setReadOnlyDefaultFields([locked({ isArray: true }), locked({ name: 'codes', isArray: true, default: ['A', 'B'] })], document);
+        assert.deepEqual(document, { country: ['Verra'], codes: ['A', 'B'] });
+    });
+
+    it('enforces all defaults before expressions, even when the calculated field comes first', () => {
+        const schema = { fields: [{ name: 'label', autocalculate: true, expression: 'country + "!"' }, locked()] };
+        const document = { country: 'ABC' };
+        PolicyUtils.setReadOnlyDefaultFields(schema.fields, document);
+        PolicyUtils.setAutoCalculateFields(schema, document);
+        assert.deepEqual(document, { country: 'Verra', label: 'Verra!' });
+    });
+
+    it('ignores flags without a saved Default and system fields', () => {
+        for (const value of [undefined, null, '', []]) {
+            const document = { country: 'kept' };
+            PolicyUtils.setReadOnlyDefaultFields([locked({ default: value })], document);
+            assert.equal(document.country, 'kept');
+        }
+        const document = { policyId: 'actual' };
+        PolicyUtils.setReadOnlyDefaultFields([locked({ name: 'policyId', readOnly: true })], document);
+        assert.equal(document.policyId, 'actual');
+    });
+
+    it('leaves invalid root input untouched', () => {
+        for (const value of [null, undefined, 5, 'text', []]) {
+            assert.doesNotThrow(() => PolicyUtils.setReadOnlyDefaultFields([locked()], value));
+        }
+    });
+});

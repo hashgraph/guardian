@@ -2,12 +2,14 @@
     "author": "Hashgraph <guardian@hashgraph.com>",
     "description": "",
     "dependencies": {
+        "ajv": "^8.17.1",
+        "ajv-formats": "^3.0.1",
         "countries-list": "3.4.1",
-        "country-region-data": "4.1.0"
+        "country-region-data": "4.1.0",
+        "moment": "^2.30.1"
     },
     "devDependencies": {
         "@types/node": "24.19.4",
-        "ajv": "^8.17.1",
         "mocha": "10.8.2",
         "mocha-junit-reporter": "2.2.1",
         "tslint": "^6.1.3",

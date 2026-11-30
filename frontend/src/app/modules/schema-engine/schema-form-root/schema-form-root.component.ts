@@ -89,6 +89,7 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
     @Input() submitHidden: boolean = false;
     @Input() saveShown: boolean = false;
     @Input() showButtons: boolean = true;
+    @Input() editPresets: boolean = false;
     @Input() isChildSchema: boolean = false;
     @Input() comesFromDialog: boolean = false;
     @Input() dryRun: boolean = false;
@@ -358,6 +359,7 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
             conditions: this.conditions,
             requiredFields: this.requiredFields,
             keepDefaultLabels: !this.userPreset,
+            editPresets: this.editPresets,
         });
         this.model.errorsRevealed = this.errorsRevealed;
         this.model.showMetadata = !!this.preferences?.showFieldMetadata;

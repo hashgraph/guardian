@@ -250,6 +250,11 @@ export class Table {
                 .setStyle(this.fieldHeadersStyle)
                 .setWidth(50)
         );
+        this._fieldHeaders.set(Dictionary.READ_ONLY_DEFAULT,
+            new TableHeader(Dictionary.READ_ONLY_DEFAULT, false)
+                .setStyle(this.fieldHeadersStyle)
+                .setWidth(25)
+        );
         // Separate from _fieldHeaders so aliases do not count as columns
         this._fieldAliases = new Map(LEGACY_FIELD_HEADERS);
 
@@ -352,6 +357,7 @@ export class Table {
         this._fieldHeaders.get(Dictionary.IWA_PROPERTY).setPoint(col++, row);
         this._fieldHeaders.get(Dictionary.REPEATABLE_LINKS).setPoint(col++, row);
         this._fieldHeaders.get(Dictionary.ADVISORY_TEXT).setPoint(col++, row);
+        this._fieldHeaders.get(Dictionary.READ_ONLY_DEFAULT).setPoint(col++, row);
 
         this.end = {
             c: this.start.c + this._fieldHeaders.size,

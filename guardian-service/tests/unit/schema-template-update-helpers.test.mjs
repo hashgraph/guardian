@@ -98,6 +98,19 @@ describe('schema template snapshot helpers', () => {
         assert.equal(snapshot.schemas['template-schema-child'].fields.length, 1);
     });
 
+    it('keeps read-only defaults in template snapshots', () => {
+        const source = templateSchema({ id: 'defaults', templateSchemaId: 'template-defaults', uuid: 'defaults',
+            name: 'Defaults', version: '1.0.0', properties: {
+                country: { type: 'string', default: 'Verra', $comment: '{"term":"country","defaultReadOnly":true}' },
+            } });
+        const snapshot = buildTemplateSchemasSnapshot([source]);
+        const field = snapshot.schemas['template-defaults'].fields.find(item => item.name === 'country');
+        assert.equal(field.default, 'Verra');
+        assert.equal(JSON.parse(field.comment).defaultReadOnly, true);
+        const schema = new InterfaceSchema({ ...source, document: JSON.parse(JSON.stringify(source.document)) });
+        assert.equal(schema.fields.find(item => item.name === 'country').defaultReadOnly, true);
+    });
+
     it('produces different hashes for different content', () => {
         const config = { schemas: { a: { customFieldsLocked: true } } };
         const schemasA = { schemas: { a: { templateSchemaId: 'a', name: 'A', fields: [] } } };
@@ -176,6 +189,13 @@ describe('schema template update diff helpers', () => {
             SchemaHelper.stableStringify(normalizeFieldForDiff(previous)),
             SchemaHelper.stableStringify(normalizeFieldForDiff(next))
         );
+    });
+
+    it('shows read-only Default changes stored in field comments', () => {
+        const before = { name: 'country', type: 'string', default: 'Verra', comment: '{"term":"country"}' };
+        const next = { ...before, comment: '{"term":"country","defaultReadOnly":true}' };
+        const details = buildFieldChangeDetails(before, next);
+        assert.ok(details.some(item => item.label === 'Read-only default' && item.after === 'Yes'));
     });
 
     it('formats boolean field properties as Yes/No', () => {
@@ -850,7 +870,7 @@ describe('preparePolicySchemaUpdate — condition-branch membership', () => {
         assert.ok(target.document.allOf[0].then.properties.customBranchField);
     });
 
-    it('drops a wholly policy-authored condition when conditionsLocked', () => {
+    it('drops a wholly policy-authored condition but keeps its custom fields when conditionsLocked', () => {
         const trigger = field('customTrigger');
         const branchCustom = field('customBranchField');
         const targetDocument = SchemaHelper.buildDocument(
@@ -867,9 +887,9 @@ describe('preparePolicySchemaUpdate — condition-branch membership', () => {
 
         preparePolicySchemaUpdate(target, source, 'template-1', { customFieldsLocked: false, conditionsLocked: true, schemaSettingsLocked: false });
 
-        assert.equal(target.document.allOf, undefined);
-        assert.equal(target.document.properties.customTrigger, undefined);
-        assert.equal(target.document.properties.customBranchField, undefined);
+        assert.equal(target.document.allOf, undefined, 'the policy-authored condition is removed');
+        assert.ok(target.document.properties.customTrigger, 'its custom fields stay as regular fields');
+        assert.ok(target.document.properties.customBranchField);
     });
 
     it('does not restore branch membership at all when customFieldsLocked', () => {
@@ -899,7 +919,7 @@ describe('preparePolicySchemaUpdate — condition-branch membership', () => {
         assert.equal(target.document.allOf[0].then.properties.branchCustom, undefined);
     });
 
-    it('removes condition custom fields but keeps root custom fields when conditionsLocked', () => {
+    it('keeps custom fields, in the matching template condition, when conditionsLocked', () => {
         const trigger = field('trigger', { templateFieldId: 'tpl-trigger-1' });
         const branchCustom = field('branchCustom');
         const rootCustom = field('rootCustom');
@@ -923,11 +943,11 @@ describe('preparePolicySchemaUpdate — condition-branch membership', () => {
 
         preparePolicySchemaUpdate(target, source, 'template-1', { customFieldsLocked: false, conditionsLocked: true, schemaSettingsLocked: false });
 
-        assert.equal(target.document.properties.branchCustom, undefined,
-            'custom fields owned by locked conditions must be removed, not moved to the root');
-        assert.equal(target.document.allOf[0].then.properties.branchCustom, undefined);
-        assert.ok(target.document.properties.rootCustom,
-            'unrelated root custom fields must still be preserved while customFieldsLocked is false');
+        assert.ok(target.document.properties.branchCustom,
+            'conditionsLocked removes policy conditions, not the custom fields in them');
+        assert.ok(target.document.allOf[0].then.properties.branchCustom,
+            'the field stays in the branch of the template condition it was in');
+        assert.ok(target.document.properties.rootCustom);
     });
 
     it('restores a policy-added cross-schema target into its matched condition', () => {
@@ -1755,10 +1775,12 @@ describe('buildSchemaTemplateUpdatePreviewFromContext — condition removal', ()
         const preview = buildSchemaTemplateUpdatePreviewFromContext(context);
 
         assert.equal(preview.conflicts.length, 0, 'nothing left to resolve when the field is being removed unconditionally anyway');
-        assert.ok(preview.changes.some((c) => c.type === 'CUSTOM_FIELD_REMOVE'));
+        const removal = preview.changes.find((c) => c.type === 'CUSTOM_FIELD_REMOVE');
+        assert.ok(removal);
+        assert.match(removal.message, /because the template locks custom fields/);
     });
 
-    it('removes condition custom fields without a keep offer when conditionsLocked', () => {
+    it('keeps condition custom fields as regular fields when conditionsLocked', () => {
         const trigger = field('trigger', { templateFieldId: 'tpl-trigger-1' });
         const branchCustom = field('branchCustom');
         const rootCustom = field('rootCustom');
@@ -1778,10 +1800,13 @@ describe('buildSchemaTemplateUpdatePreviewFromContext — condition removal', ()
 
         const preview = buildSchemaTemplateUpdatePreviewFromContext(context);
 
-        assert.equal(preview.canApply, true);
         assert.equal(preview.conflicts.length, 0,
-            'conditionsLocked means policy condition additions are removed automatically, not kept by resolution');
-        assert.ok(preview.changes.some((c) => c.type === 'CUSTOM_FIELD_REMOVE' && c.fieldName === 'branchCustom'));
+            'conditionsLocked removes the policy conditions automatically, not by resolution');
+        assert.ok(!preview.changes.some((c) => c.type === 'CUSTOM_FIELD_REMOVE'),
+            'conditionsLocked does not remove custom fields');
+        const kept = preview.changes.find((c) => c.type === 'CUSTOM_FIELD_PRESERVE' && c.fieldName === 'branchCustom');
+        assert.ok(kept);
+        assert.match(kept.message, /will be preserved/, 'its condition still exists in the template');
         assert.ok(preview.changes.some((c) => c.type === 'CUSTOM_FIELD_PRESERVE' && c.fieldName === 'rootCustom'));
     });
 
@@ -1809,7 +1834,6 @@ describe('buildSchemaTemplateUpdatePreviewFromContext — condition removal', ()
 
         const preview = buildSchemaTemplateUpdatePreviewFromContext(context);
 
-        assert.equal(preview.canApply, true);
         assert.equal(preview.conflicts.length, 0);
         assert.ok(preview.changes.some((c) =>
             c.type === 'CONDITION_REMOVE' &&

@@ -73,7 +73,7 @@
                   }
                   @if (
                     !isFormForFinishSetup &&
-                    item.suggest &&
+                    !item.defaultReadOnly && item.suggest &&
                     isEmpty(item.control.value)
                     ) {
                     <div
@@ -187,7 +187,7 @@
                           [autoResize]="scriptAutoResize"
                           class="auto-grow"
                         ></app-form-textarea>
-                        @if (isIPFS(item)) {
+                        @if (isIPFS(item) && !item.defaultReadOnly) {
                           <div>
                             <div class="file-upload">
                               @switch (item.fileUploading) {
@@ -420,7 +420,7 @@
                     }
                     @if (
                       !isFormForFinishSetup &&
-                      item.suggest &&
+                      !item.defaultReadOnly && item.suggest &&
                       isEmpty(item.control.value)
                       ) {
                       <div
@@ -518,7 +518,7 @@
                                   [autoResize]="scriptAutoResize"
                                   class="auto-grow"
                                 ></app-form-textarea>
-                                @if (isIPFS(item)) {
+                                @if (isIPFS(item) && !item.defaultReadOnly) {
                                   <div
                                     [attr.readonly-field]="
                                         isEditMode && !item.isUpdatable
@@ -760,7 +760,7 @@
                             @if (
                               item.control &&
                               !item.required &&
-                              !item.control.disabled && (!isEditMode || item?.isUpdatable)
+                              canEditContainer(item) && (!isEditMode || item?.isUpdatable)
                               ) {
                               <button
                                 type="button"
@@ -784,7 +784,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
@@ -916,7 +916,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
@@ -971,7 +971,7 @@
                                       {{ listItem.open ? 'Close' : 'Edit' }}
                                     </button>
                                     @if (
-                                      !item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)
+                                      canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)
                                       ) {
                                       <button
                                         type="button"
@@ -1040,7 +1040,7 @@
                                   }
                                 </div>
                               }
-                              @if (!item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)) {
+                              @if (canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)) {
                                 <button
               type="button"
               (click)="addItem(item)"

@@ -287,7 +287,7 @@ export function fillPreviewPlaceholders(fields: SchemaField[] | undefined, docum
         return;
     }
     for (const field of fields || []) {
-        if (field.autocalculate) {
+        if (field.autocalculate || SchemaHelper.isDefaultReadOnly(field)) {
             continue;
         }
         const current = Reflect.get(document, field.name);
@@ -330,6 +330,10 @@ export function collectPreviewUnavailablePaths(
     for (const condition of conditions || []) {
         const reachable = SchemaHelper.isConditionReachable(condition, revealMap, evaluate);
         const matches = reachable && evaluate(condition);
+        const forbiddenDefaults = matches ? condition.thenForbiddenDefaults : condition.elseForbiddenDefaults;
+        for (const name of forbiddenDefaults || []) {
+            unavailable.add(`${prefix}${name}`);
+        }
         const active = new Set((reachable ? matches ? condition.thenFields : condition.elseFields : []).map((field) => field.name));
         for (const field of [...condition.thenFields, ...condition.elseFields]) {
             if (!active.has(field.name)) {
@@ -380,7 +384,8 @@ export function calculatePreviewAutoFields(
     errors: string[],
     prefix: string = '',
     discovery: boolean = false,
-    fullPrefix: string = prefix
+    fullPrefix: string = prefix,
+    beforeFormula?: () => void
 ): void {
     if (!document || typeof document !== 'object' || Array.isArray(document)) {
         return;
@@ -393,7 +398,7 @@ export function calculatePreviewAutoFields(
             const children = Array.isArray(value) ? value : [value];
             for (const [index, child] of children.entries()) {
                 const childPrefix = `${fullPrefix}${field.name}.${Array.isArray(value) ? index + '.' : ''}`;
-                calculatePreviewAutoFields(field.fields, child, dependencies, errors, `${prefix}${field.name}.`, discovery, childPrefix);
+                calculatePreviewAutoFields(field.fields, child, dependencies, errors, `${prefix}${field.name}.`, discovery, childPrefix, beforeFormula);
             }
             continue;
         }
@@ -444,6 +449,7 @@ export function calculatePreviewAutoFields(
         let failed = false;
         let thrown: Error | null = null;
         try {
+            beforeFormula?.();
             const result = tracker.unwrap(PolicyUtils.autoCalculateField(field, scope, (name: string, body: string) => {
                 source = body;
                 tracker.configure(body);

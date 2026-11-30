@@ -29,6 +29,7 @@ export interface SchemaField {
      */
     description: string;
     advisoryText?: string;
+    defaultReadOnly?: boolean;
     /**
      * Is required
      */

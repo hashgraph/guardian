@@ -199,15 +199,23 @@ export class RequestVcDocumentBlockAddon {
                 }
                 const document = _data.document;
                 const options = await ref.getOptions(user);
-
-                const disposeTables = await hydrateTablesInObject(
-                    document,
-                    async (fileId: string) => loadFileTextById(ref, fileId),
+                const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+                    this._schema.fields, document, this._schema.conditions, this._schema
                 );
 
-                PolicyUtils.setAutoCalculateFields(this._schema, document);
+                const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+                const disposeTables = readOnlyDefaults
+                    ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+                    : await hydrateTablesInObject(document, loadTable);
+
+                if (readOnlyDefaults) {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+                } else {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document);
+                }
 
                 disposeTables();
+                readOnlyDefaults?.finish();
 
                 const presetCheck = await this.checkPreset(
                     ref,
