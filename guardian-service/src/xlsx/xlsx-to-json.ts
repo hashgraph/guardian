@@ -25,6 +25,8 @@ interface ICondition {
     comparator?: 'contains';
 }
 
+class UnsupportedReadOnlyDefaultError extends Error {}
+
 export class XlsxToJson {
     // Sub-schema display name, kept off field.property so it doesn't collide with the IWA property path.
     private static readonly subSchemaNames = new WeakMap<SchemaField, string>();
@@ -88,9 +90,12 @@ export class XlsxToJson {
 
             return xlsxResult;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError && !preview) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
-                text: 'Failed to parse file.',
+                text: error instanceof UnsupportedReadOnlyDefaultError ? error.message : 'Failed to parse file.',
                 message: error?.toString()
             }, null);
             xlsxResult.clear();
@@ -626,6 +631,9 @@ export class XlsxToJson {
             schema.update(fields, conditions, expressions);
             return schema;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse sheet.',
@@ -823,15 +831,41 @@ export class XlsxToJson {
                 );
 
                 if (table.hasCol(Dictionary.DEFAULT)) {
-                    const defaultValue = worksheet
-                        .getCell(table.getCol(Dictionary.DEFAULT), row)
-                        .getValue<any>();
+                    const lockCol = table.getCol(Dictionary.READ_ONLY_DEFAULT);
+                    const readOnlyDefault = table.hasCol(Dictionary.READ_ONLY_DEFAULT)
+                        && !SchemaHelper.isDefaultReadOnlySystemField(field)
+                        && xlsxToBoolean(worksheet.getValue<string>(lockCol, row));
+                    const defaultCell = worksheet.getCell(table.getCol(Dictionary.DEFAULT), row);
+                    const defaultValue = readOnlyDefault ? defaultCell.getValue<any>(true) : defaultCell.getValue<any>();
                     field.default = field.isArray && !field.isRef
                         ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
                         : parseType(xlsxToPresetValue(field, defaultValue));
                     XlsxToJson.checkGeoPreset(
                         worksheet, table, field, Dictionary.DEFAULT, defaultValue, field.default, row, xlsxResult
                     );
+                    if (readOnlyDefault) {
+                        const hasDefault = SchemaHelper.hasVisibleDefault({ default: defaultValue });
+                        if (hasDefault && (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)
+                            || (field.isRef && SchemaHelper.hasVisibleDefault(field)))) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": Read-only Default is not supported for this field type.`
+                            );
+                        }
+                        const parsed = field.default;
+                        if (hasDefault && (field.type === 'number' || field.type === 'integer')
+                            && (Array.isArray(parsed) ? parsed.some(value => value === '') : parsed === '')) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": the Read-only Default does not match the field's format.`
+                            );
+                        }
+                        if (hasDefault && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
+                            field.defaultReadOnly = true;
+                        } else {
+                            const message = 'Read-only Default is ignored without a saved Default or for an unsupported field type.';
+                            xlsxResult.addError({ type: 'warning', text: message, message,
+                                worksheet: worksheet.name, row, col: lockCol, cell: worksheet.getPath(lockCol, row) }, field);
+                        }
+                    }
                 }
 
                 if (table.hasCol(Dictionary.SUGGEST)) {
@@ -849,6 +883,9 @@ export class XlsxToJson {
 
             return field;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse field.',

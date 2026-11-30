@@ -1,7 +1,9 @@
 import { of, Subject, throwError } from 'rxjs';
-import { Schema, SchemaEntity, SchemaField } from '@guardian/interfaces';
+import { UntypedFormGroup } from '@angular/forms';
+import { Schema, SchemaCategory, SchemaEntity, SchemaField } from '@guardian/interfaces';
 import { SchemasConfigurationComponent } from './schemas-configuration.component';
 import { FIELD_TYPES_UI } from 'src/app/modules/schema-engine/field-type-ui';
+import { FieldForm } from 'src/app/modules/schema-engine/schema-form-model/field-form';
 
 describe('SchemasConfigurationComponent', () => {
 
@@ -113,6 +115,159 @@ describe('SchemasConfigurationComponent', () => {
 
         return component;
     }
+
+    describe('read-only Default option', () => {
+        for (const value of ['A', '   ', false, 0, 0.5]) {
+            it(`offers the option for a nonempty editor Default ${JSON.stringify(value)}`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({ default: value });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+                component.toggleDefaultReadOnly(true);
+                expect(component.selectedField.defaultReadOnly).toBe(true);
+            });
+        }
+
+        for (const value of [null, undefined, '', []]) {
+            it(`hides the option for an empty Default ${JSON.stringify(value)}`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({ default: value });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            });
+        }
+
+        for (const category of [SchemaCategory.TAG, SchemaCategory.SYSTEM, SchemaCategory.STATISTIC, SchemaCategory.LABEL]) {
+            it(`hides the option for a ${category} schema with a Default`, () => {
+                const component = createComponent();
+                component.selectedSchema = { category };
+                component.selectedField = makeField({ default: 'A' });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            });
+        }
+
+        it('retains an empty list Default and turns the lock off', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ isArray: true, default: ['A'], defaultReadOnly: true });
+            component.setFieldPresetValue('default', []);
+            expect(component.selectedField.default).toEqual([]);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('removes the flag when the Default is cleared and starts off for a new Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ default: 'A', defaultReadOnly: true });
+            component.clearFieldValue('default');
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            expect(Object.hasOwn(component.selectedField, 'defaultReadOnly')).toBe(false);
+            component.setFieldPresetValue('default', 'B');
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+            component.toggleDefaultReadOnly(true);
+            component.setFieldPresetValue('default', '');
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('keeps the option for Boolean No until save, and removes it when the Default is cleared', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ type: 'boolean', default: true, defaultReadOnly: true });
+            component.setFieldBooleanValue('default', false);
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(true);
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+            component.setFieldBooleanValue('default', null);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        for (const customType of ['geo', 'sentinel', 'subSchema', 'table']) {
+            it(`hides the option for ${customType}`, () => {
+                const component = createComponent();
+                component.selectedField = makeField({
+                    isRef: customType !== 'table', type: customType === 'table' ? 'object' : '#Ref',
+                    customType, default: { type: 'Point', coordinates: [1, 2] },
+                });
+                expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            });
+        }
+
+        it('keeps the nested Default, Suggested and Test answers when editing one preset', () => {
+            const component = createComponent();
+            const country = makeField({ name: 'country', default: 'Verra', defaultReadOnly: true });
+            component.selectedField = makeField({
+                isRef: true, type: '#Child', customType: 'subSchema', fields: [country, makeField({ name: 'note' })],
+                default: { country: 'ABC', note: 'default' }, suggest: { country: 'DEF', note: 'suggested' },
+                examples: [{ country: 'GHI', note: 'test' }],
+            });
+            const form = new UntypedFormGroup({});
+            const model = new FieldForm(form);
+            model.setData({ fields: component.refPresetFormFields, preset: component.refPresetValues, editPresets: true });
+            model.build();
+            component.onRefPresetFormChange(form);
+            form.get('suggest.note')!.setValue('edited');
+            expect(component.selectedField.default).toEqual({ country: 'ABC', note: 'default' });
+            expect(component.selectedField.suggest).toEqual({ country: 'DEF', note: 'edited' });
+            expect(component.selectedField.examples).toEqual([{ country: 'GHI', note: 'test' }]);
+            expect(country.defaultReadOnly).toBe(true);
+        });
+
+        it('restores both a Rich Text Default and its lock when an empty edit is cancelled', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ customType: 'richText', default: 'Original', defaultReadOnly: true });
+            component.openRichTextPresetDialog('default');
+            component.setRichTextPresetValue('');
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+            component.cancelRichTextPresetDialog();
+            expect(component.selectedField.default).toBe('Original');
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+        });
+
+        it('turns off and hides the lock when a file is added to a Rich Text Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ customType: 'richText', default: 'Original', defaultReadOnly: true });
+            component.openRichTextPresetDialog('default');
+            component.setRichTextPresetValue('![image](ipfs://sample)');
+            component.closeRichTextPresetDialog();
+            expect(component.selectedFieldSupportsDefaultReadOnly).toBe(false);
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        it('drops the flag on type changes that reset the Default', () => {
+            const component = createComponent();
+            component.selectedField = makeField({ default: 'A', defaultReadOnly: true });
+            component.changeFieldType(FIELD_TYPES_UI.find(type => type.key === 'number')!);
+            expect(component.selectedField.default).toBeNull();
+            expect(component.selectedField.defaultReadOnly).toBeUndefined();
+        });
+
+        for (const [type, value] of [['boolean', false], ['number', 0]] as const) {
+            it(`saves a read-only ${type} Default ${value} with its lock, and drops it without the lock as before`, () => {
+                const locked = makeField({ name: 'locked', type, default: value, defaultReadOnly: true });
+                const plain = makeField({ name: 'plain', type, default: value });
+                const schema = new Schema();
+                schema.id = 'answers';
+                schema.iri = '#answers';
+                schema.uuid = 'uuid-answers';
+                schema.fields = [locked, plain];
+                schema.conditions = [];
+                const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['answers'] });
+
+                component.saveAll();
+
+                expect(component.updated.length).toBe(1);
+                const properties = component.updated[0].document.properties;
+                expect(properties.locked.default).toBe(value);
+                expect(JSON.parse(properties.locked.$comment).defaultReadOnly).toBe(true);
+                expect(Object.hasOwn(properties.plain, 'default')).toBe(false);
+                expect(JSON.parse(properties.plain.$comment).defaultReadOnly).toBeUndefined();
+            });
+        }
+
+        it('uses the same option in template configuration mode', () => {
+            const component = createComponent();
+            component.templateRouteValue = 'configuration';
+            expect(component.isTemplateConfigMode).toBe(true);
+            component.selectedField = makeField({ default: 'A' });
+            component.toggleDefaultReadOnly(true);
+            expect(component.selectedField.defaultReadOnly).toBe(true);
+        });
+    });
 
     describe('field advisory text', () => {
         it('starts off, opens for typing, and deletes text when turned off', () => {

@@ -276,6 +276,7 @@ export class SchemaImport {
         for (const file of schemas) {
             this.updateId(file);
             file.category = category;
+            SchemaHelper.validateReadOnlyDefaults(file, category, !SchemaHelper.allowsDefaultReadOnly(category));
             file.readonly = system;
             file.creator = user.creator;
             file.owner = user.owner;
@@ -386,6 +387,12 @@ export class SchemaImport {
         user?: IOwner,
     ): Promise<void> {
         step.start();
+        for (const file of schemas) {
+            const schema = this.validatedSchemas.get(file.iri);
+            if (schema) {
+                SchemaHelper.validateReadOnlyDefaults(schema, file.category);
+            }
+        }
         const schemasByIds = schemasIds?.length ? await DatabaseServer.getSchemasByIds(schemasIds) : [];
         const updatedSchemasIriMap = new Map<string, string>();
 

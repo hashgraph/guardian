@@ -13,7 +13,7 @@ import { PolicyComponentsUtils } from '../policy-components-utils.js';
 import { PolicyUser } from '../policy-user.js';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
-import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
+import { hydrateTablesInObject, loadFileTextById, withSubmittedTableValues } from '../helpers/table-field.js';
 import { RecordActionStep } from '../record-action-step.js';
 import { GeospatialFileValidator } from '../helpers/geospatial-file-validator.js';
 import {
@@ -408,21 +408,31 @@ export class RequestVcDocumentBlock {
             removePreviewEmptyValues(document);
         }
         const source = actionStatus?.preview ? structuredClone(document) : null;
-
-        const disposeTables = await hydrateTablesInObject(
-            document,
-            async (fileId: string) => loadFileTextById(ref, fileId),
+        const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+            this._schema.fields, document, this._schema.conditions, this._schema
         );
 
+        const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+        const disposeTables = readOnlyDefaults
+            ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+            : await hydrateTablesInObject(document, loadTable);
+
         if (actionStatus?.preview) {
-            const unavailable = collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const collectUnavailable = () => collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const unavailable = readOnlyDefaults ? withSubmittedTableValues(document, collectUnavailable) : collectUnavailable();
             const previewFields = Reflect.get(data, 'previewFields') === true;
             if (previewFields) {
                 fillPreviewPlaceholders(this._schema.fields, document);
             }
             const dependencies: Record<string, string[]> = {};
             const errors: string[] = [];
-            calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            if (readOnlyDefaults) {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields, '', readOnlyDefaults.refresh);
+                disposeTables();
+                readOnlyDefaults.finish(source, previewFields);
+            } else {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            }
             actionStatus.setPreviewSource({
                 schema: this._schema.iri,
                 document: source,
@@ -437,17 +447,27 @@ export class RequestVcDocumentBlock {
                 actionStatus.addPreviewRead(this._schema.iri, path);
             }
             if (errors.length && !previewFields) {
-                disposeTables();
+                if (!readOnlyDefaults) {
+                    disposeTables();
+                }
                 throw new Error(errors[0]);
             }
             for (const error of errors) {
                 actionStatus.addError(new Error(error), ref.blockType);
             }
         } else {
-            PolicyUtils.setAutoCalculateFields(this._schema, document);
+            if (readOnlyDefaults) {
+                PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+            } else {
+                PolicyUtils.setAutoCalculateFields(this._schema, document);
+            }
+            disposeTables();
+            readOnlyDefaults?.finish();
         }
 
-        disposeTables();
+        if (actionStatus?.preview && !readOnlyDefaults) {
+            disposeTables();
+        }
 
         return document;
     }

@@ -19,6 +19,36 @@ export {
 
 export type TableFileLoader = (fileId: string) => Promise<string>;
 
+interface SubmittedTableValue {
+    read: () => unknown;
+    write: (value: unknown) => void;
+    submitted: string;
+    hydrated: object;
+}
+
+const submittedTableValues = new WeakMap<object, SubmittedTableValue[]>();
+
+export function withSubmittedTableValues<T>(document: unknown, evaluate: () => T): T {
+    const values = document && typeof document === 'object' ? submittedTableValues.get(document) : undefined;
+    const active = values?.filter(({ read, hydrated }) => read() === hydrated);
+    if (!active?.length) {
+        return evaluate();
+    }
+
+    try {
+        for (const { write, submitted } of active) {
+            write(submitted);
+        }
+        return evaluate();
+    } finally {
+        for (const { read, write, submitted, hydrated } of active) {
+            if (read() === submitted) {
+                write(hydrated);
+            }
+        }
+    }
+}
+
 /**
  * Loads a text file by its identifier.
  */
@@ -57,7 +87,8 @@ function defineHidden<T extends object, K extends string>(
 export async function hydrateTablesInObject(
     root: unknown,
     loadFileText: TableFileLoader,
-    delimiter: string = ','
+    delimiter: string = ',',
+    skipField?: (parent: object, name: string) => boolean
 ): Promise<() => void> {
     if (root === null || root === undefined) {
         return () => {
@@ -66,6 +97,7 @@ export async function hydrateTablesInObject(
     }
 
     const disposers: (() => void)[] = [];
+    const replacements: SubmittedTableValue[] | undefined = skipField ? [] : undefined;
 
     const ensureTableHydrated = async (table: ITableField & { fileId: string }) => {
         const hasColumns = !!(table as any).columnKeys;
@@ -96,7 +128,8 @@ export async function hydrateTablesInObject(
 
     const processCandidate = async (
         currentValue: unknown,
-        setValue: (v: unknown) => void
+        setValue: (value: unknown) => void,
+        readValue?: () => unknown
     ): Promise<void> => {
         const parsed = parseIfJson(currentValue);
 
@@ -107,6 +140,9 @@ export async function hydrateTablesInObject(
 
             if (replaced) {
                 setValue(tableObject);
+                if (replacements && readValue && typeof currentValue === 'string') {
+                    replacements.push({ read: readValue, write: setValue, submitted: currentValue, hydrated: tableObject });
+                }
                 disposers.push(() => setValue(currentValue));
             }
 
@@ -127,7 +163,8 @@ export async function hydrateTablesInObject(
             const arrayNode = node as unknown[];
             for (let index = 0; index < arrayNode.length; index++) {
                 const original = arrayNode[index];
-                await processCandidate(original, (v) => { arrayNode[index] = v; });
+                await processCandidate(original, (v) => { arrayNode[index] = v; },
+                    replacements ? () => arrayNode[index] : undefined);
             }
             return;
         }
@@ -140,14 +177,24 @@ export async function hydrateTablesInObject(
         const keys = Object.keys(objectNode);
 
         for (const key of keys) {
+            if (skipField?.(objectNode, key)) {
+                continue;
+            }
             const original = objectNode[key];
-            await processCandidate(original, (v) => { objectNode[key] = v; });
+            await processCandidate(original, (v) => { objectNode[key] = v; },
+                replacements ? () => objectNode[key] : undefined);
         }
     };
 
     await visit(root);
+    if (replacements?.length && typeof root === 'object') {
+        submittedTableValues.set(root, replacements);
+    }
 
     return () => {
+        if (replacements?.length && typeof root === 'object' && submittedTableValues.get(root) === replacements) {
+            submittedTableValues.delete(root);
+        }
         for (const dispose of disposers) {
             try {
                 dispose();

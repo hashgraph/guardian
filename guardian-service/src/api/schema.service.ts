@@ -689,6 +689,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 }
                 validateSchemaFieldKeys(next);
                 validateSchemaDependencies(next);
+                SchemaHelper.validateReadOnlyDefaults(next);
                 await resolveTemplateSchemaContext(next, owner);
                 prepareSchemaTemplateMetadata(next, previous);
                 await validateTemplateSchemaUpdate(row, next);
@@ -2544,6 +2545,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.active = false;
                 schemaObject.category = SchemaCategory.SYSTEM;
                 schemaObject.readonly = false;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
                 return new MessageResponse(result);
             } catch (error) {
@@ -2833,6 +2835,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.system = false;
                 schemaObject.owner = owner.owner;
                 schemaObject.creator = owner.creator;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const topic = await DatabaseServer.getTopicByType(schemaObject.owner, TopicType.UserTopic);
                 schemaObject.topicId = topic.topicId;
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);

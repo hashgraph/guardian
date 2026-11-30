@@ -22,6 +22,7 @@ export const SCHEMA_FIELD_PROPERTIES: Record<keyof SchemaField, ISchemaFieldProp
     title: { xlsx: null, editor: 'Title', exempt: 'XLSX derives the title from the Description column path' },
     description: { xlsx: 'Description', editor: 'Description' },
     advisoryText: { xlsx: 'Advisory Text', editor: 'Advisory text' },
+    defaultReadOnly: { xlsx: 'Read-only Default', editor: 'Read-only' },
     required: { xlsx: 'Required Field', editor: 'Required / Visibility' },
     hidden: { xlsx: 'Visibility', editor: 'Required / Visibility' },
     autocalculate: { xlsx: 'Visibility', editor: 'Required / Visibility' },

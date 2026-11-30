@@ -1579,6 +1579,7 @@ function fieldDetailsSource(field: any): any {
         fieldName: normalized.description || normalized.title || normalized.name,
         semanticId: comment['@id'],
         term: comment.term,
+        defaultReadOnly: comment.defaultReadOnly || normalized.defaultReadOnly || undefined,
         customType: comment.customType || normalized.customType,
         // `type` alone is ambiguous (null is Help Text, string may be Date/Email/Enum), so the
         // diff shows what the schema editor shows.
@@ -1933,6 +1934,7 @@ export function buildFieldChangeDetails(previous: any, next: any): ISchemaTempla
         { key: 'required', label: 'Required' },
         { key: 'isArray', label: 'Array' },
         { key: 'readOnly', label: 'Read only' },
+        { key: 'defaultReadOnly', label: 'Read-only default' },
         { key: 'format', label: 'Format' },
         { key: 'pattern', label: 'Pattern' },
         { key: 'unit', label: 'Unit' },
@@ -3264,6 +3266,7 @@ async function updateAppliedSchemaTemplate(
                 resolutions,
                 previousSnapshot.schemas?.schemas?.[templateSchemaId]
             );
+            SchemaHelper.validateReadOnlyDefaults(target);
             await DatabaseServer.updateSchema(target.id, target);
             schemaMap[templateSchemaId] = target.id;
             if (targetSourceIri && target.iri) {

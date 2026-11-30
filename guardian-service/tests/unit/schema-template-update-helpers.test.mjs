@@ -98,6 +98,19 @@ describe('schema template snapshot helpers', () => {
         assert.equal(snapshot.schemas['template-schema-child'].fields.length, 1);
     });
 
+    it('keeps read-only defaults in template snapshots', () => {
+        const source = templateSchema({ id: 'defaults', templateSchemaId: 'template-defaults', uuid: 'defaults',
+            name: 'Defaults', version: '1.0.0', properties: {
+                country: { type: 'string', default: 'Verra', $comment: '{"term":"country","defaultReadOnly":true}' },
+            } });
+        const snapshot = buildTemplateSchemasSnapshot([source]);
+        const field = snapshot.schemas['template-defaults'].fields.find(item => item.name === 'country');
+        assert.equal(field.default, 'Verra');
+        assert.equal(JSON.parse(field.comment).defaultReadOnly, true);
+        const schema = new InterfaceSchema({ ...source, document: JSON.parse(JSON.stringify(source.document)) });
+        assert.equal(schema.fields.find(item => item.name === 'country').defaultReadOnly, true);
+    });
+
     it('produces different hashes for different content', () => {
         const config = { schemas: { a: { customFieldsLocked: true } } };
         const schemasA = { schemas: { a: { templateSchemaId: 'a', name: 'A', fields: [] } } };
@@ -176,6 +189,13 @@ describe('schema template update diff helpers', () => {
             SchemaHelper.stableStringify(normalizeFieldForDiff(previous)),
             SchemaHelper.stableStringify(normalizeFieldForDiff(next))
         );
+    });
+
+    it('shows read-only Default changes stored in field comments', () => {
+        const before = { name: 'country', type: 'string', default: 'Verra', comment: '{"term":"country"}' };
+        const next = { ...before, comment: '{"term":"country","defaultReadOnly":true}' };
+        const details = buildFieldChangeDetails(before, next);
+        assert.ok(details.some(item => item.label === 'Read-only default' && item.after === 'Yes'));
     });
 
     it('formats boolean field properties as Yes/No', () => {
