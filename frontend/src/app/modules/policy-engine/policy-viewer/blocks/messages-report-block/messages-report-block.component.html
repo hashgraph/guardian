@@ -256,11 +256,13 @@
                             </div>
                             <div class="e-l1">
                               <span [attr.title]="message.__userName">{{ message.__userName }}</span>
-                              @if (message.__statusTag) {
-                                <span [class]="'p-tag p-tag-' + message.__statusTag.severity">{{ message.__statusTag.label }}</span>
-                              }
                             </div>
                             <div [attr.title]="message.__issuer" class="e-l2 mono">{{ message.__issuer }}</div>
+                            @if (message.__statusTag) {
+                              <div class="e-l3">
+                                <span [attr.title]="message.__statusTag.label" [class]="'p-tag p-tag-' + message.__statusTag.severity">{{ message.__statusTag.label }}</span>
+                              </div>
+                            }
                           }
                           @if (message.__ifMintMessage) {
                             <div class="e-head message-header">

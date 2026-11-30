@@ -33,11 +33,11 @@ const CARD_WIDTH = 200;
 /**
  * Event card height (px), keep in sync with the stylesheet
  */
-const CARD_HEIGHT = 80;
+const CARD_HEIGHT = 100;
 /**
  * Row height of the board (px), keep in sync with the stylesheet
  */
-const ROW_HEIGHT = 104;
+const ROW_HEIGHT = 124;
 /**
  * Offset of a catalog card inside its row (px), keep in sync with the stylesheet
  */
@@ -165,14 +165,22 @@ class Line {
                 color: 'transparent'
             };
             this.anchor1 = LeaderLine.areaAnchor(document.getElementById(this.elementId1), options1);
-            this.anchor2 = LeaderLine.areaAnchor(document.getElementById(this.elementId2), options2);
+            const element1 = document.getElementById(this.elementId1);
+            const element2 = document.getElementById(this.elementId2);
+            this.anchor2 = LeaderLine.areaAnchor(element2, options2);
+            // Cards of one lane are linked by a straight line, cards of different lanes by a curve
+            const sameLane = !!element1 && element1.closest('.tc-lane') === element2?.closest('.tc-lane');
             this.line = new LeaderLine(
                 this.anchor1,
                 this.anchor2,
                 {
                     color: this.color1,
+                    size: 1.5,
                     startPlug: 'disc',
-                    endPlug: 'arrow1',
+                    startPlugSize: 1.2,
+                    endPlug: 'arrow3',
+                    endPlugSize: 1.4,
+                    path: sameLane ? 'straight' : 'fluid',
                     startSocket: 'right',
                     endSocket: 'left'
                 }
