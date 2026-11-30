@@ -2057,6 +2057,34 @@ function ensureSchemaPropertyParent(document: any, path: string[]): any {
     return schemaPropertyParent(document, path, true);
 }
 
+/** Copies the `$defs` entries a restored property references, and the entries those reference, into the target. */
+function carryReferencedDefs(targetDocument: any, sourceDocument: any, property: any): void {
+    const sourceDefs = sourceDocument?.$defs;
+    if (!sourceDefs) {
+        return;
+    }
+    const pending: string[] = [];
+    const collect = (node: any): void => {
+        const ref = node?.$ref || node?.items?.$ref;
+        if (ref) {
+            pending.push(ref);
+        }
+        for (const child of Object.values(node?.properties || {})) {
+            collect(child);
+        }
+    };
+    collect(property);
+    while (pending.length) {
+        const ref = pending.pop() as string;
+        if (!sourceDefs[ref] || targetDocument.$defs?.[ref]) {
+            continue;
+        }
+        targetDocument.$defs = targetDocument.$defs || {};
+        targetDocument.$defs[ref] = cloneJson(sourceDefs[ref]);
+        collect(sourceDefs[ref]);
+    }
+}
+
 export function mergeCustomFieldsIntoDocument(
     targetDocument: any,
     sourceDocument: any,
@@ -2074,6 +2102,7 @@ export function mergeCustomFieldsIntoDocument(
             continue;
         }
         parent.properties[fieldName] = cloneJson(property);
+        carryReferencedDefs(targetDocument, sourceDocument, property);
 
         // `required` lives on the parent; read from the source document rather than field.required,
         // which folds in conditionRequired and would wrongly promote a branch-scoped requirement.

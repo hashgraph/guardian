@@ -341,6 +341,40 @@ describe('mergeCustomFieldsIntoDocument — required flag', () => {
     });
 });
 
+describe('mergeCustomFieldsIntoDocument - referenced $defs', () => {
+    const source = () => ({
+        $id: '#Policy',
+        properties: {
+            sub: { $ref: '#A', properties: {} },
+            list: { type: 'array', items: { $ref: '#B' } },
+        },
+        $defs: {
+            '#A': { $id: '#A', properties: { inner: { $ref: '#C' } } },
+            '#B': { $id: '#B', properties: {} },
+            '#C': { $id: '#C', properties: {} },
+        },
+    });
+    const template = () => ({ $id: '#Policy', properties: {} });
+
+    it('carries the def of a restored sub-schema field and the defs it references', () => {
+        const target = template();
+        mergeCustomFieldsIntoDocument(target, source(), [{ path: 'sub' }]);
+        assert.deepEqual(Object.keys(target.$defs).sort(), ['#A', '#C']);
+    });
+
+    it('carries the def of a restored array of sub-schemas', () => {
+        const target = template();
+        mergeCustomFieldsIntoDocument(target, source(), [{ path: 'list' }]);
+        assert.deepEqual(Object.keys(target.$defs), ['#B']);
+    });
+
+    it('keeps a def the target already has', () => {
+        const target = { ...template(), $defs: { '#A': { marker: true } } };
+        mergeCustomFieldsIntoDocument(target, source(), [{ path: 'sub' }]);
+        assert.equal(target.$defs['#A'].marker, true);
+    });
+});
+
 /*
  * The required flag is read from the source DOCUMENT, not from the parsed field.
  *
