@@ -333,7 +333,7 @@
 }
 
 .tc-cat-row {
-    height: 104px;
+    height: 124px;
     padding: 14px 12px 0 0;
     box-sizing: border-box;
 }
@@ -421,7 +421,7 @@
 .tc-lane {
     position: relative;
     display: grid;
-    height: 104px;
+    height: 124px;
     box-sizing: border-box;
     padding: 0 8px 0 16px;
     border-bottom: 1px dashed var(--guardian-border-color);
@@ -440,7 +440,7 @@
     position: relative;
     z-index: 2;
     width: 200px;
-    height: 80px;
+    height: 100px;
     box-sizing: border-box;
     padding: 10px 12px;
     overflow: hidden;
@@ -492,6 +492,24 @@
         font-size: 12px;
 
         > span:first-child {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    }
+
+    // Status of a document, on its own row
+    .e-l3 {
+        display: flex;
+        height: 18px;
+        margin-top: 6px;
+
+        > .p-tag {
+            flex: 0 1 auto;
+            min-width: 0;
+            margin-left: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
