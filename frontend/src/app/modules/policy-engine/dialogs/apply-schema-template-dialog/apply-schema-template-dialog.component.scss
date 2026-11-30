@@ -877,11 +877,8 @@
         }
 
         .resolve-compare-value {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
-            overflow: hidden;
             overflow-wrap: anywhere;
+            white-space: pre-wrap;
             color: var(--guardian-font-color);
 
             & + .resolve-compare-value {
