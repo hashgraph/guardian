@@ -1424,16 +1424,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/middie@npm:9.3.6":
-  version: 9.3.6
-  resolution: "@fastify/middie@npm:9.3.6"
+"@fastify/middie@npm:9.3.9":
+  version: 9.3.9
+  resolution: "@fastify/middie@npm:9.3.9"
   dependencies:
     "@fastify/error": "npm:^4.0.0"
     fastify-plugin: "npm:^6.0.0"
     find-my-way: "npm:^9.5.0"
-    path-to-regexp: "npm:^8.1.0"
+    path-to-regexp: "npm:^9.0.0"
     reusify: "npm:^1.0.4"
-  checksum: 10c0/57b2aaf4620f3644d94b0d49c76434f47ba3cdb2ce8b2c66f48c142b3992e5c65be98eb84f0a82d010106f37e91945286113ff8cca24437028a57ebc93bf793e
+  checksum: 10c0/d7dae835c7fadfb0a864d6f5072f51b343822d07988a68a4361a5cfe08a13ad354193e6b7d2ec68664c10a9dee792c433aa383e086078943ee9b2f14847d3c67
   languageName: node
   linkType: hard
 
@@ -2636,8 +2636,8 @@ __metadata:
   linkType: hard
 
 "@nestjs/common@npm:^11.1.24":
-  version: 11.2.11
-  resolution: "@nestjs/common@npm:11.2.11"
+  version: 11.2.12
+  resolution: "@nestjs/common@npm:11.2.12"
   dependencies:
     file-type: "npm:21.3.4"
     iterare: "npm:1.2.1"
@@ -2654,13 +2654,13 @@ __metadata:
       optional: true
     class-validator:
       optional: true
-  checksum: 10c0/debca7cfcd5fef452f15467237c0445978c4484f992207c2d0df6652a4f1edc5c51d1746ed61e20e63831cace1d7d4b1f35d613de40c618048b5cdbf22b6d245
+  checksum: 10c0/feeabe6bee3e9c503e0701ad0a7370c729e4e83ef929728c66255266221ba7eca759e3f6155bfaea05dd4925d23209477581d7a1a2c13da1763ef72c278da558
   languageName: node
   linkType: hard
 
 "@nestjs/core@npm:^11.1.24":
-  version: 11.2.11
-  resolution: "@nestjs/core@npm:11.2.11"
+  version: 11.2.12
+  resolution: "@nestjs/core@npm:11.2.12"
   dependencies:
     fast-safe-stringify: "npm:2.1.1"
     iterare: "npm:1.2.1"
@@ -2681,7 +2681,7 @@ __metadata:
       optional: true
     "@nestjs/websockets":
       optional: true
-  checksum: 10c0/2873b20c9444b13e1dc8dae6688867029b32ebe07da0d84ed22302cdeb01c6fd497911223f559d1aa5c5a79cd0a71cfb2a545118c04b1ca61f60ba4ec24d8002
+  checksum: 10c0/36a5cf78922bad70da889a9db9413d55dffb5394217948f79c6468b2d9803ea5901b1c47333d2ab918739b3fc81635b272e04b5e249066da199e7577755b78a6
   languageName: node
   linkType: hard
 
@@ -2715,8 +2715,8 @@ __metadata:
   linkType: hard
 
 "@nestjs/microservices@npm:^11.1.24":
-  version: 11.2.11
-  resolution: "@nestjs/microservices@npm:11.2.11"
+  version: 11.2.12
+  resolution: "@nestjs/microservices@npm:11.2.12"
   dependencies:
     iterare: "npm:1.2.1"
     tslib: "npm:2.8.1"
@@ -2753,13 +2753,13 @@ __metadata:
       optional: true
     nats:
       optional: true
-  checksum: 10c0/a9f1af552ef6e8884b92f817bbec92557bf4193920bac8135c6e5a69f76092a5fc3340a283bbf040fe77600803c506a73c9757e061c3320c82b5137052a1661b
+  checksum: 10c0/13ab23f9360d483479de93396a8723f23f1b0eaa9e7ce9b0ac933110588bf132077ce704d4869b6af5ceec06c6f47dce2b74d56f38866e846d3b418df1fdbbb9
   languageName: node
   linkType: hard
 
 "@nestjs/platform-express@npm:^11.1.24":
-  version: 11.2.11
-  resolution: "@nestjs/platform-express@npm:11.2.11"
+  version: 11.2.12
+  resolution: "@nestjs/platform-express@npm:11.2.12"
   dependencies:
     cors: "npm:2.8.6"
     express: "npm:5.2.1"
@@ -2769,17 +2769,17 @@ __metadata:
   peerDependencies:
     "@nestjs/common": ^11.0.0
     "@nestjs/core": ^11.0.0
-  checksum: 10c0/c9a74594ac3feaa00507813e668a228bf05a99f67051bed08b5494c3ef1ea5391c5a7c83c7a63487e1c6f1e8d028547903e1bb87a5d09a3cbea77f721c80432e
+  checksum: 10c0/5f725756e192b505bbde79a3a0abc6843fc25728c3a3fa4f3fe74275b1847f3f13ea72be1872c9795645c29b5be839b54203827401b9d642af7125262eccd6d6
   languageName: node
   linkType: hard
 
 "@nestjs/platform-fastify@npm:^11.1.24":
-  version: 11.2.11
-  resolution: "@nestjs/platform-fastify@npm:11.2.11"
+  version: 11.2.12
+  resolution: "@nestjs/platform-fastify@npm:11.2.12"
   dependencies:
     "@fastify/cors": "npm:11.3.0"
     "@fastify/formbody": "npm:8.0.2"
-    "@fastify/middie": "npm:9.3.6"
+    "@fastify/middie": "npm:9.3.9"
     fast-querystring: "npm:1.1.2"
     fastify: "npm:5.12.8"
     find-my-way: "npm:9.10.0"
@@ -2796,7 +2796,7 @@ __metadata:
       optional: true
     "@fastify/view":
       optional: true
-  checksum: 10c0/e4fe756505233096a1c7205cab0403a77863bec91a6698a17dcc1a08114320911e28d41747d91710624756d0ea9ed33b5411c0d8473a7477ec24d806f26514d0
+  checksum: 10c0/2d8b0d32f03d871662cc9ae9cea70c64c94a9e122f8a917f196798be224101aecc039a5e10f721fabc73795024f322b62d3dde765422e55c213f7c384390b813
   languageName: node
   linkType: hard
 
@@ -11798,10 +11798,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"path-to-regexp@npm:8.4.2, path-to-regexp@npm:^8.0.0, path-to-regexp@npm:^8.1.0":
+"path-to-regexp@npm:8.4.2, path-to-regexp@npm:^8.0.0":
   version: 8.4.2
   resolution: "path-to-regexp@npm:8.4.2"
   checksum: 10c0/05b115c49b47ad252ce05faa32930f643f23769c68b8bcfe78ad833545140c48bbffb3266986d6c8d5db13a64cf12e07e0d72d9882cab830efeefa553533ebaf
+  languageName: node
+  linkType: hard
+
+"path-to-regexp@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "path-to-regexp@npm:9.0.0"
+  checksum: 10c0/1a49c788d9a9ef3af682a8e16ffcd537457fd98aab16a269ea1a20a6915053e0dca28b74fa3dc0a0ece9a12802057ab01da124af2f0c0cd669295deb06884131
   languageName: node
   linkType: hard
 
