@@ -17,6 +17,8 @@ describe('Schema field value formatting', () => {
         ['keeps a Number input rejected by the default pattern', { type: 'number' }, 'abc', 'abc'],
         ['keeps an Integer input rejected by the default pattern', { type: 'integer' }, '12.5', '12.5'],
         ['uses the field pattern for a custom Number input', { type: 'number', pattern: '^\\+\\d+$' }, '+12', 12],
+        ['reads a hexadecimal Integer allowed by the field pattern as before', { type: 'integer', pattern: '^0x[0-9a-f]+$' }, '0x10', 16],
+        ['reads a decimal Integer with a leading zero as before', { type: 'integer' }, '08', 8],
         ['keeps input rejected by the field pattern', { type: 'number', pattern: '^1\\d$' }, '20', '20'],
         ['keeps input when parsing does not produce a finite number', { type: 'integer' }, '-', '-'],
         ['decodes GeoJSON text', { customType: 'geo' }, '{"type":"Point","coordinates":[1,2]}', { type: 'Point', coordinates: [1, 2] }],

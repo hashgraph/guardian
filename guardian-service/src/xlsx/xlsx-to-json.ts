@@ -851,6 +851,13 @@ export class XlsxToJson {
                                 `Field "${field.name}": Read-only Default is not supported for this field type.`
                             );
                         }
+                        const parsed = field.default;
+                        if (hasDefault && (field.type === 'number' || field.type === 'integer')
+                            && (Array.isArray(parsed) ? parsed.some(value => value === '') : parsed === '')) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": the Read-only Default does not match the field's format.`
+                            );
+                        }
                         if (hasDefault && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
                             field.defaultReadOnly = true;
                         } else {

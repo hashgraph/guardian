@@ -99,7 +99,7 @@ describe('Schema form read-only defaults', () => {
     });
 
     it('keeps image links and hides upload buttons for a locked list', () => {
-        const model = build([field({ name: 'pictures', isArray: true, customType: 'image', pattern: '^ipfs:\\/\\/.+',
+        const model = build([field({ name: 'pictures', isArray: true, customType: 'image', pattern: '^ipfs:\/\/.+',
             default: ['ipfs://example'] })]);
         const fixture = view(model);
         expect(fixture.nativeElement.querySelector('.upload-btn')).toBeNull();

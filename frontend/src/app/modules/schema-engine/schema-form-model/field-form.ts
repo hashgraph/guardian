@@ -117,6 +117,7 @@ export class FieldForm {
     private hasReadOnlyDefaultControl = false;
     private readonly presetReadOnlyControls = new WeakSet<AbstractControl>();
     private readOnlyLinkSources?: WeakMap<AbstractControl, AbstractControl>;
+    private linkedControls?: WeakSet<AbstractControl>;
     private preset: any = null;
     private requiredFields: Set<string> | null = null;
     private previewPath: () => string = () => '';
@@ -734,6 +735,7 @@ export class FieldForm {
         }
         let changed = false;
         let readOnlyLinkSources: WeakMap<AbstractControl, AbstractControl> | undefined;
+        const linkedControls = new WeakSet<AbstractControl>();
         for (const dependency of ordered) {
             if (!dependency.valueMappings?.length) { continue; }
             const source = this.resolveArrayEntry(dependency.on);
@@ -745,6 +747,7 @@ export class FieldForm {
                     const sourceControl = source.control.list?.[index]?.control?.get(mapping.source.join('.'));
                     const targetControl = target.control.list?.[index]?.control?.get(mapping.target.join('.'));
                     if (!sourceControl || !targetControl || this.rootForm.defaultReadOnlyControls.has(targetControl)) { continue; }
+                    linkedControls.add(targetControl);
                     const lockedSource = this.defaultReadOnlyControls.has(sourceControl)
                         ? sourceControl : readOnlyLinkSources?.get(sourceControl);
                     if (lockedSource) {
@@ -762,6 +765,7 @@ export class FieldForm {
             }
         }
         this.readOnlyLinkSources = readOnlyLinkSources;
+        this.linkedControls = linkedControls;
         // The writes above are silent, so tell the views that cache required counts.
         if (changed) { this.rootForm.controlsChanged$.next(); }
     }
@@ -1332,7 +1336,7 @@ export class FieldForm {
         return requiredFields.has(path) || requiredFields.has(field.path || field.name);
     }
 
-    public hasOnlyReadOnlyDefaults(control: AbstractControl, includeLinkedFields = false): boolean {
+    public hasOnlyReadOnlyDefaults(control: AbstractControl, includeLinkedFields = false, anyLinkSource = false): boolean {
         if (!control.disabled) { return false; }
         const root = this.rootForm;
         const linkedFields = includeLinkedFields ? root.readOnlyLinkSources : undefined;
@@ -1346,6 +1350,9 @@ export class FieldForm {
             if (root.defaultReadOnlyControls.has(child)) {
                 found = true;
                 defaults?.add(child);
+                return child.disabled;
+            }
+            if (anyLinkSource && root.linkedControls?.has(child)) {
                 return child.disabled;
             }
             const source = linkedFields?.get(child);

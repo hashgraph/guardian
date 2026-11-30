@@ -2,6 +2,7 @@ import { RequestDocumentFormComponent } from '../../policy-engine/policy-viewer/
 import { UntypedFormGroup } from '@angular/forms';
 import { ISchemaDocument, Schema, SchemaDataTypes } from '@guardian/interfaces';
 import { FieldForm, IFieldControl, IFieldIndexControl } from './field-form';
+import { SchemaFormComponent } from '../schema-form/schema-form.component';
 
 const link = {
     field: ['instances'],
@@ -295,7 +296,7 @@ describe('FieldForm — linked answers from a locked Default', () => {
     afterEach(() => form?.destroy());
 
     function makeForm(locked: boolean, chained: boolean, approval?: 'readonly' | 'required') {
-        const document = documentOf(chained ? [onward, link] : [link], chained);
+        const document = documentOf(chained ? [link, onward] : [link], chained);
         Object.assign(document.$defs['#loc'].properties.instanceName, {
             type: 'number', default: 12.5,
             ...(locked ? { $comment: '{"defaultReadOnly":true}' } : {}),
@@ -371,6 +372,68 @@ describe('FieldForm — linked answers from a locked Default', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it('keeps a container removable when its answers come from a locked source and its link', () => {
+        const canEdit = (model: FieldForm): boolean => Reflect.apply(
+            Reflect.get(SchemaFormComponent.prototype, 'canEditContainer'),
+            { formModel: model },
+            [{ control: model.form, readonly: false }]
+        );
+
+        form = makeForm(true, false);
+        expect(form.form.disabled).toBe(true);
+        expect(canEdit(form)).toBe(true);
+        form.destroy();
+
+        form = makeForm(false, false);
+        expect(form.form.disabled).toBe(false);
+        expect(canEdit(form)).toBe(true);
+        form.destroy();
+
+        const document = documentOf([]);
+        Object.assign(document.$defs['#loc'].properties.instanceName, {
+            type: 'number', default: 12.5, $comment: '{"defaultReadOnly":true}',
+        });
+        form = buildForm(document, { locations: [{ instanceName: 12.5 }] });
+        expect(canEdit(form)).toBe(true);
+    });
+
+    it('keeps an optional section removable when its copied answers come from a list outside it', () => {
+        const build = (sourceLocked: boolean, noteLocked: boolean): FieldForm => {
+            const document = documentOf([{ ...link, field: ['section', 'instances'] }]);
+            Object.assign(document.$defs['#loc'].properties.instanceName, {
+                type: 'number', default: 12.5,
+                ...(sourceLocked ? { $comment: '{"defaultReadOnly":true}' } : {}),
+            });
+            document.$defs['#inst'].properties.copiedName.type = 'number';
+            delete document.properties.instances;
+            document.properties.section = { $ref: '#sec' };
+            document.$defs['#sec'] = {
+                $id: '#sec', title: '#sec', description: '#sec', type: 'object', required: [],
+                properties: {
+                    note: { type: 'string', title: 'note', description: 'note', default: 'A',
+                        ...(noteLocked ? { $comment: '{"defaultReadOnly":true}' } : {}) },
+                    instances: arrayOf('#inst'),
+                },
+            };
+            return buildForm(document, { locations: [{ instanceName: 12.5 }], section: {} });
+        };
+        const canEditSection = (model: FieldForm): boolean => Reflect.apply(
+            Reflect.get(SchemaFormComponent.prototype, 'canEditContainer'),
+            { formModel: model },
+            [{ control: model.form.get('section'), readonly: false }]
+        );
+
+        const cases = [[true, true], [true, false], [false, true], [false, false]];
+        cases.forEach(([sourceLocked, noteLocked], index) => {
+            if (index) { form.destroy(); }
+            form = build(sourceLocked, noteLocked);
+            expect(form.form.get('section.instances.0.copiedName')?.value).toBe(12.5);
+            expect(form.form.get('section')?.disabled).toBe(noteLocked);
+            expect(canEditSection(form)).toBe(true);
+            expect(form.hasOnlyReadOnlyDefaults(form.form.get('section')!, true)).toBe(false);
+        });
     });
 
     it('blocks a locked chain with an empty required answer', () => {

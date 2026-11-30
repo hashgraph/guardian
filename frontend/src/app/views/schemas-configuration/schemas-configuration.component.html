@@ -5,7 +5,7 @@
                 <label class="sc-default-read-only" for="default-read-only"
                        pTooltip="Users can't change this value; the document always gets the Default"
                        tooltipPosition="top">
-                    <p-checkbox inputId="default-read-only" [binary]="true"
+                    <p-checkbox class="guardian-checkbox" inputId="default-read-only" [binary]="true"
                                 [ngModel]="selectedField?.defaultReadOnly || false"
                                 (ngModelChange)="toggleDefaultReadOnly($event)"></p-checkbox>
                     <span>Read-only</span>

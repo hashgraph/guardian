@@ -774,7 +774,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
     public canEditContainer(item: IFieldControl<any>): boolean {
         return !item.control.disabled
             || (item.customType !== 'geo' && item.customType !== 'sentinel' && !item.readonly
-                && this.formModel.hasOnlyReadOnlyDefaults(item.control));
+                && this.formModel.hasOnlyReadOnlyDefaults(item.control, true, true));
     }
 
     /** Required counts of a card, cached per card until its subtree or the set of controls changes (S1). */

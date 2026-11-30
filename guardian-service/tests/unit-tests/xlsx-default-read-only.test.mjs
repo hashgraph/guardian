@@ -168,6 +168,39 @@ describe('Read-only Default import restrictions', () => {
         });
     }
 
+    for (const [type, value] of [['number', 'abc'], ['integer', '12.5']]) {
+        it(`rejects a ${type} Default ${JSON.stringify(value)} with Yes and reads it as before with No`, async () => {
+            const { workbook, worksheet, table } = write({ type, default: 1 });
+            worksheet.setValue(value, table.getCol(Dictionary.DEFAULT), 7);
+            worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+            const buffer = await workbook.write();
+            await assert.rejects(() => XlsxToJson.parse(buffer),
+                /Field "project": the Read-only Default does not match the field's format/);
+            const preview = await XlsxToJson.parse(buffer, { preview: true });
+            assert.ok(preview.toJson().errors.some(error => /Field "project": the Read-only Default does not match the field's format/.test(error.text)));
+
+            worksheet.setValue('No', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+            const { field, errors } = await read(workbook);
+            assert.ok(!errors.some(error => /Read-only Default/.test(error.text)));
+            assert.equal(field.defaultReadOnly, undefined);
+            assert.equal(field.default, '');
+        });
+    }
+
+    it('reads a locked String list with an empty answer as before', async () => {
+        const { workbook, worksheet, table } = write({ isArray: true, default: undefined });
+        worksheet.setValue('A,""', table.getCol(Dictionary.DEFAULT), 7);
+        worksheet.setValue('No', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        const withoutLock = (await read(workbook)).field;
+        worksheet.setValue('Yes', table.getCol(Dictionary.READ_ONLY_DEFAULT), 7);
+        await XlsxToJson.parse(await workbook.write());
+        const { field, errors } = await read(workbook);
+        assert.ok(!errors.some(error => /does not match the field's format/.test(error.text)));
+        assert.deepEqual(field.default, withoutLock.default);
+        assert.deepEqual(field.default, ['A', '']);
+        assert.equal(field.defaultReadOnly, true);
+    });
+
     it('keeps the flag on a Rich Text Default with formatting and no file', async () => {
         const { workbook } = write({ customType: 'richText', default: '**Example**' });
         const { field, errors } = await read(workbook);
