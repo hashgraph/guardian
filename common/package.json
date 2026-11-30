@@ -38,7 +38,7 @@
         "@hiero-ledger/sdk": "2.91.0",
         "@types/express": "5.0.6",
         "@types/jsonwebtoken": "9.0.10",
-        "@types/node": "24.19.2",
+        "@types/node": "24.19.4",
         "chai": "^4.3.7",
         "esmock": "^2.6.7",
         "express": "5.3.0",

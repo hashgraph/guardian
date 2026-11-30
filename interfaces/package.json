@@ -9,7 +9,7 @@
         "moment": "^2.30.1"
     },
     "devDependencies": {
-        "@types/node": "24.19.2",
+        "@types/node": "24.19.4",
         "mocha": "10.8.2",
         "mocha-junit-reporter": "2.2.1",
         "tslint": "^6.1.3",
