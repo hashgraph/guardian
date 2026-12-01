@@ -278,3 +278,83 @@ describe('PresetPath.fill', () => {
     });
 });
 
+
+describe('PresetPath conditions', () => {
+    const cond = (over = {}) => ({ source: 'q.flag', target: 'rows.fy', value: 'true', ...over });
+
+    it('splits entry indexes from a path', () => {
+        assert.deepEqual(PresetPath.splitIndexes('rows.0.parameters.fy'), { name: 'rows.parameters.fy', indexes: [0] });
+        assert.deepEqual(PresetPath.splitIndexes('a.1.b.2.c'), { name: 'a.b.c', indexes: [1, 2] });
+        assert.deepEqual(PresetPath.splitIndexes('plain'), { name: 'plain', indexes: [] });
+    });
+
+    it('matches loosely and never on an empty value', () => {
+        assert.equal(PresetPath.conditionMatches(cond(), true), true);
+        assert.equal(PresetPath.conditionMatches(cond(), 'true'), true);
+        assert.equal(PresetPath.conditionMatches(cond(), false), false);
+        assert.equal(PresetPath.conditionMatches(cond(), undefined), false);
+        assert.equal(PresetPath.conditionMatches(cond(), null), false);
+    });
+
+    it('compares to an empty string like a schema condition: only a present empty field matches', () => {
+        const empty = cond({ value: '' });
+        assert.equal(PresetPath.conditionMatches(empty, ''), true);
+        assert.equal(PresetPath.conditionMatches(empty, undefined), false);
+        assert.equal(PresetPath.conditionMatches(empty, null), false);
+        assert.equal(PresetPath.conditionMatches(empty, 'true'), false);
+        assert.equal(PresetPath.conditionMatches(cond(), ''), false);
+    });
+
+    it('numbers are compared as numbers, like in schema conditions', () => {
+        assert.equal(PresetPath.conditionMatches(cond({ value: '5' }), 5), true);
+        assert.equal(PresetPath.conditionMatches(cond({ value: 5 }), '5.0'), true);
+        assert.equal(PresetPath.conditionMatches(cond({ value: '0' }), ''), false);
+    });
+
+    it('arrays: equals means each entry, contains means some entry', () => {
+        assert.equal(PresetPath.conditionMatches(cond(), [true, true]), true);
+        assert.equal(PresetPath.conditionMatches(cond(), [true, false]), false);
+        assert.equal(PresetPath.conditionMatches(cond(), []), false);
+        assert.equal(PresetPath.conditionMatches(cond({ comparator: 'contains' }), [false, true]), true);
+    });
+
+    it('a source outside arrays governs every entry of the target', () => {
+        const on = { q: { flag: true } };
+        const off = { q: { flag: false } };
+        assert.equal(PresetPath.hiddenBy(on, [cond()], 'rows.0.fy'), null);
+        assert.equal(PresetPath.hiddenBy(on, [cond()], 'rows.5.fy'), null);
+        assert.notEqual(PresetPath.hiddenBy(off, [cond()], 'rows.0.fy'), null);
+        assert.notEqual(PresetPath.hiddenBy({}, [cond()], 'rows.0.fy'), null);
+    });
+
+    it('a source inside an array governs the entry with the same index', () => {
+        const c = cond({ source: 'rows.flag', sourceLevel: 1, targetLevel: 1 });
+        const source = { rows: [{ flag: true }, { flag: false }, {}] };
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.0.fy'), null);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.1.fy'), c);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.2.fy'), c);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.9.fy'), c);
+    });
+
+    it('ignores a condition that lacks a field or a value, an empty string is a value', () => {
+        const source = { q: { flag: false } };
+        assert.equal(PresetPath.isCondition(cond()), true);
+        assert.equal(PresetPath.isCondition(cond({ value: '' })), true);
+        assert.equal(PresetPath.isCondition(cond({ value: false })), true);
+        assert.equal(PresetPath.isCondition(cond({ value: undefined })), false);
+        assert.equal(PresetPath.isCondition(cond({ value: null })), false);
+        assert.equal(PresetPath.isCondition(cond({ source: '' })), false);
+        assert.equal(PresetPath.isCondition(cond({ target: '' })), false);
+        assert.notEqual(PresetPath.hiddenBy(source, [cond({ value: '' })], 'rows.0.fy'), null);
+        assert.equal(PresetPath.hiddenBy(source, [cond({ value: undefined })], 'rows.0.fy'), null);
+    });
+
+    it('ignores other targets and every condition must hold', () => {
+        const source = { q: { flag: true, other: false } };
+        const a = cond();
+        const b = cond({ source: 'q.other' });
+        assert.equal(PresetPath.hiddenBy(source, [a], 'rows.0.title'), null);
+        assert.equal(PresetPath.hiddenBy(source, [a, b], 'rows.0.fy'), b);
+        assert.equal(PresetPath.hiddenBy(source, null, 'rows.0.fy'), null);
+    });
+});
