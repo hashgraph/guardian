@@ -15,6 +15,8 @@ const UserPoliciesPageLocators = {
     requestDocumentBlock: 'request-document-block',
     requestForm: 'request-document-form',
     submitButton: "button:contains('Validate & Create')",
+    // The overview of a complete form repeats the submit action, so the text alone can match two buttons.
+    footerSubmitButton: 'request-document-form .form-footer .form-button#submit button',
     divTitle: 'div.pv-state__title',
     waitingForApprovalTitle: "span[title='Waiting for approval']",
     signedStatus: 'div.status-SIGNED',
@@ -519,7 +521,7 @@ export class UserPoliciesPage {
         Checks.waitForLoading();
         cy.contains(UserPoliciesPageLocators.deviceTab).click();
         cy.contains(UserPoliciesPageLocators.createDeviceButton).click();
-        cy.get(UserPoliciesPageLocators.requestForm).find(UserPoliciesPageLocators.createButton).click();
+        cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
         this.closeSubmitted();
         Checks.waitForElement(UserPoliciesPageLocators.waitingForApprovalTitle);
     }
@@ -534,7 +536,7 @@ export class UserPoliciesPage {
             typeInField('Production Period End Date', '2025-01-05');
             typeInField('Total kWh Produced in this period', ammount);
         });
-        cy.get(UserPoliciesPageLocators.requestForm).find(UserPoliciesPageLocators.createButton).click();
+        cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
         this.closeSubmitted();
         cy.get(CommonElements.Loading).should('not.exist');
         cy.contains(UserPoliciesPageLocators.issueRequestsTab).click();
