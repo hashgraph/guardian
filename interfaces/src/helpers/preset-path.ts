@@ -255,7 +255,8 @@ export class PresetPath {
 
     /**
      * Write a value to a nested path of a target document, creating objects and array
-     * entries on the way. Array entries are created from the shape of the value.
+     * entries on the way. Array entries are created from the shape of the value. An object
+     * the value does not reach (the source has nothing for it) is not created.
      * @param target document to fill
      * @param fields fields of the target schema (they say which segments are arrays)
      * @param path dotted path
@@ -272,7 +273,10 @@ export class PresetPath {
     private static _write(parent: any, fields: any[], keys: string[], index: number, value: any): boolean {
         const key = keys[index];
         if (index === keys.length - 1) {
-            parent[key] = value;
+            // A missing value leaves no key behind, so it does not make its object look filled
+            if (value !== undefined && value !== null) {
+                parent[key] = value;
+            }
             return true;
         }
         const field = fields.find((item) => item.name === key);
@@ -295,9 +299,14 @@ export class PresetPath {
             }
             return ok;
         }
-        if (!parent[key] || typeof parent[key] !== 'object' || Array.isArray(parent[key])) {
-            parent[key] = {};
+        // An object is attached only when something was written into it: an empty one would be
+        // taken by the form as a filled sub-schema, although the source has no value for it
+        const existing = parent[key] && typeof parent[key] === 'object' && !Array.isArray(parent[key]);
+        const child = existing ? parent[key] : {};
+        const ok = PresetPath._write(child, field.fields || [], keys, index + 1, value);
+        if (!existing && Object.keys(child).length) {
+            parent[key] = child;
         }
-        return PresetPath._write(parent[key], field.fields || [], keys, index + 1, value);
+        return ok;
     }
 }
