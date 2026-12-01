@@ -6354,6 +6354,14 @@ paths:
           schema:
             example: external_data_block
             type: string
+        - name: strict
+          required: false
+          in: query
+          description: >-
+            Opt in to reporting the entry block first-attempt outcome. Defaults
+            to false; legacy replies and processing stay unchanged.
+          schema:
+            type: boolean
       requestBody:
         required: true
         description: Object that contains a VC Document.
@@ -6389,12 +6397,32 @@ paths:
                       jws: eyJhbGciOiJFZERTQSJ9..signature
       responses:
         '200':
-          description: Successful operation.
+          description: >-
+            Without strict=true, returns the legacy acknowledgement without
+            confirming delivery. With strict=true, the entry block completed its
+            first attempt without an error; later policy blocks are not
+            confirmed.
           content:
             application/json:
               schema:
                 type: boolean
               example: true
+        '202':
+          description: >-
+            Strict mode only: the entry block failed and retries automatically.
+            The final outcome is unknown. Do not resend; resending may create a
+            duplicate.
+          content:
+            application/json:
+              schema:
+                type: boolean
+              example: true
+        '404':
+          description: 'Strict mode only: Policy not found, or Block not found.'
+        '422':
+          description: >-
+            Strict mode only: the entry block failed without retrying. Returns
+            the block error text.
         '500':
           description: Internal server error.
           content:
@@ -6404,6 +6432,14 @@ paths:
               example:
                 statusCode: 500
                 message: Error message
+        '503':
+          description: >-
+            Strict mode only: Policy is not running, or its on-demand start
+            failed. The document was not processed.
+        '504':
+          description: >-
+            Strict mode only: the policy did not answer within 100 seconds.
+            Returns the timeout error text; the processing outcome is unknown.
       summary: Sends data from an external source.
       tags:
         - external
@@ -6411,7 +6447,15 @@ paths:
     post:
       description: Sends data from an external source.
       operationId: ExternalApi_receiveExternalData
-      parameters: []
+      parameters:
+        - name: strict
+          required: false
+          in: query
+          description: >-
+            Opt in to reporting the entry block first-attempt outcome. Defaults
+            to false; legacy replies and processing stay unchanged.
+          schema:
+            type: boolean
       requestBody:
         required: true
         description: Object that contains a VC Document.
@@ -6447,12 +6491,32 @@ paths:
                       jws: eyJhbGciOiJFZERTQSJ9..signature
       responses:
         '200':
-          description: Successful operation.
+          description: >-
+            Without strict=true, returns the legacy acknowledgement without
+            confirming delivery. With strict=true, the entry block completed its
+            first attempt without an error; later policy blocks are not
+            confirmed.
           content:
             application/json:
               schema:
                 type: boolean
               example: true
+        '202':
+          description: >-
+            Strict mode only: the entry block failed and retries automatically.
+            The final outcome is unknown. Do not resend; resending may create a
+            duplicate.
+          content:
+            application/json:
+              schema:
+                type: boolean
+              example: true
+        '404':
+          description: 'Strict mode only: Policy not found, or Block not found.'
+        '422':
+          description: >-
+            Strict mode only: the entry block failed without retrying. Returns
+            the block error text.
         '500':
           description: Internal server error.
           content:
@@ -6462,6 +6526,14 @@ paths:
               example:
                 statusCode: 500
                 message: Error message
+        '503':
+          description: >-
+            Strict mode only: Policy is not running, or its on-demand start
+            failed. The document was not processed.
+        '504':
+          description: >-
+            Strict mode only: the policy did not answer within 100 seconds.
+            Returns the timeout error text; the processing outcome is unknown.
       summary: Sends data from an external source.
       tags:
         - external
@@ -16121,6 +16193,68 @@ paths:
       security:
         - bearer: []
       summary: Returns auto-generated API documentation for the policy.
+      tags:
+        - policies
+  /policies/{policyId}/documentation:
+    put:
+      description: >-
+        Updates only the API documentation entries of the policy. Unlike the
+        policy update, it is also allowed for published, discontinued and
+        dry-run policies; remote policies cannot be changed. Only users with the
+        Standard Registry role are allowed to make the request.
+      operationId: PolicyApi_updatePolicyDocumentation
+      parameters:
+        - name: policyId
+          required: true
+          in: path
+          description: Policy Id
+          schema:
+            example: 69aeb71ef8c5b278e3bab4e5
+            type: string
+      requestBody:
+        required: true
+        description: API documentation entries.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyDocumentationDTO'
+      responses:
+        '200':
+          description: >-
+            Saved documentation: policy id, status and the entries with
+            generated URLs.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Updates policy API documentation.
       tags:
         - policies
   /policies/{policyId}/publish:
@@ -27764,7 +27898,7 @@ paths:
       description: >-
         Previews list of schemas duplicates. Only users with the Standard
         Registry role are allowed to make the request.
-      operationId: SchemaApi_checkForDublicates
+      operationId: SchemaApi_checkForDuplicates
       parameters: []
       requestBody:
         required: true
@@ -53115,7 +53249,7 @@ info:
     leverages a customizable Policy Workflow Engine and Web3 technology to
     ensure transparent and fraud-proof operations, making it a key tool for
     transforming sustainability practices and carbon markets.
-  version: 3.8.0-rc
+  version: 3.8.0
   contact:
     name: API developer
     url: https://hashgraph.com
@@ -54136,6 +54270,38 @@ components:
           example: '1773670900.819264517'
         document:
           $ref: '#/components/schemas/VcDTO'
+    PolicyImportantParametersDTO:
+      type: object
+      properties:
+        atValidation:
+          type: string
+          example: ''
+        monitored:
+          type: string
+          example: ''
+    PolicyToolDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Tool 33
+        version:
+          type: string
+          nullable: true
+          example: 1.0.0
+        topicId:
+          type: string
+          example: 0.0.6046379
+        messageId:
+          type: string
+          example: '1773670900.819264517'
+      required:
+        - name
+        - topicId
+        - messageId
+    PolicyEditableFieldDTO:
+      type: object
+      properties: {}
     PolicyTestDTO:
       type: object
       properties:
@@ -54200,38 +54366,6 @@ components:
         - progress
         - resultId
         - result
-    PolicyImportantParametersDTO:
-      type: object
-      properties:
-        atValidation:
-          type: string
-          example: ''
-        monitored:
-          type: string
-          example: ''
-    PolicyToolDTO:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Tool 33
-        version:
-          type: string
-          nullable: true
-          example: 1.0.0
-        topicId:
-          type: string
-          example: 0.0.6046379
-        messageId:
-          type: string
-          example: '1773670900.819264517'
-      required:
-        - name
-        - topicId
-        - messageId
-    PolicyEditableFieldDTO:
-      type: object
-      properties: {}
     IgnoreRuleDTO:
       type: object
       properties:
@@ -58578,6 +58712,24 @@ components:
         - count
         - pageIndex
         - pageSize
+    PolicyDocumentationDTO:
+      type: object
+      properties:
+        entries:
+          description: >-
+            API documentation entries. URLs are generated by the server. The
+            `alias` may be a single slug or a path of slugs separated by `/`.
+          example:
+            - name: create_device
+              description: Send event to create_device
+              target: create_device
+              method: POST
+              alias: monitoring-reports/create
+          type: array
+          items:
+            type: object
+      required:
+        - entries
     PoliciesValidationDTO:
       type: object
       properties:

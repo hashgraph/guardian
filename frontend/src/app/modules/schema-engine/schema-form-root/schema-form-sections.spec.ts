@@ -1,5 +1,6 @@
 import { UntypedFormGroup } from '@angular/forms';
 import { Schema, SchemaDataTypes } from '@guardian/interfaces';
+import { computeCompletion } from '../schema-form/schema-form-completion';
 import { FieldForm } from '../schema-form-model/field-form';
 import { buildSections, buildViewSections, promotedRootName, splitSections, viewPromotedRoot } from './schema-form-sections';
 
@@ -39,6 +40,18 @@ describe('buildSections', () => {
         expect(sections[0].controls.map(item => item.name)).toEqual(['name', 'code', 'a']);
         expect(sections[1].controls.map(item => item.name)).toEqual(['b']);
         expect(sections.every(section => section.owner === form)).toBe(true);
+        form.destroy();
+    });
+
+    it('counts a required section whose only field is optional', () => {
+        const form = build({
+            applicant: { $ref: '#details', title: 'Applicant Details', description: 'Applicant Details' }
+        }, ['applicant'], { '#details': def('#details', 'Details', { note: text('Note') }) });
+        const sections = buildSections(form);
+        const completion = computeCompletion(form.controls, sections);
+        expect(completion.sections).toEqual([{
+            id: sections[0].id, title: 'Applicant Details', answered: 1, total: 1, hasErrors: false
+        }]);
         form.destroy();
     });
 
@@ -93,6 +106,17 @@ describe('buildSections', () => {
             expect(sections.every(section => section.owner === root.model)).toBe(true);
             expect(sections[0].controls.map(item => item.name)).toEqual(['head', 'a']);
             expect(promotedRootName(form)).toBe('Root');
+            form.destroy();
+        });
+
+        it('counts the required root when all promoted sections are optional', () => {
+            const form = build(properties, ['root'], nested);
+            const sections = buildSections(form);
+            const completion = computeCompletion(form.controls, sections);
+            expect(sections.map(section => section.title)).toEqual(['Alpha', 'Beta']);
+            expect(completion.sections.map(section => section.total)).toEqual([0, 0]);
+            expect(completion.total).toBe(1);
+            expect(completion.answered).toBe(1);
             form.destroy();
         });
 

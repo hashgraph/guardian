@@ -23,6 +23,8 @@ import {
     ModuleStatus,
     Schema,
     SchemaCategory,
+    SchemaEntity,
+    DefaultFieldDictionary,
     SchemaField,
     SchemaHelper,
     SchemaNode,
@@ -100,10 +102,14 @@ function arrayDependencyComparableHash(dependency: any): string {
     return SchemaHelper.stableStringify(dependency);
 }
 
+/**
+ * Flattens a field tree. Children are included only for template fields, because the
+ * children of a custom field belong to the schema it references.
+ */
 function flattenFields(fields: SchemaField[], result: SchemaField[] = []): SchemaField[] {
     for (const field of fields || []) {
         result.push(field);
-        if (Array.isArray(field.fields)) {
+        if (field.templateFieldId && Array.isArray(field.fields)) {
             flattenFields(field.fields, result);
         }
     }
@@ -119,11 +125,16 @@ function getFieldConfig(schemaConfig: ISchemaTemplateSchemaConfig, field: Schema
 }
 
 function isTemplateFieldLocked(schemaConfig: ISchemaTemplateSchemaConfig, field: SchemaField): boolean {
-    if (!field.templateFieldId) {
+    if (!field.templateFieldId || FIELD_LOCK_IGNORED_NAMES.has(field.name)) {
         return false;
     }
     return getFieldConfig(schemaConfig, field)?.locked !== false;
 }
+
+// System fields (DefaultFieldDictionary) are owned by the schema editor, which rebuilds them on every save, so they are never template-locked.
+const FIELD_LOCK_IGNORED_NAMES = new Set(
+    DefaultFieldDictionary.getDefaultFields(SchemaEntity.VC).map((field: SchemaField) => field.name)
+);
 
 const FIELD_HASH_IGNORED_KEYS = new Set(['path', 'fullPath', 'fullType', 'arrayLvl', 'errors', 'order', 'conditionUserOrdered']);
 
@@ -678,6 +689,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 }
                 validateSchemaFieldKeys(next);
                 validateSchemaDependencies(next);
+                SchemaHelper.validateReadOnlyDefaults(next);
                 await resolveTemplateSchemaContext(next, owner);
                 prepareSchemaTemplateMetadata(next, previous);
                 await validateTemplateSchemaUpdate(row, next);
@@ -2533,6 +2545,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.active = false;
                 schemaObject.category = SchemaCategory.SYSTEM;
                 schemaObject.readonly = false;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
                 return new MessageResponse(result);
             } catch (error) {
@@ -2822,6 +2835,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.system = false;
                 schemaObject.owner = owner.owner;
                 schemaObject.creator = owner.creator;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const topic = await DatabaseServer.getTopicByType(schemaObject.owner, TopicType.UserTopic);
                 schemaObject.topicId = topic.topicId;
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
@@ -3123,9 +3137,9 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
         });
 
     /**
-     * Check for schemas dublicates
+     * Check for schemas duplicates
      */
-    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUBLICATES,
+    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUPLICATES,
         async (msg: {
             schemaNames: string[];
             schemas?: ISchema[];

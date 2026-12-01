@@ -30,7 +30,7 @@ async function read(workbook) {
 }
 
 describe('Advisory Text workbook column', () => {
-    it('exports the last column and keeps multiline plain text through import', async () => {
+    it('exports the column after links and keeps multiline plain text through import', async () => {
         const text = 'Use Project Hub\n<b>Plain text</b>';
         const { workbook, worksheet, table } = exportSheet(text);
         assert.equal(table.getCol(Dictionary.ADVISORY_TEXT), table.getCol(Dictionary.REPEATABLE_LINKS) + 1);

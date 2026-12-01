@@ -115,7 +115,7 @@ export class SchemaImportExportHelper {
                 }
             }
         }
-        schema.update(schema.fields, schema.conditions);
+        schema.update(schema.fields, schema.conditions, true);
         schema.updateRefs(allSchemas);
 
         validatedSchemas.set(target, schema);

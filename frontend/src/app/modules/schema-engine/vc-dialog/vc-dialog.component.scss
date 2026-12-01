@@ -112,7 +112,7 @@
     .view-dialog-content {
         display: flex;
         flex-direction: column;
-        max-height: calc(100vh - 415px);
+        max-height: calc(90vh - 170px);
         overflow: hidden;
         padding: 16px 20px;
         box-sizing: border-box;
@@ -212,7 +212,7 @@
 
 @media (max-width: 810px) {
     .view-dialog-content {
-        max-height: calc(100vh - 365px);
+        max-height: calc(90vh - 120px);
     }
 }
 

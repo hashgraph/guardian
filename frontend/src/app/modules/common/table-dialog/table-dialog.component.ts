@@ -1,6 +1,9 @@
+import { TableFormulaCellComponent } from './table-formula-cell.component';
+import { ITableFormulaActions } from './table-formula-actions';
+import { TableFormulaHeaderComponent } from './table-formula-header.component';
 import {Component, Input, OnInit} from '@angular/core';
 import {
-    BodyScrollEvent, CellEditingStoppedEvent, ColDef, GridApi, GridReadyEvent,
+    BodyScrollEvent, CellEditingStoppedEvent, ColDef, GridApi, GridReadyEvent, ICellRendererParams,
     ModuleRegistry, AllCommunityModule, themeQuartz
 } from 'ag-grid-community';
 import { DynamicDialogRef, DynamicDialogConfig } from 'primeng/dynamicdialog';
@@ -23,7 +26,7 @@ export class TableDialogComponent implements OnInit {
 
     private dataColumnDefs: ColDef[] = [];
 
-    get columnDefs(): ColDef[] { return [this.rowNumberCol, ...this.dataColumnDefs]; }
+    public columnDefs: ColDef[] = [];
 
     rowData: any[] = [];
     defaultColDef: ColDef = { editable: true, resizable: true, minWidth: 100 };
@@ -64,12 +67,28 @@ export class TableDialogComponent implements OnInit {
             rowData?: any[];
             readOnly?: boolean;
             fixedColumns?: boolean;
+            formulaActions?: ITableFormulaActions;
         };
 
         this.readOnly = !!data.readOnly;
 
         if (data.columnDefs?.length) {
-            this.dataColumnDefs = data.columnDefs.map(c => ({ ...c, editable: !this.readOnly }));
+            this.dataColumnDefs = data.columnDefs.map(c => ({
+                ...c,
+                editable: !this.readOnly,
+                ...(data.formulaActions?.cell ? {
+                    cellRendererSelector: (params: ICellRendererParams) => data.formulaActions?.cell?.(String(c.field), params.node.sourceRowIndex)
+                        ? { component: TableFormulaCellComponent, params: { formulaActions: data.formulaActions, columnKey: String(c.field) } }
+                        : undefined
+                } : {}),
+                ...(data.formulaActions?.column(String(c.field)) ? {
+                    headerComponentParams: {
+                        ...c.headerComponentParams,
+                        innerHeaderComponent: TableFormulaHeaderComponent,
+                        innerHeaderComponentParams: { formulaActions: data.formulaActions, columnKey: String(c.field) }
+                    }
+                } : {})
+            }));
         }
         if (data.rowData?.length) {
             this.rowData = data.rowData.map(r => ({ ...r }));
@@ -80,16 +99,14 @@ export class TableDialogComponent implements OnInit {
         if (this.fixedColumns) {
             this.fixedColumnKeys = this.dataColumnDefs.map(def => String(def.field || ''));
 
-            if (!this.rowData.length) {
+            if (!this.rowData.length && !this.readOnly) {
                 this.rowData = Array.from({ length: this.initRows }, () => this.makeEmptyRow());
             }
-
-            return;
-        }
-
-        if (!this.dataColumnDefs.length || !this.rowData.length) {
+        } else if (!this.dataColumnDefs.length || (!this.rowData.length && !this.readOnly)) {
             this.initBlank(this.initRows, this.initCols);
         }
+
+        this.columnDefs = [this.rowNumberCol, ...this.dataColumnDefs];
     }
 
     private updateRowNumberWidth(): void {
@@ -158,7 +175,7 @@ export class TableDialogComponent implements OnInit {
     onBodyScroll(_ev: BodyScrollEvent): void {
         if (!this.api) { return; }
         const lastIdx = this.api.getLastDisplayedRowIndex() ?? (this.rowData.length - 1);
-        if (lastIdx >= this.rowData.length - this.growThreshold) {
+        if (!this.readOnly && lastIdx >= this.rowData.length - this.growThreshold) {
             this.ensureSize(this.rowData.length + this.rowGrowChunk, this.dataColumnDefs.length);
         }
 
@@ -186,6 +203,7 @@ export class TableDialogComponent implements OnInit {
             for (let i = start; i < minCols; i++) {
                 this.dataColumnDefs.push(this.makeColDef(i));
             }
+            this.columnDefs = [this.rowNumberCol, ...this.dataColumnDefs];
             this.api?.setGridOption('columnDefs', this.columnDefs);
             columnsChanged = true;
 

@@ -453,6 +453,10 @@ export class JsonToXlsx {
             .getCell(table.getCol(Dictionary.ADVISORY_TEXT), row)
             .setValue(stringToXlsx(field.advisoryText?.trim()));
 
+        worksheet
+            .getCell(table.getCol(Dictionary.READ_ONLY_DEFAULT), row)
+            .setValue(booleanToXlsx(SchemaHelper.isDefaultReadOnly(field)));
+
         const iwaPropertyCell = worksheet
             .getCell(table.getCol(Dictionary.IWA_PROPERTY), row)
             .setValue(stringToXlsx(field.property));

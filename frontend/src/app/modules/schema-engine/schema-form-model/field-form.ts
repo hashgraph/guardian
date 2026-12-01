@@ -1,5 +1,5 @@
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, ValidatorFn, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, isGeoCustomType } from '@guardian/interfaces';
+import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
 import { fullFormats } from 'ajv-formats/dist/formats';
 import moment from 'moment';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -113,6 +113,11 @@ export class FieldForm {
 
     private privateFields: { [x: string]: boolean; };
     private readonlyFields: { name: string }[];
+    private readonly defaultReadOnlyControls = new WeakSet<AbstractControl>();
+    private hasReadOnlyDefaultControl = false;
+    private readonly presetReadOnlyControls = new WeakSet<AbstractControl>();
+    private readOnlyLinkSources?: WeakMap<AbstractControl, AbstractControl>;
+    private linkedControls?: WeakSet<AbstractControl>;
     private preset: any = null;
     private requiredFields: Set<string> | null = null;
     private previewPath: () => string = () => '';
@@ -132,6 +137,7 @@ export class FieldForm {
     private readonly ancestorChildPaths: Map<string, Set<string>>;
     public rootForm: FieldForm;
     public keepDefaultLabels: boolean = false;
+    private editPresets: boolean = false;
     private arrayDependencies: ReturnType<typeof SchemaHelper.collectArrayDependencies> = [];
     public errorsRevealed = false;
     public showMetadata = false;
@@ -223,7 +229,9 @@ export class FieldForm {
         ownParentControlledFields?: Set<string>;
         requiredFields?: string[] | null;
         keepDefaultLabels?: boolean;
+        editPresets?: boolean;
     }) {
+        this.editPresets = data.editPresets ?? false;
         if (data.keepDefaultLabels !== undefined) {
             this.keepDefaultLabels = data.keepDefaultLabels;
         }
@@ -281,6 +289,8 @@ export class FieldForm {
         this.fieldControls = this.buildFields(fields);
         this.conditionControls = this.buildConditions(conditions);
         if (this.arrayDependencies?.length) {
+            this.arrayGroupCache = null;
+            this.managedSet = null;
             this.alignArrayGroups();
             this.syncArrayDependencyValues();
             this.subscribeArrayDependencyValues();
@@ -433,10 +443,12 @@ export class FieldForm {
         const ifSizes = item.expr.pairs
             .map(p => this.getGroupSize(p.path ? p.path.split('.') : []))
             .filter((size): size is number => size !== null);
-        if (targetSize === null && !ifSizes.length) {
+        // A condition that reads no repeatable entry (a plain field of this form) governs every
+        // entry of a repeatable target alike, so it is evaluated once for all of them.
+        if (!ifSizes.length) {
             return [null];
         }
-        if (targetSize === null || !ifSizes.length) {
+        if (targetSize === null) {
             return [];
         }
         const size = Math.min(targetSize, ...ifSizes);
@@ -615,7 +627,12 @@ export class FieldForm {
     }
 
     private rebuildCrossSchemaConditions(force: boolean = true): void {
-        if (!this.crossSchemaItems.length) { return; }
+        if (!this.crossSchemaItems.length) {
+            if (force && this.rootForm.hasReadOnlyDefaultControl && this.rootForm.arrayDependencies.length) {
+                this.rootForm.syncArrayDependencyValues(true);
+            }
+            return;
+        }
         for (const item of this.crossSchemaItems) {
             for (const entryIndex of this.getEntryIndexes(item)) {
                 const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
@@ -700,6 +717,7 @@ export class FieldForm {
         visited.add(source);
         const expected = source.list?.length || 0;
         for (const entry of this.getDependentArrays(source)) {
+            if (entry.control.defaultReadOnly) { continue; }
             while ((entry.control.list?.length || 0) < expected) {
                 entry.owner.appendListItem(entry.control);
             }
@@ -707,7 +725,7 @@ export class FieldForm {
         }
     }
 
-    private syncArrayDependencyValues(): void {
+    private syncArrayDependencyValues(readOnlySourcesOnly = false): void {
         const pending = (this.arrayDependencies || []).filter(dependency => dependency.valueMappings?.length);
         const ordered: typeof pending = [];
         while (pending.length) {
@@ -716,6 +734,8 @@ export class FieldForm {
             ordered.push(...pending.splice(Math.max(next, 0), 1));
         }
         let changed = false;
+        let readOnlyLinkSources: WeakMap<AbstractControl, AbstractControl> | undefined;
+        const linkedControls = new WeakSet<AbstractControl>();
         for (const dependency of ordered) {
             if (!dependency.valueMappings?.length) { continue; }
             const source = this.resolveArrayEntry(dependency.on);
@@ -726,7 +746,16 @@ export class FieldForm {
                 for (const mapping of dependency.valueMappings) {
                     const sourceControl = source.control.list?.[index]?.control?.get(mapping.source.join('.'));
                     const targetControl = target.control.list?.[index]?.control?.get(mapping.target.join('.'));
-                    if (!sourceControl || !targetControl) { continue; }
+                    if (!sourceControl || !targetControl || this.rootForm.defaultReadOnlyControls.has(targetControl)) { continue; }
+                    linkedControls.add(targetControl);
+                    const lockedSource = this.defaultReadOnlyControls.has(sourceControl)
+                        ? sourceControl : readOnlyLinkSources?.get(sourceControl);
+                    if (lockedSource) {
+                        (readOnlyLinkSources ??= new WeakMap()).set(targetControl, lockedSource);
+                    } else {
+                        if (readOnlySourcesOnly) { continue; }
+                        readOnlyLinkSources?.delete(targetControl);
+                    }
                     const value = sourceControl.value ?? null;
                     if (targetControl.disabled && targetControl.value === value) { continue; }
                     targetControl.setValue(value, { emitEvent: false });
@@ -735,6 +764,8 @@ export class FieldForm {
                 }
             }
         }
+        this.readOnlyLinkSources = readOnlyLinkSources;
+        this.linkedControls = linkedControls;
         // The writes above are silent, so tell the views that cache required counts.
         if (changed) { this.rootForm.controlsChanged$.next(); }
     }
@@ -815,8 +846,7 @@ export class FieldForm {
             for (const model of models) {
                 const ctrl = model.findControl(name);
                 if (ctrl?.isArray && ctrl.isRef) {
-                    if (entryIndex === null) { continue; }
-                    if (model.isGroupArray(ctrl)) {
+                    if (entryIndex !== null && model.isGroupArray(ctrl)) {
                         const entry = ctrl.list?.[entryIndex]?.model as FieldForm | undefined;
                         if (entry) { next.push(entry); }
                     } else {
@@ -1072,6 +1102,8 @@ export class FieldForm {
                 conditions,
                 preset,
                 privateFields: this.privateFields,
+                // Only nested (dotted) readonly paths go down: a plain name keeps matching root fields only
+                readonlyFields: this.readonlyFields?.filter((item) => item.name?.includes('.')),
                 ownParentControlledFields,
             });
             form.build();
@@ -1304,10 +1336,44 @@ export class FieldForm {
         return requiredFields.has(path) || requiredFields.has(field.path || field.name);
     }
 
+    public hasOnlyReadOnlyDefaults(control: AbstractControl, includeLinkedFields = false, anyLinkSource = false): boolean {
+        if (!control.disabled) { return false; }
+        const root = this.rootForm;
+        const linkedFields = includeLinkedFields ? root.readOnlyLinkSources : undefined;
+        const defaults = linkedFields ? new Set<AbstractControl>() : undefined;
+        const sources = linkedFields ? new Set<AbstractControl>() : undefined;
+        let found = false;
+        const visit = (child: AbstractControl): boolean => {
+            if (includeLinkedFields && root.presetReadOnlyControls.has(child)) {
+                return false;
+            }
+            if (root.defaultReadOnlyControls.has(child)) {
+                found = true;
+                defaults?.add(child);
+                return child.disabled;
+            }
+            if (anyLinkSource && root.linkedControls?.has(child)) {
+                return child.disabled;
+            }
+            const source = linkedFields?.get(child);
+            if (source) {
+                sources?.add(source);
+                return child.disabled;
+            }
+            if (child instanceof UntypedFormGroup || child instanceof UntypedFormArray) {
+                return Object.values(child.controls).every(visit);
+            }
+            return false;
+        };
+        return visit(control) && found && (!sources || [...sources].every(source => defaults?.has(source)));
+    }
+
     private createFieldControl(field: SchemaField, preset?: any): IFieldControl<any> {
         const comment = this.getComment(field);
+        const defaultReadOnly = !this.rootForm.editPresets && SchemaHelper.isDefaultReadOnly(field);
         const item: IFieldControl<any> = {
             ...field,
+            defaultReadOnly,
             hide: false,
             autocalculate: !!comment?.autocalculate,
             advisoryText: SchemaHelper.supportsAdvisoryText(field) && !comment?.autocalculate
@@ -1327,8 +1393,10 @@ export class FieldForm {
         if (field.isArray) {
             item.previewNamed = this.isPreviewNamed(field);
         }
-        item.preset = field.default;
-        if (preset) {
+        item.preset = defaultReadOnly
+            ? structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default)
+            : field.default;
+        if (preset && !defaultReadOnly) {
             item.isPreset = !this.rootForm.keepDefaultLabels;
             item.preset = preset[field.name];
         }
@@ -1418,8 +1486,18 @@ export class FieldForm {
             item.model = null;
         }
 
-        if (this.readonlyFields?.find((readonlyItem) => readonlyItem.name === field.name)) {
+        if (defaultReadOnly) {
+            if (item.control) {
+                this.rootForm.defaultReadOnlyControls.add(item.control);
+                this.rootForm.hasReadOnlyDefaultControl = true;
+            }
             item.readonly = true;
+            item.control?.disable({ emitEvent: false });
+        } else if (this.readonlyFields?.find((readonlyItem) =>
+            readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
+        )) {
+            item.readonly = true;
+            if (item.control) { this.rootForm.presetReadOnlyControls.add(item.control); }
             setTimeout(() => {
                 item.control?.disable();
                 item.control?.disable();
@@ -1463,68 +1541,17 @@ export class FieldForm {
         return listItem;
     }
 
-    private postFormat(item: any, control: UntypedFormControl): any {
-        const format = item.format;
-        const type = item.type;
-        const pattern = item.pattern;
-        const customType = item.customType;
-        const patternByNumberType: any = {
-            number: /^-?\d*(\.\d+)?$/,
-            integer: /^-?\d*$/
-        };
-
+    private postFormat(item: SchemaField, control: UntypedFormControl): void {
+        const { type, format, pattern, customType } = item;
+        const field = { type, format, pattern, customType };
         control.valueChanges
             .pipe(takeUntil(this.destroy$))
-            .subscribe((val: any) => {
-                let valueToSet: any = val;
-                if (format === 'date') {
-                    const momentDate = moment(val);
-                    if (momentDate.isValid()) {
-                        valueToSet = momentDate.format("YYYY-MM-DD");
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (format === 'date-time') {
-                    const momentDate = moment(val);
-                    if (momentDate.isValid()) {
-                        momentDate.seconds(0);
-                        momentDate.milliseconds(0);
-                        valueToSet = momentDate.toISOString();
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (format === 'time') {
-                    const momentDate = moment(val, 'hh:mm:ss');
-                    if (momentDate.isValid()) {
-                        momentDate.milliseconds(0);
-                        valueToSet = momentDate.format('HH:mm:ss');
-                    } else {
-                        valueToSet = "";
-                    }
-                } else if (type === 'number' || type === 'integer') {
-                    if (typeof (val) === 'string') {
-                        if ((!pattern && !patternByNumberType[type].test(val)) ||
-                            (pattern && !val?.match(pattern))) {
-                            valueToSet = null;
-                        } else if (type == 'integer') {
-                            valueToSet = parseInt(val);
-                        } else if (type == 'number') {
-                            valueToSet = parseFloat(val);
-                        }
-                    }
-                    if (!Number.isFinite(valueToSet)) {
-                        valueToSet = val;
-                    }
-                } else if (customType === 'geo' || customType === 'sentinel') {
-                    try {
-                        valueToSet = JSON.parse(val);
-                    } catch {
-                        valueToSet = val;
-                    }
-                } else {
+            .subscribe((value: unknown) => {
+                const formatted = formatSchemaFieldValue(field, value);
+                if (!formatted) {
                     return;
                 }
-                control.setValue(valueToSet, {
+                control.setValue(formatted.value, {
                     emitEvent: false,
                     emitModelToViewChange: false
                 });
@@ -1589,6 +1616,7 @@ export class FieldForm {
     }
 
     public addItem(item: IFieldControl<UntypedFormArray>, visited?: Set<IFieldControl<any>>) {
+        if (item.defaultReadOnly) { return; }
         this.appendListItem(item);
         const seen = visited || new Set<IFieldControl<any>>();
         seen.add(item);
@@ -1602,6 +1630,7 @@ export class FieldForm {
     }
 
     public removeGroup(item: IFieldControl<any>) {
+        if (item.defaultReadOnly) { return; }
         item.control = null;
         item.model?.destroy();
         this.form.removeControl(item.name);
@@ -1679,6 +1708,7 @@ export class FieldForm {
         listItem: IFieldIndexControl<any>,
         visited?: Set<IFieldControl<any>>
     ) {
+        if (item.defaultReadOnly) { return; }
         if (item.list) {
             listItem.model?.destroy?.();
             const index = item.list.indexOf(listItem);
@@ -1728,6 +1758,7 @@ export class FieldForm {
     }
 
     public patchSuggestValue(item: IFieldControl<any>) {
+        if (item.defaultReadOnly) { return; }
         const suggest = item.suggest;
         if (item.isRef) {
             const newItem = this.createFieldControl(item.field, {

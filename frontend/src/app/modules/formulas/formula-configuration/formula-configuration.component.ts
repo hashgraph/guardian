@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { isPolicyVersionShown } from '../../common/models/policy-version';
 import { IFormulaItem, IFormulaSource, FormulaItemType, IFormulaLink, Schema, SchemaField, UserPermissions, EntityStatus, PolicyStatus } from '@guardian/interfaces';
 import { debounceTime, forkJoin, Observable, of, Subject, Subscription, switchMap } from 'rxjs';
 import { ProfileService } from 'src/app/services/profile.service';
@@ -57,8 +58,7 @@ export class FormulaConfigurationComponent implements OnInit {
     }
 
     public get showPolicyVersion(): boolean {
-        const status = this.policy?.status;
-        return !!this.policy?.version && (status === PolicyStatus.PUBLISH || status === PolicyStatus.DISCONTINUED);
+        return isPolicyVersionShown(this.policy);
     }
 
     public config: Formulas = new Formulas();
@@ -394,7 +394,7 @@ export class FormulaConfigurationComponent implements OnInit {
             data: {
                 header: 'Apply methodology to all items',
                 text: `Set methodology "${value}" on all ${all.length} items? Items that already have a different methodology will be overwritten.`,
-                regularText: true,
+                textClass: 'confirmation-text--regular',
                 buttons: [{
                     name: 'Close',
                     class: 'secondary'
@@ -589,7 +589,7 @@ export class FormulaConfigurationComponent implements OnInit {
             let link: IFormulaLink;
             if (result.type === 'schema') {
                 // keeps the display condition only when the link still points at the same schema
-                link = moveLink(current, { schemaIri: result.entityId, fieldPath: result.item });
+                link = moveLink(current, { schemaIri: result.entityId, fieldPath: result.item, columnKey: result.columnKey });
             } else {
                 delete result.condition;
                 link = result;
@@ -801,7 +801,11 @@ export class FormulaConfigurationComponent implements OnInit {
         if (link?.type !== 'schema') {
             return false;
         }
-        return !this.schemasMap.has(link.entityId) || !this.schemasFieldMap.has(`${link.entityId}.${link.item}`);
+        if (!this.schemasMap.has(link.entityId) || !this.schemasFieldMap.has(`${link.entityId}.${link.item}`)) {
+            return true;
+        }
+        return link.columnKey !== undefined && !this.findSchema(link.entityId)?.getField(link.item)
+            ?.tableColumns?.some(column => column.key === link.columnKey);
     }
 
     public getMissingSchemaText(link: IFormulaLink): string {
@@ -810,7 +814,10 @@ export class FormulaConfigurationComponent implements OnInit {
 
     public getFieldName(link: IFormulaLink): string {
         if (link.type === 'schema') {
-            return this.schemasFieldMap.get(`${link.entityId}.${link.item}`) || '';
+            const name = this.schemasFieldMap.get(`${link.entityId}.${link.item}`) || '';
+            const column = link.columnKey === undefined ? null : this.findSchema(link.entityId)?.getField(link.item)
+                ?.tableColumns?.find(column => column.key === link.columnKey);
+            return column ? `${name}: ${column.name}` : name;
         }
         if (link.type === 'formula') {
             if (link.entityId === this.item?.uuid) {

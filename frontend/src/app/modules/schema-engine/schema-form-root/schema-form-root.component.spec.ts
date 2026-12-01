@@ -1122,6 +1122,34 @@ describe('SchemaFormRootComponent — sections', () => {
         expect(none.overviewNothingRequired).toBe(false);
     }));
 
+    it('shows one completed answer for required Applicant Details with an optional note', fakeAsync(() => {
+        const applicantSchema = new Schema({
+            iri: '#secs&1.0.0',
+            document: {
+                ...document,
+                properties: { applicant: { $ref: '#details', title: 'Applicant Details', description: 'Applicant Details' } },
+                required: ['applicant'],
+                $defs: { '#details': { ...sub('#details', 'Applicant Details', 'note'), required: [] } },
+            },
+        });
+        TestBed.configureTestingModule({
+            declarations: [SchemaFormRootComponent],
+            providers: [UntypedFormBuilder],
+            schemas: [NO_ERRORS_SCHEMA],
+        });
+        const fixture = TestBed.createComponent(SchemaFormRootComponent);
+        fixture.componentRef.setInput('schema', applicantSchema);
+        fixture.detectChanges(false);
+        tick(64);
+        flush(100);
+        fixture.detectChanges(false);
+        const el: HTMLElement = fixture.nativeElement;
+        expect(el.querySelector('.sf-overview-title')?.textContent?.trim()).toBe('Ready to validate');
+        expect(el.querySelector('.sf-overview-count')?.textContent?.trim()).toBe('1 of 1');
+        fixture.destroy();
+        flush(100);
+    }));
+
     it('renders Start and no ring on the overview of a form with no required fields', fakeAsync(() => {
         TestBed.configureTestingModule({
             declarations: [SchemaFormRootComponent],

@@ -37,7 +37,7 @@
     "devDependencies": {
         "@types/express": "5.0.6",
         "@types/express-fileupload": "1.5.1",
-        "@types/node": "24.19.2",
+        "@types/node": "24.19.4",
         "esmock": "^2.6.7",
         "mocha": "10.8.2",
         "mocha-junit-reporter": "2.2.1",
@@ -66,5 +66,5 @@
         "test": "mocha --file ../common/tests/helpers/quiet-console.mjs 'tests/**/*.test.mjs' --reporter mocha-junit-reporter --reporter-options mochaFile=../test_results/analytics-service.xml --timeout 10000 --exit"
     },
     "type": "module",
-    "version": "3.8.0-rc"
+    "version": "3.8.0"
 }

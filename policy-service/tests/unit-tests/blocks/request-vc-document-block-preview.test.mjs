@@ -72,6 +72,20 @@ describe('@unit RequestVcDocumentBlock preview', () => {
         return { block, events };
     };
 
+    for (const incoming of [{ country: 'ABC' }, {}]) {
+        it(`enforces read-only defaults before preview calculations for ${JSON.stringify(incoming)}`, async () => {
+            const { block } = mk();
+            block._schema.fields = [
+                { name: 'label', type: 'string', autocalculate: true, expression: 'country + "!"' },
+                { name: 'country', type: 'string', default: 'Verra', defaultReadOnly: true },
+            ];
+            const step = previewStep();
+            const document = await block.prepareDocument({ document: { ...incoming } }, step);
+            assert.equal(document.country, 'Verra');
+            assert.equal(document.label, 'Verra!');
+        });
+    }
+
     it('passes an unsigned document with the user as issuer down the chain without publishing a DID or signing', async () => {
         const { block, events } = mk();
         const step = previewStep();

@@ -16,6 +16,8 @@ export interface SchemaCondition {
   );
   thenFields: SchemaField[];
   elseFields: SchemaField[];
+  thenForbiddenDefaults?: string[];
+  elseForbiddenDefaults?: string[];
   thenTargets?: SchemaConditionTarget[];
   elseTargets?: SchemaConditionTarget[];
   errors?: any[];

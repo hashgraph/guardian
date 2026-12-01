@@ -35,7 +35,7 @@
     "devDependencies": {
         "@types/express": "5.0.6",
         "@types/fs-extra": "11.0.4",
-        "@types/node": "24.19.2",
+        "@types/node": "24.19.4",
         "chai": "4.5.0",
         "esmock": "^2.6.7",
         "mocha": "10.8.2",
@@ -79,5 +79,5 @@
     },
     "type": "module",
     "types": "dist/index.d.ts",
-    "version": "3.8.0-rc"
+    "version": "3.8.0"
 }

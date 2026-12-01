@@ -1,3 +1,19 @@
+<ng-template #defaultReadOnlyOption>
+    @if (selectedFieldAllowsDefaultReadOnly) {
+        <span class="sc-default-read-only-slot">
+            @if (selectedFieldSupportsDefaultReadOnly) {
+                <label class="sc-default-read-only" for="default-read-only"
+                       pTooltip="Users can't change this value; the document always gets the Default"
+                       tooltipPosition="top">
+                    <p-checkbox class="guardian-checkbox" inputId="default-read-only" [binary]="true"
+                                [ngModel]="selectedField?.defaultReadOnly || false"
+                                (ngModelChange)="toggleDefaultReadOnly($event)"></p-checkbox>
+                    <span>Read-only</span>
+                </label>
+            }
+        </span>
+    }
+</ng-template>
 <div class="sc-page">
 
     <header class="sc-topnav">
@@ -172,16 +188,18 @@
                     </span>
                 }
                 <span class="sc-save-indicator"
-                      [class.dirty]="hasUnsavedChanges && !isSaving"
-                      [class.saving]="isSaving"
-                      [class.saved]="!hasUnsavedChanges && !isSaving">
+                      [class.dirty]="hasUnsavedChanges && !isSaving && !isSchemaDataLoading"
+                      [class.saving]="isSaving || isSchemaDataLoading"
+                      [class.saved]="!hasUnsavedChanges && !isSaving && !isSchemaDataLoading">
                     <i class="pi"
-                       [class.pi-exclamation-circle]="hasUnsavedChanges && !isSaving"
-                       [class.pi-spin]="isSaving"
-                       [class.pi-spinner]="isSaving"
-                       [class.pi-check-circle]="!hasUnsavedChanges && !isSaving"></i>
+                       [class.pi-exclamation-circle]="hasUnsavedChanges && !isSaving && !isSchemaDataLoading"
+                       [class.pi-spin]="isSaving || isSchemaDataLoading"
+                       [class.pi-spinner]="isSaving || isSchemaDataLoading"
+                       [class.pi-check-circle]="!hasUnsavedChanges && !isSaving && !isSchemaDataLoading"></i>
                     @if (isSaving) {
                         <span>Saving…</span>
+                    } @else if (isSchemaDataLoading) {
+                        <span>Loading schema data...</span>
                     } @else if (hasUnsavedChanges) {
                         <span>Unsaved changes</span>
                     } @else {
@@ -189,10 +207,10 @@
                     }
                 </span>
                 <button class="sc-btn-save-all"
-                        [class.dirty]="hasUnsavedChanges && (isTemplateConfigMode || currentSchemaErrorCount === 0)"
-                        [class.invalid]="hasUnsavedChanges && !isTemplateConfigMode && currentSchemaErrorCount > 0"
-                        [class.clean]="!hasUnsavedChanges"
-                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
+                        [class.dirty]="hasUnsavedChanges && !isSchemaDataLoading && (isTemplateConfigMode || currentSchemaErrorCount === 0)"
+                        [class.invalid]="hasUnsavedChanges && !isSchemaDataLoading && !isTemplateConfigMode && currentSchemaErrorCount > 0"
+                        [class.clean]="!hasUnsavedChanges || isSchemaDataLoading"
+                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || isSchemaDataLoading || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
                         (click)="saveAll()">
                     <i [class]="isNewVersionMode ? 'pi pi-copy' : 'pi pi-save'"></i>
                     {{ isNewVersionMode ? 'New Version' : 'Save all' }}
@@ -1037,7 +1055,8 @@
                     }
 
                     <!-- ── Settings pane ── -->
-                    <div class="sc-rp-pane" style="display:flex" [attr.aria-disabled]="selectedFieldLocked">
+                    <div class="sc-rp-pane" style="display:flex" [attr.aria-disabled]="selectedFieldLocked" tabindex="0">
+                        <div class="sc-rp-fields" [attr.inert]="selectedFieldLocked ? '' : null">
                         @if (selectedFieldErrors.length) {
                             <div class="sc-rp-errors">
                                 @for (err of selectedFieldErrors; track err) {
@@ -1613,6 +1632,7 @@
                                 <div class="sc-fv-ref-form">
                                     <app-schema-form-root
                                         [fields]="refPresetFormFields!"
+                                        [editPresets]="true"
                                         [preset]="refPresetValues"
                                         [showButtons]="false"
                                         layout="single"
@@ -1627,6 +1647,7 @@
                                     <div class="sc-fv-item">
                                         <div class="sc-fv-label">
                                             <span class="sc-fv-label-text"><i class="pi pi-map-marker"></i>Default</span>
+                                            <ng-container *ngTemplateOutlet="defaultReadOnlyOption"></ng-container>
                                             @if (!isFormattedPresetField()) {
                                                 <button class="sc-fv-clear" title="Clear" (click)="clearFieldValue('default')">✕</button>
                                             }
@@ -1823,6 +1844,7 @@
                                 }
                             </div>
                         }
+                        </div>
                     </div>
 
                 </aside>
@@ -2715,7 +2737,7 @@
         <button class="sc-btn" (click)="showNewSchemaDialog = false">Cancel</button>
         <button
             class="sc-btn sc-btn-primary"
-            [disabled]="!newSchemaName.trim() || newSchemaSaving"
+            [disabled]="!newSchemaName.trim() || newSchemaSaving || isSchemaDataLoading"
             (click)="saveNewSchema()">
             @if (newSchemaSaving) {
                 <p-progressSpinner [style]="{ width: '14px', height: '14px' }"></p-progressSpinner>

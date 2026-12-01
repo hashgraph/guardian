@@ -14,8 +14,8 @@ import { randomInt } from '../../../../support/random';
 
 context('Workflow iREC 3 Policy', { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const userUsername = Cypress.env('User');
+    const SRUsername = Cypress.expose('SRUser');
+    const userUsername = Cypress.expose('User');
     // one run name for the whole context run: both tests drive the same policy
     const runName = randomInt(1000000000) + 'testName';
 
@@ -44,10 +44,12 @@ context('Workflow iREC 3 Policy', { tags: ['ui', 'ui-all', 'all'] }, () => {
         userPoliciesPage.validateListOfGeoJSONTypes();
     });
 
-    it('Check geoJSON file input', () => {
+    it('discards a cancelled geometry import and saves a subsequent import', () => {
         homePage.login(userUsername);
         userPoliciesPage.openPoliciesTab();
         userPoliciesPage.openPolicy(runName);
+        userPoliciesPage.openEmptyGeoField();
+        userPoliciesPage.cancelGeoFileImportAndReopen('geoJSON.kml');
         userPoliciesPage.validateGeoJSONFileImport('geoJSON.kml');
         userPoliciesPage.validateGeoJSONLargeFileImport('largeGeoJSON.kml');
 

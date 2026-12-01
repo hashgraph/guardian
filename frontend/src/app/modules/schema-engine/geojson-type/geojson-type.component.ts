@@ -306,10 +306,13 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
     public dialogVisible = false;
     public dialogTab: 'file' | 'manual' = 'file';
     public showDropzone = false;
+    private fileImport = new AbortController();
     private dialogSnapshot?: {
         value: any;
         pendingGeoFile?: GeoFileLink;
         selectedOriginalFile?: File;
+        fileImportName: string;
+        fileImportSize: number;
         importedLocations: any[];
         allImportedLocations: any[];
         interaction?: { dirty: boolean; touched: boolean };
@@ -514,6 +517,8 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             value: this.cloneValue(this.formModel?.getValue?.()),
             pendingGeoFile: this.pendingGeoFile,
             selectedOriginalFile: this.selectedOriginalFile,
+            fileImportName: this.fileImportName,
+            fileImportSize: this.fileImportSize,
             importedLocations: [...this.importedLocations],
             allImportedLocations: [...this.allImportedLocations],
             interaction: this.formModel?.getInteraction?.()
@@ -562,6 +567,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         if (!snapshot) {
             return;
         }
+        this.fileImport.abort();
         this.dialogSnapshot = undefined;
         this.dialogVisible = false;
         this.destroyDialogMap();
@@ -577,8 +583,11 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             created.forEach(link => this.geoFiles.discard(link).catch(() => undefined));
             this.pendingGeoFile = snapshot.pendingGeoFile;
             this.selectedOriginalFile = snapshot.selectedOriginalFile;
+            this.fileImportName = snapshot.fileImportName;
+            this.fileImportSize = snapshot.fileImportSize;
             this.importedLocations = snapshot.importedLocations;
             this.allImportedLocations = snapshot.allImportedLocations;
+            this.refreshImportedShapes();
             this.formModel?.setControlValue(snapshot.value ?? {}, false);
             if (snapshot.interaction) {
                 this.formModel?.setInteraction?.(snapshot.interaction);
@@ -861,6 +870,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.fileImport.abort();
         this.map?.setTarget(undefined);
         this.destroyDialogMap();
     }
@@ -1361,13 +1371,13 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         const value = this.formModel?.getValue();
         this.largeAtLoad = this.isLargeValue();
 
+        this.geometriesList = [];
         if (!value || !value.type) {
+            this.geoShapesSource.clear(true);
             this.resetMap();
             this.fitDialogMap();
             return;
         }
-
-        this.geometriesList = [];
 
         if (value.type === GeoJsonType.FEATURE_COLLECTION && value.features) {
             value.features.forEach((feature: any) => {
@@ -1646,15 +1656,20 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             console.error('Wrong file format.');
             return;
         }
+        this.fileImport.abort();
+        this.fileImport = new AbortController();
+        const { signal } = this.fileImport;
         this.importError = '';
+        this.loading = false;
         let limits: GeospatialLimits;
         try {
             limits = await this.loadLimits();
         } catch {
             limits = DEFAULT_GEOSPATIAL_LIMITS;
         }
+        if (signal.aborted) return;
         if (format === 'kmz') {
-            await this.importKmz(file, limits);
+            await this.importKmz(file, limits, signal);
             return;
         }
         const decision = classifyGeoFile(format, file.size, limits);
@@ -1675,11 +1690,11 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                 'File too large to preview',
                 `This file's size is ${this.formatSize(file.size)}, which exceeds the ${previewLimit} MB limit for in-browser rendering. If you choose to proceed, browser rendering will not be available and a dedicated GIS tool, such as ArcGIS, will be required to inspect it.`
             );
-            if (!accepted) return;
-            await this.importCheckedFile(file, format, limits, true);
+            if (!accepted || signal.aborted) return;
+            await this.importCheckedFile(file, format, limits, true, signal);
             return;
         }
-        await this.importCheckedFile(file, format, limits, false);
+        await this.importCheckedFile(file, format, limits, false, signal);
     }
 
     private loadLimits(): Promise<GeospatialLimits> {
@@ -1729,7 +1744,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
     }
 
     private async importCheckedFile(
-        file: File, format: PreviewableGeoFileFormat, limits: GeospatialLimits, noPreview: boolean,
+        file: File, format: PreviewableGeoFileFormat, limits: GeospatialLimits, noPreview: boolean, signal: AbortSignal,
         kmz?: { entry: KmzEntry; previewSizeBytes: number }
     ): Promise<void> {
         this.loading = true;
@@ -1742,6 +1757,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         let text = '';
         let importing = false;
         const consume = (chunk: string) => {
+            signal.throwIfAborted();
             if (format === 'geojson') json.write(chunk);
             else { xml.write(chunk); links.write(chunk); }
             if (!scanner.settled) scanner.write(chunk);
@@ -1767,6 +1783,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                 }
                 consume(decoder.decode());
             }
+            signal.throwIfAborted();
             scanner.finish();
             const check = format === 'geojson' ? json.finish()
                 : { valid: xml.finish(), reason: 'The KML markup is not well-formed.' };
@@ -1777,31 +1794,38 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                 data = format === 'geojson' ? JSON.parse(text) : kml(new DOMParser().parseFromString(text, 'application/xml'));
                 if (!this.hasAllowedShape(data)) { await this.rejectFileWithoutShapes(); return; }
                 if (this.hasTooManyShapes(data, limits) || this.hasTooManyPoints(data, limits)) {
-                    if (!await this.confirmShapeLimit(data, limits)) return;
+                    if (!await this.confirmShapeLimit(data, limits) || signal.aborted) return;
                     noPreview = true;
                 }
             }
             if (noPreview && !scanner.coordinate) { await this.rejectFileWithoutShapes(); return; }
-            if (!await this.confirmNetworkLinks(linkCount)) return;
-            if (await this.reattachMissingFile(file, kmz ? 'kmz' : format)) return;
+            if (!await this.confirmNetworkLinks(linkCount) || signal.aborted) return;
             importing = true;
+            this.loading = true;
+            const originalFormat = kmz ? 'kmz' : format;
+            if (await this.reattachMissingFile(file, originalFormat, signal) || signal.aborted) return;
+            const link = await this.replacePendingFile(file, originalFormat, signal);
+            signal.throwIfAborted();
+            this.fileImportName = file.name;
+            this.fileImportSize = Math.round(file.size / (1024 * 1024));
+            if (kmz) link.previewSizeBytes = kmz.previewSizeBytes;
             if (noPreview) {
-                if (kmz) await this.importKmzWithoutPreview(file, kmz.previewSizeBytes, scanner.coordinate!);
-                else await this.importWithoutPreview(file, format, scanner.coordinate!);
+                link.noPreview = true;
+                link.automaticPoint = scanner.coordinate!;
+                this.showFilePoint(scanner.coordinate!);
             } else {
-                const link = await this.replacePendingFile(file, kmz ? 'kmz' : format);
-                if (kmz) link.previewSizeBytes = kmz.previewSizeBytes;
-                this.fileImportName = file.name;
-                this.fileImportSize = Math.round(file.size / (1024 * 1024));
                 this.geoJsonService.saveFile(file.name, data);
                 this.getShapeFromFile();
             }
         } catch (error) {
+            if (signal.aborted) return;
             if (importing || error instanceof KmzBrowserSupportError) this.importError = error instanceof Error ? error.message : String(error);
             else await this.rejectInvalidFile(error instanceof Error ? error.message : String(error));
         } finally {
-            this.loading = false;
-            this.cdkRef.detectChanges();
+            if (!signal.aborted) {
+                this.loading = false;
+                this.cdkRef.detectChanges();
+            }
         }
     }
 
@@ -1811,44 +1835,32 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         await this.openLimitDialog('reject', 'File cannot be imported', this.noCoordinateMessage());
     }
 
-    private async importWithoutPreview(
-        file: File, format: PreviewableGeoFileFormat, coordinate: GeoCoordinate
-    ): Promise<void> {
-        this.loading = true;
-        try {
-            const link = await this.replacePendingFile(file, format);
-            link.noPreview = true;
-            link.automaticPoint = coordinate;
-            link.previewSizeBytes = file.size;
-            this.fileImportName = file.name;
-            this.fileImportSize = Math.round(file.size / (1024 * 1024));
-            this.showFilePoint(coordinate);
-        } catch (error) {
-            this.importError = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.loading = false;
-            this.cdkRef.detectChanges();
+    private async trackOriginal(pending: Promise<GeoFileLink>, signal: AbortSignal): Promise<GeoFileLink> {
+        const link = await pending;
+        if (signal.aborted) {
+            await this.geoFiles.discard(link);
+            signal.throwIfAborted();
         }
+        if (this.dialogSnapshot) this.dialogCreatedLinks.push(link);
+        return link;
     }
 
-    private async replacePendingFile(file: File, format: GeoFileFormat): Promise<GeoFileLink> {
+    private async replacePendingFile(file: File, format: GeoFileFormat, signal = this.fileImport.signal): Promise<GeoFileLink> {
         const previous = this.browserGeoFile();
-        const link = await this.geoFiles.keepOriginal(file, format);
-        if (this.dialogSnapshot) this.dialogCreatedLinks.push(link);
-        try {
-            if (previous) {
-                const created = this.dialogCreatedLinks.indexOf(previous);
-                if (this.dialogSnapshot && created < 0) {
-                    this.deferredDiscards.push(previous);
-                } else {
+        const link = await this.trackOriginal(this.geoFiles.keepOriginal(file, format), signal);
+        signal.throwIfAborted();
+        if (previous) {
+            if (this.dialogSnapshot) {
+                this.deferredDiscards.push(previous);
+            } else {
+                try {
                     await this.geoFiles.discard(previous);
-                    if (created >= 0) this.dialogCreatedLinks.splice(created, 1);
+                    signal.throwIfAborted();
+                } catch (error) {
+                    await this.geoFiles.discard(link);
+                    throw error;
                 }
             }
-        } catch (error) {
-            await this.geoFiles.discard(link);
-            this.dialogCreatedLinks = this.dialogCreatedLinks.filter(item => item !== link);
-            throw error;
         }
         this.pendingGeoFile = link;
         this.selectedOriginalFile = file;
@@ -1860,28 +1872,20 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         return link;
     }
 
-    private async reattachMissingFile(file: File, format: GeoFileFormat): Promise<boolean> {
+    private async reattachMissingFile(file: File, format: GeoFileFormat, signal: AbortSignal): Promise<boolean> {
         const value = this.formModel?.getValue?.();
         const previous = value?.geoFile as GeoFileLink | undefined;
         if (!previous?.sha256 || previous.fileId || file.size !== previous.sizeBytes || !this.getOriginalFileErrors().length) return false;
-        this.loading = true;
-        this.cdkRef.detectChanges();
-        try {
-            const sha256 = await this.geoFiles.fileHash(file);
-            if (sha256 !== previous.sha256) return false;
-            const link = await this.geoFiles.keepOriginal(file, format, sha256);
-            const restored: GeoFileLink = { ...previous, idbKey: link.idbKey };
-            this.pendingGeoFile = restored;
-            this.selectedOriginalFile = file;
-            this.setControlValue({ ...value, geoFile: restored });
-            return true;
-        } catch (error) {
-            this.importError = error instanceof Error ? error.message : String(error);
-            return true;
-        } finally {
-            this.loading = false;
-            this.cdkRef.detectChanges();
-        }
+        const sha256 = await this.geoFiles.fileHash(file);
+        signal.throwIfAborted();
+        if (sha256 !== previous.sha256) return false;
+        const link = await this.trackOriginal(this.geoFiles.keepOriginal(file, format, sha256), signal);
+        signal.throwIfAborted();
+        const restored: GeoFileLink = { ...previous, idbKey: link.idbKey };
+        this.pendingGeoFile = restored;
+        this.selectedOriginalFile = file;
+        this.setControlValue({ ...value, geoFile: restored });
+        return true;
     }
 
     private browserGeoFile(): GeoFileLink | undefined {
@@ -1895,7 +1899,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         return `${Number.isInteger(value) ? value : value.toFixed(2)} MB`;
     }
 
-    private async importKmz(file: File, limits: GeospatialLimits): Promise<void> {
+    private async importKmz(file: File, limits: GeospatialLimits, signal: AbortSignal): Promise<void> {
         const maximumBytes = limits.geospatialMaxFileSizeMb * 1024 * 1024;
         if (file.size > maximumBytes) {
             await this.openLimitDialog(
@@ -1906,6 +1910,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         }
         try {
             const inspection = await this.kmzReader.inspect(file);
+            if (signal.aborted) return;
             if (inspection.previewSizeBytes > maximumBytes) {
                 await this.openLimitDialog(
                     'reject', 'File exceeds size limit',
@@ -1919,32 +1924,20 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                     'warn', 'File too large to preview',
                     `This file's uncompressed size is ${this.formatSize(inspection.previewSizeBytes)}, which exceeds the ${limits.kmlPreviewMaxFileSizeMb} MB limit for in-browser rendering. If you choose to proceed, browser rendering will not be available and a dedicated GIS tool, such as ArcGIS, will be required to inspect it.`
                 );
-                if (!accepted) return;
-                await this.importCheckedFile(file, 'kml', limits, true, inspection);
+                if (!accepted || signal.aborted) return;
+                await this.importCheckedFile(file, 'kml', limits, true, signal, inspection);
                 return;
             }
-            await this.importCheckedFile(file, 'kml', limits, false, inspection);
+            await this.importCheckedFile(file, 'kml', limits, false, signal, inspection);
         } catch (error) {
+            if (signal.aborted) return;
             if (error instanceof KmzBrowserSupportError) this.importError = error.message;
             else await this.rejectInvalidFile(error instanceof Error ? error.message : String(error));
-            this.loading = false;
-            this.cdkRef.detectChanges();
+            if (!signal.aborted) {
+                this.loading = false;
+                this.cdkRef.detectChanges();
+            }
         }
-    }
-
-    private async importKmzWithoutPreview(
-        file: File, previewSizeBytes: number, coordinate: GeoCoordinate
-    ): Promise<void> {
-        this.loading = true;
-        const link = await this.replacePendingFile(file, 'kmz');
-        link.noPreview = true;
-        link.automaticPoint = coordinate;
-        link.previewSizeBytes = previewSizeBytes;
-        this.fileImportName = file.name;
-        this.fileImportSize = Math.round(file.size / (1024 * 1024));
-        this.showFilePoint(coordinate);
-        this.loading = false;
-        this.cdkRef.detectChanges();
     }
 
     private showFilePoint(coordinate: GeoCoordinate): void {
@@ -2075,29 +2068,7 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                 }
             });
 
-            const shapeFeatures: any[] = this.importedLocations.map(item => ({
-                id: item.id,
-                type: 'Feature',
-                properties: {},
-                geometry: {
-                    type: item.type,
-                    coordinates: item.coordinates?.length > 0 ? item.coordinates : item.coordinates && JSON.parse(item.coordinates) || []
-                }
-            }));
-
-            if (shapeFeatures.length <= 0) {
-                return;
-            }
-
-            const features = new GeoJSON({
-                featureProjection: 'EPSG:3857',
-            }).readFeatures({
-                type: 'FeatureCollection',
-                features: shapeFeatures,
-            });
-
-            this.importedShapesSource?.clear(true);
-            this.importedShapesSource?.addFeatures(features);
+            this.refreshImportedShapes();
         }
 
         // const dialogRef = this.dialogService.open(UploadGeoDataDialog, {
@@ -2123,6 +2094,11 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         this.importedLocations.push(location);
         this.allImportedLocations.push(location);
 
+        this.refreshImportedShapes();
+    }
+
+    private refreshImportedShapes(): void {
+        this.importedShapesSource.clear(true);
         const shapeFeatures: any[] = this.importedLocations.map(item => ({
             id: item.id,
             type: 'Feature',
@@ -2144,7 +2120,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             features: shapeFeatures,
         });
 
-        this.importedShapesSource?.clear(true);
-        this.importedShapesSource?.addFeatures(features);
+        this.importedShapesSource.addFeatures(features);
     }
 }

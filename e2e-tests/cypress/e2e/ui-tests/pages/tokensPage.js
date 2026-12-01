@@ -36,7 +36,7 @@ const L = {
         deleteDialog: 'div.guardian-dialog',
         tokenNameInput: 'input#tokenName',
         tokenSymbolInput: 'input#tokenSymbol',
-        statusSwitch: 'switch-button input[type="checkbox"]',
+        statusSwitch: 'guardian-switch-button input[type="checkbox"]',
         keyRow: '.key-value',
         tokenType: 'p-select[formcontrolname="tokenType"]',
         optionItem: 'li[role="option"]',
@@ -120,7 +120,7 @@ export class TokensPage {
             .invoke('text')
             .then((tokenId) => {
                 expect(tokenId.trim(), 'token id cell').to.not.be.empty;
-                Cypress.env('runTokenId', tokenId.trim());
+                this.runTokenId = tokenId.trim();
             });
     }
 
@@ -134,7 +134,7 @@ export class TokensPage {
      */
     associatePolicyToken() {
         cy.then(() => {
-            const tokenId = Cypress.env('runTokenId');
+            const tokenId = this.runTokenId;
             expect(tokenId, 'call storeTokenId (as SR) before associatePolicyToken')
                 .to.be.a('string').and.not.be.empty;
             cy.visit(`${URL.Root}${URL.TokensUser}?tokenId=${btoa(tokenId)}`);
@@ -199,7 +199,7 @@ export class TokensPage {
         cy.get(selector).should('have.value', value);
     }
 
-    // A switch-button is a checkbox behind a label; its change event is what the form listens to.
+    // A guardian-switch-button is a checkbox behind a label; its change event is what the form listens to.
     _toggleKey(keyName) {
         cy.get(L.manage.dialog).contains(L.manage.keyRow, keyName).find(L.manage.statusSwitch).click({ force: true });
     }

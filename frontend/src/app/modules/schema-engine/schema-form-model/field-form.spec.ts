@@ -2,6 +2,7 @@ import { RequestDocumentFormComponent } from '../../policy-engine/policy-viewer/
 import { UntypedFormGroup } from '@angular/forms';
 import { ISchemaDocument, Schema, SchemaDataTypes } from '@guardian/interfaces';
 import { FieldForm, IFieldControl, IFieldIndexControl } from './field-form';
+import { SchemaFormComponent } from '../schema-form/schema-form.component';
 
 const link = {
     field: ['instances'],
@@ -68,6 +69,56 @@ const entryValue = (item: IFieldControl<any>, index: number, path: string): any 
 const setEntryValue = (item: IFieldControl<any>, index: number, path: string, value: string): void => {
     item.list?.[index]?.control?.get(path)?.setValue(value);
 };
+
+describe('FieldForm — value formatting after input', () => {
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    const cases = [
+        { name: 'Date', property: { type: 'string', format: 'date' }, input: '2026-11-29T14:30', expected: '2026-11-29' },
+        { name: 'DateTime', property: { type: 'string', format: 'date-time' }, input: '2026-11-29T14:30:49.250',
+            expected: new Date(2026, 10, 29, 14, 30).toISOString() },
+        { name: 'Time', property: { type: 'string', format: 'time' }, input: '14:30', expected: '14:30:00' },
+        { name: 'Number', property: { type: 'number' }, input: '12.5', expected: 12.5 },
+        { name: 'Integer', property: { type: 'integer' }, input: '-12', expected: -12 },
+        { name: 'invalid Number', property: { type: 'number' }, input: 'abc', expected: 'abc' },
+        { name: 'Number with a field pattern', property: { type: 'number', pattern: '^\\+\\d+$' }, input: '+12', expected: 12 },
+        { name: 'GeoJSON', property: { type: 'object', $comment: '{"customType":"geo"}' }, input: '{"type":"Point"}',
+            expected: { type: 'Point' } },
+        { name: 'SentinelHUB', property: { type: 'object', $comment: '{"customType":"sentinel"}' }, input: '{"layer":"TRUE-COLOR"}',
+            expected: { layer: 'TRUE-COLOR' } },
+    ];
+
+    for (const { name, property, input, expected } of cases) {
+        it(`formats ${name} on a control value change without emitting the formatted value`, () => {
+            form = buildForm({ ...documentOf([]), properties: { answer: property } });
+            const control = form.form.get('answer')!;
+            const setValue = vi.spyOn(control, 'setValue');
+            control.setValue(input);
+            expect(control.value).toEqual(expected);
+            expect(setValue).toHaveBeenCalledTimes(2);
+            expect(setValue).toHaveBeenLastCalledWith(expected, { emitEvent: false, emitModelToViewChange: false });
+        });
+    }
+
+    it('keeps an initial unlocked numeric Default as text until input changes', () => {
+        form = buildForm({ ...documentOf([]), properties: { amount: { type: 'number', default: '12.5' } } });
+        const control = form.form.get('amount')!;
+        expect(control.value).toBe('12.5');
+        control.setValue('12.5');
+        expect(control.value).toBe(12.5);
+    });
+
+    it('leaves an ordinary String input without an extra setValue call', () => {
+        form = buildForm({ ...documentOf([]), properties: { answer: { type: 'string' } } });
+        const control = form.form.get('answer')!;
+        const setValue = vi.spyOn(control, 'setValue');
+        control.setValue('Verra');
+        expect(control.value).toBe('Verra');
+        expect(setValue).toHaveBeenCalledTimes(1);
+    });
+});
 
 describe('FieldForm — repeatable link graph', () => {
     let form: FieldForm;
@@ -230,6 +281,165 @@ describe('FieldForm — copied values', () => {
         const copied = controlOf(form, 'instances').list?.[0]?.control?.get('copiedName');
         expect(copied?.value).toBeFalsy();
         expect(copied?.disabled).toBe(false);
+    });
+});
+
+describe('FieldForm — linked answers from a locked Default', () => {
+    const onward = {
+        field: ['reports'],
+        on: ['instances'],
+        kind: 'array',
+        valueMappings: [{ source: ['copiedName'], target: ['reportName'] }],
+    };
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    function makeForm(locked: boolean, chained: boolean, approval?: 'readonly' | 'required') {
+        const document = documentOf(chained ? [link, onward] : [link], chained);
+        Object.assign(document.$defs['#loc'].properties.instanceName, {
+            type: 'number', default: 12.5,
+            ...(locked ? { $comment: '{"defaultReadOnly":true}' } : {}),
+        });
+        document.$defs['#inst'].properties.copiedName.type = 'number';
+        if (chained) {
+            document.$defs['#rep'].properties.reportName.type = 'number';
+        }
+        if (approval) {
+            document.properties.approval = { type: 'string' };
+            if (approval === 'required') {
+                document.required = ['approval'];
+            }
+        }
+        const model = new FieldForm(new UntypedFormGroup({}));
+        model.setData({
+            schema: new Schema({ iri: '#u-1&1.0.0', document }),
+            preset: { locations: [{ instanceName: 12.5 }], ...(approval === 'readonly' ? { approval: 'Preset' } : {}) },
+            ...(approval === 'readonly' ? { readonlyFields: [{ name: 'approval' }] } : {}),
+        });
+        model.build();
+        return model;
+    }
+
+    const isReady = (model: FieldForm): boolean => Reflect.apply(
+        Reflect.get(RequestDocumentFormComponent.prototype, 'isFormReady'),
+        { dataForm: model.form, formRoot: { model } },
+        []
+    );
+
+    it('can submit a form with only a locked source and two linked answers', () => {
+        form = makeForm(true, true);
+        expect(form.form.getRawValue()).toEqual({
+            locations: [{ instanceName: 12.5 }], instances: [{ copiedName: 12.5 }], reports: [{ reportName: 12.5 }],
+        });
+        expect(form.form.disabled).toBe(true);
+        expect(form.hasOnlyReadOnlyDefaults(form.form, true)).toBe(true);
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('keeps a locked chain ready after adding and removing a source row', () => {
+        form = makeForm(true, true);
+        const locations = controlOf(form, 'locations');
+        form.addItem(locations);
+        expect(form.form.get('reports.1.reportName')?.value).toBe(12.5);
+        expect(isReady(form)).toBe(true);
+        form.removeItem(locations, locations.list![0]);
+        expect(form.form.get('reports.0.reportName')?.value).toBe(12.5);
+        expect(form.form.get('reports.1')).toBeNull();
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('keeps an editable source and a direct locked link ready for submission', () => {
+        form = makeForm(false, true);
+        expect(form.form.valid).toBe(true);
+        expect(form.form.get('reports.0.reportName')?.value).toBe(12.5);
+        expect(isReady(form)).toBe(true);
+        form.destroy();
+
+        form = makeForm(true, false);
+        expect(form.form.disabled).toBe(true);
+        expect(isReady(form)).toBe(true);
+    });
+
+    it('blocks a locked chain with an unrelated readonly preset', () => {
+        vi.useFakeTimers();
+        try {
+            form = makeForm(true, true, 'readonly');
+            vi.runOnlyPendingTimers();
+            expect(form.form.get('approval')?.disabled).toBe(true);
+            expect(form.form.disabled).toBe(true);
+            expect(isReady(form)).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('keeps a container removable when its answers come from a locked source and its link', () => {
+        const canEdit = (model: FieldForm): boolean => Reflect.apply(
+            Reflect.get(SchemaFormComponent.prototype, 'canEditContainer'),
+            { formModel: model },
+            [{ control: model.form, readonly: false }]
+        );
+
+        form = makeForm(true, false);
+        expect(form.form.disabled).toBe(true);
+        expect(canEdit(form)).toBe(true);
+        form.destroy();
+
+        form = makeForm(false, false);
+        expect(form.form.disabled).toBe(false);
+        expect(canEdit(form)).toBe(true);
+        form.destroy();
+
+        const document = documentOf([]);
+        Object.assign(document.$defs['#loc'].properties.instanceName, {
+            type: 'number', default: 12.5, $comment: '{"defaultReadOnly":true}',
+        });
+        form = buildForm(document, { locations: [{ instanceName: 12.5 }] });
+        expect(canEdit(form)).toBe(true);
+    });
+
+    it('keeps an optional section removable when its copied answers come from a list outside it', () => {
+        const build = (sourceLocked: boolean, noteLocked: boolean): FieldForm => {
+            const document = documentOf([{ ...link, field: ['section', 'instances'] }]);
+            Object.assign(document.$defs['#loc'].properties.instanceName, {
+                type: 'number', default: 12.5,
+                ...(sourceLocked ? { $comment: '{"defaultReadOnly":true}' } : {}),
+            });
+            document.$defs['#inst'].properties.copiedName.type = 'number';
+            delete document.properties.instances;
+            document.properties.section = { $ref: '#sec' };
+            document.$defs['#sec'] = {
+                $id: '#sec', title: '#sec', description: '#sec', type: 'object', required: [],
+                properties: {
+                    note: { type: 'string', title: 'note', description: 'note', default: 'A',
+                        ...(noteLocked ? { $comment: '{"defaultReadOnly":true}' } : {}) },
+                    instances: arrayOf('#inst'),
+                },
+            };
+            return buildForm(document, { locations: [{ instanceName: 12.5 }], section: {} });
+        };
+        const canEditSection = (model: FieldForm): boolean => Reflect.apply(
+            Reflect.get(SchemaFormComponent.prototype, 'canEditContainer'),
+            { formModel: model },
+            [{ control: model.form.get('section'), readonly: false }]
+        );
+
+        const cases = [[true, true], [true, false], [false, true], [false, false]];
+        cases.forEach(([sourceLocked, noteLocked], index) => {
+            if (index) { form.destroy(); }
+            form = build(sourceLocked, noteLocked);
+            expect(form.form.get('section.instances.0.copiedName')?.value).toBe(12.5);
+            expect(form.form.get('section')?.disabled).toBe(noteLocked);
+            expect(canEditSection(form)).toBe(true);
+            expect(form.hasOnlyReadOnlyDefaults(form.form.get('section')!, true)).toBe(false);
+        });
+    });
+
+    it('blocks a locked chain with an empty required answer', () => {
+        form = makeForm(true, true, 'required');
+        expect(form.form.get('approval')?.invalid).toBe(true);
+        expect(isReady(form)).toBe(false);
     });
 });
 
@@ -798,6 +1008,128 @@ describe('FieldForm links declared in a non-repeatable sub-schema', () => {
     });
 });
 
+for (const { mode, validateLikeDryRun } of [
+    { mode: 'schema preview', validateLikeDryRun: false },
+    { mode: 'Dry Run form', validateLikeDryRun: true },
+]) describe(`FieldForm links with conditions in a non-repeatable sub-schema (${mode})`, () => {
+    let form: FieldForm;
+    afterEach(() => form?.destroy());
+
+    const sectionDocument = (withCondition = true): any => {
+        const section = documentOf([link]);
+        section.required = ['locations', 'instances'];
+        section.$defs['#loc'].properties.reference = { type: 'string' };
+        section.$defs['#loc'].required = ['reference'];
+        section.$defs['#inst'].properties.kind = { type: 'string' };
+        if (withCondition) {
+            section.allOf = [{
+                if: {
+                    properties: { instances: { properties: { kind: { const: 'full' } }, required: ['kind'] } },
+                    required: ['instances'],
+                },
+                then: { properties: { locations: { required: ['reference'] } } },
+                else: { properties: { locations: { properties: { reference: false } } } },
+            }];
+        }
+        return section;
+    };
+
+    const build = (document: any, preset?: any): void => {
+        form = new FieldForm(new UntypedFormGroup({}), 0, validateLikeDryRun);
+        form.setData({ schema: new Schema({ iri: document.$id, document }), preset });
+        form.build();
+    };
+
+    const buildParent = (withCondition = true, preset?: any): FieldForm => {
+        const section = sectionDocument(withCondition);
+        build({
+            $id: '#parent', type: 'object',
+            properties: { section: { $ref: section.$id } }, required: ['section'],
+            $defs: { [section.$id]: section, ...section.$defs },
+        }, preset);
+        const child = controlOf(form, 'section').model;
+        if (!(child instanceof FieldForm)) {
+            throw new Error('Expected a sub-schema form');
+        }
+        return child;
+    };
+
+    for (const withCondition of [true, false]) it(`synchronizes additions and removal with child condition = ${withCondition}`, () => {
+        const section = buildParent(withCondition);
+        const locations = controlOf(section, 'locations');
+        const instances = controlOf(section, 'instances');
+        expect(locations.list?.length).toBe(1);
+        expect(instances.list?.length).toBe(1);
+        expect(form.isManagedArray(instances)).toBe(true);
+        expect(form.isManagedArray(locations)).toBe(false);
+
+        for (const name of ['North', 'South', 'East']) {
+            section.addItem(locations);
+            setEntryValue(locations, locations.list!.length - 1, 'instanceName', name);
+        }
+        expect(locations.list?.length).toBe(4);
+        expect(instances.list?.length).toBe(4);
+        expect(entryValue(instances, 2, 'copiedName')).toBe('South');
+        expect(section.getEntryTitle(instances, instances.list![2])).toBe('South');
+
+        section.removeItem(locations, locations.list![2]);
+        expect(locations.list?.length).toBe(3);
+        expect(instances.list?.length).toBe(3);
+        expect(entryValue(instances, 2, 'copiedName')).toBe('East');
+        expect(form.isManagedArray(instances)).toBe(true);
+    });
+
+    it('aligns missing dependent entries when a parent document is opened', () => {
+        const section = buildParent(true, {
+            section: {
+                locations: ['North', 'South', 'East', 'West'].map(instanceName => ({ instanceName })),
+                instances: [{ kind: 'other' }],
+            },
+        });
+        const instances = controlOf(section, 'instances');
+        expect(instances.list?.length).toBe(4);
+        expect(instances.list?.map((_, index) => entryValue(instances, index, 'copiedName')))
+            .toEqual(['North', 'South', 'East', 'West']);
+        expect(entryValue(instances, 0, 'kind')).toBe('other');
+        expect(form.isManagedArray(instances)).toBe(true);
+    });
+
+    it('keeps the condition scoped to the matching entry as linked entries change', () => {
+        const section = buildParent();
+        const locations = controlOf(section, 'locations');
+        const instances = controlOf(section, 'instances');
+        section.addItem(locations);
+        expect(instances.list?.length).toBe(2);
+        expect(locations.list![0].control.get('reference')).toBeNull();
+        expect(locations.list![1].control.get('reference')).toBeNull();
+
+        setEntryValue(instances, 1, 'kind', 'full');
+        expect(locations.list![0].control.get('reference')).toBeNull();
+        const reference = locations.list![1].control.get('reference');
+        expect(reference?.errors?.['required']).toBe(true);
+        reference!.setValue('ref');
+        expect(reference!.valid).toBe(true);
+
+        setEntryValue(instances, 1, 'kind', 'other');
+        expect(locations.list![1].control.get('reference')).toBeNull();
+        section.addItem(locations);
+        expect(instances.list?.length).toBe(3);
+        expect(form.isManagedArray(instances)).toBe(true);
+    });
+
+    it('keeps the same link and condition working in the standalone sub-schema', () => {
+        build(sectionDocument());
+        const locations = controlOf(form, 'locations');
+        const instances = controlOf(form, 'instances');
+        form.addItem(locations);
+        expect(instances.list?.length).toBe(2);
+        expect(form.isManagedArray(instances)).toBe(true);
+        setEntryValue(instances, 1, 'kind', 'full');
+        expect(locations.list![0].control.get('reference')).toBeNull();
+        expect(locations.list![1].control.get('reference')?.errors?.['required']).toBe(true);
+    });
+});
+
 describe('FieldForm — revealed errors', () => {
     const document: any = {
         $id: '#pf&1.0.0',
@@ -849,5 +1181,130 @@ describe('FieldForm — pattern with a format', () => {
         control.setValue('b@b.co');
         expect(control.errors?.['pattern']).toBeTruthy();
         form.destroy();
+    });
+});
+
+describe('FieldForm — a plain field governing a repeatable sub-schema', () => {
+    let form: FieldForm;
+
+    // if kind == 'full' then list[].detail is revealed
+    const build = (): FieldForm => buildFieldsForm(
+        [
+            plainField('kind'),
+            plainField('list', {
+                type: '#sub',
+                isArray: true,
+                isRef: true,
+                required: true,
+                fields: [plainField('name')],
+            }),
+        ],
+        [{
+            ifCondition: { field: plainField('kind'), fieldValue: 'full' },
+            thenFields: [],
+            elseFields: [],
+            thenTargets: [{ field: plainField('detail'), fieldPath: ['list', 'detail'] }],
+        }]
+    );
+
+    const entry = (index: number) => controlOf(form, 'list').list![index].control;
+
+    afterEach(() => form?.destroy());
+
+    it('reveals the target in the existing entry when the condition holds', () => {
+        form = build();
+        expect(entry(0).get('detail')).toBeNull();
+        answer(form, 'kind', 'full');
+        expect(entry(0).get('detail')).not.toBeNull();
+    });
+
+    it('hides the target again when the condition stops holding', () => {
+        form = build();
+        answer(form, 'kind', 'full');
+        answer(form, 'kind', 'other');
+        expect(entry(0).get('detail')).toBeNull();
+    });
+
+    it('reveals the target in an entry added while the condition holds', () => {
+        form = build();
+        answer(form, 'kind', 'full');
+        form.addItem(controlOf(form, 'list'));
+        expect(entry(1).get('detail')).not.toBeNull();
+    });
+});
+
+describe('FieldForm — a plain field governing nested repeatable sub-schemas', () => {
+    let form: FieldForm;
+
+    const comment = (id: string, links: any[] = []): string => JSON.stringify({
+        '@id': `ctx:${id}`,
+        term: id,
+        ...(links.length ? { arrayDependencies: links } : {}),
+    });
+
+    // outer is linked to places (a group array), inner is an ordinary repeatable list inside it.
+    // if kind == 'full' then outer[].inner[].leaf is revealed
+    const nestedDocument = (): any => ({
+        $id: '#u-1&1.0.0',
+        $comment: comment('#u-1&1.0.0', [{ field: ['outer'], on: ['places'], kind: 'array' }]),
+        title: 'Root',
+        description: 'Root',
+        type: 'object',
+        properties: {
+            kind: { type: 'string', title: 'kind', description: 'kind' },
+            places: arrayOf('#place'),
+            outer: arrayOf('#outer'),
+        },
+        required: [],
+        allOf: [{
+            if: { properties: { kind: { const: 'full' } }, required: ['kind'] },
+            then: { properties: { outer: { items: { properties: { inner: { items: { required: ['leaf'] } } } } } } },
+        }],
+        $defs: {
+            '#place': subSchema('#place', 'name'),
+            '#inn': {
+                ...subSchema('#inn', 'x'),
+                properties: {
+                    x: { type: 'string', title: 'x', description: 'x' },
+                    leaf: { type: 'string', title: 'leaf', description: 'leaf' },
+                },
+            },
+            '#outer': {
+                $id: '#outer',
+                $comment: comment('#outer'),
+                title: 'outer',
+                description: 'outer',
+                type: 'object',
+                properties: { inner: arrayOf('#inn') },
+                required: [],
+            },
+        },
+    });
+
+    const innerEntries = (outerEntry: any): any[] =>
+        (outerEntry.model.controls as IFieldControl<any>[]).find((c) => c.name === 'inner')!.list!;
+
+    afterEach(() => form?.destroy());
+
+    it('reveals the target in every inner entry of every outer entry', () => {
+        form = buildForm(nestedDocument());
+        const places = controlOf(form, 'places');
+        form.addItem(places);
+        form.addItem(places);
+        const outer = controlOf(form, 'outer');
+        for (const entry of outer.list!) {
+            const inner = (entry.model.controls as IFieldControl<any>[]).find((c) => c.name === 'inner')!;
+            entry.model.addItem(inner);
+            entry.model.addItem(inner);
+        }
+        form.form.get('kind')?.setValue('full');
+
+        expect(outer.list!.length).toBe(2);
+        for (const entry of outer.list!) {
+            expect(innerEntries(entry).length).toBe(2);
+            for (const inner of innerEntries(entry)) {
+                expect(inner.control.get('leaf')).not.toBeNull();
+            }
+        }
     });
 });
