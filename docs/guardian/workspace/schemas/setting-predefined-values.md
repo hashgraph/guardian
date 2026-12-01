@@ -29,6 +29,8 @@ The default value is the initial field value, which will be marked with gold col
 
 ![](<../../../.gitbook/assets/2 (25).png>)
 
+The Default value can also be locked. When **Read-only** is selected next to **Default**, the user sees the value but cannot change it, and every document gets the Default. See [Read-only Default Values](schema-fields-reference/read-only-default-values/README.md).
+
 ### 1.1.2 Suggest value
 
 The suggest value is the value, which will be suggested when field value is empty

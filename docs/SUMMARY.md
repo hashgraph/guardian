@@ -246,6 +246,8 @@
         * [Configure Geo Fields](guardian/workspace/schemas/schema-fields-reference/geo-fields/configure-geo-fields.md)
       * [GeoJSON Field](guardian/workspace/schemas/schema-fields-reference/geojson-field/README.md)
         * [Fill in a GeoJSON Field](guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md)
+      * [Read-only Default Values](guardian/workspace/schemas/schema-fields-reference/read-only-default-values/README.md)
+        * [Lock a Default Value](guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md)
       * [Repeatable Field Links](guardian/workspace/schemas/schema-fields-reference/repeatable-field-links/README.md)
         * [Set up Repeatable Field Links](guardian/workspace/schemas/schema-fields-reference/repeatable-field-links/set-up-repeatable-field-links.md)
       * [Rich Text Fields](guardian/workspace/schemas/schema-fields-reference/rich-text-fields/README.md)
