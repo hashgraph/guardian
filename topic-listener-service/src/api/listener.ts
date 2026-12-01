@@ -102,7 +102,7 @@ export class Listener {
             return null;
         }
         const seconds = Number(value);
-        if (isFinite(seconds)) {
+        if (Number.isFinite(seconds)) {
             return seconds > 0 ? seconds * 1000 : null;
         }
         const date = Date.parse(String(value));

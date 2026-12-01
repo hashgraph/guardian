@@ -115,7 +115,7 @@ export function verifyRemoteUserProof(
             proofPayload(proof),
             Hashing.base58.decode(publicKey)
         );
-    } catch (error) {
+    } catch {
         valid = false;
     }
     if (!valid) {

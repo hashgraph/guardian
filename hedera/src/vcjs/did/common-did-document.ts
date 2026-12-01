@@ -447,7 +447,7 @@ export class CommonDidDocument {
                 }
             }
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     }

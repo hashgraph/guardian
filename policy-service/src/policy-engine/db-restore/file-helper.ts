@@ -218,7 +218,7 @@ export class FileHelper {
         const cursor = new Cursor();
         const version = FileHelper._readString(FileHeaders.VERSION, lines, cursor);
         if (!version) {
-            throw Error('Invalid version');
+            throw new Error('Invalid version');
         }
 
         const lastUpdate = FileHelper._readDate(FileHeaders.DATE, lines, cursor);
@@ -227,7 +227,7 @@ export class FileHelper {
         const type = FileHelper._readString(FileHeaders.TYPE, lines, cursor);
 
         if (type !== 'backup' && type !== 'diff' && type !== 'keys') {
-            throw Error('Invalid type');
+            throw new Error('Invalid type');
         }
 
         const diff: IPolicyDiff = {
@@ -244,7 +244,7 @@ export class FileHelper {
         } else if (diff.type === 'keys') {
             FileHelper.decryptKeysFile(diff, lines, cursor);
         } else {
-            throw Error('Invalid type');
+            throw new Error('Invalid type');
         }
 
         return diff;
@@ -287,7 +287,7 @@ export class FileHelper {
         for (let index = start; index < end; index++) {
             const action = FileHelper._decryptAction<T>(lines[index]);
             if (!action) {
-                throw Error('Invalid action');
+                throw new Error('Invalid action');
             }
             actions.push(action);
         }

@@ -66,7 +66,7 @@ export class FieldLink {
     private static toVariableName(text: unknown): string | null {
         const value = typeof text === 'string' ? text.trim() : '';
         if ((/^[A-Za-z]\w*(?:,\w+)*$/).test(value)) {
-            return value.replace(/,/g, '_');
+            return value.replaceAll(',', '_');
         }
         return null;
     }
@@ -112,7 +112,7 @@ export class FieldLink {
             } else {
                 this.error = '';
             }
-        } catch (error) {
+        } catch {
             this.validName = false;
             this.error = 'Invalid name';
         }
@@ -331,7 +331,7 @@ export class FieldLink {
             }
             link.empty = false;
             return link;
-        } catch (error) {
+        } catch {
             return null;
         }
     }

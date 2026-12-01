@@ -767,7 +767,7 @@ export class JsonToXlsx {
             } else {
                 return [];
             }
-        } catch (error) {
+        } catch {
             return [];
         }
     }
@@ -776,7 +776,7 @@ export class JsonToXlsx {
     private static async loadPolicyProperties(version: IwaVersion): Promise<PolicyProperty[]> {
         try {
             return await DatabaseServer.getPolicyProperties(version);
-        } catch (error) {
+        } catch {
             return [];
         }
     }

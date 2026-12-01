@@ -38,12 +38,12 @@ const EXPIRATION_CHECK_INTERVAL = 60 * 60 * 1000;
  * Once a row reaches one of these it keeps it: a replayed or echoed message must
  * not move it back, and REJECTED / CANCELED are not carried by any message.
  */
-const SETTLED_STATUSES = [
+const SETTLED_STATUSES = new Set([
     PolicyActionStatus.COMPLETED,
     PolicyActionStatus.ERROR,
     PolicyActionStatus.REJECTED,
     PolicyActionStatus.CANCELED
-];
+]);
 
 export const RESTART_ERROR = 'The request was interrupted by a policy-service restart – please try again';
 export const EXPIRED_ERROR = 'The request expired without a response';
@@ -113,7 +113,7 @@ export class PolicyActionsService {
         const topicConfig = await DatabaseServer.getTopicById(this.topicId);
         this.topic = await TopicConfig.fromObject(topicConfig, false, this.policyOwnerId);
         if (!this.topic) {
-            throw Error('Invalid action topic');
+            throw new Error('Invalid action topic');
         }
 
         // Before the listener starts, so a replayed message cannot race the cleanup,
@@ -159,7 +159,7 @@ export class PolicyActionsService {
         const userMessageKey = await userCred.loadMessageKey(this.policyInstance, user.userId);
 
         if (!userMessageKey) {
-            throw Error('Decentralized access key is not set');
+            throw new Error('Decentralized access key is not set');
         }
 
         const messageServer = new MessageServer({
@@ -225,7 +225,7 @@ export class PolicyActionsService {
         const userMessageKey = await userCred.loadMessageKey(block, user.userId);
 
         if (!userMessageKey) {
-            throw Error('Decentralized access key is not set');
+            throw new Error('Decentralized access key is not set');
         }
 
         const messageServer = new MessageServer({
@@ -293,7 +293,7 @@ export class PolicyActionsService {
         const userMessageKey = await userCred.loadMessageKey(this.policyInstance, user.userId);
 
         if (!userMessageKey) {
-            throw Error('Decentralized access key is not set');
+            throw new Error('Decentralized access key is not set');
         }
 
         const messageServer = new MessageServer({
@@ -389,7 +389,7 @@ export class PolicyActionsService {
         const policyOwnerSignOptions = await policyOwnerCred.loadSignOptions(this.policyInstance, this.policyOwnerId);
         const userMessageKey = await UserCredentials.loadMessageKey(this.messageId, data.owner, userId);
         if (!userMessageKey) {
-            throw Error('Decentralized access key is not set');
+            throw new Error('Decentralized access key is not set');
         }
         const messageServer = new MessageServer({
             operatorId: policyOwnerHederaCred.hederaAccountId,
@@ -721,7 +721,7 @@ export class PolicyActionsService {
                 });
                 document = message.getDocument();
                 loaded = true;
-            } catch (error) {
+            } catch {
                 document = null;
                 loaded = false;
             }
@@ -795,10 +795,10 @@ export class PolicyActionsService {
             row.startMessageId = message.parent || message.id;
             row.policyId = this.policyId;
             row.policyMessageId = this.messageId;
-            if (!SETTLED_STATUSES.includes(row.status)) {
+            if (!SETTLED_STATUSES.has(row.status)) {
                 row.status = status;
             }
-            if (!SETTLED_STATUSES.includes(row.lastStatus)) {
+            if (!SETTLED_STATUSES.has(row.lastStatus)) {
                 row.lastStatus = lastStatus;
             }
             // Keep the document this instance wrote if the echo cannot be read
@@ -845,7 +845,7 @@ export class PolicyActionsService {
                 return false;
             }
             return this.isLocal || user.location !== LocationType.REMOTE;
-        } catch (error) {
+        } catch {
             // Cannot tell: try the key as before
             return true;
         }
@@ -857,7 +857,7 @@ export class PolicyActionsService {
      */
     private queueAction(row: PolicyAction, reload: boolean = false): void {
         // Already settled: a message replayed after a restart must not run twice
-        if (!row || SETTLED_STATUSES.includes(row.status) || SETTLED_STATUSES.includes(row.lastStatus)) {
+        if (!row || SETTLED_STATUSES.has(row.status) || SETTLED_STATUSES.has(row.lastStatus)) {
             return;
         }
         const key = row.owner || '';
@@ -975,7 +975,7 @@ export class PolicyActionsService {
             const policyOwnerSignOptions = await policyOwnerCred.loadSignOptions(this.policyInstance, userId);
             const userMessageKey = await UserCredentials.loadMessageKey(this.messageId, policyUser.did, userId);
             if (!userMessageKey) {
-                throw Error('Decentralized access key is not set');
+                throw new Error('Decentralized access key is not set');
             }
             const messageServer = new MessageServer({
                 operatorId: policyOwnerHederaCred.hederaAccountId,
@@ -1047,7 +1047,7 @@ export class PolicyActionsService {
             const policyOwnerSignOptions = await policyOwnerCred.loadSignOptions(this.policyInstance, userId);
             const userMessageKey = await UserCredentials.loadMessageKey(this.messageId, row.owner, userId);
             if (!userMessageKey) {
-                throw Error('Decentralized access key is not set');
+                throw new Error('Decentralized access key is not set');
             }
             const messageServer = new MessageServer({
                 operatorId: policyOwnerHederaCred.hederaAccountId,
@@ -1465,10 +1465,10 @@ export class PolicyActionsService {
             accountId: user.hederaAccountId
         });
         if (!row) {
-            throw Error('Action not found');
+            throw new Error('Action not found');
         }
         if (!await this.reloadDocument(row)) {
-            throw Error('Failed to load the action document');
+            throw new Error('Failed to load the action document');
         }
     }
 

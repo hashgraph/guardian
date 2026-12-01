@@ -328,10 +328,7 @@ export class SchemaImport {
         const tools = await DatabaseServer.getTools({ status: ModuleStatus.PUBLISHED }, { fields: ['topicId'] });
         const toolSchemas = await DatabaseServer.getSchemas({ topicId: { $in: tools.map(t => t.topicId) } });
 
-        const allSchemas: Schema[] = [];
-        for (const item of schemas) {
-            allSchemas.push(new Schema(item, true));
-        }
+        const allSchemas: Schema[] = Array.from(schemas, item => new Schema(item, true));
         for (const item of toolSchemas) {
             allSchemas.push(new Schema(item, true));
         }

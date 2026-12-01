@@ -34,7 +34,7 @@ export interface IPolicyDocumentationIssue {
     message: string;
 }
 
-const METHODS = ['GET', 'POST', 'Both'];
+const METHODS = new Set(['GET', 'POST', 'Both']);
 
 function collectBlocks(node: any, map: Map<string, any>): void {
     if (!node || typeof node !== 'object') {
@@ -70,7 +70,7 @@ export function getPolicyDocumentationIssues(
     const seen: { alias: string, method: string }[] = [];
     entries.forEach((entry, index) => {
         const alias = entry?.alias;
-        if (!METHODS.includes(entry?.method)) {
+        if (!METHODS.has(entry?.method)) {
             issues.push({
                 index, alias, code: PolicyDocumentationIssueCode.INVALID_METHOD,
                 message: `API alias "${alias}" has an unsupported method "${entry?.method}".`
@@ -103,12 +103,12 @@ export function getPolicyDocumentationIssues(
     return issues;
 }
 
-const EDITABLE_STATUSES: string[] = [
+const EDITABLE_STATUSES: Set<string> = new Set([
     PolicyStatus.DRAFT,
     PolicyStatus.DRY_RUN,
     PolicyStatus.PUBLISH,
     PolicyStatus.DISCONTINUED,
-];
+]);
 
 /**
  * Whether the API documentation of the policy can be saved
@@ -117,5 +117,5 @@ const EDITABLE_STATUSES: string[] = [
 export function isPolicyDocumentationEditable(
     policy: { status?: string, locationType?: string }
 ): boolean {
-    return policy.locationType !== LocationType.REMOTE && EDITABLE_STATUSES.includes(policy.status);
+    return policy.locationType !== LocationType.REMOTE && EDITABLE_STATUSES.has(policy.status);
 }

@@ -1,12 +1,12 @@
 import { CoordinateScanner, GeoCoordinate } from './first-coordinate-reader.js';
 
-const EOCD_SIGNATURE = 0x06054b50;
-const CENTRAL_SIGNATURE = 0x02014b50;
-const LOCAL_SIGNATURE = 0x04034b50;
+const EOCD_SIGNATURE = 0x06054B50;
+const CENTRAL_SIGNATURE = 0x02014B50;
+const LOCAL_SIGNATURE = 0x04034B50;
 const EOCD_LENGTH = 22;
-const MAX_COMMENT_LENGTH = 0xffff;
-const ZIP64_16 = 0xffff;
-const ZIP64_32 = 0xffffffff;
+const MAX_COMMENT_LENGTH = 0xFFFF;
+const ZIP64_16 = 0xFFFF;
+const ZIP64_32 = 0xFFFFFFFF;
 const BROWSER_ERROR = 'This browser cannot open KMZ files.';
 
 export interface KmzEntry {
@@ -126,12 +126,12 @@ export class KmzReader {
         const invalid = () => new Error('The KMZ central directory is invalid.');
         if (classicOffset < 20) { throw invalid(); }
         const locator = new DataView(await file.slice(classicOffset - 20, classicOffset).arrayBuffer());
-        if (locator.byteLength !== 20 || locator.getUint32(0, true) !== 0x07064b50 ||
+        if (locator.byteLength !== 20 || locator.getUint32(0, true) !== 0x07064B50 ||
             locator.getUint32(4, true) !== 0 || locator.getUint32(16, true) !== 1) { throw invalid(); }
         const absoluteOffset = this.safeInteger(locator, 8);
         if (absoluteOffset + 56 > classicOffset - 20) { throw invalid(); }
         const record = new DataView(await file.slice(absoluteOffset, absoluteOffset + 56).arrayBuffer());
-        if (record.byteLength !== 56 || record.getUint32(0, true) !== 0x06064b50 ||
+        if (record.byteLength !== 56 || record.getUint32(0, true) !== 0x06064B50 ||
             record.getUint32(16, true) !== 0 || record.getUint32(20, true) !== 0 ||
             this.safeInteger(record, 24) !== this.safeInteger(record, 32)) { throw invalid(); }
         const entries = this.safeInteger(record, 32);

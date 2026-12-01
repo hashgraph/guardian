@@ -119,7 +119,7 @@ export class PolicyUtils {
                 }
             });
             return variables;
-        } catch (error) {
+        } catch {
             return variables;
         }
     }
@@ -134,7 +134,7 @@ export class PolicyUtils {
         return (function (math: any, _formula: string, _scope: any) {
             try {
                 return math.evaluate(_formula, _scope);
-            } catch (error) {
+            } catch {
                 return 'Incorrect formula';
             }
         }).call(null, mathjs, formula, scope);
@@ -150,7 +150,7 @@ export class PolicyUtils {
         return (function (math: any, _formula: string, _scope: any) {
             try {
                 return math.evaluate(_formula, _scope);
-            } catch (error) {
+            } catch {
                 return 'Incorrect formula';
             }
         }).call(null, PolicyUtils.customFunctions, formula, scope);
@@ -184,7 +184,7 @@ export class PolicyUtils {
         let amount = 0;
         for (const element of vcs) {
             const scope = PolicyUtils.getVCScope(element);
-            const value = parseFloat(evaluatePreviewFormula(rule, scope, element));
+            const value = Number.parseFloat(evaluatePreviewFormula(rule, scope, element));
             amount += value;
         }
         assertPreviewFiniteResult(amount);
@@ -212,7 +212,7 @@ export class PolicyUtils {
      * @param method
      */
     public static tokenAmount(token: Token, amount: number, method: string): [number, string] {
-        const decimals = parseFloat(token.decimals) || 0;
+        const decimals = Number.parseFloat(token.decimals) || 0;
         const _decimals = Math.pow(10, decimals);
         let tokenValue: number;
         switch (method) {
@@ -354,7 +354,7 @@ export class PolicyUtils {
                     return data.document.credentialSubject.id;
                 }
             }
-        } catch (error) {
+        } catch {
             return null;
         }
         return null;
@@ -373,7 +373,7 @@ export class PolicyUtils {
                     return data.document.credentialSubject;
                 }
             }
-        } catch (error) {
+        } catch {
             return null;
         }
         return null;
@@ -392,7 +392,7 @@ export class PolicyUtils {
                     return document.credentialSubject;
                 }
             }
-        } catch (error) {
+        } catch {
             return null;
         }
         return null;
@@ -453,10 +453,10 @@ export class PolicyUtils {
         if (v === 'true') { return true; }
         if (v === 'false') { return false; }
         const n = Number(v);
-        if (!isNaN(n) && v.trim() !== '') { return n; }
+        if (!Number.isNaN(n) && v.trim() !== '') { return n; }
         if (/^\d{4}-\d{2}-\d{2}/.test(v)) {
             const d = new Date(v);
-            if (!isNaN(d.getTime())) { return d.getTime(); }
+            if (!Number.isNaN(d.getTime())) { return d.getTime(); }
         }
         return v;
     }
@@ -560,8 +560,8 @@ export class PolicyUtils {
             if (rightIsArray) {
                 // coerce both sides — consistent with compareScalarPair's string path
                 const cl = PolicyUtils.coerceComparable(left);
-                const haystack = right.flat(Infinity).map((v: any) => PolicyUtils.coerceComparable(v));
-                return type === 'in' ? haystack.includes(cl) : !haystack.includes(cl);
+                const haystack = new Set(right.flat(Infinity).map((v: any) => PolicyUtils.coerceComparable(v)));
+                return type === 'in' ? haystack.has(cl) : !haystack.has(cl);
             }
             return PolicyUtils.compareScalarPair(left, type, right);
         }
@@ -2367,8 +2367,8 @@ export class PolicyUtils {
             const table = buildTableHelper();
 
             return func.apply(document, [table]);
-        } catch (error) {
-            throw Error(`Invalid expression: ${field.path}`);
+        } catch {
+            throw new Error(`Invalid expression: ${field.path}`);
         }
     }
 
@@ -2471,8 +2471,8 @@ export class PolicyUtils {
                 owner = user;
                 return [account, owner];
             }
-        } catch (error) {
-            throw Error(`Invalid relayer account.`);
+        } catch {
+            throw new Error(`Invalid relayer account.`);
         }
     }
 
@@ -2498,7 +2498,7 @@ export class PolicyUtils {
                 return (info.balance / 100000000) > 1;
             }
             return true;
-        } catch (error) {
+        } catch {
             return null;
         }
     }
@@ -2675,7 +2675,7 @@ export class PolicyUtils {
                 ref, record.ownerId, KeyType.INTEGRATION_KEY, keyPath, user.userId
             );
             return token || null;
-        } catch (e) {
+        } catch {
             return null;
         }
     }

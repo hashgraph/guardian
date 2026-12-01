@@ -13,7 +13,7 @@ export function timeout(timeoutValue: number) {
                 }, timeoutValue);
             })
             try {
-                return await Promise.race([oldFunc.apply(this, arguments), timeoutPromise]);
+                return await Promise.race([Reflect.apply(oldFunc, this, arguments), timeoutPromise]);
             } finally {
                 // Clear the timer once the race settles so a completed call does not
                 // keep a live timeout (and the captured this/arguments) until it fires.

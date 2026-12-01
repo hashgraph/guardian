@@ -25,7 +25,7 @@ export class PolicyCommentsUtils {
         if (policy.status === PolicyStatus.DRY_RUN || policy.status === PolicyStatus.DEMO) {
             return policy.id?.toString();
         } else {
-            return undefined;
+            return;
         }
     }
 

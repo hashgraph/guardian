@@ -509,7 +509,7 @@ export class PolicyImportExport {
             if (!Array.isArray(parsedMetaData)) {
                 metaDataFault = 'is not a list';
             }
-        } catch (error) {
+        } catch {
             metaDataFault = 'is not valid JSON';
         }
         const metaDataUsable = !metaDataFault;
@@ -788,7 +788,7 @@ export class PolicyImportExport {
     }
 
     private static removeIpfsFromJson(json: string): string {
-        return json.replace(/ipfs:\/\/[^\s"#&]+/g, '');
+        return json.replaceAll(/ipfs:\/\/[^\s"#&]+/g, '');
     }
 
     /**
