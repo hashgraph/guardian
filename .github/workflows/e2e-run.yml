@@ -150,19 +150,19 @@ jobs:
         with:
           fetch-depth: 1
 
-      # Kubo is a step and not a service container because `--offline` is an argument of
+      # The IPFS node is a step and not a service container because `--offline` is an argument of
       # `ipfs daemon`, and a service container cannot override the image command. The
       # command repeats the image default (daemon --migrate=true --agent-version-suffix=docker)
       # plus `--offline`. Verify infrastructure waits for its ports.
       - name: Start IPFS node
         shell: bash
         env:
-          KUBO_IMAGE: ${{ vars.KUBO_IMAGE }}
+          IPFS_NODE_IMAGE: ${{ vars.IPFS_NODE_IMAGE }}
         run: |
           docker run -d --name ipfs-node --init \
             -e GOLOG_LOG_LEVEL=warn -e IPFS_TELEMETRY=off \
             -p 127.0.0.1:4001:4001 -p 127.0.0.1:5001:5001 -p 127.0.0.1:8080:8080 \
-            "${KUBO_IMAGE:?KUBO_IMAGE is not set}" \
+            "${IPFS_NODE_IMAGE:?IPFS_NODE_IMAGE is not set}" \
             daemon --offline --migrate=true --agent-version-suffix=docker
 
       # This runner is a bare self-hosted container, so it provides none of what the
