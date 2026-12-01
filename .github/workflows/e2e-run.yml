@@ -55,7 +55,7 @@ jobs:
       NODE_VERSION: "24.22.3"
       # Solo release for scheduled and push runs; workflow_dispatch can override it. Keep it in
       # step with SOLO_VERSION in e2e-tests/scripts/solo-network.mjs.
-      SOLO_VERSION: "0.97.0"
+      SOLO_VERSION: "0.99.0"
       # How many worker-service processes to run; the readiness gate expects exactly
       # this many WORKERS_SERVICE connections on NATS.
       WORKER_COUNT: 5
@@ -100,26 +100,6 @@ jobs:
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
           --health-interval 5s --health-timeout 5s --health-retries 30
-
-      # Same Kubo node as docker-compose-quickstart.yml: stock image, default (online)
-      # profile, telemetry off. The upstream image ships its own
-      # HEALTHCHECK "ipfs diag healthy"; we only shorten the interval.
-      #
-      # Image tags are literal on purpose: the `env` context is NOT available inside
-      # jobs.<id>.services.<id>, so ${{ env.KUBO_VERSION }} would silently expand to an
-      # empty string.
-      ipfs-node:
-        image: ipfs/kubo:v0.43.1
-        env:
-          GOLOG_LOG_LEVEL: warn
-          IPFS_TELEMETRY: "off"
-        ports:
-          - 127.0.0.1:4001:4001
-          - 127.0.0.1:5001:5001
-          - 127.0.0.1:8080:8080
-        options: >-
-          --init
-          --health-interval 5s --health-timeout 5s --health-retries 40
 
     steps:
       - name: Harden-Runner
@@ -169,6 +149,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      # Kubo is a step and not a service container because `--offline` is an argument of
+      # `ipfs daemon`, and a service container cannot override the image command. The
+      # command repeats the image default (daemon --migrate=true --agent-version-suffix=docker)
+      # plus `--offline`. Verify infrastructure waits for its ports.
+      - name: Start IPFS node
+        shell: bash
+        env:
+          KUBO_IMAGE: ${{ vars.KUBO_IMAGE }}
+        run: |
+          docker run -d --name ipfs-node --init \
+            -e GOLOG_LOG_LEVEL=warn -e IPFS_TELEMETRY=off \
+            -p 127.0.0.1:4001:4001 -p 127.0.0.1:5001:5001 -p 127.0.0.1:8080:8080 \
+            "${KUBO_IMAGE:?KUBO_IMAGE is not set}" \
+            daemon --offline --migrate=true --agent-version-suffix=docker
 
       # This runner is a bare self-hosted container, so it provides none of what the
       # cypress/included image used to. Xvfb is needed even for a headless API run,
