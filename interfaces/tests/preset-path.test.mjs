@@ -221,6 +221,58 @@ describe('PresetPath.fill', () => {
         assert.deepEqual(PresetPath.fill(source, plainFirst, fields, user), expected);
     });
 
+    describe('an object the source has no value for', () => {
+        const sub = (name) => f(name, { isRef: true, fields: [f('dataParameter'), f('dataUnit')] });
+        const target = [
+            f('rows', {
+                isRef: true, isArray: true,
+                fields: [f('name'), f('parameters', { isRef: true, fields: [sub('oy'), sub('fy'), sub('ox')] })],
+            }),
+        ];
+        const maps = (...objects) => [
+            { name: 'rows.name', value: 'rows.name', nameLevel: 1, valueLevel: 1 },
+            ...objects.flatMap((o) => ['dataParameter', 'dataUnit'].map((k) => ({
+                name: `rows.parameters.${o}.${k}`, value: `rows.parameters.${o}.${k}`, nameLevel: 1, valueLevel: 1,
+            }))),
+        ];
+        const row = (name, parameters) => ({ name, parameters });
+        const oy = { dataParameter: 'p', dataUnit: 'u' };
+
+        it('is not created, so the form does not show it', () => {
+            const source = { rows: [row('A', { oy, ox: oy }), row('B', { oy, ox: oy })] };
+            const json = PresetPath.fill(source, maps('oy', 'fy', 'ox'), target, user);
+            assert.deepEqual(json, {
+                rows: [
+                    { name: 'A', parameters: { oy, ox: oy } },
+                    { name: 'B', parameters: { oy, ox: oy } },
+                ],
+            });
+            assert.equal('fy' in json.rows[0].parameters, false);
+        });
+
+        it('is created for the entries that have it and skipped for the others', () => {
+            const source = { rows: [row('A', { oy }), row('B', { fy: oy })] };
+            const json = PresetPath.fill(source, maps('oy', 'fy'), target, user);
+            assert.deepEqual(json, {
+                rows: [
+                    { name: 'A', parameters: { oy } },
+                    { name: 'B', parameters: { fy: oy } },
+                ],
+            });
+        });
+
+        it('keeps the array entries even when none of their objects is filled', () => {
+            const json = PresetPath.fill({ rows: [row('A', {}), row('B', {})] }, maps('oy'), target, user);
+            assert.deepEqual(json, { rows: [{ name: 'A' }, { name: 'B' }] });
+        });
+
+        it('keeps an object written by an earlier mapping', () => {
+            const source = { rows: [row('A', { oy: { dataParameter: 'p' } })] };
+            const json = PresetPath.fill(source, maps('oy'), target, user);
+            assert.deepEqual(json, { rows: [{ name: 'A', parameters: { oy: { dataParameter: 'p' } } }] });
+        });
+    });
+
     it('throws for a missing source, so the caller keeps its old catch', () => {
         assert.throws(() => PresetPath.fill(undefined, [{ name: 'a', value: 'b' }], fields, user));
     });
