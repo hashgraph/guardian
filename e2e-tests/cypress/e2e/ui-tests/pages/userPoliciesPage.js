@@ -14,7 +14,6 @@ const UserPoliciesPageLocators = {
     nextButton: "button:contains('Continue')",
     requestDocumentBlock: 'request-document-block',
     requestForm: 'request-document-form',
-    submitButton: "button:contains('Validate & Create')",
     // The overview of a complete form repeats the submit action, so the text alone can match two buttons.
     footerSubmitButton: 'request-document-form .form-footer .form-button#submit button',
     divTitle: 'div.pv-state__title',
@@ -24,7 +23,6 @@ const UserPoliciesPageLocators = {
     issueRequestsTab: 'Issue Requests',
     createDeviceButton: ' Create New Device ',
     createIssueRequestButton: ' Create Issue Request ',
-    createButton: 'button:contains("Create")',
     signButton: 'div.btn-SIGN',
     vvbName: 'div:contains("VVB Name")',
     ppName: 'h2.form-heading-title:contains("New PP")',
@@ -379,7 +377,7 @@ export class UserPoliciesPage {
         });
         if (role === 'Registrant') {
             Checks.waitForElement(UserPoliciesPageLocators.requestDocumentBlock);
-            cy.get(UserPoliciesPageLocators.submitButton).click();
+            cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
             this.closeSubmitted();
             Checks.waitForElement(UserPoliciesPageLocators.divTitle);
         }
@@ -424,21 +422,21 @@ export class UserPoliciesPage {
                 });
                 chooseChoiceGroups();
             });
-            cy.get(UserPoliciesPageLocators.createButton).click();
+            cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
             this.closeSubmitted();
             Checks.waitForElement(UserPoliciesPageLocators.waitingForAdded);
         }
         if (role === 'VVB') {
             Checks.waitForElement(UserPoliciesPageLocators.vvbName);
             cy.get(UserPoliciesPageLocators.textFieldInput).type('VVBName');
-            cy.get(UserPoliciesPageLocators.submitButton).click();
+            cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
             this.closeSubmitted();
             Checks.waitForElement(UserPoliciesPageLocators.divTitle);
         }
         if (role === 'Project Participant') {
             Checks.waitForElement(UserPoliciesPageLocators.ppName);
             cy.get(UserPoliciesPageLocators.textFieldInput).type('PPName');
-            cy.get(UserPoliciesPageLocators.submitButton).click();
+            cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
             this.closeSubmitted();
             Checks.waitForElement(UserPoliciesPageLocators.divTitle);
         }
@@ -636,7 +634,7 @@ export class UserPoliciesPage {
             });
         });
         answerMissingFields();
-        cy.get(UserPoliciesPageLocators.requestForm).find(UserPoliciesPageLocators.submitButton).click();
+        cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
         this.closeSubmitted();
         cy.get('.preloader-image').should('not.exist');
         clickWizardTab('Monitoring reports');
@@ -683,7 +681,7 @@ export class UserPoliciesPage {
             });
             chooseChoiceGroups();
         });
-        cy.get(UserPoliciesPageLocators.createButton).click();
+        cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
         cy.get(CommonElements.Loading).should('not.exist');
         cy.get('.preloader-image').should('not.exist');
         clickWizardTab('Monitoring reports');
@@ -768,7 +766,7 @@ export class UserPoliciesPage {
             });
         });
         answerMissingFields();
-        cy.get(UserPoliciesPageLocators.requestForm).find(UserPoliciesPageLocators.submitButton).click();
+        cy.get(UserPoliciesPageLocators.footerSubmitButton).click();
         this.closeSubmitted();
         Checks.waitForElement(UserPoliciesPageLocators.waitingForValidation);
     }
