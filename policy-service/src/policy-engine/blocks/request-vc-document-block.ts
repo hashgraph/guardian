@@ -1,6 +1,6 @@
 import { CheckResult, LocationType, Schema, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { PolicyUtils } from '../helpers/utils.js';
-import { checkReadonlyPreset } from '../helpers/preset-check.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { BlockActionError } from '../errors/index.js';
 import { ActionCallback, StateField } from '../helpers/decorators/index.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyGetData, IPolicyRequestBlock, IPolicyValidatorBlock } from '../policy-engine.interface.js';
@@ -171,6 +171,7 @@ export class RequestVcDocumentBlock {
             },
             presetSchema: options.presetSchema,
             presetFields: options.presetFields,
+            presetConditions: options.presetConditions,
             user: {
                 username: user.username,
                 hederaAccountId: user.hederaAccountId,
@@ -264,7 +265,10 @@ export class RequestVcDocumentBlock {
             //Validate
             if (!draft && !preview) {
                 const _vcHelper = new VcHelper();
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(JSON.stringify(res.error), ref.blockType, ref.uuid);
                 }
@@ -396,7 +400,11 @@ export class RequestVcDocumentBlock {
         user?: PolicyUser
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef);
+        if (!readonly.valid) {
+            return readonly;
+        }
+        return checkPresetConditions(options, this._schema, document, documentRef, user);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {
