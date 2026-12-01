@@ -1,3 +1,5 @@
+import { SchemaHelper } from './schema-helper.js';
+
 /**
  * One preset mapping of a request block (`presetFields` item).
  *
@@ -15,6 +17,27 @@ export interface IPresetFieldMapping {
     nameLevel?: number;
     /** Number of arrays on the `value` path. Stored only for nested mappings. */
     valueLevel?: number;
+}
+
+/**
+ * One visibility condition of a request block (`presetConditions` item): the field `target`
+ * of the block schema is shown only while the field `source` of the preset document matches
+ * `value`. A value that does not match, or is empty, hides the target.
+ *
+ * Arrays follow the same convention as the mappings: a source without arrays
+ * (`sourceLevel` 0) governs every entry of the target, a source inside an array governs the
+ * entry with the same index.
+ */
+export interface IPresetCondition {
+    source: string;
+    target: string;
+    value: any;
+    comparator?: 'equals' | 'contains';
+    title?: string;
+    /** Number of arrays on the `source` path. */
+    sourceLevel?: number;
+    /** Number of arrays on the `target` path. */
+    targetLevel?: number;
 }
 
 /**
@@ -251,6 +274,101 @@ export class PresetPath {
             result[key] = child ? PresetPath.withoutSystemKeys(value[key], child) : value[key];
         }
         return result;
+    }
+
+    /**
+     * A condition is in force once it has a source, a target and a value. Like a schema
+     * condition, it may compare to an empty string. One that lacks a field (as the config
+     * editor stores it while it is being edited) is ignored everywhere.
+     * @param condition
+     */
+    public static isCondition(condition: IPresetCondition | null | undefined): boolean {
+        return !!condition?.source && !!condition?.target
+            && condition.value !== undefined && condition.value !== null;
+    }
+
+    /**
+     * Splits a path that carries entry indexes (`rows.0.parameters.fy`) into the schema path
+     * (`rows.parameters.fy`) and the indexes, outermost array first.
+     * @param path
+     */
+    public static splitIndexes(path: string): { name: string, indexes: number[] } {
+        const names: string[] = [];
+        const indexes: number[] = [];
+        for (const key of String(path || '').split('.')) {
+            if (/^\d+$/.test(key)) {
+                indexes.push(Number(key));
+            } else {
+                names.push(key);
+            }
+        }
+        return { name: names.join('.'), indexes };
+    }
+
+    /**
+     * True if the value read from the preset document meets the condition. The comparison is
+     * the one of the schema conditions: a field that is absent or null never matches, `''`
+     * matches only a field that is present and empty, an array meets `equals` when every
+     * entry equals and `contains` when some entry does.
+     * @param condition
+     * @param actual
+     */
+    public static conditionMatches(condition: IPresetCondition, actual: any): boolean {
+        if (actual === undefined || actual === null) {
+            return false;
+        }
+        return SchemaHelper.testPredicateValue(condition.comparator, actual, condition.value);
+    }
+
+    /**
+     * Result of a condition for the whole preset document: one boolean, or nested arrays
+     * of booleans (one level per array on the source path) when the source is inside arrays.
+     * @param source preset credential subject
+     * @param condition
+     */
+    public static conditionResult(source: any, condition: IPresetCondition): any {
+        const shape = (value: any, depth: number): any => {
+            if (depth <= 0) {
+                return PresetPath.conditionMatches(condition, value);
+            }
+            return Array.isArray(value) ? value.map((item) => shape(item, depth - 1)) : [];
+        };
+        const depth = Number.isInteger(condition.sourceLevel) ? condition.sourceLevel as number : 0;
+        return shape(PresetPath.read(source, condition.source), depth);
+    }
+
+    /**
+     * The condition that hides a field, or null when the field is shown.
+     * @param source preset credential subject
+     * @param conditions `presetConditions` of the block
+     * @param path path of the field, entry indexes included (`rows.0.parameters.fy`)
+     */
+    public static hiddenBy(
+        source: any,
+        conditions: IPresetCondition[] | null | undefined,
+        path: string
+    ): IPresetCondition | null {
+        if (!conditions?.length || !source) {
+            return null;
+        }
+        const { name, indexes } = PresetPath.splitIndexes(path);
+        for (const condition of conditions) {
+            if (condition.target !== name || !PresetPath.isCondition(condition)) {
+                continue;
+            }
+            let result = PresetPath.conditionResult(source, condition);
+            for (const index of indexes) {
+                if (!Array.isArray(result)) {
+                    break;
+                }
+                result = result[index];
+            }
+            const shown = Array.isArray(result) ? result.some(Boolean) : result === true;
+            if (!shown) {
+                return condition;
+            }
+        }
+        return null;
     }
 
     /**
