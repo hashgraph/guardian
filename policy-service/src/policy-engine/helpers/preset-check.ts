@@ -1,4 +1,4 @@
-import { CheckResult, IPresetFieldMapping, PresetPath, removeObjectProperties, Schema, SchemaField, SchemaHelper } from '@guardian/interfaces';
+import { CheckResult, IPresetCondition, IPresetFieldMapping, PresetPath, removeObjectProperties, Schema, SchemaField, SchemaHelper } from '@guardian/interfaces';
 import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
 import deepEqual from 'deep-equal';
 import type { BlockValidator } from '../block-validators/index.js';
@@ -79,6 +79,7 @@ export function checkReadonlyPreset(
     // Conditions are evaluated on the submitted document with the readonly preset values on top.
     // A readonly value the user can not change must not be dodged by editing the condition input
     const hiddenCheckDocument = withReadonlyValues(document, readonly, presetDocumentCopy, schema);
+    const sizes = new Map<string, ArraySize>();
     for (const field of readonly) {
         // The form does not fill an incompatible nested mapping, so there is no value to compare.
         // A plain root mapping is always copied as before
@@ -94,6 +95,7 @@ export function checkReadonlyPreset(
             : presetDocumentCopy[field.value];
         // The submitted document is already stamped with this schema's `type`/`@context`
         // on sub-schema objects, the preset has the other schema's: compare data only
+        collectSize(sizes, schema, field, actualRaw, expectedRaw);
         const targetField = PresetPath.findField(schema?.fields, field.name);
         const actual = PresetPath.withoutSystemKeys(actualRaw, targetField);
         const expected = PresetPath.withoutSystemKeys(expectedRaw, targetField);
@@ -109,7 +111,247 @@ export function checkReadonlyPreset(
         }
     }
 
+    // The entries of an array filled by readonly mappings come from the preset document:
+    // none can be added or removed, even one that carries no readonly value
+    for (const [path, size] of sizes) {
+        if (!sameSize(size.actual, size.expected)) {
+            return {
+                error: `Readonly preset array (${path}) entries can not be added or removed.`,
+                valid: false,
+            };
+        }
+    }
+
     return { valid: true };
+}
+
+/**
+ * Fields the request block hides by its own conditions (`presetConditions`), as schema paths.
+ * Their `required` mark is not enforced by the schema validation: `checkPresetConditions`
+ * requires them where the condition shows them.
+ * @param options block options (`presetSchema`, `presetConditions`)
+ */
+export function presetConditionPaths(options: any): string[] {
+    if (!options?.presetSchema || !Array.isArray(options.presetConditions)) {
+        return [];
+    }
+    return [...new Set<string>(
+        options.presetConditions
+            .filter((item: IPresetCondition) => PresetPath.isCondition(item))
+            .map((item: IPresetCondition) => item.target)
+    )];
+}
+
+/**
+ * Checks the submitted document against the visibility conditions of the request block,
+ * evaluated on the document the form was created from.
+ * A field the condition hides must be empty, a required field it shows must be there.
+ * @param options block options (`presetSchema`, `presetConditions`)
+ * @param schema schema of the block (its fields)
+ * @param document submitted document
+ * @param documentRef preset document
+ */
+export function checkPresetConditions(
+    options: any,
+    schema: any,
+    document: any,
+    documentRef: VcDocumentCollection
+): CheckResult {
+    const conditions: IPresetCondition[] = presetConditionPaths(options).length
+        ? options.presetConditions.filter((item: IPresetCondition) => PresetPath.isCondition(item))
+        : [];
+    if (!conditions.length || !document || !documentRef) {
+        return { valid: true };
+    }
+    const presetDocument = PolicyUtils.getCredentialSubject(documentRef);
+    if (!presetDocument) {
+        return {
+            error: 'Preset conditions can not be verified.',
+            valid: false,
+        };
+    }
+    const source = removeObjectProperties(['@context'], JSON.parse(JSON.stringify(presetDocument)));
+
+    for (const condition of conditions) {
+        const targetField = PresetPath.findField(schema?.fields, condition.target);
+        const depth = Number.isInteger(condition.targetLevel)
+            ? condition.targetLevel as number
+            : arrayDepth(schema?.fields, condition.target);
+        const error = walkTarget(
+            PresetPath.read(document, condition.target),
+            depth,
+            [],
+            (value, indexes) => {
+                const qualified = [...indexes.map(String), condition.target].join('.');
+                const hidden = PresetPath.hiddenBy(source, [condition], qualified);
+                const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
+                if (hidden && present) {
+                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
+                }
+                if (!hidden && !present && targetField?.required) {
+                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
+                }
+                return null;
+            }
+        );
+        if (error) {
+            return { error, valid: false };
+        }
+    }
+    return { valid: true };
+}
+
+function arrayDepth(fields: any[] | undefined, path: string): number {
+    let list = fields || [];
+    let depth = 0;
+    for (const key of path.split('.')) {
+        const item = list.find((child) => child.name === key);
+        if (!item) {
+            break;
+        }
+        if (item.isArray && item.isRef) {
+            depth++;
+        }
+        list = item.fields || [];
+    }
+    return depth;
+}
+
+function walkTarget(
+    value: any,
+    depth: number,
+    indexes: number[],
+    check: (value: any, indexes: number[]) => string | null
+): string | null {
+    if (depth > 0) {
+        if (!Array.isArray(value)) {
+            return null;
+        }
+        for (let i = 0; i < value.length; i++) {
+            const error = walkTarget(value[i], depth - 1, [...indexes, i], check);
+            if (error) {
+                return error;
+            }
+        }
+        return null;
+    }
+    return check(value, indexes);
+}
+
+function hasValue(value: any): boolean {
+    if (value === undefined || value === null) {
+        return false;
+    }
+    if (Array.isArray(value)) {
+        return value.some(hasValue);
+    }
+    if (typeof value === 'object') {
+        return Object.values(value).some(hasValue);
+    }
+    return true;
+}
+
+/**
+ * `rows[1].parameters.fy` for the path `rows.parameters.fy` and the entry index 1.
+ */
+function displayPath(fields: any[] | undefined, path: string, indexes: number[]): string {
+    let list = fields || [];
+    let next = 0;
+    return path.split('.').map((key) => {
+        const item = list.find((child) => child.name === key);
+        list = item?.fields || [];
+        const index = item?.isArray && item?.isRef && next < indexes.length ? `[${indexes[next++]}]` : '';
+        return `${key}${index}`;
+    }).join('.');
+}
+
+/**
+ * Number of entries of an array and of the arrays inside its entries.
+ */
+interface Shape {
+    length: number;
+    items: (Shape | null)[];
+}
+
+/**
+ * Expected and submitted entry counts of one array filled by readonly mappings.
+ */
+interface ArraySize {
+    actual: Shape | null;
+    expected: Shape | null;
+}
+
+function shapeOf(value: any, depth: number): Shape | null {
+    if (depth <= 0) {
+        return null;
+    }
+    if (!Array.isArray(value)) {
+        return { length: 0, items: [] };
+    }
+    return { length: value.length, items: value.map((item) => shapeOf(item, depth - 1)) };
+}
+
+/**
+ * The longest of two shapes at every level: several mappings into one array may come from
+ * sources of different length, and the form creates as many entries as the longest.
+ */
+function mergeShapes(a: Shape | null, b: Shape | null): Shape | null {
+    if (!a || !b) {
+        return a || b;
+    }
+    const length = Math.max(a.length, b.length);
+    const items: (Shape | null)[] = [];
+    for (let i = 0; i < length; i++) {
+        items.push(mergeShapes(a.items[i] || null, b.items[i] || null));
+    }
+    return { length, items };
+}
+
+function sameSize(actual: Shape | null, expected: Shape | null): boolean {
+    if (!expected) {
+        return true;
+    }
+    if (!actual) {
+        return expected.length === 0;
+    }
+    return actual.length === expected.length
+        && expected.items.every((item, index) => sameSize(actual.items[index] || null, item));
+}
+
+/**
+ * Remembers the entry counts of the array a nested readonly mapping writes into.
+ * Mappings into the same array are merged, so the longest source decides.
+ */
+function collectSize(sizes: Map<string, ArraySize>, schema: any, field: any, actualRaw: any, expectedRaw: any): void {
+    if (!PresetPath.isNested(field) || !PresetPath.isCompatible(field) || !schema?.fields) {
+        return;
+    }
+    // Last array on the target path and how many arrays lead to it
+    const keys = String(field.name).split('.');
+    let list: any[] = schema.fields;
+    let depth = 0;
+    let last = -1;
+    for (let i = 0; i < keys.length; i++) {
+        const item = list.find((child) => child.name === keys[i]);
+        if (!item) {
+            return;
+        }
+        if (item.isArray && item.isRef) {
+            depth++;
+            last = i;
+        }
+        list = item.fields || [];
+    }
+    // A field that is absent as a whole (hidden) is left to the value check
+    if (last < 0 || actualRaw === undefined) {
+        return;
+    }
+    const path = keys.slice(0, last + 1).join('.');
+    const current = sizes.get(path);
+    sizes.set(path, {
+        actual: current ? current.actual : shapeOf(actualRaw, depth),
+        expected: mergeShapes(current ? current.expected : null, shapeOf(expectedRaw, depth)),
+    });
 }
 
 /**

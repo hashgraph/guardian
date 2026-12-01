@@ -20,6 +20,7 @@ import axios from 'axios';
 import { BbsBlsSignature2020, BbsBlsSignatureProof2020, Bls12381G2KeyPair, KeyPairOptions } from '@mattrglobal/jsonld-signatures-bbs';
 import { CommonDidDocument, HederaBBSMethod, HederaDidDocument, HederaEd25519Method } from './did/index.js';
 import { validateGeoConsistency } from './geo-validator.js';
+import { makeOptional } from './optional-paths.js';
 import { ArrayGroupValidationError, validateArrayGroups } from './array-group-validator.js';
 import { collectConditionsFromRoot, validateLinkedArrayConditions } from './linked-array-condition-validator.js';
 
@@ -842,7 +843,7 @@ export class VCJS {
      *
      * @returns {SchemaValidationResult} - is verified
      */
-    public async verifySubject(subject: any): Promise<SchemaValidationResult> {
+    public async verifySubject(subject: any, optionalPaths?: string[]): Promise<SchemaValidationResult> {
         if (!this.schemaLoader) {
             throw new Error('Schema Loader not found');
         }
@@ -864,6 +865,7 @@ export class VCJS {
 
         this.prepareSchema(schema);
         this.coerceConditionConsts(schema);
+        makeOptional(schema, optionalPaths);
 
         const schemaObject = Schema.fromDocument(schema);
         const linkedConditions = this.readLinkedConditions(linkedSource, Schema.fromDocument);
