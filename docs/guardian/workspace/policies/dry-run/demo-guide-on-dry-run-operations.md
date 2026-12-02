@@ -79,9 +79,9 @@ There's a **Go** option in Policy Configurator page to view the Policy in Dry Ru
 
 ### 4. Policy Instance
 
-#### 4.1 View Config
+#### 4.1 Edit
 
-This option is used to navigate back to the Policy Configurator page to edit the Policy in Dry Run mode.
+The **Edit** button (pencil icon) in the top bar navigates back to the Policy Configurator page to edit the Policy in Dry Run mode.
 
 ![](../../../../.gitbook/assets/dr8.png)
 
