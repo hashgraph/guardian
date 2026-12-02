@@ -117,7 +117,7 @@ Rules can be edited in the corresponding area of the UI, opened with the **Edit 
 
 ![](../../../../.gitbook/assets/17.png)
 
-**Conditions** Formula and Rules configurator (see more detailed description in the [Schema Rules](/broken/pages/DROmrMtNcJeHT4rZTvE6) documentation section).
+**Conditions** Formula and Rules configurator (see more detailed description in the [Schema Rules](../../defining-schema-rules-using-ui.md) documentation section).
 
 ![](../../../../.gitbook/assets/18.png)
 
