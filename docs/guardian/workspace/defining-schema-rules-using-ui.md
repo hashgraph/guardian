@@ -13,21 +13,23 @@ Schema rules have been created to enable authorised policy users to offer assist
 
 #### **1.1 List of schema rules**
 
-Each Policy can have associated by Schema rules. The list of schema rules is displayed in the corresponding section of the UI, which provides the facility to enable/disable each of them individually.
+Each policy can have schema rules. The list is under **Manage › Schema Rules** and can be filtered by policy. Each rule has a **Status** switch (**Active** / **Inactive**) and edit, export and delete icons; an active rule cannot be deleted.
 
 #### **1.2 Creation**
 
-To initiate the creation of a new schema rules users need to click on the ‘Create New’ button in the corresponding UI section.
+Click **Create New**. The dialog asks for a name (required), a description and the policy the rule applies to (required; only published policies are listed).
 
 #### **1.3 Configuration**
 
-After a rule has been created it should be configured to be meaningful, the process can be started by clicking the edit icon in the rules grid.
+After a rule has been created it must be configured: click the edit icon of the rule in the Schema Rules list.
 
 **1.3.1 General configuration**
 
-Specifying the rules name and its ‘target’ policy is mandatory. These details are in the **Rule details** popover, which opens when the rule title in the top bar is clicked. They are saved with the **Save** button.
+Click the rule title in the top bar to open the **Rule details** popover. There you can change the name and the description; the policy is shown but cannot be changed. Click **Save** in the top bar to store your changes. The **Unsaved changes** marker appears after any edit.
 
-The top bar also shows the rule status (Draft or Active). Clicking the status badge allows to **Activate** or **Deactivate** the rule, and the **Unsaved changes** marker appears after any edit. The page has two views, switched with the **Schemas | Rules** control: the schema tree, and the table of the selected input fields with the number of fields.
+The top bar also shows the rule status (**Draft** or **Active**). Users with the **Create** permission can click the status badge to **Activate** or **Deactivate** the rule.
+
+Switch between the two views with the **Schemas | Rules** control. **Schemas** shows the schema tree, where you select input fields. **Rules** shows the table of the selected input fields, and the number next to **Rules** is how many fields are selected.
 
 **1.3.2 Configuring fields and schema**
 
@@ -35,7 +37,7 @@ To source data from documents rule creators need to specify which fields from wh
 
 **1.3.2.1 Search**
 
-In complex policies the complexity of schema structures can be difficult to navigate, rules creators could use search tool to optimize their work.
+In complex policies the schema structure can be difficult to navigate. Type in the **Search** box above the tree and press Enter: the tree moves to the first matching schema. The field panel has its own search box.
 
 **1.3.2.2 Selection**
 
@@ -45,7 +47,7 @@ _Note: sub-schemas do not produce corresponding document, when such sub-schema i
 
 **1.3.2.3 Properties**
 
-By default searching for fields is performed on the basis of the values in their description field, however it is possible to search for matches in their ‘property’ values by navigating into the corresponding tab.
+By default searching for fields is performed on the basis of the values in their description field, however it is possible to search for matches in their ‘property’ values by opening the **Select Properties** tab (the default tab is **Select Fields**).
 
 _Note: some schema fields might not have or have empty property fields, such cases are displayed as greyed-out items in the list and their ‘description’ field is shown instead_
 
@@ -53,11 +55,11 @@ _Note: some schema fields might not have or have empty property fields, such cas
 
 The selected schemas and their fields constitute ‘input’ data for the rules. The second stage of rule configuration is specifying the rules themselves and their formulas.
 
-The system automatically creates short variable names for the target fields, each of which then can be used as a rule target (for which to specify the acceptable values/ranged) or used in a formula to specify those for another field variable.
+The system automatically creates short variable names for the target fields, each of which then can be used as a rule target (for which to specify the acceptable values/ranges) or used in a formula to specify those for another field variable. To rename a variable, click its value in the **ID** column.
 
 **1.3.3.1 Editing rules**
 
-There are a number of templates that can be used when configuring or editing rules. When a template is not selected for an existing rule it indicates that the rule is effectively non-existent for this field.
+In the **Rules** view, click the edit icon on a field's row to open the **Rule** dialog and choose a **Template**. **None** means that the field has no rule. **Save** in the dialog applies the change to the page; click **Save** in the top bar to store the rule.
 
 **1.3.3.2 Templates**
 
@@ -97,7 +99,7 @@ Users populate the values for the ‘input’ fields (fields with enum values of
 
 If the formula contains an error, or the system is unable to calculate the resulting value the field would be marked **Can't evaluate** and highlighted in red.
 
-If the evaluation was successful the field would be marked **Fails** and highlighted in amber (if the value ‘failed’ the evaluation) or **Passes** and highlighted in green (if it was a ‘success’). Fields without a rule are marked **No rule**.
+If the evaluation was successful the field would be marked **Fails** and highlighted in amber (if the value ‘failed’ the evaluation) or **Passes** and highlighted in green (if it was a ‘success’). Fields without a rule, or whose conditions all resolve to false with no ELSE, are marked **No rule**.
 
 Once all editing is done the rule must be saved.
 
@@ -105,13 +107,13 @@ Once all editing is done the rule must be saved.
 
 Rules can not be published externally. The equivalent action which makes the system to apply rules as describe above is their ‘activation’.
 
-**Note: Rules can be activated/deactivated at any time.**
+**Note: Rules can be activated/deactivated at any time.** An active rule cannot be edited: to change it, click **Deactivate**, which returns it to Draft. **Activate** saves any unsaved changes before activating the rule.
 
 ### **3. Evaluation**
 
 Rules would be downloaded and evaluated every time a document with the associated active rules is being edited via the corresponding Guardian form.
 
-Rules are also valued when such document is being viewed.
+Rules are also evaluated when such document is being viewed.
 
 New rules would be applied to the documents which have been created before the rules have been specified or activated.
 
@@ -119,8 +121,9 @@ New rules would be applied to the documents which have been created before the r
 
 There are specific permissions for working with rules
 
-* **Read**, **Create** – allows to view, create new, and activate existing schema rules
-* **Execute** – allows to evaluate the existing rules when editing or viewing their corresponding documents
+* **Read** – view the rules and export them
+* **Create** – create, edit, import, delete, activate and deactivate rules
+* **Execute** – evaluate the existing rules when editing or viewing their corresponding documents
 
 By default Standard Registries are assigned all 3 permissions. Default role has only Execute permission.
 
@@ -128,7 +131,7 @@ Users without the **Create** permission see the rule configuration page in the r
 
 ### **5. Import/Export**
 
-Schema rules can be exported to and imported from files.
+Schema rules can be exported to and imported from files. **Import**, next to **Create New** in the Schema Rules list, asks for the policy the imported rules apply to. The export icon of a rule downloads it as a `.rules` file.
 
 When importing the rules they effectively become the rules of the importing Guardian instance with no dependency or relations to the instances that originally produced and exported the rules.
 
