@@ -70,6 +70,8 @@ export class RequestDocumentBlockAddonComponent
     // The user the server checks readonly user presets against (a virtual user in dry run)
     public presetUser?: { username?: string, hederaAccountId?: string };
     public presetReadonlyFields: any;
+    public presetConditions: any[] | null = null;
+    public presetSource: any = null;
     public dialogLoading: boolean = false;
     public dialogTitle: any;
     public uiClass: any;
