@@ -1,4 +1,4 @@
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { PoliciesComponent } from './policies.component';
 
 describe('PoliciesComponent', () => {
@@ -14,6 +14,45 @@ describe('PoliciesComponent', () => {
         const indexedDb = { registerStore: vi.fn() };
 
         component = new PoliciesComponent({} as any, {} as any, {} as any, {} as any, {} as any, { queryParams: { subscribe: vi.fn() } } as any, dialogService as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, new Map<string, any>(), {} as any, indexedDb as any);
+    });
+
+    describe('policy schema reference validation', () => {
+        it('waits for warnings before starting Dry Run with the confirmed options', () => {
+            const response = new Subject<{ warnings: unknown[] }>();
+            const checkReferences = vi.fn(() => response);
+            const pushDryRun = vi.fn(() => of({ taskId: 'dry-run' }));
+            Object.assign(component, {
+                schemaService: { checkReferences },
+                policyEngineService: { pushDryRun },
+                router: { navigate: vi.fn() }
+            });
+
+            (component as any).executeDryRun({ id: 'policy' }, true);
+
+            expect(checkReferences).toHaveBeenCalledWith({ policyId: 'policy' }, 'Dry Run policy');
+            expect(pushDryRun).not.toHaveBeenCalled();
+
+            response.next({ warnings: [{ message: 'The predicate field is missing.' }] });
+            response.complete();
+
+            expect(pushDryRun).toHaveBeenCalledWith('policy', { enableMock: true });
+        });
+
+        it('does not publish or clear local state after an error', () => {
+            const pushPublish = vi.fn();
+            const clearByKeyPrefixAcrossStores = vi.fn();
+            Object.assign(component, {
+                schemaService: { checkReferences: () => throwError(() => new Error('A required child field is missing.')) },
+                policyEngineService: { pushPublish },
+                indexedDb: { clearByKeyPrefixAcrossStores }
+            });
+
+            (component as any).publish({ id: 'policy' }, { policyVersion: '1.0.0' });
+
+            expect(pushPublish).not.toHaveBeenCalled();
+            expect(clearByKeyPrefixAcrossStores).not.toHaveBeenCalled();
+            expect(component.loading).toBe(false);
+        });
     });
 
     describe('setVersion previousVersion seeding', () => {
