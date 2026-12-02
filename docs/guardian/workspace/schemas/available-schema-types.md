@@ -93,7 +93,7 @@ Example of URL which has correct format: [https://ipfs.io/ipfs/bafkreihgbx6fsqup
 {% endhint %}
 
 {% hint style="info" %}
-**Note:** For how the "GeoJSON" type works - drawing on the map, pasting GeoJSON, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the file size limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
+**Note:** For how the "GeoJSON" type works - entering shapes by coordinates or by clicking the map, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the size and complexity limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
 {% endhint %}
 
 {% hint style="info" %}
