@@ -1284,6 +1284,7 @@ export class XlsxToJson {
                 const font = xlsxToFont(format);
                 field.font = font;
                 field.textBold = font.bold;
+                field.textItalic = font.italic;
                 field.textColor = font.color;
                 field.textSize = font.size;
 
@@ -1324,6 +1325,7 @@ export class XlsxToJson {
                     const font = xlsxToFont(param);
                     field.font = font;
                     field.textBold = font.bold;
+                field.textItalic = font.italic;
                     field.textColor = font.color;
                     field.textSize = font.size;
                 }

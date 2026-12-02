@@ -49,7 +49,8 @@
                   [attr.data-field-id]="item.id"
                   [ngStyle]="{
                       color: item.textColor,
-                      'font-size': item.textSize
+                      'font-size': item.textSize,
+                      'font-style': item.textItalic ? 'italic' : null
                   }"
                   >
                   @if (ifRequiredField(item)) {

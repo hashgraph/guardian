@@ -33,6 +33,7 @@ export function xlsxToFont(value: any): any {
         } else if (value) {
             const result: any = {};
             result.bold = !!value.bold;
+            result.italic = !!value.italic;
             result.size = value.size ? `${value.size}px` : '';
             result.color = value?.color?.argb?.scale(2) || ''
         }
@@ -165,6 +166,7 @@ export function fontToXlsx(font: any, base?: any): any {
     };
 
     result.font.bold = !!font.bold;
+    result.font.italic = !!font.italic;
     if (font.size) {
         result.font.size = font.size.replace('px', '');
     }

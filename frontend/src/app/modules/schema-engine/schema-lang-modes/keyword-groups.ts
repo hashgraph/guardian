@@ -17,6 +17,7 @@ export const keyKeywords = [
     'textSize',
     'textColor',
     'textBold',
+    'textItalic',
     'availableOptions',
     'pattern',
     'expression',

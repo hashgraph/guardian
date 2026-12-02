@@ -152,6 +152,11 @@ export interface SchemaField {
     textBold?: boolean;
 
     /**
+     * Text italic
+     */
+    textItalic?: boolean;
+
+    /**
      * Is field private
      */
     isPrivate?: boolean;

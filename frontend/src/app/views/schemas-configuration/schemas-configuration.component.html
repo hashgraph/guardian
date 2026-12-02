@@ -1286,6 +1286,14 @@
                                         <strong>Bold</strong>
                                     </div>
                                 </div>
+                                <div class="sc-check-item" (click)="$any(selectedField).textItalic = !$any(selectedField).textItalic; markDirty()">
+                                    <p-checkbox class="guardian-checkbox checkbox-24" [binary]="true"
+                                                style="pointer-events:none"
+                                                [ngModel]="$any(selectedField).textItalic"></p-checkbox>
+                                    <div class="sc-check-desc">
+                                        <em>Italic</em>
+                                    </div>
+                                </div>
                             </div>
                             <div class="sc-rp-group">
                                 <label class="sc-rp-label">Alignment</label>
