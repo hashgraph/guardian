@@ -285,3 +285,59 @@ describe('RequestConfigComponent presets', () => {
         expect(component.rows).toEqual([]);
     });
 });
+
+describe('RequestConfigComponent visibility conditions', () => {
+    const values = (groups: any[]) => groups.flatMap((group) => group.items.map((item: any) => item.value));
+
+    it('offers value fields as sources and every field as a target', () => {
+        const { component } = create();
+        expect(values(component.conditionSources())).toContain('places.title');
+        expect(values(component.conditionSources())).not.toContain('places');
+        expect(values(component.conditionTargets())).toContain('projectLocations.details');
+        expect(values(component.conditionTargets())).toContain('projectLocations.details.code');
+    });
+
+    it('starts incomplete and stores the array levels of the chosen fields', () => {
+        const { component, block } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        expect(component.conditionIssue(condition)).toMatch(/Choose both fields/);
+        component.setConditionField(condition, 'target', 'projectLocations.details');
+        component.setConditionField(condition, 'source', 'places.title');
+        expect(block.properties.presetConditions[0]).toEqual({
+            source: 'places.title', target: 'projectLocations.details', comparator: 'equals', value: ''
+        });
+        // like a schema condition, an empty value is a value: it compares to an empty string
+        expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    it('a source outside lists governs a target inside a list', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'projectLocations.details');
+        component.setConditionField(condition, 'source', 'title');
+        condition.value = 'true';
+        expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    it('flags a source inside a list for a target outside of lists', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'title');
+        component.setConditionField(condition, 'source', 'places.title');
+        condition.value = 'true';
+        expect(component.conditionIssue(condition)).toMatch(/inside as many lists/);
+    });
+
+    it('removing the last condition leaves no empty property, clearing the preset drops them', () => {
+        const { component, block } = create();
+        component.addCondition();
+        component.removeCondition(0);
+        expect(block.properties.presetConditions).toBeUndefined();
+        component.addCondition();
+        component.clearPreset();
+        expect(block.properties.presetConditions).toBeUndefined();
+    });
+});

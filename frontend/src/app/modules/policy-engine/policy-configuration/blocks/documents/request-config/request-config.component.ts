@@ -26,6 +26,7 @@ export class RequestConfigComponent implements OnInit {
         main: false,
         privateFieldsGroup: false,
         preset: false,
+        conditions: false,
         presetFields: {}
     };
 
@@ -107,6 +108,7 @@ export class RequestConfigComponent implements OnInit {
         const presetSchema = this.schemas.find(e => e.value == this.properties.presetSchema);
         if (!schema || !presetSchema) {
             this.properties.presetFields = [];
+            delete this.properties.presetConditions;
         }
         this.buildModel();
     }
@@ -306,6 +308,74 @@ export class RequestConfigComponent implements OnInit {
         return `Type mismatch: the source is "${source.type}", this field is "${target.type}". The value may not fit.`;
     }
 
+    // ------------------------------------------------------------ conditions
+
+    /** Visibility conditions: a field of this form is shown by a value of the preset document. */
+    public get conditions(): any[] {
+        return this.properties?.presetConditions || [];
+    }
+
+    /** Preset fields that can decide: the ones that hold a value, not a sub-schema. */
+    public conditionSources(): IPresetGroup[] {
+        let groups = this.optionsCache.get('condition-sources');
+        if (!groups) {
+            const preset = this.presetSchemaData;
+            groups = preset?.getDeepFields ? this.buildGroups(preset, (node) => !node.field?.isRef) : [];
+            this.optionsCache.set('condition-sources', groups);
+        }
+        return groups;
+    }
+
+    /** Fields of this form that can be hidden, sub-schemas included. */
+    public conditionTargets(): IPresetGroup[] {
+        let groups = this.optionsCache.get('condition-targets');
+        if (!groups) {
+            const target = this.blockSchema;
+            groups = target?.getDeepFields ? this.buildGroups(target, () => true) : [];
+            this.optionsCache.set('condition-targets', groups);
+        }
+        return groups;
+    }
+
+    public addCondition() {
+        this.properties.presetConditions = [
+            ...this.conditions,
+            { source: '', target: '', comparator: 'equals', value: '' }
+        ];
+        this.changed();
+    }
+
+    public removeCondition(index: number) {
+        const list = this.conditions.filter((_, i) => i !== index);
+        if (list.length) {
+            this.properties.presetConditions = list;
+        } else {
+            delete this.properties.presetConditions;
+        }
+        this.changed();
+    }
+
+    public setConditionField(condition: any, key: 'source' | 'target', value: string | null | undefined) {
+        condition[key] = value || '';
+        this.changed();
+    }
+
+    /** Why a condition can not work as written, or null. */
+    public conditionIssue(condition: any): string | null {
+        if (!condition.source || !condition.target) {
+            return 'Choose both fields. The condition is ignored until then.';
+        }
+        if (!this.sourceNodes.has(condition.source) || !this.targetNodes.has(condition.target)) {
+            return 'A field is not in its schema any more.';
+        }
+        // Array levels come from the schemas, nothing is stored with the condition
+        const sourceLevel = this.sourceNodes.get(condition.source)?.arrayLvl ?? 0;
+        if (sourceLevel > 0 && sourceLevel !== (this.targetNodes.get(condition.target)?.arrayLvl ?? 0)) {
+            return 'A preset field inside a list needs a field of this form inside as many lists.';
+        }
+        return null;
+    }
+
     /**
      * Groups the fields of a schema the way the schema editor's reference picker does:
      * one group per (sub-)schema, with the field label, its full path and its type.
@@ -391,6 +461,7 @@ export class RequestConfigComponent implements OnInit {
     public clearPreset() {
         delete this.properties.presetSchema;
         this.properties.presetFields = [];
+        delete this.properties.presetConditions;
         this.extraNested.clear();
         this.changed();
     }
@@ -400,6 +471,7 @@ export class RequestConfigComponent implements OnInit {
      * Unmatched fields get no entry, so nothing empty is stored.
      */
     public onSelectInput() {
+        delete this.properties.presetConditions;
         this.properties.presetFields = [];
         this.extraNested.clear();
         this.buildModel();

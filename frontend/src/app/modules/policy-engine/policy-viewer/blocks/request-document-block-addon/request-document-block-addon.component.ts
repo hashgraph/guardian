@@ -67,6 +67,8 @@ export class RequestDocumentBlockAddonComponent
     public presetDocument: any;
     public presetFields: any;
     public presetReadonlyFields: any;
+    public presetConditions: any[] | null = null;
+    public presetSource: any = null;
     public dialogLoading: boolean = false;
     public dialogTitle: any;
     public uiClass: any;

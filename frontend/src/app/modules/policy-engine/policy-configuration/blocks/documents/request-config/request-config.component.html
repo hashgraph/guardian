@@ -372,6 +372,106 @@
         }
       </td>
     </tr>
+    @if (properties.presetSchema && hasBlockSchema) {
+      <tr class="propHeader" (click)="onHide(propHidden, 'conditions')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.conditions">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Conditions</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      <tr class="propRow" [attr.collapse]="propHidden.conditions">
+        <td class="propRowCol"></td>
+        <td class="presetCell" colspan="2">
+          <div class="preset-hint">Show a field of this form only while a field of the preset document has the value. Otherwise the field is hidden, not required and not submitted.</div>
+          <div class="preset-list">
+            @for (condition of conditions; track $index) {
+              <div class="preset-item" [class.stale]="!!conditionIssue(condition)">
+                <div class="condition-line">
+                  <span class="condition-word">Show</span>
+                  <p-select
+                    class="preset-select guardian-dropdown"
+                    panelStyleClass="guardian-dropdown-panel sc-cond-panel"
+                    [ngModel]="condition.target"
+                    (ngModelChange)="setConditionField(condition, 'target', $event)"
+                    [disabled]="readonly"
+                    placeholder="Field of this form"
+                    [options]="conditionTargets()"
+                    [group]="true"
+                    optionLabel="label"
+                    optionValue="value"
+                    optionGroupLabel="label"
+                    optionGroupChildren="items"
+                    [filter]="true"
+                    filterBy="label,fullLabel"
+                    [resetFilterOnHide]="true"
+                    [virtualScroll]="true"
+                    [virtualScrollItemSize]="38"
+                    appendTo="body"
+                    >
+                    <ng-template pTemplate="group" let-group>
+                      <ng-container *ngTemplateOutlet="groupRow; context: { $implicit: group }"></ng-container>
+                    </ng-template>
+                    <ng-template pTemplate="item" let-option>
+                      <ng-container *ngTemplateOutlet="optionRow; context: { $implicit: option }"></ng-container>
+                    </ng-template>
+                  </p-select>
+                  @if (!readonly) {
+                    <button type="button" class="preset-icon-button" pTooltip="Remove this condition" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}" (click)="removeCondition($index)">
+                      <i class="pi pi-times"></i>
+                    </button>
+                  }
+                </div>
+                <div class="condition-line">
+                  <span class="condition-word">when</span>
+                  <p-select
+                    class="preset-select guardian-dropdown"
+                    panelStyleClass="guardian-dropdown-panel sc-cond-panel"
+                    [ngModel]="condition.source"
+                    (ngModelChange)="setConditionField(condition, 'source', $event)"
+                    [disabled]="readonly"
+                    placeholder="Preset field"
+                    [options]="conditionSources()"
+                    [group]="true"
+                    optionLabel="label"
+                    optionValue="value"
+                    optionGroupLabel="label"
+                    optionGroupChildren="items"
+                    [filter]="true"
+                    filterBy="label,fullLabel"
+                    [resetFilterOnHide]="true"
+                    [virtualScroll]="true"
+                    [virtualScrollItemSize]="38"
+                    appendTo="body"
+                    >
+                    <ng-template pTemplate="group" let-group>
+                      <ng-container *ngTemplateOutlet="groupRow; context: { $implicit: group }"></ng-container>
+                    </ng-template>
+                    <ng-template pTemplate="item" let-option>
+                      <ng-container *ngTemplateOutlet="optionRow; context: { $implicit: option }"></ng-container>
+                    </ng-template>
+                  </p-select>
+                  <span class="condition-word">equals</span>
+                  <input class="condition-value" [(ngModel)]="condition.value" (ngModelChange)="onSave()" [readonly]="readonly" placeholder="Value, e.g. true" />
+                </div>
+                @if (conditionIssue(condition); as issue) {
+                  <div class="condition-issue">{{ issue }}</div>
+                }
+              </div>
+            }
+          </div>
+          @if (!readonly) {
+            <div class="preset-add">
+              <button type="button" class="condition-add" (click)="addCondition()">
+                <i class="pi pi-plus"></i>
+                <span>Add condition</span>
+              </button>
+            </div>
+          }
+        </td>
+      </tr>
+    }
   </table>
 }
 
