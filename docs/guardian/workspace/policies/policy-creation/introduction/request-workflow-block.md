@@ -11,8 +11,8 @@
 | schema           | Pre-configured schemas for the document relevant for policy action requests. Technically, it's the uuid of the schema, which will be used to build the form. | IRec-Application-Details (to be selected from the drop down of available schemas in your Guardian instance).                 |        |
 | ID Type          | Select the type of ID that is populated in the ID field of the Verifiable Credential document.                                                               | Current Options are: DID (creates a new DID), UUID (creates a new UUID), and Owner (which uses the DID of the current user). |        |
 | stop propagation | End processing here, don't pass control to the next block.                                                                                                   | Checked or Unchecked.                                                                                                        |        |
-| presetSchema     | Schema of the preset document. Technically, it's the uuid of the schema.                                                                                    | #de62118a-d746-4c9f-ba1a-2278b13a2137                                           |
-| presetFields     | Mappings from fields of the preset schema to fields of the form, see "Preset fields" below.                                                                  | `[{"name": "field0", "title": "Project Details", "value": "field0", "readonly": false}]` |
+| presetSchema     | Schema of the preset document. Technically, it's the uuid of the schema.                                                                                    | #de62118a-d746-4c9f-ba1a-2278b13a2137                                           |        |
+| presetFields     | Mappings from fields of the preset schema to fields of the form, see "Preset fields" below.                                                                  | `[{"name": "field0", "title": "Project Details", "value": "field0", "readonly": false}]` |        |
 
 {% hint style="info" %}
 RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
@@ -32,28 +32,28 @@ RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
 
 ### Preset fields
 
-A preset fills the form with values from an existing document (the document the block is bound to, for example the row of a document source it was opened from). It works the same way in the requestVCDocumentBlock and in the requestVcDocumentBlockAddon.
+A preset fills the form with values from an existing document: for the requestVCDocumentBlock, the first document returned by its documentsSourceAddon; for the [requestVcDocumentBlockAddon](request-vc-document-block-addon-requestvcdocumentblockaddon.md), the row whose button was pressed. Both blocks fill the form and check readonly fields in the same way; the addon has a simpler settings panel.
 
 Each item of _presetFields_ maps one field of the block schema to one field of the preset schema:
 
 | Key                 | Description                                                                                                  |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
 | name                | Field of the block schema that is filled.                                                                    |
-| value               | Field of the preset schema the value is taken from. Also `username` and `hederaAccountId`.                   |
+| value               | Field of the preset schema the value is taken from. The special values `username` and `hederaAccountId` fill in the current user's username or Hedera account ID; the editor does not offer them, set them in the JSON. |
 | title               | Field title, for display.                                                                                    |
 | readonly            | If true, the user can not change the value, and the server rejects a changed one.                            |
 | nameLevel/valueLevel| Number of arrays on the `name` and `value` paths. Stored only for nested mappings.                           |
 
 #### Nested paths and arrays
 
-`name` and `value` can be dotted paths (`parent.child.field`) to reach fields of sub-schemas. Plain names work exactly as before, so existing policies need no change.
+`name` and `value` can be dotted paths (`parent.child.field`) to reach fields of sub-schemas. Plain names work exactly as before, so existing policies need no change: a mapping between two root fields is copied as is, and the rules below apply only to dotted paths.
 
 Arrays on a path are implicit: a path that crosses an array reads and writes one value per entry, and the result is a nested array, the same convention as the Math block. For example, `places.title` with `places` an array gives `["A", "B"]`.
 
-The source and the target can have a different number of arrays:
+The source and the target can have a different number of arrays on their path:
 
-* The same number: values are copied entry by entry (`[].title` to `[].name`).
-* The source is deeper: the outer levels are merged and the innermost grouping is kept (`[][].tag` to `[].tag`).
+* The same number: values are copied entry by entry, for example `places.title` into `sites.name`.
+* The source is deeper: the extra outer levels are flattened. For example, `projects.sites.tag` (two arrays) into `sites.tag` (one array) gives one entry per tag across all projects.
 * The source has fewer arrays than the target: not allowed, the editor does not offer such sources.
 * The target has no arrays and the source has some: not allowed either, a single value can not take a list.
 
@@ -66,15 +66,18 @@ A readonly mapping is checked on the server when the document is submitted. The 
 * A field that is hidden by a schema condition (for example `hasProjectLocations` is false) is not part of the document, so it does not fail the check.
 * A field that is visible but missing, null or different from the preset is rejected with `Readonly preset field (name) can not be modified.`
 * Only the data is compared. The `type` and `@context` that the platform adds to sub-schema objects are ignored.
+* If the preset document has no credential subject, the submission is rejected with `Readonly preset fields can not be verified.`
+* A readonly mapping into a field locked with [Read-only Default](../../../schemas/schema-fields-reference/read-only-default-values/README.md) fails policy validation with `Field "<path>": remove preset readonly or Read-only Default.`
 
 #### Configuring in the editor
 
-In the block settings, select the **Preset Schema**. Fields of the block schema with the same title are mapped automatically. Use the trash button to remove the preset schema and all mappings.
+In the block settings, select the **Preset Schema**. Root fields of this form are then mapped automatically to root fields of the preset schema with the same title, not readonly. Selecting another preset schema replaces all existing mappings, including nested and readonly ones. Use the trash button to remove the preset schema and all mappings. The form uses the preset whenever a **Preset Schema** is selected.
 
 * Each row is a mapped field of this form: pick the source field in the dropdown, and use the lock to make it readonly. The path of the field is shown under its title.
 * Rows are listed in the order of the `presetFields` JSON, and a field you have just added but not mapped yet is shown last. Fields of the form that are not mapped are not listed, they are offered in **Add new field**. Old entries without a source are left out of the saved JSON the next time you change a mapping.
 * Use **Add new field** to pre-fill another field of the form, root or nested. First choose the field of this form to fill, then pick the preset field its value comes from.
 * The cross button removes the field from the preset.
+* A row marked **missing** points to a field that is no longer in this form's schema; **preset field missing** means its source was removed from the preset schema. Remove or remap them.
 * If the type of the source does not fit the field (for example an object into a text field), the row shows a **type mismatch** warning and the source is marked in the dropdown. The mapping can still be saved, but the value will not be filled in correctly, so use fields of the same type. A readonly mapping with a type mismatch can block the user from submitting the form.
 
 ### Events
