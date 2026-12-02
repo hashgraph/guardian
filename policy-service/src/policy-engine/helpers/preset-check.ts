@@ -82,6 +82,7 @@ export function checkReadonlyPreset(
     // A readonly value the user can not change must not be dodged by editing the condition input
     const hiddenCheckDocument = withReadonlyValues(document, readonly, presetDocumentCopy, schema, user);
     const sizes = new Map<string, ArraySize>();
+    const conditions = activeConditions(options);
     for (const field of readonly) {
         // The form does not fill an incompatible nested mapping, so there is no value to compare.
         // A plain root mapping is always copied as before
@@ -102,7 +103,11 @@ export function checkReadonlyPreset(
         collectSize(sizes, schema, field, actualRaw, expectedRaw);
         const targetField = PresetPath.findField(schema?.fields, field.name);
         const actual = PresetPath.withoutSystemKeys(actualRaw, targetField);
-        const expected = PresetPath.withoutSystemKeys(expectedRaw, targetField);
+        const shown = PresetPath.withoutSystemKeys(expectedRaw, targetField);
+        // A field the block hides by its own condition is legitimately absent
+        const expected = nested && conditions.length
+            ? dropHidden(shown, depthOf(schema, field), [], field.name, conditions, presetDocumentCopy)
+            : shown;
         // A field hidden by a false condition is legitimately absent from the document.
         // This is decided per entry, so one hidden row does not excuse the others
         const mask = hiddenMask(schema?.conditions, schema?.fields, hiddenCheckDocument, field.name);
@@ -136,14 +141,18 @@ export function checkReadonlyPreset(
  * @param options block options (`presetSchema`, `presetConditions`)
  */
 export function presetConditionPaths(options: any): string[] {
+    return [...new Set<string>(activeConditions(options).map((item) => item.target))];
+}
+
+/**
+ * The conditions of the block that are in force.
+ * @param options block options (`presetSchema`, `presetConditions`)
+ */
+function activeConditions(options: any): IPresetCondition[] {
     if (!options?.presetSchema || !Array.isArray(options.presetConditions)) {
         return [];
     }
-    return [...new Set<string>(
-        options.presetConditions
-            .filter((item: IPresetCondition) => PresetPath.isCondition(item))
-            .map((item: IPresetCondition) => item.target)
-    )];
+    return options.presetConditions.filter((item: IPresetCondition) => PresetPath.isCondition(item));
 }
 
 /**
@@ -154,16 +163,16 @@ export function presetConditionPaths(options: any): string[] {
  * @param schema schema of the block (its fields)
  * @param document submitted document
  * @param documentRef preset document
+ * @param enforceRequired false for a draft or a preview: a field the condition shows may still be empty
  */
 export function checkPresetConditions(
     options: any,
     schema: any,
     document: any,
-    documentRef: VcDocumentCollection
+    documentRef: VcDocumentCollection,
+    enforceRequired: boolean = true
 ): CheckResult {
-    const conditions: IPresetCondition[] = presetConditionPaths(options).length
-        ? options.presetConditions.filter((item: IPresetCondition) => PresetPath.isCondition(item))
-        : [];
+    const conditions = activeConditions(options);
     if (!conditions.length || !document || !documentRef) {
         return { valid: true };
     }
@@ -178,9 +187,9 @@ export function checkPresetConditions(
 
     for (const condition of conditions) {
         const targetField = PresetPath.findField(schema?.fields, condition.target);
-        const depth = Number.isInteger(condition.targetLevel)
-            ? condition.targetLevel as number
-            : arrayDepth(schema?.fields, condition.target);
+        const depth = schema?.fields
+            ? arrayDepth(schema.fields, condition.target)
+            : PresetPath.sourceDepth(document, condition.target);
         const error = walkTarget(
             PresetPath.read(document, condition.target),
             depth,
@@ -192,7 +201,7 @@ export function checkPresetConditions(
                 if (hidden && present) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
                 }
-                if (!hidden && !present && targetField?.required) {
+                if (!hidden && !present && enforceRequired && targetField?.required) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
                 }
                 return null;
@@ -219,6 +228,30 @@ function isUserMapping(mapping: { value?: string }): boolean {
 function userMappingValue(mapping: IPresetFieldMapping, schema: any, user?: { username?: string, hederaAccountId?: string }): any {
     const filled = PresetPath.fill({}, [mapping], schema?.fields, user || {});
     return PresetPath.read(filled, mapping.name);
+}
+
+function depthOf(schema: any, field: any): number {
+    return Number.isInteger(field.nameLevel) ? field.nameLevel : arrayDepth(schema?.fields, field.name);
+}
+
+/**
+ * The expected value with the entries the block hides left out (undefined), as the form
+ * does not build them.
+ */
+function dropHidden(
+    value: any,
+    depth: number,
+    indexes: number[],
+    name: string,
+    conditions: IPresetCondition[],
+    source: any
+): any {
+    if (depth > 0) {
+        return Array.isArray(value)
+            ? value.map((item, index) => dropHidden(item, depth - 1, [...indexes, index], name, conditions, source))
+            : value;
+    }
+    return PresetPath.hiddenBy(source, conditions, [...indexes.map(String), name].join('.')) ? undefined : value;
 }
 
 function arrayDepth(fields: any[] | undefined, path: string): number {

@@ -253,7 +253,7 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate preset
-            const presetCheck = await this.checkPreset(ref, document, documentRef, user);
+            const presetCheck = await this.checkPreset(ref, document, documentRef, user, !draft && !preview);
             if (!presetCheck.valid) {
                 throw new BlockActionError(
                     JSON.stringify(presetCheck.error),
@@ -397,14 +397,15 @@ export class RequestVcDocumentBlock {
         ref: AnyBlockType,
         document: any,
         documentRef: VcDocumentCollection,
-        user?: PolicyUser
+        user?: PolicyUser,
+        enforceRequired: boolean = true
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
         const readonly = checkReadonlyPreset(options, this._schema, document, documentRef);
         if (!readonly.valid) {
             return readonly;
         }
-        return checkPresetConditions(options, this._schema, document, documentRef, user);
+        return checkPresetConditions(options, this._schema, document, documentRef, user, enforceRequired);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {
