@@ -136,7 +136,7 @@ All schemas created for importing into Guardian must follow the design of the te
 * _**Read-only Default**_ _(optional)_ – Yes/No. `Yes` locks the field to its **Default Value**. See [Read-only Default Values](schema-fields-reference/read-only-default-values/README.md).
 
 {% hint style="info" %}
-**Note:** Currently only expression containing simple arithmetic operations are supported for **Auto-Calculate** in the _**Test Value.**_ When specified it would result an the generation of the function template as shown on the example below.
+**Note:** Currently only expressions containing simple arithmetic operations are supported for **Auto-Calculate** in the _**Test Value.**_ When specified, it results in the generation of the function template shown in the example below.
 {% endhint %}
 
 ![](<../../../.gitbook/assets/8 (15).png>)
@@ -287,7 +287,7 @@ The following rules are enforced by the import engine. When a rule is violated t
 
 | Rule                              | What triggers it                                         | How to fix                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enum must exist in the Enums tab  | An `Enum` field has no matching entry in the `Enums` tab | Add an entry to the `Enums` tab where `Schema name` exactly matches the owner schema name — the top-level schema name (cell A1) for root fields, or the sub-schema name (the `Parameter` value of the parent `Sub-Schema` field, or its `Description` if Parameter is empty) for nested fields — and `Field name` exactly matches the `Description` value of the enum field |
+| Enum must exist in the Enums tab  | An `Enum` field has no matching entry in the `Enums` tab | Add an entry to the `Enums` tab whose `Enum Name` exactly matches the `Parameter` value of the enum field |
 | Enum must have at least one value | An enum entry in the `Enums` tab has no values           | Add at least one value in the `Value` column for the enum group                                                                                                                                                                                                                                                                                                             |
 | Enum values must be unique        | The same value appears more than once in an enum list    | Remove or rename the duplicate entry in the `Enums` tab                                                                                                                                                                                                                                                                                                                     |
 | Enum must upload successfully     | `Loaded to IPFS` is `Yes` but the upload failed          | Check your IPFS configuration, or set `Loaded to IPFS` to `No` to store the enum inline instead                                                                                                                                                                                                                                                                             |
@@ -296,7 +296,7 @@ The following rules are enforced by the import engine. When a rule is violated t
 
 | Rule                              | What triggers it                                                                    | How to fix                                                                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Column headers must match exactly | Any of the four header cells in the `Enums` sheet does not match the expected value | The headers must be exactly: column A — `Schema name`, column B — `Field name`, column C — `Loaded to IPFS`, column D — `Value` |
+| Column headers must match exactly | One of the header cells in the `Enums` sheet is missing or misspelled | The headers must be exactly: `Enum Name`, `Loaded to IPFS`, `Value` |
 
 ### Sub-schemas (inline)
 
