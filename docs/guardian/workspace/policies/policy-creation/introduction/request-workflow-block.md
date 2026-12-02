@@ -27,8 +27,8 @@ RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
 | Description          | Provides the Page or Dialogue box a description.                                                                                                                              |
 | hideWhenDiscontinued | Check if the button should be hidden when policy is discontinued                                                                                                              |
 | Button Content       | Text to fill inside a button. Needs the Dialogue box to be selected from the "Type."                                                                                          |
-| Dialogue Text        | Provides a tile inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                               |
-| Dialogue Description | Provides a description inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                        |
+| Dialog Title         | Provides a title inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                               |
+| Dialog Description   | Provides a description inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                        |
 
 See [Request Forms](../../request-forms/README.md) for how the form looks and behaves for the user.
 
