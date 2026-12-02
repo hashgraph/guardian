@@ -967,37 +967,30 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private publishSchema(id: string, version: string): void {
-        this.loading = true;
-        switch (this.type) {
-            case SchemaType.System: {
-                return;
-            }
-            case SchemaType.Tag: {
-                this.tagsService.publishSchema(id).subscribe((res) => {
-                    this.loading = false;
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-            case SchemaType.Module:
-            case SchemaType.Tool:
-            case SchemaType.Policy:
-            default: {
-                this.schemaService.pushPublish(id, version).subscribe((result) => {
-                    const { taskId } = result;
-                    this.router.navigate(['task', taskId], {
-                        queryParams: {
-                            last: btoa(location.href)
-                        }
-                    });
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
+        if (this.type === SchemaType.System) {
+            return;
         }
+        this.loading = true;
+        const isTag = this.type === SchemaType.Tag;
+        this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
+            .pipe(takeUntil(this._destroy$))
+            .subscribe({
+                next: () => {
+                    if (isTag) {
+                        this.tagsService.publishSchema(id).subscribe(() => {
+                            this.loading = false;
+                            this.loadSchemas();
+                        }, error => this.loadError(error));
+                    } else {
+                        this.schemaService.pushPublish(id, version).subscribe(result => {
+                            void this.router.navigate(['task', result.taskId], {
+                                queryParams: { last: btoa(location.href) }
+                            });
+                        }, error => this.loadError(error));
+                    }
+                },
+                error: () => { this.loading = false; }
+            });
     }
 
     private importByMessage(data: any, topicId: string, schemasForReplace?: string[]): void {

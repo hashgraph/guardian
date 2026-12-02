@@ -210,12 +210,18 @@
                         [class.dirty]="hasUnsavedChanges && !isSchemaDataLoading && (isTemplateConfigMode || currentSchemaErrorCount === 0)"
                         [class.invalid]="hasUnsavedChanges && !isSchemaDataLoading && !isTemplateConfigMode && currentSchemaErrorCount > 0"
                         [class.clean]="!hasUnsavedChanges || isSchemaDataLoading"
-                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || isSchemaDataLoading || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
+                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || isValidatingReferences || isSchemaDataLoading || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
                         (click)="saveAll()">
                     <i [class]="isNewVersionMode ? 'pi pi-copy' : 'pi pi-save'"></i>
                     {{ isNewVersionMode ? 'New Version' : 'Save all' }}
                 </button>
                 @if (!isTemplateConfigMode) {
+                <button class="sc-btn"
+                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || currentSchemaErrorCount > 0"
+                    (click)="validateReferences()">
+                    <i class="pi pi-check-circle"></i>
+                    Validate
+                </button>
                 <button class="sc-btn"
                     [disabled]="!selectedSchemaId"
                     (click)="onExport()">
@@ -224,6 +230,7 @@
                 </button>
                 @if (canUpgradeToIwaV3) {
                 <button class="sc-btn"
+                    [disabled]="isSaving"
                     pTooltip="Remap every field property from IWA v1 to IWA v3"
                     tooltipStyleClass="guardian-tooltip"
                     tooltipPosition="bottom"
@@ -335,7 +342,7 @@
         </div>
     }
 
-    <div class="sc-main" #schemaLayout>
+    <div class="sc-main" #schemaLayout [attr.inert]="isSaving && !isTemplateConfigMode ? '' : null">
 
         <!-- ── Sidebar ──────────────────────────────────────────── -->
         <aside class="sc-sidebar" [appSchemaListResize]="schemaLayout" #sidebarResize="schemaListResize">

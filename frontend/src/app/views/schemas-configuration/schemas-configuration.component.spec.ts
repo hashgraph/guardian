@@ -91,6 +91,7 @@ describe('SchemasConfigurationComponent', () => {
             warn: () => { },
         };
         component.schemaService = {
+            checkReferences: () => of({ warnings: [] }),
             update: (s: any) => { component.updated.push(s); return of([]); },
             create: (_c: any, s: any) => { component.created.push(s); return of([]); },
             updateSystemSchema: (s: any) => { component.updated.push(s); return of([]); },
@@ -115,6 +116,268 @@ describe('SchemasConfigurationComponent', () => {
 
         return component;
     }
+
+    describe('schema reference validation', () => {
+        function editorSchema(name: string, fields: SchemaField[], saved = true) {
+            const schema = Object.assign(new Schema(), {
+                name, topicId: 'topic-1', entity: SchemaEntity.NONE, fields, conditions: [], status: 'DRAFT'
+            });
+            if (saved) { schema.id = name; }
+            schema.update(fields, [], true);
+            const document = schema.document;
+            if (!document?.$id) { throw new Error('Schema document has no ID.'); }
+            return Object.assign(schema, { iri: document.$id, document });
+        }
+
+        function referenceField(child: Schema): SchemaField {
+            return makeField({ name: child.name, type: child.iri, isRef: true, fields: child.fields });
+        }
+
+        it('sends one batch with new and edited schemas, then waits before saving', () => {
+            const parent = makeSchema({ id: 'parent' });
+            const child = makeSchema({ uuid: 'new-child', iri: '#new-child' });
+            const component = createComponent({
+                schemas: [parent, child], selectedSchema: parent,
+                dirtyIds: ['parent', 'new:new-child'], newKeys: ['new:new-child']
+            });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.saveAll();
+
+            expect(component.schemaService.checkReferences).toHaveBeenCalledWith({
+                schemas: [
+                    { id: undefined, iri: child.iri, name: child.name, document: child.document },
+                    { id: parent.id, iri: parent.iri, name: parent.name, document: parent.document }
+                ]
+            }, 'Save all');
+            expect(component.created).toEqual([]);
+            expect(component.updated).toEqual([]);
+
+            response.next({ warnings: [{ message: 'A child field is no longer required.' }] });
+            response.complete();
+
+            expect(component.created).toEqual([expect.objectContaining(child)]);
+            expect(component.updated).toEqual([expect.objectContaining(parent)]);
+        });
+
+        it('keeps the editor in its saving state until the first write finishes', () => {
+            const schema = makeSchema({ uuid: 'uuid-child' });
+            const dirtyKey = `new:${schema.uuid}`;
+            const component = createComponent({
+                schemas: [schema], selectedSchema: schema, dirtyIds: [dirtyKey], newKeys: [dirtyKey]
+            });
+            const preflight = new Subject<{ warnings: unknown[] }>();
+            const write = new Subject<unknown[]>();
+            component.schemaService.checkReferences = vi.fn(() => preflight);
+            component.schemaService.create = vi.fn(() => write);
+            const navigate = vi.spyOn(component.router, 'navigate');
+
+            component.saveAll();
+            expect(component.isSaving).toBe(true);
+            expect(component.schemaService.create).not.toHaveBeenCalled();
+            expect(navigate).not.toHaveBeenCalled();
+
+            preflight.next({ warnings: [] });
+            preflight.complete();
+            expect(component.isSaving).toBe(true);
+            expect(component.schemaService.create).toHaveBeenCalledOnce();
+            expect(navigate).not.toHaveBeenCalled();
+
+            write.next([{ id: 'child', uuid: schema.uuid, topicId: schema.topicId }]);
+            write.complete();
+            expect(component.isSaving).toBe(false);
+            expect(component.hasUnsavedChanges).toBe(false);
+            expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
+                queryParams: expect.objectContaining({ schemaId: 'child' })
+            }));
+        });
+
+        it('keeps nested keys in the presets sent for checking and saving', () => {
+            const address = editorSchema('address', [makeField({ name: 'path' })]);
+            const field = referenceField(address);
+            field.default = { path: 'North' };
+            field.suggest = { path: 'South' };
+            field.examples = [{ path: 'West' }];
+            const project = editorSchema('project', [field]);
+            const component = createComponent({
+                schemas: [project, address], selectedSchema: project, dirtyIds: ['project']
+            });
+            delete component._buildRefs;
+            component._subSchemasByIri.set(address.iri, address);
+            component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+
+            component.saveAll();
+
+            const sent = component.updated[0].document;
+            const checked = component.schemaService.checkReferences.mock.calls[0][0].schemas[0].document;
+            expect(checked).toBe(sent);
+            expect(sent.properties.address.default).toEqual({ path: 'North' });
+            expect(sent.properties.address.examples).toEqual([{ path: 'West' }]);
+            expect(Schema.fromDocument(sent)?.fields.find(item => item.name === 'address')?.suggest).toEqual({ path: 'South' });
+        });
+
+        it('keeps transitive definitions when the parent is the first dirty schema', () => {
+            const region = editorSchema('region', [makeField({ name: 'code' })]);
+            const address = editorSchema('address', [referenceField(region)]);
+            address.updateRefs([region]);
+            const storedAddress = Object.assign(new Schema(), address);
+            const project = editorSchema('project', [referenceField(address)]);
+            project.updateRefs([storedAddress]);
+            const component = createComponent({
+                schemas: [project, address, region], selectedSchema: project, dirtyIds: ['project', 'address']
+            });
+            delete component._buildRefs;
+            component._subSchemasByIri = new Map([[address.iri, storedAddress], [region.iri, region]]);
+            component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+            project.description = 'Updated project';
+            address.description = 'Updated address';
+
+            component.saveAll();
+
+            const sent = component.updated[0].document;
+            expect(sent).toBe(component.schemaService.checkReferences.mock.calls[0][0].schemas[0].document);
+            expect(sent.$defs[address.iri].properties.region.$ref).toBe(region.iri);
+            expect(sent.$defs[region.iri].properties.code.type).toBe('string');
+        });
+
+        it('leaves after saving a schema deeper than the dirty signature supports', () => {
+            let schema = editorSchema('leaf', [makeField({ name: 'code' })]);
+            const descendants = [schema];
+            for (let depth = 1; depth <= 13; depth++) {
+                schema = editorSchema(`level-${depth}`, [referenceField(schema)]);
+                schema.updateRefs(descendants);
+                descendants.push(schema);
+            }
+            const component = createComponent({ schemas: descendants, selectedSchema: schema, dirtyIds: [schema.id] });
+            delete component._buildRefs;
+            component._subSchemasByIri = new Map(descendants.slice(0, -1).map(child => [child.iri, child]));
+            component.askUnsavedAction = () => of('save');
+            const canLeave = vi.fn();
+            schema.description = 'Updated root';
+            expect(component.schemaSignature(schema)).toBeNull();
+
+            component.canLeave().subscribe(canLeave);
+
+            expect(component.updated[0].document.description).toBe('Updated root');
+            expect(component.hasUnsavedChanges).toBe(false);
+            expect(canLeave).toHaveBeenCalledWith(true);
+        });
+
+        for (const saved of [false, true]) {
+            it(`previews the Save all payload without writing a ${saved ? 'dirty' : 'new'} schema`, () => {
+                const schema = editorSchema('child', [makeField()], saved);
+                const storedDocument = schema.document;
+                schema.name = 'Edited child';
+                const key = saved ? 'child' : `new:${schema.uuid}`;
+                const component = createComponent({
+                    schemas: [schema], selectedSchema: schema, dirtyIds: [key], newKeys: saved ? [] : [key]
+                });
+                component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+
+                component.validateReferences();
+                const preview = component.schemaService.checkReferences.mock.calls[0][0];
+                expect(preview.schemas[0].document.title).toBe('Edited child');
+                expect(schema.document).toBe(storedDocument);
+                expect(component.updated).toHaveLength(0);
+                expect(component.created).toHaveLength(0);
+                component.saveAll();
+
+                expect(component.schemaService.checkReferences.mock.calls[1][0]).toEqual(preview);
+            });
+        }
+
+        it('cancels a pending Validate when the author chooses to save and leave', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn((_request: unknown, label: string) =>
+                label === 'Validate schema' ? response : of({ warnings: [] }));
+            component.askUnsavedAction = () => of('save');
+            const canLeave = vi.fn();
+
+            component.validateReferences();
+            component.canLeave().subscribe(canLeave);
+
+            expect(component.isValidatingReferences).toBe(false);
+            expect(response.observed).toBe(false);
+            expect(component.updated).toHaveLength(1);
+            expect(canLeave).toHaveBeenCalledWith(true);
+        });
+
+        it('cancels a pending Validate when a new schema is started', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+
+            component.validateReferences();
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+
+            Object.defineProperty(component, 'isTemplatePreviewMode', { get: () => true });
+            component.onNewSchema();
+
+            expect(component.isValidatingReferences).toBe(false);
+            expect(response.observed).toBe(false);
+        });
+
+        it('cancels a pending Validate when its new draft is removed', () => {
+            const schema = editorSchema('draft', [makeField()], false);
+            const key = `new:${schema.uuid}`;
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: [key], newKeys: [key] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            const success = vi.fn();
+            component.toastService.success = success;
+            component.schemaService.checkReferences = vi.fn(() => response);
+
+            component.validateReferences();
+            expect(response.observed).toBe(true);
+            component.onDeleteSchema(schema);
+            response.next({ warnings: [] });
+
+            expect(component.isValidatingReferences).toBe(false);
+            expect(response.observed).toBe(false);
+            expect(success).not.toHaveBeenCalled();
+        });
+
+        it('keeps the changes for retry when a reference blocks saving', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            component.schemaService.checkReferences = () => throwError(() => new Error('A required reference is missing.'));
+            const failed = vi.fn();
+            component.saveAll(undefined, failed);
+
+            expect(component.updated).toEqual([]);
+            expect(component.dirtySchemaIds.has('child')).toBe(true);
+            expect(component.isSaving).toBe(false);
+            expect(failed).toHaveBeenCalledOnce();
+        });
+
+        it('does not validate unsaved changes that Save all could not save', () => {
+            const field = makeField();
+            field.description = '';
+            const schema = editorSchema('child', [field]);
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+
+            component.validateReferences();
+
+            expect(component.schemaService.checkReferences).not.toHaveBeenCalled();
+            expect(component.isValidatingReferences).toBe(false);
+        });
+
+        it('validates the selected stored schema without saving it', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+
+            component.validateReferences();
+
+            expect(component.schemaService.checkReferences).toHaveBeenCalledWith({ schemaId: 'child' }, 'Validate schema');
+            expect(component.updated).toEqual([]);
+            expect(component.isValidatingReferences).toBe(false);
+        });
+    });
 
     describe('read-only Default option', () => {
         for (const value of ['A', '   ', false, 0, 0.5]) {
@@ -2273,6 +2536,23 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.toasts[0].detail).toContain('different relationships');
         });
 
+        it('reports the same relationship conflict on Validate and Save all before making a request', () => {
+            const component = createLinkComponent([link('one', 'two'), link('three', 'two')]);
+            component.activeCanvasTab = 'fields';
+            component.dirtySchemaIds.add('a');
+            const checkReferences = vi.fn(() => of({ warnings: [] }));
+            component.schemaService.checkReferences = checkReferences;
+
+            component.validateReferences();
+            component.saveAll();
+
+            expect(checkReferences).not.toHaveBeenCalled();
+            expect(component.updated).toEqual([]);
+            expect(component.toasts.map((toast: { action: string }) => toast.action)).toEqual(['Validate schema', 'Save all']);
+            expect(component.toasts[0].detail).toContain('different relationships');
+            expect(component.toasts[0].detail).toBe(component.toasts[1].detail);
+        });
+
         it('checks the edited schema instead of its stale sidebar copy when saving', () => {
             const component = createLinkComponent([]);
             const stale = makeSchema({ id: 'a' });
@@ -2340,6 +2620,22 @@ describe('SchemasConfigurationComponent', () => {
             component.selectedField = field;
             return { component, sidebar, full, raw };
         }
+
+        it('reports the same unloaded relationship on Validate and Save all before making a request', () => {
+            const { component, sidebar } = sparseReferenceFixture([]);
+            component.dirtySchemaIds.add('a');
+            const checkReferences = vi.fn(() => of({ warnings: [] }));
+            component.schemaService.checkReferences = checkReferences;
+
+            component.validateReferences();
+            component.saveAll();
+
+            expect(checkReferences).not.toHaveBeenCalled();
+            expect(component.updated).toEqual([]);
+            expect(component.toasts.map((toast: { action: string }) => toast.action)).toEqual(['Validate schema', 'Save all']);
+            expect(component.toasts[0].detail).toContain(`Relationships for schema "${sidebar.name}" have not loaded`);
+            expect(component.toasts[0].detail).toBe(component.toasts[1].detail);
+        });
 
         it('reads cached full relationships despite a sparse sidebar entry for Add and Save', () => {
             const { component, sidebar, full } = sparseReferenceFixture();
@@ -3559,7 +3855,7 @@ describe('SchemasConfigurationComponent', () => {
 
                 component.switchSchema(other);
 
-                expect(component.updated).toEqual([root]);
+                expect(component.updated).toEqual([expect.objectContaining(root)]);
                 expect(navigations.length).toBe(1);
                 expect(navigations[0].schemaId).toBe('other');
                 expect(component.hasUnsavedChanges).toBe(false);
@@ -3795,7 +4091,7 @@ describe('SchemasConfigurationComponent', () => {
                 const { component, root } = unsavedComponent('save');
 
                 expect(leave(component)).toBe(true);
-                expect(component.updated).toEqual([root]);
+                expect(component.updated).toEqual([expect.objectContaining(root)]);
             });
 
             it('blocks leaving when the save fails', () => {
@@ -3874,7 +4170,7 @@ describe('SchemasConfigurationComponent', () => {
 
             expect(component.hasUnsavedChanges).toBe(true);
             component.saveAll();
-            expect(component.updated).toEqual([sub]);
+            expect(component.updated).toEqual([expect.objectContaining(sub)]);
             expect(component.updated[0].fields.map((f: any) => f.name)).toEqual(['s', 'added']);
         });
 
@@ -3903,7 +4199,7 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.schemas).toContain(sub);
             expect(component.hasUnsavedChanges).toBe(true);
             component.saveAll();
-            expect(component.updated).toEqual([sub]);
+            expect(component.updated).toEqual([expect.objectContaining(sub)]);
         });
 
         it('lets the sub-schema leave the list once it is saved and closed', () => {
