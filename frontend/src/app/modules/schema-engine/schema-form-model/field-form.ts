@@ -1,5 +1,5 @@
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, ValidatorFn, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
+import { IPresetCondition, PresetPath, Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
 import { fullFormats } from 'ajv-formats/dist/formats';
 import moment from 'moment';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -113,6 +113,8 @@ export class FieldForm {
 
     private privateFields: { [x: string]: boolean; };
     private readonlyFields: { name: string }[];
+    private presetConditions: IPresetCondition[] | null = null;
+    private presetSource: any = null;
     private readonly defaultReadOnlyControls = new WeakSet<AbstractControl>();
     private hasReadOnlyDefaultControl = false;
     private readonly presetReadOnlyControls = new WeakSet<AbstractControl>();
@@ -226,6 +228,8 @@ export class FieldForm {
         preset?: any;
         privateFields?: { [x: string]: boolean; };
         readonlyFields?: any;
+        presetConditions?: IPresetCondition[] | null;
+        presetSource?: any;
         ownParentControlledFields?: Set<string>;
         requiredFields?: string[] | null;
         keepDefaultLabels?: boolean;
@@ -240,6 +244,12 @@ export class FieldForm {
         }
         if (data.readonlyFields) {
             this.readonlyFields = data.readonlyFields;
+        }
+        if (data.presetConditions !== undefined) {
+            this.presetConditions = data.presetConditions;
+        }
+        if (data.presetSource !== undefined) {
+            this.presetSource = data.presetSource;
         }
         if (data.schema) {
             this.schema = data.schema;
@@ -455,6 +465,19 @@ export class FieldForm {
         return Array.from({ length: size }, (_, index) => index);
     }
 
+    /**
+     * A field the block hides by its own condition on the preset document is not built at
+     * all, so it is neither shown nor required nor part of the submitted document.
+     */
+    private isHiddenByPreset(field: SchemaField): boolean {
+        const root = this.rootForm;
+        if (!root?.presetConditions?.length) {
+            return false;
+        }
+        const path = [this.previewPath(), field.name].filter(Boolean).join('.');
+        return !!PresetPath.hiddenBy(root.presetSource, root.presetConditions, path);
+    }
+
     private buildFields(fields: SchemaField[] | undefined): IFieldControl<any>[] | null {
         if (!fields) {
             return null;
@@ -463,6 +486,9 @@ export class FieldForm {
         const controls: IFieldControl<any>[] = [];
         for (const field of fields) {
             if (this.privateFields[field.name] || this.conditionFields.has(field.name) || this.ownParentControlledFields.has(field.name)) {
+                continue;
+            }
+            if (this.isHiddenByPreset(field)) {
                 continue;
             }
             const item = this.createFieldControl(field, this.preset);
@@ -700,7 +726,23 @@ export class FieldForm {
 
     public isManagedArray(item: IFieldControl<any>): boolean {
         this.getArrayGroups();
-        return this.managedSet!.has(item);
+        return this.managedSet!.has(item) || this.isPresetLockedArray(item);
+    }
+
+    /**
+     * The entries of a list of sub-schemas come from the preset document when a readonly
+     * mapping writes into them, so the user can neither add nor remove an entry.
+     */
+    private isPresetLockedArray(item: IFieldControl<any>): boolean {
+        if (!item?.isArray || !item.isRef || !item.path) {
+            return false;
+        }
+        const prefix = `${item.path}.`;
+        return !!this.readonlyFields?.some((mapping: any) =>
+            typeof mapping.name === 'string'
+            && mapping.name.startsWith(prefix)
+            && PresetPath.isCompatible(mapping)
+        );
     }
 
     private alignArrayGroups(): void {
