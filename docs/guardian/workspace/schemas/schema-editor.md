@@ -19,7 +19,7 @@ The Schema Editor removes the JSON layer from routine authoring. Fields are adde
 
 Think of the editor as three coordinated panels around a single schema under edit.
 
-**The left panel is the source of new material.** It carries two lists: the field-type palette, grouped into simple types, geographic types, units of measure, and Hedera types; and the list of existing schemas in the same topic, which can be referenced as sub-schemas. Items move from this panel onto the canvas.
+**The left panel is the source of new material.** It carries two lists: the field-type palette, grouped into simple types, geographic types, units of measure, and Hedera types; and the list of existing schemas in the same topic, which can be referenced as sub-schemas. Items move from this panel onto the canvas. Drag the panel's right edge to make it wider or narrower, between 20% and 30% of the editor's width (with the edge focused, the arrow, Home and End keys do the same); the browser remembers the width for each user.
 
 **The canvas is the schema itself.** It shows the schema's fields in order, each carrying badges for its state – required, optional, array, hidden, updatable, auto-calculate. System fields, which Guardian supplies and the author cannot remove, are shown separately from the fields the author owns. The canvas has three views of the same schema: **Fields** for structure, **Conditions** for `if/then/else` logic, and **Links** for repeatable field links between arrays.
 
