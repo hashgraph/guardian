@@ -87,6 +87,12 @@ For the avoidance of doubt, such confirmations to do not pass private keys to th
 
 ![](<../../../.gitbook/assets/10 (22).png>)
 
+* **Incoming Requests**
+
+Requests and actions are listed on the **Incoming Requests** page, in four tabs: **Needs your approval** (requests waiting for your decision), **In progress** (actions you submitted that the policy is still processing), **Failed** (requests and actions that ended with an error) and **All**. Approve or reject a request with **Approve** or **Reject**, or select several and use **Approve selected** or **Reject selected**. **Details** shows the operation, its status and its document.
+
+Rejecting a request fails the policy step waiting on it. A request or action left without a response fails after the number of days set in `REMOTE_ACTIONS_EXPIRATION_DAYS` (7 by default, `0` disables the expiry). When the policy restarts on the Guardian instance where it is deployed, for example after a policy-service restart, requests still waiting for a response and actions whose processing had started fail and have to be submitted again; actions that had not started yet are processed again.
+
 #### 6. Disconnecting from a Remote Policy
 
 When disconnecting from a remote (external) policy, there are two available options.
