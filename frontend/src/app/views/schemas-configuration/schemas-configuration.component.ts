@@ -5,7 +5,7 @@ import { EMPTY, Observable, Subject, Subscription, firstValueFrom, forkJoin, of 
 import { IPFSService } from 'src/app/services/ipfs.service';
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, shareReplay, switchMap, take, takeUntil } from 'rxjs/operators';
-import { DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest } from '@guardian/interfaces';
+import { collectArrayDependencyFieldGroups, isArrayDependencyValueField, resolveArrayDependencyItemFields, DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest } from '@guardian/interfaces';
 import { SchemaService } from 'src/app/services/schema.service';
 import { TagsService } from 'src/app/services/tag.service';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
@@ -3592,66 +3592,30 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         return label === field.name ? field.name : `${label} (${field.name})`;
     }
 
-    private collectArrayDependencyFieldGroups(
-        fields: SchemaField[],
-        prefix: string[],
-        labelPrefix: string,
-        maxDepth: number = 12,
-    ): ArrayDependencyFieldGroup[] {
-        if (prefix.length > maxDepth) { return []; }
-        const groups: ArrayDependencyFieldGroup[] = [];
-        const directItems: ArrayDependencyFieldOption[] = [];
-
-        for (const field of fields) {
-            if (field.readOnly || !field.isRef) { continue; }
-            const nestedFields = this.resolveRefSchema(field.type)?.fields ?? field.fields ?? [];
-            if (!nestedFields.length) { continue; }
-            const path = [...prefix, field.name];
-            if (field.isArray) {
-                directItems.push({
-                    pathStr: path.join('.'),
-                    label: this.arrayDependencyFieldLabel(field),
-                });
-                continue;
-            }
-            groups.push(...this.collectArrayDependencyFieldGroups(
-                nestedFields,
-                path,
-                `${labelPrefix} > ${this.arrayDependencyFieldLabel(field)}`,
-                maxDepth,
-            ));
-        }
-
-        if (directItems.length) {
-            groups.unshift({ label: labelPrefix, items: directItems });
-        }
-        return groups;
-    }
-
     public get arrayDependencyFieldGroups(): ArrayDependencyFieldGroup[] {
         const schema = this.selectedSchema;
         if (!schema?.fields?.length) { return []; }
-        return this.collectArrayDependencyFieldGroups(
+        return collectArrayDependencyFieldGroups(
             schema.fields,
+            iri => this.resolveRefSchema(iri)?.fields,
+            field => this.arrayDependencyFieldLabel(field),
             [],
             schema.name || 'This Schema',
         );
     }
 
     private resolveArrayDependencyItemFields(path: string[]): SchemaField[] {
-        let fields = this.selectedSchema?.fields ?? [];
-        for (const name of path) {
-            const field = fields.find(item => item.name === name);
-            if (!field?.isRef) { return []; }
-            fields = this.resolveRefSchema(field.type)?.fields ?? field.fields ?? [];
-        }
-        return fields;
+        return resolveArrayDependencyItemFields(
+            this.selectedSchema?.fields ?? [],
+            path,
+            iri => this.resolveRefSchema(iri)?.fields
+        ).fields;
     }
 
     private arrayDependencyValueOptions(path: string | null): ArrayDependencyFieldOption[] {
         if (!path) { return []; }
         return this.resolveArrayDependencyItemFields(path.split('.'))
-            .filter(field => !field.isRef && !field.isArray && !field.readOnly)
+            .filter(isArrayDependencyValueField)
             .map(field => ({
                 pathStr: field.name,
                 label: this.arrayDependencyFieldLabel(field),
