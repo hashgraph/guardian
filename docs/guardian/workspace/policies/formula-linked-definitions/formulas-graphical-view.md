@@ -11,7 +11,7 @@ At its core, this feature provides:
 * Structured rendering of JSON / object values as formatted, collapsible JSON with a short preview and an expandable detailed view.
 * A dedicated “Technical details” section that can be toggled to reveal the field path and auto-detected value type without overloading the main view.
 
-It is available inside the "View Formula" dialog as the "Diagram" tab and is designed to help policy authors understand how formulas, variables, schema fields, and linked document values are connected.
+It is the **Diagram** tab of the View Formula dialog, the tab that opens first, and is designed to help policy authors understand how formulas, variables, schema fields, and linked document values are connected.
 
 <figure><img src="../../../../.gitbook/assets/unknown (4) (1) (1).png" alt=""><figcaption></figcaption></figure>
 
@@ -31,9 +31,11 @@ The purpose of this feature is to make complex formula configurations easier to 
 After a VC document has been created, the Formulas Diagram view can be accessed as follows:
 
 1. Open the VC and click View Document.
-2. In the Form View, locate the field that has an attached formula.
-3. Click the formula (fx) icon next to this field.
-4.  In the View Formula dialog that opens, switch to the Diagram tab.
+2. Locate the field that has a linked formula, and open the View Formula dialog in one of these ways:
+   * click the formula card under the field, then click **Open details**;
+   * for a formula generated from a Math Block, click the Fx button next to the field label;
+   * for a Table column or cell, click the Fx button next to it.
+3.  The View Formula dialog opens on the **Diagram** tab.
 
     <figure><img src="../../../../.gitbook/assets/unknown (1) (1) (1) (1) (2).png" alt=""><figcaption></figcaption></figure>
 
@@ -45,7 +47,8 @@ Key characteristics:
 
 * Each node represents a "component" item in the navigation tree ( variable, formula, text, schema).
 * Nodes are connected based on the underlying navigation tree to reflect component hierarchy.
-* Nodes are styled according to the value status of their linked field (Missing, Default, Suggested, Not null), except for constants, which are never highlighted.
+* Nodes are styled according to the value status of their linked field (Missing, Default, Suggested, Not null), except for constants, which are never highlighted. For an item linked to several fields, the node follows the first linked field that has a value in the document, or the first linked field when none has a value.
+* The buttons at the side of the graph zoom in (**Zoom in**), zoom out (**Zoom out**) and fit the whole graph in the view (**Fit to view**); the current zoom level is shown between them. The mouse wheel zooms around the cursor.
 
 <figure><img src="../../../../.gitbook/assets/unknown (2) (1) (1) (1) (2).png" alt=""><figcaption></figcaption></figure>
 
@@ -69,7 +72,11 @@ When a user selects a node in the graph, a side panel on the right displays deta
 The panel includes the following sections (when data is available):
 
 * **Title** – a combined label based on node type and name (e.g., "Variable: income").
-* **Value** – the current value from the linked VC field, plus a status badge (Missing, Default, Suggested).
+* One block for each link of the item. When the item has several links, each block is titled with its schema and field path. A block contains:
+  * **Value** – the current value from the linked VC field, plus a status badge (Missing, Default, Suggested). **No value in this document** is shown when the document has no value for the field.
+  * **Linked formula** – for a link to an item of another formula, instead of the value.
+  * The warning **Linked field not found – it may have been renamed or deleted** – for a link whose field no longer exists in the schema.
+  * **Field description**, **Schema**, **Parent schemas** and **Technical details**, described below.
 * **Field description** – description from the schema field definition.
 * **Formula** – rendered using math-live for formula nodes.
 * **Constant value** – displayed for constant nodes.

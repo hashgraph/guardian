@@ -267,7 +267,9 @@ Guardian displays test results for each element
 
 ## 1.2 Visualization at Policy runtime
 
-Once a policy is published, Guardian generates Formula-Linked Definitions (FLDs) for all mathBlock elements in the policy. You can explore these the same way as standard FLDs.
+Once a policy is published or runs in Dry Run, Guardian generates Formula-Linked Definitions (FLDs) for all mathBlock elements in the policy. You can explore these the same way as standard FLDs.
+
+In a document, a field written by a mathBlock has an Fx button (**Formulas**) next to its label. It opens the View Formula dialog with the formulas generated from mathBlocks only; the formulas created on the **Formulas** page appear as a card under the field. When a mathBlock writes a declared Table, the Fx button is next to each column header for **By columns** outputs, and next to each cell that names a variable for **By cells** outputs. Generated formulas are not shown on request forms.
 
 <figure><img src="../../../../../.gitbook/assets/image (21) (1).png" alt=""><figcaption></figcaption></figure>
 
