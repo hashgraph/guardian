@@ -30,6 +30,8 @@ RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
 | Dialogue Text        | Provides a tile inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                               |
 | Dialogue Description | Provides a description inside the Dialogue box. Needs the dialogue box to be selected from the "Type."                                                                        |
 
+See [Request Forms](../../request-forms/README.md) for how the form looks and behaves for the user.
+
 ### Preset fields
 
 A preset fills the form with values from an existing document: for the requestVCDocumentBlock, the first document returned by its documentsSourceAddon; for the [requestVcDocumentBlockAddon](request-vc-document-block-addon-requestvcdocumentblockaddon.md), the row whose button was pressed. Both blocks fill the form and check readonly fields in the same way; the addon has a simpler settings panel.
