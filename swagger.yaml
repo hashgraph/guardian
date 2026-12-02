@@ -25996,6 +25996,79 @@ paths:
       summary: Returns a sample payload for the schema by schema Id.
       tags:
         - schema
+  /schemas/validate-references:
+    post:
+      operationId: SchemaApi_validateReferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required:
+                    - schemas
+                  properties:
+                    schemas:
+                      type: array
+                      items:
+                        type: object
+                - type: object
+                  required:
+                    - schemaId
+                  properties:
+                    schemaId:
+                      type: string
+                    action:
+                      type: string
+                      enum:
+                        - publish
+                - type: object
+                  required:
+                    - policyId
+                  properties:
+                    policyId:
+                      type: string
+                - type: object
+                  required:
+                    - toolId
+                  properties:
+                    toolId:
+                      type: string
+      responses:
+        '200':
+          description: >-
+            The check succeeded. Warnings, if any, are returned in the warnings
+            array.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '422':
+          description: >-
+            A broken reference prevents the action. The response includes the
+            findings.
+      security:
+        - bearer: []
+      summary: Check conditions and Repeatable Links for stale schema references.
+      tags:
+        - schemas
   /schemas:
     get:
       description: >-
