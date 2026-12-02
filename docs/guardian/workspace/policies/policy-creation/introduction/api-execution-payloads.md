@@ -532,6 +532,12 @@ The primary integration endpoint for external MRV systems, IoT sensors, and orac
 | policyId | string | Yes | Policy MongoDB ID or published policy message ID |
 | blockTag | string | Yes | Unique tag of the target `externalDataBlock` |
 
+**Query Parameters:**
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| strict | boolean | No | Opt in to reporting the outcome of the entry block's first attempt (default `false`). Without it the endpoint returns the legacy acknowledgement, which does not confirm delivery. |
+
 **Full Request Body Schema:**
 
 ```json
@@ -569,14 +575,24 @@ The `proof` field is optional — Guardian will sign the document if not provide
 true
 ```
 
+Without `strict=true`, `200` only acknowledges the request: it does not confirm that the document was processed. With `strict=true`, `200` means that the entry block completed its first attempt without an error; later policy blocks are not confirmed.
+
 **Error Codes:**
 
 | Code | Description |
 |---|---|
 | 400 | Missing required fields |
-| 404 | Policy or block tag not found |
-| 422 | Document validation failed against policy schema |
 | 500 | Internal server error |
+
+**Additional codes with `strict=true`:**
+
+| Code | Description |
+|---|---|
+| 202 | The entry block failed and retries automatically. The final outcome is unknown. Do not resend: resending may create a duplicate. |
+| 404 | Policy or block not found |
+| 422 | The entry block failed without retrying. The response holds the block error text. |
+| 503 | The policy is not running, or its on-demand start failed. The document was not processed. |
+| 504 | The policy did not answer within 100 seconds. The processing outcome is unknown. |
 
 ---
 
