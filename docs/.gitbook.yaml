@@ -71,6 +71,21 @@ redirects:
   cpbae/training: guardian/getting-started.md
   # ---- developer-tools-and-resources/global-indexer (1) ----
   developer-tools-and-resources/global-indexer: explorers/explorers-overview.md
+  # ---- developer-tools-and-resources/logging-configuration (13) ----
+  # The API pages were nested under Logging Configuration; they moved to API Guides.
+  developer-tools-and-resources/logging-configuration/apis-related-2: developer-tools-and-resources/api-reference/apis-related-2/README.md
+  developer-tools-and-resources/logging-configuration/apis-related-to-roles-and-permissions: developer-tools-and-resources/api-reference/apis-related-to-roles-and-permissions/README.md
+  developer-tools-and-resources/logging-configuration/apis-related-to-schema-rules: developer-tools-and-resources/api-reference/apis-related-to-schema-rules/README.md
+  developer-tools-and-resources/logging-configuration/apis-related-to-schema-rules/unified-onboarding: developer-tools-and-resources/api-reference/user-operations/account-apis/unified-onboarding.md
+  developer-tools-and-resources/logging-configuration/apis-related-to-statistics: developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md
+  developer-tools-and-resources/logging-configuration/policy-api-documentation-and-dmrv-aliases: developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md
+  developer-tools-and-resources/logging-configuration/policy-grid-actions: developer-tools-and-resources/api-reference/policy-grid-actions/README.md
+  developer-tools-and-resources/logging-configuration/policy-grid-actions/execute-action: developer-tools-and-resources/api-reference/policy-grid-actions/execute-action.md
+  developer-tools-and-resources/logging-configuration/policy-grid-actions/get-records: developer-tools-and-resources/api-reference/policy-grid-actions/get-records.md
+  developer-tools-and-resources/logging-configuration/policy-grid-actions/list-actions: developer-tools-and-resources/api-reference/policy-grid-actions/list-actions.md
+  developer-tools-and-resources/logging-configuration/policy-grid-actions/list-grids: developer-tools-and-resources/api-reference/policy-grid-actions/list-grids.md
+  developer-tools-and-resources/logging-configuration/policy-repository-apis: developer-tools-and-resources/api-reference/policy-repository-apis.md
+  developer-tools-and-resources/logging-configuration/prerequesite-steps: developer-tools-and-resources/api-reference/policy-creation-using-the-guardian-apis/prerequesite-steps.md
   # ---- docs/3.6.0 (1) ----
   docs/3.6.0/guardian/users/multi-policy/page-2: guardian/getting-started.md
   # ---- docs/develop (203) ----
@@ -79,8 +94,8 @@ redirects:
   docs/develop/community-and-contributing/feedback: guardian/getting-started.md
   docs/develop/community-and-contributing/feedback/feedback-in-pipelines: guardian/getting-started.md
   docs/develop/developer-tools-and-resources/api-reference/apis-1/returning-all-transactions-for-contract: guardian/hedera/hedera-transactions.md
-  docs/develop/developer-tools-and-resources/api-reference/apis-2: developer-tools-and-resources/api-reference/apis-related-2.md
-  docs/develop/developer-tools-and-resources/api-reference/apis-3: developer-tools-and-resources/api-reference/apis-related-to-schema-rules.md
+  docs/develop/developer-tools-and-resources/api-reference/apis-2: developer-tools-and-resources/api-reference/apis-related-2/README.md
+  docs/develop/developer-tools-and-resources/api-reference/apis-3: developer-tools-and-resources/api-reference/apis-related-to-schema-rules/README.md
   docs/develop/developer-tools-and-resources/api-reference/apis-5/validate-did-format: security-identity-and-privacy/bring-your-own-dids/bring-your-own-byo-dids-ui.md
   docs/develop/developer-tools-and-resources/api-reference/apis-for-asynchronous-execution-1/setting-kyc-for-the-user: guardian/workspace/policies/policy-creation/introduction/tokenactionblock.md
   docs/develop/developer-tools-and-resources/api-reference/apis-related-to-roles-and-permissions/assigns-policies-to-a-user-only-sr: guardian/platform/roles-and-permissions/roles-and-permissions-user-guide.md
@@ -99,7 +114,7 @@ redirects:
   docs/develop/developer-tools-and-resources/api-reference/user-operations/account-apis/authentication-process: methodology-digitalization/methodology-digitization-handbook/part-6/chapter-23.md
   docs/develop/developer-tools-and-resources/global-indexer/indexer-user-guide: explorers/guardian-indexer.md
   docs/develop/developer-tools/api-reference: developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md
-  docs/develop/developer-tools/api-reference/apis-2: developer-tools-and-resources/api-reference/apis-related-2.md
+  docs/develop/developer-tools/api-reference/apis-2: developer-tools-and-resources/api-reference/apis-related-2/README.md
   docs/develop/developer-tools/api-reference/apis-3/returns-a-zip-file-containing-policy-project-data: guardian/platform/live-project-data-migration/live-project-data-migration-ui.md
   docs/develop/developer-tools/api-reference/apis-4/executes-the-test-run-of-the-code-in-the-block: guardian/workspace/policies/testing-debugging-code-for-calculate-and-custom-logic-block-using-ui.md
   docs/develop/developer-tools/api-reference/apis-4/returns-the-list-of-saved-mock-up-data-for-the-selected-block: guardian/workspace/policies/dry-run/5247-dry-run-mock-docs.md
@@ -114,7 +129,7 @@ redirects:
   docs/develop/developer-tools/api-reference/apis-related-2/encrypts-and-loads-the-file-into-ipfs-linked-to-the-target-discussion: guardian/workspace/complex-iterative-review-and-approval-workflows/review-and-approval-reference.md
   docs/develop/developer-tools/api-reference/apis-related-2/returns-the-list-of-documents-in-the-target-policy: developer-tools-and-resources/api-reference/policy-repository-apis.md
   docs/develop/developer-tools/api-reference/apis-related-2/returns-the-list-of-documents-linked-with-the-target-document: guardian/workspace/complex-iterative-review-and-approval-workflows/review-and-approval-reference.md
-  docs/develop/developer-tools/api-reference/apis-related-2/returns-the-list-of-messages-for-the-target-discussion: developer-tools-and-resources/api-reference/apis-related-2.md
+  docs/develop/developer-tools/api-reference/apis-related-2/returns-the-list-of-messages-for-the-target-discussion: developer-tools-and-resources/api-reference/apis-related-2/README.md
   docs/develop/developer-tools/api-reference/apis-related-to-discontinuing-policy-workflow: guardian/workspace/policies/discontinuing-policy-workflow.md
   docs/develop/developer-tools/api-reference/apis-related-to-discontinuing-policy-workflow/get-policy-documents: guardian/workspace/policies/discontinuing-policy-workflow.md
   docs/develop/developer-tools/api-reference/apis-related-to-formula-linked/update-the-formula-by-its-id: guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md
@@ -124,12 +139,12 @@ redirects:
   docs/develop/developer-tools/api-reference/apis-related-to-notification/delete-notifications: guardian/platform/notifications/user-guide.md
   docs/develop/developer-tools/api-reference/apis-related-to-notification/get-all-notifications: guardian/platform/notifications/user-guide.md
   docs/develop/developer-tools/api-reference/apis-related-to-policy-labels/*: guardian/workspace/policies/policy-labels/policy-labels-ui.md
-  docs/develop/developer-tools/api-reference/apis-related-to-roles-and-permissions/retrieves-information-about-the-user-roles-permissions-assigned-policies: developer-tools-and-resources/api-reference/apis-related-to-roles-and-permissions.md
+  docs/develop/developer-tools/api-reference/apis-related-to-roles-and-permissions/retrieves-information-about-the-user-roles-permissions-assigned-policies: developer-tools-and-resources/api-reference/apis-related-to-roles-and-permissions/README.md
   docs/develop/developer-tools/api-reference/apis-related-to-savepoints/returns-the-list-of-savepoints-for-the-policy-dry-run-only: guardian/workspace/policies/dry-run/savepoints.md
   docs/develop/developer-tools/api-reference/apis-related/get-all-version-vc-documents: guardian/workspace/schemas/schema-fields-reference/data-entry-updatability.md
-  docs/develop/developer-tools/api-reference/apis/approves-policy: developer-tools-and-resources/api-reference/policy-grid-actions.md
+  docs/develop/developer-tools/api-reference/apis/approves-policy: developer-tools-and-resources/api-reference/policy-grid-actions/README.md
   docs/develop/developer-tools/api-reference/apis/deletes-the-key-with-the-specified-id: guardian/platform/profile.md
-  docs/develop/developer-tools/api-reference/apis/rejects-policy-asynchronously: developer-tools-and-resources/api-reference/policy-grid-actions.md
+  docs/develop/developer-tools/api-reference/apis/rejects-policy-asynchronously: developer-tools-and-resources/api-reference/policy-grid-actions/README.md
   docs/develop/developer-tools/api-reference/apis/remove-remote-policy: guardian/workspace/decentralized-guardian/remote-policy-ui.md
   docs/develop/developer-tools/api-reference/apis/returns-the-list-of-requests-for-adding-remote-policies: guardian/workspace/decentralized-guardian/remote-policy-ui.md
   docs/develop/developer-tools/api-reference/artifacts-apis: guardian/workspace/artifacts/how-to-import-delete-artifacts.md
@@ -168,10 +183,10 @@ redirects:
   docs/develop/developer-tools/api-reference/profile-apis/validate-did-keys: guardian/workspace/decentralized-guardian/remote-policy-ui.md
   docs/develop/developer-tools/api-reference/project-comparison-apis/compare-documents-v2: guardian/workspace/policies/verifiable-credential-documents/document-comparison/document-comparison-using-ui.md
   docs/develop/developer-tools/api-reference/project-comparison-apis/retrieves-all-properties: guardian/platform/project-comparison/project-comparison-using-ui.md
-  docs/develop/developer-tools/api-reference/related-apis/create-a-new-statistics-assessment-based-on-the-statistics-definition: developer-tools-and-resources/api-reference/apis-related-to-statistics.md
-  docs/develop/developer-tools/api-reference/related-apis/publish-statistics-definition-by-id: developer-tools-and-resources/api-reference/apis-related-to-statistics.md
-  docs/develop/developer-tools/api-reference/related-apis/retrieve-details-of-the-statistics-definition-by-id: developer-tools-and-resources/api-reference/apis-related-to-statistics.md
-  docs/develop/developer-tools/api-reference/related-apis/retrieve-the-list-of-existing-statistics-assessment: developer-tools-and-resources/api-reference/apis-related-to-statistics.md
+  docs/develop/developer-tools/api-reference/related-apis/create-a-new-statistics-assessment-based-on-the-statistics-definition: developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md
+  docs/develop/developer-tools/api-reference/related-apis/publish-statistics-definition-by-id: developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md
+  docs/develop/developer-tools/api-reference/related-apis/retrieve-details-of-the-statistics-definition-by-id: developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md
+  docs/develop/developer-tools/api-reference/related-apis/retrieve-the-list-of-existing-statistics-assessment: developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md
   docs/develop/developer-tools/api-reference/retirement-apis/adding-retire-admin: guardian/hedera/contracts/creating-contract-using-ui.md
   docs/develop/developer-tools/api-reference/retirement-apis/clearing-wipe-requests: guardian/hedera/contracts/creating-contract-using-ui.md
   docs/develop/developer-tools/api-reference/retirement-apis/creating-new-contract-v2: guardian/hedera/contracts/creating-contract-using-ui.md
@@ -218,7 +233,7 @@ redirects:
   docs/develop/guardian-in-production/monitoring-tools: guardian/architecture/external-events/monitoring-tools.md
   docs/develop/guardian-in-production/performance-improvement: guardian/getting-started.md
   docs/develop/guardian/complex-iterative-review-and-approval-workflows/apis-related/retrieves-and-decrypts-the-file-associated-with-the-discussion-from-ipfs: guardian/workspace/complex-iterative-review-and-approval-workflows/review-and-approval-reference.md
-  docs/develop/guardian/complex-iterative-review-and-approval-workflows/apis-related/returns-the-count-of-the-messages-in-the-target-discussion: developer-tools-and-resources/api-reference/apis-related-2.md
+  docs/develop/guardian/complex-iterative-review-and-approval-workflows/apis-related/returns-the-count-of-the-messages-in-the-target-discussion: developer-tools-and-resources/api-reference/apis-related-2/README.md
   docs/develop/guardian/demo-guide/carbon-offsets/climate-action-reserves-u.s.-landfill-protocol-version-6.0: guardian/tutorials/carbon-emissions/climate-action-reserves-u.s.-landfill-protocol-version-6.0.md
   docs/develop/guardian/global-indexer: explorers/guardian-indexer.md
   docs/develop/guardian/global-indexer/indexer-apis/comparing-the-policy-changes-as-per-id: guardian/workspace/policies/policy-differentiation.md
@@ -713,7 +728,7 @@ redirects:
   guardian/guardian/standard-registry/schemas/schema-differentiation/schema-differentiation-apis/exports-schema-differentiation-results: guardian/workspace/schemas/schema-differentiation/schema-differentiation-using-ui.md
   guardian/guardian/standard-registry/schemas/schema-predefined-values-using-ui: guardian/workspace/schemas/setting-predefined-values.md
   guardian/guardian/standard-registry/schemas/schema-rules: guardian/getting-started.md
-  guardian/guardian/standard-registry/schemas/schema-rules/apis-related-to-schema-rules/list-all-the-schemas-and-policy-relevant-to-the-rule-with-the-specified-id: developer-tools-and-resources/api-reference/apis-related-to-schema-rules.md
+  guardian/guardian/standard-registry/schemas/schema-rules/apis-related-to-schema-rules/list-all-the-schemas-and-policy-relevant-to-the-rule-with-the-specified-id: developer-tools-and-resources/api-reference/apis-related-to-schema-rules/README.md
   guardian/guardian/standard-registry/schemas/schema-rules/defining-schema-rules-using-ui: guardian/workspace/defining-schema-rules-using-ui.md
   guardian/guardian/standard-registry/schemas/schema-tree: guardian/workspace/schemas/schema-tree.md
   guardian/guardian/standard-registry/schemas/schema-tree/schema-tree-ui: guardian/workspace/schemas/schema-tree/schema-tree-ui.md
