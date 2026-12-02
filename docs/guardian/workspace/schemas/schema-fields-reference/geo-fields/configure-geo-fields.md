@@ -46,13 +46,13 @@ You can verify the cascade behavior directly in the schema editor by clicking **
 #### Export to Excel
 
 1. Open the schema and click **Export → Excel**.
-2. In the downloaded `.xlsx` file, the geo fields appear with `Country`, `Continent`, or `State/Province` in the **Field Type** column.
+2. In the downloaded `.xlsx` file, the geo fields appear with `Country`, `Continent`, or `State/Province` in the **Type** column.
 3. If a child field has a parent, the parent field's key appears in the **Parameter** column of the child row.
 4. The **Test Value**, **Default Value**, and **Suggest Value** columns show display names for Country (`United States`) and Continent (`North America`). State/Province keeps its code in both directions (for example, `CA-ON` for Ontario).
 
 #### Import from Excel
 
-1. Fill in the **Field Type** column with `Country`, `Continent`, or `State/Province`.
+1. Fill in the **Type** column with `Country`, `Continent`, or `State/Province`.
 2. To declare a parent link, enter the parent field's key in the **Parameter** column of the child row. Leave **Parameter** blank to import the field without a parent.
 3. Import the file. If the **Parameter** value does not match any field key in the schema, or the pairing is not a legal ancestor relationship, the import result shows a row-level error identifying the sheet and row.
 

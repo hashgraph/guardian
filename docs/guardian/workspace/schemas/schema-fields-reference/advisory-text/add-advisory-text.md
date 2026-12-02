@@ -32,7 +32,7 @@ Click **Save all**.
 
 **5. Use Excel (optional)**
 
-When schemas are exported to Excel, each sheet has an **Advisory Text** column as its last column. You can write or change hints in this column and import the file back. An empty cell means no hint. Workbooks without this column import without hints.
+When schemas are exported to Excel, each sheet has an **Advisory Text** column, just before the last column (**Read-only Default**). You can write or change hints in this column and import the file back. An empty cell means no hint. Workbooks without this column import without hints.
 
 #### Result
 
