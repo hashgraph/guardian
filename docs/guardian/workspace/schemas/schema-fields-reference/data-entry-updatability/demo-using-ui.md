@@ -24,15 +24,15 @@ Go to Manage Schema. Select the desired schema or create a new schema. Select th
 
 Changes to a document can be created by the user who created the original document and is its publisher. For a user to edit a document, the document must not have the Revoked or Rejected status.
 
-To create a new version, view the document in the published policy by clicking the “View Document” button, which will open the viewing form. If the current user is the document owner, a “Switch to Edit Mode” button will appear in the upper right corner.
+To create a new version, view the document in the published policy by clicking the “View Document” button, which will open the viewing form. If the current user is the document owner, an **Edit** button will appear in the upper right corner.
 
 <figure><img src="../../../../../.gitbook/assets/unknown (2) (1) (1).png" alt=""><figcaption></figcaption></figure>
 
-“Switch to Edit Mode” will be available to the document owner provided that the selected version of the document is the latest (current) version. Clicking this button will open the document in Edit mode.
+**Edit** will be available to the document owner provided that the selected version of the document is the latest (current) version. Clicking this button will open the document in Edit mode.
 
 <figure><img src="../../../../../.gitbook/assets/unknown (3) (1).png" alt=""><figcaption></figcaption></figure>
 
-In Edit mode, document information is displayed, and a button is available to switch back to form view mode.
+In Edit mode, document information is displayed, and the same button, now labelled **Done editing**, switches back to view mode.
 
 Fields marked as “Updatable field” will be editable. After changing these fields, click “Save Changes” (becomes available if any changes have been made to the form).
 
@@ -48,7 +48,7 @@ If a document has multiple versions, a drop-down list of all document versions w
 
 <figure><img src="../../../../../.gitbook/assets/unknown (6) (1).png" alt=""><figcaption></figcaption></figure>
 
-If the form has been modified and the user clicks the “Switch to View mode” button, a dialog box will appear. In this dialog box, the user can save their changes and switch to view mode or immediately switch to view mode without saving the changes.
+If the form has been modified and the user clicks the **Done editing** button, a dialog box will appear. In this dialog box, the user can save their changes and switch to view mode or immediately switch to view mode without saving the changes.
 
 When you select the desired version, information from the selected version is displayed.
 

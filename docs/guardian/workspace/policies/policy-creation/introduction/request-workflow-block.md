@@ -22,7 +22,7 @@ RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
 
 | UI Property          | Definition                                                                                                                                                                    |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type                 | Style of the render of the form. It can be either a Page (the form is rendered as a page) or Dialogue (displays a button, which opens a dialogue with the form when clicked). |
+| Type                 | Style of the render of the form. It can be either a Page (the form opens in the content area of the policy viewer as soon as the block is shown; after the user closes it, a card with the Title, the Description and a **Start** button reopens it) or Dialogue (displays a button which, when clicked, opens the form in the content area of the policy viewer). |
 | Title                | Provides the Page or Dialogue box a title.                                                                                                                                    |
 | Description          | Provides the Page or Dialogue box a description.                                                                                                                              |
 | hideWhenDiscontinued | Check if the button should be hidden when policy is discontinued                                                                                                              |
