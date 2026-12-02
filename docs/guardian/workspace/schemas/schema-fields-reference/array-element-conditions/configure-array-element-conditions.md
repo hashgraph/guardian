@@ -20,7 +20,7 @@ Set a condition whose IF trigger is a field with **Allow multiple answers** enab
    * **contains** — matches if any entry in the field's list equals the value.
    * **= (each)** — matches if every entry in the field's list equals the value.
 5. Enter the match value in the field to the right of the comparator.
-6. Add **THEN**/**ELSE** fields with **New field** as normal.
+6. Add **THEN**/**ELSE** fields with the **Select field…** picker of each branch, as normal.
 7. Save the schema.
 
 {% hint style="info" %}

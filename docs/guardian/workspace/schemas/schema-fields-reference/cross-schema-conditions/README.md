@@ -23,7 +23,7 @@ A cross-schema condition uses the same `if/then/else` structure as a regular con
 
 **The IF trigger is a nested field.** The `if` clause points to a leaf field inside one referenced sub-schema. The condition editor shows these fields grouped under each sub-schema name.
 
-**THEN and ELSE target existing sub-schema fields.** The `then` and `else` branches point to fields that already exist inside referenced sub-schemas through **Sub-schema THEN** and **Sub-schema ELSE** targets.
+**THEN and ELSE can target existing sub-schema fields.** The `then` and `else` branches can point to fields that already exist inside referenced sub-schemas, picked from the same **Select field…** list as the fields of the schema itself.
 
 When a branch is active, the target field appears in its sub-schema. When inactive, the field is hidden and must not appear in the submitted document.
 
