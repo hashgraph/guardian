@@ -1308,3 +1308,138 @@ describe('FieldForm — a plain field governing nested repeatable sub-schemas', 
         }
     });
 });
+
+describe('FieldForm — a list filled by readonly preset mappings', () => {
+    let form: FieldForm;
+
+    const document = (): any => ({
+        $id: '#u-1&1.0.0',
+        $comment: JSON.stringify({ '@id': 'ctx:#u-1&1.0.0', term: 'u-1&1.0.0' }),
+        title: 'Root',
+        description: 'Root',
+        type: 'object',
+        properties: {
+            rows: arrayOf('#row'),
+            free: arrayOf('#row'),
+            tags: { type: 'array', items: { type: 'string' }, title: 'tags', description: 'tags' },
+        },
+        required: [],
+        $defs: { '#row': subSchema('#row', 'name') },
+    });
+
+    const build = (readonlyFields: any[]): FieldForm => {
+        const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+        const result = new FieldForm(new UntypedFormGroup({}));
+        result.setData({ schema, readonlyFields } as any);
+        result.build();
+        return result;
+    };
+
+    const mapping = (over: any = {}) => ({ name: 'rows.name', value: 'src.name', readonly: true, nameLevel: 1, valueLevel: 1, ...over });
+
+    afterEach(() => form?.destroy());
+
+    it('can not get or lose entries', () => {
+        form = build([mapping()]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(true);
+    });
+
+    it('leaves the other lists alone', () => {
+        form = build([mapping()]);
+        expect(form.isManagedArray(controlOf(form, 'free'))).toBe(false);
+        expect(form.isManagedArray(controlOf(form, 'tags'))).toBe(false);
+    });
+
+    it('is not locked without a readonly mapping into its entries', () => {
+        form = build([]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+    });
+
+    it('is not locked by a mapping the form does not fill', () => {
+        form = build([mapping({ nameLevel: 1, valueLevel: 0 })]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+    });
+});
+
+describe('FieldForm — fields hidden by the preset conditions of the block', () => {
+    let form: FieldForm;
+
+    const document = (): any => ({
+        $id: '#u-1&1.0.0',
+        $comment: JSON.stringify({ '@id': 'ctx:#u-1&1.0.0', term: 'u-1&1.0.0' }),
+        title: 'Root',
+        description: 'Root',
+        type: 'object',
+        properties: { rows: arrayOf('#row') },
+        required: [],
+        $defs: {
+            '#row': {
+                $id: '#row', title: 'row', description: 'row', type: 'object',
+                properties: {
+                    name: { type: 'string', title: 'name', description: 'name' },
+                    parameters: { $ref: '#params', title: 'parameters', description: 'parameters' },
+                },
+                required: ['parameters'],
+            },
+            '#params': {
+                $id: '#params', title: 'params', description: 'params', type: 'object',
+                properties: {
+                    oy: { type: 'string', title: 'oy', description: 'oy' },
+                    fy: { type: 'string', title: 'fy', description: 'fy' },
+                },
+                required: ['fy'],
+            },
+        },
+    });
+
+    const preset = { rows: [{ name: 'A', parameters: { oy: 'a' } }, { name: 'B', parameters: { oy: 'b' } }] };
+
+    const build = (presetSource: any, presetConditions: any[]): FieldForm => {
+        const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+        const result = new FieldForm(new UntypedFormGroup({}));
+        result.setData({ schema, preset, presetSource, presetConditions } as any);
+        result.build();
+        return result;
+    };
+
+    const parametersOf = (entry: IFieldIndexControl<any>): string[] => {
+        const parameters = (entry.model!.controls as IFieldControl<any>[]).find((item) => item.name === 'parameters')!;
+        return (parameters.model!.controls as IFieldControl<any>[]).map((item) => item.name);
+    };
+
+    const flag = { source: 'q.flag', value: 'true', target: 'rows.parameters.fy' };
+    const perRow = { source: 'rows.flag', value: 'true', target: 'rows.parameters.fy' };
+
+    afterEach(() => form?.destroy());
+
+    it('does not build a required field the condition hides, in any entry', () => {
+        form = build({ q: { flag: false } }, [flag]);
+        const rows = controlOf(form, 'rows');
+        expect(rows.list!.length).toBe(2);
+        for (const entry of rows.list!) {
+            expect(parametersOf(entry)).toEqual(['oy']);
+            expect(entry.control.get('parameters.fy')).toBeNull();
+        }
+    });
+
+    it('builds the field where the condition shows it', () => {
+        form = build({ q: { flag: true } }, [flag]);
+        for (const entry of controlOf(form, 'rows').list!) {
+            expect(parametersOf(entry)).toEqual(['oy', 'fy']);
+        }
+    });
+
+    it('decides entry by entry when the source is inside an array', () => {
+        form = build({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+        const rows = controlOf(form, 'rows').list!;
+        expect(parametersOf(rows[0])).toEqual(['oy', 'fy']);
+        expect(parametersOf(rows[1])).toEqual(['oy']);
+    });
+
+    it('leaves the form alone without conditions', () => {
+        form = build({ q: { flag: false } }, []);
+        for (const entry of controlOf(form, 'rows').list!) {
+            expect(parametersOf(entry)).toEqual(['oy', 'fy']);
+        }
+    });
+});
