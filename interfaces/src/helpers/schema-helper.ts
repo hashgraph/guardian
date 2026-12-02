@@ -1602,7 +1602,8 @@ export class SchemaHelper {
      * @param conditions
      */
     public static buildDocument(
-        schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults = false
+        schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults = false,
+        onCondition?: (condition: SchemaCondition, ifNode: object, wrapItems: boolean) => void
     ): ISchemaDocument {
         const type = SchemaHelper.buildType(schema.uuid, schema.version);
         const ref = SchemaHelper.buildRef(type);
@@ -1871,6 +1872,7 @@ export class SchemaHelper {
             if (elseObj) {
                 obj.else = elseObj;
             }
+            onCondition?.(cond, ifNode, wrapItems);
             return obj;
         };
 
