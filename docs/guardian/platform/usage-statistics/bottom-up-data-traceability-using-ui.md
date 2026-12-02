@@ -35,11 +35,17 @@ Define new Statistics by specifying mandatory parameters:
 
 #### **1.3 Configuration**
 
-Statistics **definition** is configured via the corresponding configuration wizard.
+Statistics **definition** is configured on its configuration page. The top bar of the page shows the definition name, its policy and its status, and holds the page controls:
+
+* **Schemas** and **Rules** switch between the two views of the definition. **Rules** also shows the number of selected input fields. The page opens on **Rules** when the definition already has input fields, and on **Schemas** otherwise.
+* **Preview** tests the formulas (see 1.3.3.4).
+* **Save** stores the changes. **Unsaved changes** appears in the bar while some changes are not saved.
 
 ![](<../../../.gitbook/assets/3 (22).png>)
 
 **1.3.1 Generic configuration options**
+
+Click the definition name in the top bar to open **Statistic details**, where the **Name** and **Description** can be edited. The **Policy** is read-only.
 
 ![](<../../../.gitbook/assets/4 (20).png>)
 
@@ -47,7 +53,7 @@ Statistics **definition** is configured via the corresponding configuration wiza
 
 To retrieve data from documents for use in the statistics Guardian relies on the schema and field specifications.
 
-The main tool for their configuration is the “schema tree view” of the policy as shown below, which allows the identification of the needed fields by browsing and search.
+The main tool for their configuration is the “schema tree view” of the policy in the **Schemas** view, as shown below, which allows the identification of the needed fields by browsing and search.
 
 ![](<../../../.gitbook/assets/5 (23).png>)
 
@@ -96,7 +102,7 @@ Document selections settings:\\
 
 **1.3.3 Configuring formulas and scores**
 
-The final step in statistics configuration is to configure the outputs of the statistics calculation.
+The outputs of the statistics calculation are configured in the **Rules** view.
 
 ![](<../../../.gitbook/assets/10 (20).png>)
 
@@ -126,7 +132,7 @@ The values from the **ID** column (short names) of **Input Fields** and **Scores
 
 **1.3.3.4 Preview**
 
-A sort of ‘dry-run’ mode for Formulas, useful for testing and validation of the correctness of formula specifications with test data.
+A sort of ‘dry-run’ mode for Formulas, useful for testing and validation of the correctness of formula specifications with test data. It opens with the **Preview** button in the top bar.
 
 ![](<../../../.gitbook/assets/12 (15).png>)
 
@@ -134,13 +140,13 @@ In this view users can manually fill out the test data and verify that the formu
 
 ![](<../../../.gitbook/assets/13 (15).png>)
 
-The changes to the Statistics Definition are saved once the “Apply Changes” button is pressed.
+The changes to the Statistics Definition are saved once the **Save** button in the top bar is pressed.
 
 ![](<../../../.gitbook/assets/14 (12).png>)
 
 ### **2. Publication**
 
-To enable the use of **Definitions** for creating **Assessments** of real data, they need to be published.
+To enable the use of **Definitions** for creating **Assessments** of real data, they need to be published. To publish a definition, click its **Draft** status in the top bar and select **Publish**. Unsaved changes are saved before the definition is published.
 
 ![](<../../../.gitbook/assets/15 (14).png>)
 
@@ -186,19 +192,19 @@ Existing **Assessments** can be found in the corresponding grid.
 
 **3.2.1 General information**
 
-Technical information about the selected Statistics, its Policy, Hedera Topic, Hedera message, the document, etc is presented in the **Overview** tab.
+Technical information about the selected Statistics, its Policy, Hedera Topic, Hedera message, the document, etc is presented in **Assessment details**, which opens when you click the statistic name in the top bar of the assessment page.
 
 <figure><img src="../../../.gitbook/assets/image (692).png" alt=""><figcaption></figcaption></figure>
 
 **3.2.2 Document**
 
-The document content is viewable from the **Document** tab.
+The document content is viewable from the **Document** view, selected in the top bar. The assessment page opens on this view.
 
 <figure><img src="../../../.gitbook/assets/image (693).png" alt=""><figcaption></figcaption></figure>
 
 **3.2.3 Links**
 
-Related documents can be browsed and viewed from the **Relationships** tab.
+Related documents can be browsed and viewed from the **Relationships** view, selected in the top bar.
 
 <figure><img src="../../../.gitbook/assets/image (694).png" alt=""><figcaption></figcaption></figure>
 

@@ -24,19 +24,23 @@ A new Policy Label definition can be created by clicking on the ‘Create New’
 
 ### **2.3 Configuration**
 
-After the initial creation, Policy Label definitions must be configured further to be usable.
+After the initial creation, Policy Label definitions must be configured further to be usable. The top bar of the configuration page shows the label name, its policy and its status, and holds the page controls:
+
+* **Imports** and **Navigation** switch between the two views of the label, each with the number of its items. The page opens on **Navigation** when the label already has navigation items, and on **Imports** otherwise.
+* **Preview** and **Save** (see 2.3.4 and 2.3.5).
+* **Unsaved changes** appears in the bar while some changes are not saved.
 
 ![](../../../../.gitbook/assets/4.png)
 
 #### **2.3.1 Generic configuration**
 
-Generic configuration of Policy Label definitions consists of name and description field. Label authors should configure meaningful names and descriptions for their labels as these are the attributes label users would rely on to understand the applicability of labels to their specific use-cases.
+Generic configuration of Policy Label definitions consists of name and description field, edited in **Label details**, which opens when you click the label name in the top bar. Label authors should configure meaningful names and descriptions for their labels as these are the attributes label users would rely on to understand the applicability of labels to their specific use-cases.
 
 ![](../../../../.gitbook/assets/5.png)
 
 #### **2.3.2 Imports**
 
-To include other published label definitions and statistics into the definition of a label being configured, these structural components must be imported into the context of the current label. Import operation links a parent label with the imported elements, which makes them available to the Label author in the side menu of the UI.
+To include other published label definitions and statistics into the definition of a label being configured, these structural components must be imported into the context of the current label. Import operation links a parent label with the imported elements, which makes them available to the Label author in the side menu of the UI. Imports are added with the **Import** button of the **Imports** view.
 
 <figure><img src="../../../../.gitbook/assets/6.png" alt=""><figcaption></figcaption></figure>
 
@@ -48,7 +52,7 @@ To include other published label definitions and statistics into the definition 
 
 #### **2.3.3 Creating rules**
 
-Label configurator consists of 3 sections
+Label configurator is the **Navigation** view of the label, and consists of 3 sections
 
 1\. Side menu, for displaying components which can be dragged-and-dropped into the label editor.
 
@@ -89,11 +93,11 @@ For components which are members of the same group, each component that is posit
 
 **2.3.3.2.1 Editing Rules**
 
-Rules can be edited in the corresponding area of the UI:
+Rules can be edited in the corresponding area of the UI, opened with the **Edit Rules** button of the selected component. While it is open, the top bar shows the component name and tag, and **Cancel** discards the rule changes, while **Apply** applies them and saves the label. Components that cannot be edited show **View Rules** instead, and their rules open as **Read-only**.
 
 ![](../../../../.gitbook/assets/13.png)
 
-**Rules editor consists of 2 sections:**
+**Rules editor consists of 2 sections**, selected with the **Schemas** and **Rules** switch in the top bar:
 
 1\. Schema hierarchy and content (fields) display, which allows users to find and select specific fields in schemas for use in the Label calculation/evaluation (see more detailed description in the Statistics documentation section) **.**
 
@@ -131,13 +135,13 @@ Existing labels can be used as components of other (higher order) labels. The in
 
 **2.3.4 Saving**
 
-It is recommended to frequently use ‘Save’ button to preserve the current state of the Label being edited.
+It is recommended to frequently use the **Save** button in the top bar to preserve the current state of the Label being edited.
 
 <figure><img src="../../../../.gitbook/assets/image (2) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
 
 **2.3.5 Preview**
 
-Label authors can preview (i.e. ‘dry run’ test) their Label functioning once its definition is complete by clicking the ‘Preview’ button in the configurator UI. Such test evaluations require manual input of the test data.
+Label authors can preview (i.e. ‘dry run’ test) their Label functioning once its definition is complete by clicking the **Preview** button in the top bar of the configurator. Such test evaluations require manual input of the test data.
 
 <figure><img src="../../../../.gitbook/assets/image (3) (1) (1) (1) (1) (1) (1) (2).png" alt=""><figcaption></figcaption></figure>
 
@@ -155,7 +159,7 @@ Components which were successfully validated on the provided test data would be 
 
 **2.3.6 Publishing**
 
-To enable other users to find and use the Label it must be published.
+To enable other users to find and use the Label it must be published. To publish it, click its **Draft** status in the top bar and select **Publish**. Unsaved changes are saved before the Label is published.
 
 <figure><img src="../../../../.gitbook/assets/image (7) (1) (3).png" alt=""><figcaption></figcaption></figure>
 
@@ -185,7 +189,7 @@ If a Label is evaluated as valid a corresponding document is created containing 
 
 ### **2.5 Viewing Label documents**
 
-Existing Label documents can be accessed from the corresponding grid.
+Existing Label documents can be accessed from the corresponding grid. The top bar of a Label document page switches between the **Document** and **Relationships** views; click the label name in the bar to open **Document details**, with the policy, the Hedera topic and message, the target document and the token.
 
 <figure><img src="../../../../.gitbook/assets/image (13) (1) (1) (3) (1).png" alt=""><figcaption></figcaption></figure>
 
