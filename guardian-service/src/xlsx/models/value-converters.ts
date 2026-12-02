@@ -166,7 +166,9 @@ export function fontToXlsx(font: any, base?: any): any {
     };
 
     result.font.bold = !!font.bold;
-    result.font.italic = !!font.italic;
+    if (font.italic) {
+        result.font.italic = true;
+    }
     if (font.size) {
         result.font.size = font.size.replace('px', '');
     }
