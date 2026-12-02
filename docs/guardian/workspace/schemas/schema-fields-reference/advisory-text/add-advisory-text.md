@@ -24,7 +24,7 @@ Turn on the **Advisory text** switch. It is right after **Description**. A text 
 
 **3. Write the hint**
 
-Enter the hint as plain text, for example *Use the same name as in the project registry*. To remove the hint, turn the switch off.
+Enter the hint as plain text, for example *Use the same name as in the project registry*. Line breaks are kept. To remove the hint, turn the switch off. Changing the field to Help Text, a sub-schema or Auto Calculate also removes it.
 
 **4. Save the schema**
 
@@ -32,7 +32,7 @@ Click **Save all**.
 
 **5. Use Excel (optional)**
 
-When schemas are exported to Excel, each sheet has an **Advisory Text** column, just before the last column (**Read-only Default**). You can write or change hints in this column and import the file back. An empty cell means no hint. Workbooks without this column import without hints.
+When schemas are exported to Excel, each sheet has an **Advisory Text** column, just before the last column (**Read-only Default**). You can write or change hints in this column and import the file back. An empty cell means no hint, and hints on Help Text, Sub-Schema and Auto Calculate rows are ignored. Workbooks without this column import without hints.
 
 #### Result
 

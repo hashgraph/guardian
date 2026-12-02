@@ -23,7 +23,7 @@ Think of the editor as three coordinated panels around a single schema under edi
 
 **The canvas is the schema itself.** It shows the schema's fields in order, each carrying badges for its state – required, optional, array, hidden, updatable, auto-calculate. System fields, which Guardian supplies and the author cannot remove, are shown separately from the fields the author owns. The canvas has three views of the same schema: **Fields** for structure, **Conditions** for `if/then/else` logic, and **Links** for repeatable field links between arrays.
 
-**The right panel configures whatever is selected.** With a field selected it exposes that field's title, key, type, pattern, unit, required and visibility rules, enum values, and default, suggested, and test values. With nothing selected it exposes the schema's own properties: name, description, and entity type.
+**The right panel configures whatever is selected.** With a field selected it exposes that field's title, key, description, advisory text, type, pattern, unit, required and visibility rules, enum values, and default (optionally read-only), suggested, and test values. With nothing selected it exposes the schema's own properties: name, description, and entity type.
 
 Two further ideas explain most of the editor's behaviour.
 
