@@ -569,8 +569,8 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             result._schema = schema;
             return result;
         };
-        const flag = { source: 'q.flag', value: 'true', target: 'rows.parameters.fy', targetLevel: 1 };
-        const perRow = { source: 'rows.flag', value: 'true', target: 'rows.parameters.fy', sourceLevel: 1, targetLevel: 1 };
+        const flag = { source: 'q.flag', value: 'true', target: 'rows.parameters.fy' };
+        const perRow = { source: 'rows.flag', value: 'true', target: 'rows.parameters.fy' };
         const fy = { fy: { v: 'x' } };
         const docOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters })) });
 
@@ -601,6 +601,51 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.equal((await check(block([perRow]), docOf(fy, {}), ref)).valid, true);
             assert.equal((await check(block([perRow]), docOf({}, {}), ref)).valid, false);
             assert.equal((await check(block([perRow]), docOf(fy, fy), ref)).valid, false);
+        });
+
+        it('a draft or a preview does not demand a field the condition shows', async () => {
+            const ref = source({ q: { flag: true } });
+            const b = block([flag]);
+            assert.equal((await check(b, docOf(fy, {}), ref)).valid, false);
+            assert.equal((await b.checkPreset(b, docOf(fy, {}), ref, makeUser(), false)).valid, true);
+            // a value in a hidden field is still refused
+            const off = source({ q: { flag: false } });
+            assert.equal((await b.checkPreset(b, docOf(fy), off, makeUser(), false)).valid, false);
+        });
+
+        describe('together with readonly mappings into the hidden object', () => {
+            const withMappings = () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: {
+                        presetSchema: '#P',
+                        presetFields: [
+                            { name: 'rows.name', value: 'rows.name', readonly: true, nameLevel: 1, valueLevel: 1 },
+                            { name: 'rows.parameters.fy.v', value: 'rows.parameters.fy.v', readonly: true, nameLevel: 1, valueLevel: 1 },
+                        ],
+                        presetConditions: [flag],
+                    },
+                });
+                result._schema = schema;
+                return result;
+            };
+            const mr = (flagValue) => source({
+                q: { flag: flagValue },
+                rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }],
+            });
+
+            it('a readonly field the condition hides is not expected in the document', async () => {
+                const doc = { rows: [{ name: 'A', parameters: {} }] };
+                assert.equal((await check(withMappings(), doc, mr(false))).valid, true);
+            });
+
+            it('the same field is still checked where the condition shows it', async () => {
+                const kept = { rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] };
+                const changed = { rows: [{ name: 'A', parameters: { fy: { v: 'y' } } }] };
+                assert.equal((await check(withMappings(), kept, mr(true))).valid, true);
+                const res = await check(withMappings(), changed, mr(true));
+                assert.equal(res.valid, false);
+                assert.match(res.error, /parameters\.fy\.v\) can not be modified/);
+            });
         });
 
         it('ignores a condition that has no value, an empty string is a value', async () => {

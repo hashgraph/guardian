@@ -328,7 +328,7 @@ describe('PresetPath conditions', () => {
     });
 
     it('a source inside an array governs the entry with the same index', () => {
-        const c = cond({ source: 'rows.flag', sourceLevel: 1, targetLevel: 1 });
+        const c = cond({ source: 'rows.flag' });
         const source = { rows: [{ flag: true }, { flag: false }, {}] };
         assert.equal(PresetPath.hiddenBy(source, [c], 'rows.0.fy'), null);
         assert.equal(PresetPath.hiddenBy(source, [c], 'rows.1.fy'), c);
@@ -347,6 +347,35 @@ describe('PresetPath conditions', () => {
         assert.equal(PresetPath.isCondition(cond({ target: '' })), false);
         assert.notEqual(PresetPath.hiddenBy(source, [cond({ value: '' })], 'rows.0.fy'), null);
         assert.equal(PresetPath.hiddenBy(source, [cond({ value: undefined })], 'rows.0.fy'), null);
+    });
+
+    it('reads the array levels from the document', () => {
+        const source = { quantification: [{ flag: true }, { flag: false }, { flag: true }] };
+        const c = cond({ source: 'quantification.flag' });
+        assert.equal(PresetPath.sourceDepth(source, 'quantification.flag'), 1);
+        assert.deepEqual(PresetPath.conditionResult(source, c), [true, false, true]);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.0.fy'), null);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.1.fy'), c);
+        // a single object governs every entry of the target
+        const single = { q: { flag: true } };
+        assert.equal(PresetPath.sourceDepth(single, 'q.flag'), 0);
+        assert.equal(PresetPath.hiddenBy(single, [cond()], 'rows.3.fy'), null);
+    });
+
+    it('counts nested arrays and treats an array at the end as a list of values', () => {
+        assert.equal(PresetPath.sourceDepth({ a: [{ b: [{ c: 1 }] }] }, 'a.b.c'), 2);
+        assert.equal(PresetPath.sourceDepth({ a: [] }, 'a.b'), 1);
+        assert.equal(PresetPath.sourceDepth({ tags: ['x', 'y'] }, 'tags'), 0);
+        assert.equal(PresetPath.sourceDepth({ a: { b: 1 } }, 'a.b'), 0);
+        assert.equal(PresetPath.sourceDepth({}, 'a.b.c'), 0);
+    });
+
+    it('a hidden object hides the fields inside it', () => {
+        const source = { q: { flag: false } };
+        const c = cond();
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.0.fy.v'), c);
+        assert.equal(PresetPath.hiddenBy(source, [c], 'rows.0.fyx'), null);
+        assert.equal(PresetPath.hiddenBy({ q: { flag: true } }, [c], 'rows.0.fy.v'), null);
     });
 
     it('ignores other targets and every condition must hold', () => {

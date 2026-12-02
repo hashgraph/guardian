@@ -24,9 +24,9 @@ export interface IPresetFieldMapping {
  * of the block schema is shown only while the field `source` of the preset document matches
  * `value`. A value that does not match, or is empty, hides the target.
  *
- * Arrays follow the same convention as the mappings: a source without arrays
- * (`sourceLevel` 0) governs every entry of the target, a source inside an array governs the
- * entry with the same index.
+ * Arrays follow the same convention as the mappings: a source without arrays governs every
+ * entry of the target, a source inside an array governs the entry with the same index. How
+ * many arrays a path crosses is read from the document, nothing about it is stored.
  */
 export interface IPresetCondition {
     source: string;
@@ -34,10 +34,6 @@ export interface IPresetCondition {
     value: any;
     comparator?: 'equals' | 'contains';
     title?: string;
-    /** Number of arrays on the `source` path. */
-    sourceLevel?: number;
-    /** Number of arrays on the `target` path. */
-    targetLevel?: number;
 }
 
 /**
@@ -321,8 +317,32 @@ export class PresetPath {
     }
 
     /**
+     * Number of arrays the path crosses in a document. The last segment is the value itself,
+     * so an array there is a list of values, not a level.
+     * @param source
+     * @param path
+     */
+    public static sourceDepth(source: any, path: string): number {
+        const keys = String(path || '').split('.');
+        const levels = (value: any, index: number): number => {
+            if (value === null || value === undefined || typeof value !== 'object' || index >= keys.length - 1) {
+                return 0;
+            }
+            const next = value[keys[index]];
+            if (Array.isArray(next)) {
+                return 1 + Math.max(0, ...next.map((item) => levels(item, index + 1)));
+            }
+            return levels(next, index + 1);
+        };
+        return levels(source, 0);
+    }
+
+    /**
      * Result of a condition for the whole preset document: one boolean, or nested arrays
      * of booleans (one level per array on the source path) when the source is inside arrays.
+     * The levels are read from the document: a stored level would go stale when the preset
+     * schema changes (an object that became a list of entries) and compare a whole list as
+     * one value.
      * @param source preset credential subject
      * @param condition
      */
@@ -333,12 +353,12 @@ export class PresetPath {
             }
             return Array.isArray(value) ? value.map((item) => shape(item, depth - 1)) : [];
         };
-        const depth = Number.isInteger(condition.sourceLevel) ? condition.sourceLevel as number : 0;
-        return shape(PresetPath.read(source, condition.source), depth);
+        return shape(PresetPath.read(source, condition.source), PresetPath.sourceDepth(source, condition.source));
     }
 
     /**
-     * The condition that hides a field, or null when the field is shown.
+     * The condition that hides a field, or null when the field is shown. A field inside a
+     * hidden object is hidden too.
      * @param source preset credential subject
      * @param conditions `presetConditions` of the block
      * @param path path of the field, entry indexes included (`rows.0.parameters.fy`)
@@ -353,7 +373,9 @@ export class PresetPath {
         }
         const { name, indexes } = PresetPath.splitIndexes(path);
         for (const condition of conditions) {
-            if (condition.target !== name || !PresetPath.isCondition(condition)) {
+            // A hidden object hides everything inside it
+            const covers = condition.target === name || name.startsWith(`${condition.target}.`);
+            if (!covers || !PresetPath.isCondition(condition)) {
                 continue;
             }
             let result = PresetPath.conditionResult(source, condition);
