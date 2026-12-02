@@ -28,6 +28,8 @@ import {
     RetireTokenPool,
     RetireTokenRequest,
     SchemaNode,
+    SchemaReferenceFinding,
+    SchemaReferenceValidationRequest,
     SuggestionsOrderPriority
 } from '@guardian/interfaces';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
@@ -841,6 +843,12 @@ export class Guardians extends NatsService {
      */
     public async getSchemaById(user: IAuthUser, id: string): Promise<ISchema> {
         return await this.sendMessage(MessageAPI.GET_SCHEMA, { user, id });
+    }
+
+    public async validateSchemaReferences(
+        request: SchemaReferenceValidationRequest, owner: IOwner, category?: 'system' | 'regular'
+    ): Promise<SchemaReferenceFinding[]> {
+        return this.sendMessage(MessageAPI.VALIDATE_SCHEMA_REFERENCES, { request, owner, category });
     }
 
     /**

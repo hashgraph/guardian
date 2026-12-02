@@ -1,4 +1,7 @@
 import type { ISchemaArrayDependency } from '../interface/schema-array-dependency.interface.js';
+import type { IOwner } from '../interface/owner.interface.js';
+import type { ISchema } from '../interface/schema.interface.js';
+import { SchemaStatus } from '../type/schema-status.type.js';
 import type { ISchemaDocument } from '../interface/schema-document.interface.js';
 import type { SchemaField } from '../interface/schema-field.interface.js';
 import type { SchemaCondition } from '../interface/schema-condition.interface.js';
@@ -32,6 +35,13 @@ export type SchemaReferenceValidationRequest =
     | { schemaId: string; action?: 'publish' }
     | { policyId: string }
     | { toolId: string };
+
+export function canReadSchema(schema: Pick<ISchema, 'system' | 'active' | 'owner' | 'status'>, owner: IOwner): boolean {
+    if (schema.system) {
+        return schema.active || schema.owner === owner.username || schema.owner === owner.creator;
+    }
+    return schema.status === SchemaStatus.PUBLISHED || schema.owner === owner.owner;
+}
 
 type ResolveChild = (iri: string) => ISchemaDocument | undefined;
 type FindingMessage = (schemaName: string, parentName: string) => string;
@@ -234,8 +244,14 @@ function inspectLink(link: ISchemaArrayDependency, schema: Schema,
     }
 }
 
+export function createSchemaReferenceValidator() {
+    const validate = createReadOnlyDefaultValidator();
+    return (parent: SchemaReferenceDocument, resolveChild?: ResolveChild, previousDocument?: ISchemaDocument) =>
+        validateChildReferences(parent, resolveChild, previousDocument, validate);
+}
+
 export function validateChildReferences(parent: SchemaReferenceDocument, resolveChild?: ResolveChild,
-    previousDocument?: ISchemaDocument): SchemaReferenceFinding[] {
+    previousDocument?: ISchemaDocument, validate = createReadOnlyDefaultValidator()): SchemaReferenceFinding[] {
     const { allOf, $comment } = parent.document;
     const rawLinks = SchemaHelper.parseSchemaComment($comment).arrayDependencies;
     const links: ISchemaArrayDependency[] = Array.isArray(rawLinks)
@@ -301,7 +317,6 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
             (condition, ifNode, wrapItems) => serialized.set(condition, { ifNode, wrapItems }));
         SchemaHelper.parseConditions(next, schema.contextURL, schema.fields, cache, document.$defs, rebuilt);
         const nextByIf = new Map(rebuilt.map(rule => [rule.storedIf, rule]));
-        const validate = createReadOnlyDefaultValidator();
         for (const rule of stored) {
             const key = SchemaHelper.stableStringify(rule.storedIf);
             const entry = serialized.get(rule.condition);

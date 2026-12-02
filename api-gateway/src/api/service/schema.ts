@@ -1,4 +1,4 @@
-import { DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
+import { canReadSchema, DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaReferenceFinding, SchemaReferenceValidationRequest, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
 import { SchemaImportExport } from '@guardian/common/import-export/schema';
@@ -82,13 +82,7 @@ export class SingleSchemaApi {
             const guardians = new Guardians();
             const owner = new EntityOwner(user);
             const schema = await guardians.getSchemaById(user, schemaId);
-            if (!schema) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (schema.system && !schema.active && schema.owner !== user.username && schema.owner !== owner.creator) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (!schema.system && schema.status !== SchemaStatus.PUBLISHED && schema.owner !== owner.owner) {
+            if (!schema || !canReadSchema(schema, owner)) {
                 throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
             }
             SchemaHelper.updatePermission([schema], owner);
@@ -368,6 +362,99 @@ export class SchemaApi {
         }
     })
     client: ClientProxy;
+
+    @Post('/validate-references')
+    @Auth(
+        Permissions.SCHEMAS_SCHEMA_READ,
+        Permissions.SCHEMAS_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SCHEMA_UPDATE,
+        Permissions.SCHEMAS_SCHEMA_REVIEW,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_READ,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE,
+        Permissions.POLICIES_POLICY_UPDATE,
+        Permissions.POLICIES_POLICY_REVIEW,
+        Permissions.TOOLS_TOOL_UPDATE,
+        Permissions.TOOLS_TOOL_REVIEW
+    )
+    @ApiOperation({ summary: 'Check conditions and Repeatable Links for stale schema references.' })
+    @ApiBody({
+        schema: {
+            oneOf: [
+                {
+                    type: 'object', required: ['schemas'],
+                    properties: { schemas: { type: 'array', items: { type: 'object' } } }
+                },
+                {
+                    type: 'object', required: ['schemaId'],
+                    properties: { schemaId: { type: 'string' }, action: { type: 'string', enum: ['publish'] } }
+                },
+                { type: 'object', required: ['policyId'], properties: { policyId: { type: 'string' } } },
+                { type: 'object', required: ['toolId'], properties: { toolId: { type: 'string' } } }
+            ]
+        }
+    })
+    @ApiOkResponse({ description: 'The check succeeded. Warnings, if any, are returned in the warnings array.' })
+    @ApiUnprocessableEntityResponse({ description: 'A broken reference prevents the action. The response includes the findings.' })
+    @HttpCode(HttpStatus.OK)
+    async validateReferences(
+        @AuthUser() user: IAuthUser,
+        @Body() request: SchemaReferenceValidationRequest
+    ): Promise<{ warnings: SchemaReferenceFinding[] }> {
+        if (!request || typeof request !== 'object'
+            || ['schemas', 'schemaId', 'policyId', 'toolId'].filter(key => Object.hasOwn(request, key)).length !== 1) {
+            throw new HttpException('Provide a schema batch, schema id, policy id or tool id.', HttpStatus.BAD_REQUEST);
+        }
+        const validId = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id);
+        const valid = 'schemas' in request
+            ? Array.isArray(request.schemas) && request.schemas.length > 0
+                && request.schemas.every(schema => schema && typeof schema.document === 'object'
+                    && schema.document && !Array.isArray(schema.document)
+                    && (schema.id !== undefined ? validId(schema.id)
+                        : !!schema.iri || typeof schema.document.$id === 'string' && !!schema.document.$id)
+                    && (schema.iri === undefined || typeof schema.iri === 'string')
+                    && (schema.name === undefined || typeof schema.name === 'string'))
+            : 'schemaId' in request
+                ? validId(request.schemaId) && (request.action === undefined || request.action === 'publish')
+                : 'policyId' in request ? validId(request.policyId) : validId(request.toolId);
+        if (!valid) {
+            throw new HttpException('Invalid reference validation input.', HttpStatus.BAD_REQUEST);
+        }
+        const regular = [Permissions.SCHEMAS_SCHEMA_READ, Permissions.SCHEMAS_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SCHEMA_UPDATE, Permissions.SCHEMAS_SCHEMA_REVIEW]
+            .some(permission => user.permissions.includes(permission));
+        const system = [Permissions.SCHEMAS_SYSTEM_SCHEMA_READ, Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE]
+            .some(permission => user.permissions.includes(permission));
+        const allowed = 'policyId' in request
+            ? [Permissions.POLICIES_POLICY_UPDATE, Permissions.POLICIES_POLICY_REVIEW]
+                .some(permission => user.permissions.includes(permission))
+            : 'toolId' in request
+                ? [Permissions.TOOLS_TOOL_UPDATE, Permissions.TOOLS_TOOL_REVIEW]
+                    .some(permission => user.permissions.includes(permission))
+                : regular || system;
+        if (!allowed) {
+            throw new HttpException('Insufficient permissions to validate references.', HttpStatus.FORBIDDEN);
+        }
+        const savedInspection = 'schemaId' in request && request.action !== 'publish';
+        const category = savedInspection || 'policyId' in request || 'toolId' in request || regular === system
+            ? undefined : system ? 'system' : 'regular';
+        let findings: SchemaReferenceFinding[];
+        try {
+            findings = await new Guardians().validateSchemaReferences(request, new EntityOwner(user), category);
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+        const errors = findings.filter(finding => finding.level === 'error');
+        if (errors.length) {
+            throw new HttpException({
+                statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+                message: errors.map(error => error.message).join('\n'),
+                findings
+            }, HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        return { warnings: findings };
+    }
 
     /**
      * 'Return a list of all schemas.
