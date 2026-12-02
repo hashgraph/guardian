@@ -106,6 +106,8 @@
       * [Search Policy using UI](guardian/workspace/policies/searching-policies-and-blocks/search-policy-using-ui.md)
       * [Search Block using UI](guardian/workspace/policies/searching-policies-and-blocks/search-block-using-ui.md)
     * [Verifiable Credential Documents](guardian/workspace/policies/verifiable-credential-documents/README.md)
+      * [Document View](guardian/workspace/policies/verifiable-credential-documents/document-view/README.md)
+        * [Read a Document](guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md)
       * [Document Comparison](guardian/workspace/policies/verifiable-credential-documents/document-comparison/README.md)
         * [Document Comparison using UI](guardian/workspace/policies/verifiable-credential-documents/document-comparison/document-comparison-using-ui.md)
       * [Dynamic Data Query](guardian/workspace/policies/verifiable-credential-documents/dynamic-data-query/README.md)
