@@ -91,7 +91,7 @@ Restart is used to reset the state of the Policy by removing all the records for
 
 #### 4.2.1 From Policy View Page
 
-By clicking on **Restart** button, which is located beside View Config.
+By clicking the refresh icon (tooltip **Restart dry run**) on the right side of the top bar.
 
 ![](../../../../.gitbook/assets/dr9.png)
 
@@ -111,7 +111,7 @@ The system provides a facility for the creation of ‘virtual’ users to enable
 
 #### 4.3.1 From the Policy View Page
 
-Virtual User can be created by clicking on **Create User** button as shown below:
+Virtual User can be created by opening the **Acting as** menu in the top bar and clicking **Create virtual user**, as shown below:
 
 ![](../../../../.gitbook/assets/dr10.png)
 
@@ -133,7 +133,7 @@ Virtual user can be selected in multiple ways:
 
 #### 4.4.1 From the Policy View Page
 
-Virtual user can be selected by clicking on respective users in the drop down list as shown below:
+Virtual user can be selected by opening the **Acting as** menu in the top bar and clicking the respective user, as shown below:
 
 ![](../../../../.gitbook/assets/dr11.png)
 
@@ -149,19 +149,19 @@ To get complete information on above API, please check : [Log virtual user into 
 
 #### 4.5 Policy View
 
-This option is used to view complete Policy with its tabs in it.
+The view button on the right side of the top bar (tooltip **Switch view**) shows the name of the current view and opens a menu with the available views: **Policy**, the **Technical views** (**Transactions**, **Artifacts**, **IPFS**) and the **Developer tools** (**Mock config**, **Mock data**). The **Policy** view shows the complete Policy, where the policy is run and its forms are filled in.
 
 ![](<../../../../.gitbook/assets/Screen Shot 2022-08-15 at 12.21.49 PM.png>)
 
 #### 4.6 Transactions
 
-This tab shows the list of mock transactions performed as part of the execution of the policy. These transactions do not actually get executed, they will be performed when the policy runs in the production mode. These transaction records only exist in the local database.
+This view shows the list of mock transactions performed as part of the execution of the policy. These transactions do not actually get executed, they will be performed when the policy runs in the production mode. These transaction records only exist in the local database.
 
 These transactions can be viewed in different ways:
 
 #### 4.6.1 From the Policy View Page
 
-All the transactions can be viewed by clicking on **Transactions** tab as shown below:
+All the transactions can be viewed by selecting **Transactions** in the view menu as shown below:
 
 ![](../../../../.gitbook/assets/dr13.png)
 
@@ -177,13 +177,13 @@ To get more information on the above API, please check: [Returns list of virtual
 
 #### 4.7 Artifacts
 
-This tab contains the list of documents created during the execution of the Policy.
+This view contains the list of documents created during the execution of the Policy.
 
 These Artifacts can be viewed in different ways:
 
 #### 4.7.1 From Policy View Page
 
-All the Artifacts can be viewed by clicking on **Artifacts** option as shown below:
+All the Artifacts can be viewed by selecting **Artifacts** in the view menu as shown below:
 
 ![](../../../../.gitbook/assets/dr14.png)
 
@@ -199,13 +199,13 @@ To get complete information on the above API, please check : [Returns list of vi
 
 #### 4.8 IPFS
 
-This tab shows the list of files that would have been saved in IPFS during the execution of the policy. In ‘Dry Run’ these files are not exported into IPFS and only exist in the local database.
+This view shows the list of files that would have been saved in IPFS during the execution of the policy. In ‘Dry Run’ these files are not exported into IPFS and only exist in the local database.
 
 There are different ways to view the list of files:
 
 #### 4.8.1 From the Policy View Page
 
-To view the list of the files, that will be stored in IPFS, click on **IPFS** option as shown below:
+To view the list of the files, that will be stored in IPFS, select **IPFS** in the view menu as shown below:
 
 ![](../../../../.gitbook/assets/dr15.png)
 

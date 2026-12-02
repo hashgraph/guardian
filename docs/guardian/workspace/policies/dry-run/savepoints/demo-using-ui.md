@@ -7,7 +7,7 @@
 
 ### 1.1 Create Savepoint:
 
-* Click the **Savepoint** button.
+* Click the flag button (tooltip **Create savepoint**) in the top bar. Its counter shows how many savepoints exist out of the maximum of 5; when the limit is reached, delete a savepoint before creating a new one.
 * Enter a name in the dialog box.
 * Click **Add** → the system will store a new savepoint for the current step of the Dry Run.
 
@@ -17,7 +17,7 @@
 
 ### 1.2 Restore Savepoint:
 
-* Click the **Restore** button → a dialog opens showing all existing savepoints.
+* Click the chevron on the right of the flag button (tooltip **Restore or manage savepoints**) → a dialog opens showing all existing savepoints.
 * From the dialog, you can:
   * **Apply** a savepoint → the Dry Run resumes from that state.
   * **Rename** a savepoint.
