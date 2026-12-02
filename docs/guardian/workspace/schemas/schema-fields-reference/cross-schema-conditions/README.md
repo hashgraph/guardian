@@ -46,7 +46,7 @@ A target can also be a field of a sub-schema that is a **repeatable** (array) re
 Guardian compiles this by placing the rule under the list's `items`, so that it is enforced for each entry when the document is validated.
 
 {% hint style="info" %}
-A trigger that lives inside a repeatable sub-schema and controls a field outside it is not supported, because it is unclear whether one entry or all of them should decide. See [Array Element Conditions](../array-element-conditions/README.md) for conditions on list values.
+A trigger that lives inside a repeatable sub-schema and controls a field outside any list is not supported, because it is unclear whether one entry or all of them should decide. When the target is in another repeatable sub-schema linked to the trigger's list by a [Repeatable Field Link](../repeatable-field-links/README.md), the condition is evaluated entry by entry. See [Array Element Conditions](../array-element-conditions/README.md) for conditions on list values.
 {% endhint %}
 
 ### Related
