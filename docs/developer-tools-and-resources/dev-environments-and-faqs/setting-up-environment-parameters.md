@@ -55,6 +55,11 @@ BLOCK\_PRIVATE\_IP="true"
 | DIRECT\_MESSAGE\_HOST     | Host for direct messages (if not set get hostname)                                                                                  | localhost                 |
 | DIRECT\_MESSAGE\_PROTOCOL | Protocol https or http (http by default, https need additional server like nginx)                                                   | http                      |
 | MQ\_MAX\_PAYLOAD          | Max message size for send via message-broker (otherwise create direct message) if not set always send messages using message broker | 35                        |
+| GEOJSON\_PREVIEW\_MAX\_FILESIZE\_MB | Largest `.geojson` / `.json` file drawn in the GeoJSON field preview, in MB. See [GeoJSON Field](../../guardian/workspace/schemas/schema-fields-reference/geojson-field/README.md#configuring-the-limits) | 5 |
+| KML\_PREVIEW\_MAX\_FILESIZE\_MB | Largest `.kml` file (or KML inside a `.kmz`) drawn in the preview, in MB | 10 |
+| GEOSPATIAL\_MAX\_FILESIZE\_MB | Largest geospatial file accepted, in MB. policy-service reads it too and checks it again on submit: keep the same value in both services | 100 |
+| GEOSPATIAL\_PREVIEW\_MAX\_FEATURES | Most shapes drawn in the preview | 1500 |
+| GEOSPATIAL\_PREVIEW\_MAX\_POINTS | Most points drawn in the preview | 20000 |
 
 ### `.env / .env.docker` Parameters in `auth-service`
 
