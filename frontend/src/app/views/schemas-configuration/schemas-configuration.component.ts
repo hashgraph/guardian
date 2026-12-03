@@ -810,6 +810,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private destroy$ = new Subject<void>();
+    private destroyed = false;
     private schemaLoad$ = new Subject<string>();
     private schemasFetched: boolean = false;
 
@@ -5821,11 +5822,13 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
                 .pipe(
                     switchMap(() => this.schemaService.pushPublish(id, version)),
-                    takeUntil(this.destroy$),
                     finalize(() => this.isValidatingReferences = false)
                 )
                 .subscribe({
                     next: result => {
+                        if (this.destroyed) {
+                            return;
+                        }
                         void this.router.navigate(['task', result.taskId], {
                             queryParams: { last: btoa(location.href) },
                         });
@@ -5842,11 +5845,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
             .pipe(
                 switchMap(() => this.tagsService.publishSchema(id)),
-                takeUntil(this.destroy$),
                 finalize(() => this.isValidatingReferences = false)
             )
             .subscribe({
-                next: () => { this.schemaLoad$.next(id); },
+                next: () => {
+                    if (!this.destroyed) {
+                        this.schemaLoad$.next(id);
+                    }
+                },
                 error: () => {},
             });
     }
@@ -6020,6 +6026,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public ngOnDestroy(): void {
+        this.destroyed = true;
         this.clearReorder();
         this.forgetCanvasTab();
         this.destroy$.next();

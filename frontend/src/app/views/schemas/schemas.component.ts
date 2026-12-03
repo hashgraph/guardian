@@ -380,6 +380,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
+    private destroyed = false;
 
     ngOnInit() {
         const type = this.route.snapshot.queryParams.type;
@@ -394,6 +395,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     ngOnDestroy(): void {
+        this.destroyed = true;
         this._destroy$.next();
         this._destroy$.complete();
     }
@@ -973,15 +975,20 @@ export class SchemaConfigComponent implements OnInit {
         this.loading = true;
         const isTag = this.type === SchemaType.Tag;
         this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
-            .pipe(takeUntil(this._destroy$))
             .subscribe(() => {
                 if (isTag) {
                     this.tagsService.publishSchema(id).subscribe(() => {
+                        if (this.destroyed) {
+                            return;
+                        }
                         this.loading = false;
                         this.loadSchemas();
                     }, error => this.loadError(error));
                 } else {
                     this.schemaService.pushPublish(id, version).subscribe(result => {
+                        if (this.destroyed) {
+                            return;
+                        }
                         void this.router.navigate(['task', result.taskId], {
                             queryParams: { last: btoa(location.href) }
                         });

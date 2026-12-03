@@ -8,8 +8,7 @@ import type { SchemaCondition } from '../interface/schema-condition.interface.js
 import { Schema } from '../models/schema.js';
 import { collectArrayDependencyFieldGroups, collectConditionFields, collectConditionTargetGroups, isArrayDependencyValueField, resolveArrayDependencyItemFields } from './schema-array-link-fields.js';
 import { coerceConditionValue, createReadOnlyDefaultValidator } from './schema-field-value.js';
-import { SchemaHelper } from './schema-helper.js';
-import type { SchemaConditionEvidence, SchemaConditionReference } from './schema-helper.js';
+import { SchemaHelper, type SchemaConditionEvidence, type SchemaConditionReference } from './schema-helper.js';
 
 export interface SchemaReferenceFinding {
     level: 'warning';
@@ -215,7 +214,7 @@ function inspectLink(link: ISchemaArrayDependency, schema: Schema,
                 schemaName => `the ${place} "${text(fullPath)}" does not exist in schema "${schemaName}". Update the link or add the field.`, relatedPaths);
         } else {
             report(missing === 'missing-link-title' ? 'unusable-link-title' : 'unusable-copy-field', fullPath,
-                (schemaName, _, field) => `the Repeatable Link editor does not offer "${text(fullPath)}" in schema "${schemaName}" as a ${place}.${describe(field)} Update the link or the field.`, relatedPaths);
+                (schemaName, _, current) => `the Repeatable Link editor does not offer "${text(fullPath)}" in schema "${schemaName}" as a ${place}.${describe(current)} Update the link or the field.`, relatedPaths);
         }
     };
     for (const mapping of Array.isArray(link.valueMappings) ? link.valueMappings : []) {

@@ -166,6 +166,7 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
+    private destroyed = false;
     private indexedDb: IndexedDbRegistryService;
 
     public openToolBlock: PolicyFolder | undefined;
@@ -1263,7 +1264,6 @@ export class PolicyConfigurationComponent implements OnInit {
         this.loading = true;
         const policyId = this.policyId;
         this.schemaService.checkReferences({ policyId }, 'Publish policy')
-            .pipe(takeUntil(this._destroy$))
             .subscribe(() => this.publishCheckedPolicy(policyId, options));
     }
 
@@ -1271,7 +1271,10 @@ export class PolicyConfigurationComponent implements OnInit {
         policyId: string,
         options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }
     ) {
-        this.policyEngineService.pushPublish(policyId, options).pipe(takeUntil(this._destroy$)).subscribe((result) => {
+        this.policyEngineService.pushPublish(policyId, options).subscribe((result) => {
+            if (this.destroyed) {
+                return;
+            }
             const { taskId, expectation } = result;
             this.router.navigate(['task', taskId], {
                 queryParams: {
@@ -1331,10 +1334,12 @@ export class PolicyConfigurationComponent implements OnInit {
         const policyId = this.policyId;
         this.schemaService.checkReferences({ policyId }, 'Dry Run policy')
             .pipe(
-                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock })),
-                takeUntil(this._destroy$)
+                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock }))
             )
             .subscribe((result) => {
+                if (this.destroyed) {
+                    return;
+                }
                 const { taskId } = result;
                 this.clearState();
                 this.router.navigate(['task', taskId], {
@@ -1469,6 +1474,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     public async ngOnDestroy(): Promise<void> {
 
+        this.destroyed = true;
         this.storage.destroy();
 
         this._destroy$.next();
@@ -2288,8 +2294,8 @@ export class PolicyConfigurationComponent implements OnInit {
                     },
                     error: () => {
                         if (warnings.length) {
-                            this.setErrors({}, 'policy', warnings);
-                            this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
+                            this.toastService.warn(warnings.map(warning => warning.message).join('\n'),
+                                'Validate policy', { sticky: true });
                         }
                     }
                 })
@@ -2681,9 +2687,11 @@ export class PolicyConfigurationComponent implements OnInit {
                 this.loading = true;
                 const toolId = this.toolId;
                 this.schemaService.checkReferences({ toolId }, 'Publish tool').pipe(
-                    switchMap(() => this.toolsService.pushPublish(toolId, options)),
-                    takeUntil(this._destroy$)
+                    switchMap(() => this.toolsService.pushPublish(toolId, options))
                 ).subscribe((result) => {
+                    if (this.destroyed) {
+                        return;
+                    }
                     const { taskId, expectation } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -2721,9 +2729,11 @@ export class PolicyConfigurationComponent implements OnInit {
         this.loading = true;
         const toolId = this.toolId;
         this.schemaService.checkReferences({ toolId }, 'Dry Run tool').pipe(
-            switchMap(() => this.toolsService.dryRun(toolId)),
-            takeUntil(this._destroy$)
+            switchMap(() => this.toolsService.dryRun(toolId))
         ).subscribe((data: any) => {
+            if (this.destroyed) {
+                return;
+            }
             const { policies, isValid, errors } = data;
             if (isValid) {
                 this.clearState();

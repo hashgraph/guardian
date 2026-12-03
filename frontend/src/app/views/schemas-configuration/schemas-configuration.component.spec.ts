@@ -393,6 +393,46 @@ describe('SchemasConfigurationComponent', () => {
         });
     });
 
+    describe('leaving the page while a publish is checked', () => {
+        it('still publishes the schema but does not open its task', () => {
+            const response = new Subject<{ warnings: unknown[] }>();
+            const version = new Subject<string>();
+            const pushPublish = vi.fn(() => of({ taskId: 'publish-task' }));
+            const navigate = vi.fn();
+            const component = createComponent({ selectedSchema: makeSchema({ id: 'schema' }) });
+            component.dialogService = { open: () => ({ onClose: version }) };
+            component.schemaService.checkReferences = () => response;
+            component.schemaService.pushPublish = pushPublish;
+            component.router.navigate = navigate;
+
+            component.onPublish();
+            version.next('1.0.0');
+            component.ngOnDestroy();
+            response.next({ warnings: [] });
+            response.complete();
+
+            expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
+            expect(navigate).not.toHaveBeenCalled();
+        });
+
+        it('still publishes the tag schema but does not reload it', () => {
+            const response = new Subject<{ warnings: unknown[] }>();
+            const publishSchema = vi.fn(() => of({}));
+            const component = createComponent({ selectedSchema: makeSchema({ id: 'schema' }) });
+            component.schemaService.checkReferences = () => response;
+            component.tagsService.publishSchema = publishSchema;
+            component.schemaLoad$ = { next: vi.fn() };
+
+            component.onPublishTag();
+            component.ngOnDestroy();
+            response.next({ warnings: [] });
+            response.complete();
+
+            expect(publishSchema).toHaveBeenCalledWith('schema');
+            expect(component.schemaLoad$.next).not.toHaveBeenCalled();
+        });
+    });
+
     describe('read-only Default option', () => {
         for (const value of ['A', '   ', false, 0, 0.5]) {
             it(`offers the option for a nonempty editor Default ${JSON.stringify(value)}`, () => {

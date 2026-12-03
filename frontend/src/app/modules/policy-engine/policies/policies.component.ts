@@ -821,6 +821,7 @@ export class PoliciesComponent implements OnInit {
     @ViewChild('policySubMenu') policySubMenu?: OverlayPanel;
 
     private _destroy$ = new Subject<void>();
+    private destroyed = false;
     private _cancelLoad$ = new Subject<void>();
 
     constructor(
@@ -894,6 +895,7 @@ export class PoliciesComponent implements OnInit {
     }
 
     ngOnDestroy(): void {
+        this.destroyed = true;
         this.subscription.unsubscribe();
 
         this.policyMenu?.hide();
@@ -1070,11 +1072,13 @@ export class PoliciesComponent implements OnInit {
         const policyId = element.id;
         this.schemaService.checkReferences({ policyId }, 'Dry Run policy')
             .pipe(
-                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock })),
-                takeUntil(this._destroy$)
+                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock }))
             )
             .subscribe(
                 (result) => {
+                    if (this.destroyed) {
+                        return;
+                    }
                     const { taskId } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -1152,7 +1156,6 @@ export class PoliciesComponent implements OnInit {
         this.loading = true;
         const policyId = element.id;
         this.schemaService.checkReferences({ policyId }, 'Publish policy')
-            .pipe(takeUntil(this._destroy$))
             .subscribe(() => this.publishCheckedPolicy(policyId, options));
     }
 
@@ -1160,8 +1163,11 @@ export class PoliciesComponent implements OnInit {
         policyId: string,
         options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }
     ) {
-        this.policyEngineService.pushPublish(policyId, options).pipe(takeUntil(this._destroy$)).subscribe(
+        this.policyEngineService.pushPublish(policyId, options).subscribe(
             (result) => {
+                if (this.destroyed) {
+                    return;
+                }
                 const { taskId, expectation } = result;
                 this.router.navigate(['task', taskId], {
                     queryParams: {

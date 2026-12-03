@@ -110,6 +110,7 @@ export class ToolsListComponent implements OnInit, OnDestroy {
     ];
 
     private _destroy$ = new Subject<void>();
+    private destroyed = false;
 
     constructor(
         public tagsService: TagsService,
@@ -137,6 +138,7 @@ export class ToolsListComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
+        this.destroyed = true;
         this._destroy$.next();
         this._destroy$.complete();
     }
@@ -432,9 +434,11 @@ export class ToolsListComponent implements OnInit, OnDestroy {
                 this.loading = true;
                 const toolId = tool.id;
                 this.schemaService.checkReferences({ toolId }, 'Publish tool').pipe(
-                    switchMap(() => this.toolsService.pushPublish(toolId, options)),
-                    takeUntil(this._destroy$)
+                    switchMap(() => this.toolsService.pushPublish(toolId, options))
                 ).subscribe((result) => {
+                    if (this.destroyed) {
+                        return;
+                    }
                     const { taskId, expectation } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -453,9 +457,11 @@ export class ToolsListComponent implements OnInit, OnDestroy {
         this.loading = true;
         const toolId = tool.id;
         this.schemaService.checkReferences({ toolId }, 'Dry Run tool').pipe(
-            switchMap(() => this.toolsService.dryRun(toolId)),
-            takeUntil(this._destroy$)
+            switchMap(() => this.toolsService.dryRun(toolId))
         ).subscribe((data: any) => {
+            if (this.destroyed) {
+                return;
+            }
             const { policies, isValid, errors } = data;
             if (isValid) {
                 this.loadAllTools();

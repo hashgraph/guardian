@@ -55,6 +55,51 @@ describe('PoliciesComponent', () => {
         });
     });
 
+    describe('leaving the page while references are checked', () => {
+        it('still starts Dry Run but does not open its task', () => {
+            const response = new Subject<{ warnings: unknown[] }>();
+            const pushDryRun = vi.fn(() => of({ taskId: 'dry-run' }));
+            const navigate = vi.fn();
+            Object.assign(component, {
+                schemaService: { checkReferences: () => response },
+                policyEngineService: { pushDryRun },
+                router: { navigate },
+                cdRef: { detach: vi.fn() }
+            });
+
+            (component as any).executeDryRun({ id: 'policy' }, false);
+            component.ngOnDestroy();
+            response.next({ warnings: [] });
+            response.complete();
+
+            expect(pushDryRun).toHaveBeenCalledWith('policy', { enableMock: false });
+            expect(navigate).not.toHaveBeenCalled();
+        });
+
+        it('still publishes and clears the local drafts but does not open its task', () => {
+            const response = new Subject<{ warnings: unknown[] }>();
+            const pushPublish = vi.fn(() => of({ taskId: 'published' }));
+            const clearByKeyPrefixAcrossStores = vi.fn();
+            const navigate = vi.fn();
+            Object.assign(component, {
+                schemaService: { checkReferences: () => response },
+                policyEngineService: { pushPublish },
+                indexedDb: { clearByKeyPrefixAcrossStores, delete: vi.fn().mockResolvedValue(undefined) },
+                router: { navigate },
+                cdRef: { detach: vi.fn() }
+            });
+
+            (component as any).publish({ id: 'policy' }, { policyVersion: '1.0.0' });
+            component.ngOnDestroy();
+            response.next({ warnings: [] });
+            response.complete();
+
+            expect(pushPublish).toHaveBeenCalledWith('policy', { policyVersion: '1.0.0' });
+            expect(clearByKeyPrefixAcrossStores).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'policy__');
+            expect(navigate).not.toHaveBeenCalled();
+        });
+    });
+
     describe('setVersion previousVersion seeding', () => {
         it('seeds previousVersion from the highest related version', () => {
             component.policies = [

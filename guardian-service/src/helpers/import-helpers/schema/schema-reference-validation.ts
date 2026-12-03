@@ -119,8 +119,8 @@ export async function checkSchemaReferences(
                 });
         }
 
-        const records = await collectDefinitions([schema], store.findDraftChildren);
-        const drafts = new Map(records.flatMap(record => {
+        const chain = await collectDefinitions([schema], store.findDraftChildren);
+        const drafts = new Map(chain.flatMap(record => {
             const item = candidate(record);
             return item ? [[item.iri, item] as const] : [];
         }));

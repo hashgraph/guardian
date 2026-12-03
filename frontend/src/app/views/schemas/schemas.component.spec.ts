@@ -31,4 +31,22 @@ describe('Schema list reference validation', () => {
 
         expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
     });
+
+    it('still publishes after leaving the page but does not open its task', () => {
+        const response = new Subject<{ warnings: unknown[] }>();
+        const pushPublish = vi.fn(() => of({ taskId: 'publish-task' }));
+        const navigate = vi.fn();
+        const component = Object.assign(Object.create(SchemaConfigComponent.prototype), {
+            _destroy$: new Subject<void>(),
+            schemaService: { checkReferences: () => response, pushPublish },
+            router: { navigate }
+        });
+        component.publishSchema('schema', '1.0.0');
+        component.ngOnDestroy();
+        response.next({ warnings: [] });
+        response.complete();
+
+        expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
+        expect(navigate).not.toHaveBeenCalled();
+    });
 });
