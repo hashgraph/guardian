@@ -24,6 +24,8 @@ If values were autosaved the last time, the **Restore Autosave** dialog asks whe
 
 The Overview shows how many required answers are done and one card per section. Click **Start** (or **Continue**) to open the first section with missing answers, or click a section card. You can also click a section, or a sub-schema listed under the open section, in the rail on the left. Click **Hide menu** to hide the rail and **Show menu** to bring it back. A form without sub-schemas has no Overview: the fields are shown on one page.
 
+<figure><img src="../../../../.gitbook/assets/ui-request-form-overview.png" alt="The Overview of a request form: the sections on the left with the required answers counter, the progress circle and one card per section"><figcaption></figcaption></figure>
+
 **3. Fill in the sections**
 
 Required fields are marked with `*`. In a section:
@@ -34,6 +36,8 @@ Required fields are marked with `*`. In a section:
 * For a field with a suggestion, click **Use suggestion** to copy the suggested value.
 
 To change section, click **Next** or **Previous** in the footer, or the name of the next or previous section at the bottom of the page.
+
+<figure><img src="../../../../.gitbook/assets/ui-request-form-section.png" alt="A section of a request form: the side rail, the advisory text under a label, a locked default value, and the footer with Jump to next missing"><figcaption></figcaption></figure>
 
 **4. Find what is missing**
 
@@ -47,6 +51,8 @@ The footer shows *N of M required answered*. Click **Jump to next missing** to g
   * **Save Draft To File** downloads the current values as a JSON file. **Restore From Draft File** loads such a file. If the form already has values, or the file was made for another form, a dialog asks you to confirm first.
   * **Show field metadata** shows the key, type and path of each field under its label. Click the copy icon next to a path to copy it.
   * **Calculation preview** runs the policy's calculations without creating documents. See [Preview Calculations Before Submitting](../calculation-preview/preview-calculations.md).
+
+    <figure><img src="../../../../.gitbook/assets/ui-request-form-more-actions.png" alt="The More actions menu of a request form: Save Draft To File, Restore From Draft File, Show field metadata and Calculation preview"><figcaption></figcaption></figure>
 
 **6. Save your progress (optional)**
 
@@ -64,6 +70,8 @@ If a field is invalid, nothing is sent and the **Validation results** screen ope
 
 The **Rule checks** listed on the same screen do not prevent the document from being created.
 
+<figure><img src="../../../../.gitbook/assets/ui-request-form-validation-results.png" alt="The Validation results screen: the number of errors to fix, one row per field with Go to field, and Fix first error"><figcaption></figcaption></figure>
+
 **8. Complete the extra steps (if shown)**
 
 If the block collects evidence, the footer button is **Add Evidence Attachments**. Click it, add a comment, click **Attach** to add files, then click **Validate & Create** (or **Select Relayer Account**). See [Including Data Manually into Verifiable Credential Documents](../verifiable-credential-documents/2076-including-data-manually-into-vc-documents.md).
@@ -73,6 +81,8 @@ If the block uses relayer accounts, click **Select Relayer Account**, choose **U
 #### Result
 
 The **Document submitted** screen shows the details of the new document and the document itself. Click **JSON** to see its raw content and **Document** to go back to the formatted view. From here you can:
+
+<figure><img src="../../../../.gitbook/assets/ui-request-form-submitted.png" alt="The Document submitted screen: the details of the new document and its read-only view, with Duplicate as new draft and Create another"><figcaption></figcaption></figure>
 
 * Click **Duplicate as new draft** to open a new form with the same values. Submitting it creates a separate document.
 * Click **Create another** to open a new form for another document.

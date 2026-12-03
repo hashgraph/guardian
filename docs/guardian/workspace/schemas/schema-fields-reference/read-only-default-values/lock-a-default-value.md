@@ -46,6 +46,8 @@ Read-only Default is supported in Excel import and export.
 
 In the policy form, the field shows its Default and cannot be edited. When the document is saved, this field always gets the Default. This is also true when the document is sent through the API with a different value or without the field.
 
+<figure><img src="../../../../../.gitbook/assets/ui-read-only-default-form.png" alt="A field with a locked default value: the Default badge, a lock icon and the value that cannot be edited"><figcaption></figcaption></figure>
+
 #### Related
 
 * Concept: [Read-only Default Values](README.md)

@@ -40,6 +40,8 @@ When schemas are exported to Excel, each sheet has an **Advisory Text** column, 
 
 When the schema is used in a policy form, the hint is shown under the field label, above the input.
 
+<figure><img src="../../../../../.gitbook/assets/ui-advisory-text-form-hint.png" alt="A field of a request form with its hint shown under the label, above the input"><figcaption></figcaption></figure>
+
 #### Related
 
 * Concept: [Advisory Text](README.md)
