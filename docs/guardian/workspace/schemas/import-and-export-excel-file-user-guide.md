@@ -115,7 +115,7 @@ All schemas created for importing into Guardian must follow the design of the te
 * _**Parameter**_ – additional field for information relevant for some data types
   * Enum – unique name of the enumeration as listed in the shared **Enums** tab - list of possible options
   * Pattern – regular expression
-  * Help Text – text style, a JSON object with `bold`, `italic`, `size` and `color`. `italic` is optional and defaults to `false`, so workbooks without it keep working
+  * Help Text – text style as a JSON object, for example `{"bold":true,"italic":true,"color":"#1F3864","size":"18px"}`. The style is read from this cell only, not from the cell's own formatting. `italic` is optional and defaults to `false`, so workbooks without it keep working
   * Prefix – symbol
   * Postfix – symbol
   * Sub-Schema – name of the embedded schema (defaults to the **Description**)
