@@ -75,6 +75,8 @@ A readonly mapping is checked on the server when the document is submitted. The 
 
 In the block settings, select the **Preset Schema**. Root fields of this form are then mapped automatically to root fields of the preset schema with the same title, not readonly. Selecting another preset schema replaces all existing mappings, including nested and readonly ones. Use the trash button to remove the preset schema and all mappings. The form uses the preset whenever a **Preset Schema** is selected.
 
+<figure><img src="../../../../../.gitbook/assets/ui-request-block-preset-editor.png" alt="The preset editor of a Request block: mapped fields with their source, the readonly switch, a type mismatch warning and the Add new field list"><figcaption></figcaption></figure>
+
 * Each row is a mapped field of this form: pick the source field in the dropdown, and use the lock to make it readonly. The path of the field is shown under its title.
 * Rows are listed in the order of the `presetFields` JSON, and a field you have just added but not mapped yet is shown last. Fields of the form that are not mapped are not listed, they are offered in **Add new field**. Old entries without a source are left out of the saved JSON the next time you change a mapping.
 * Use **Add new field** to pre-fill another field of the form, root or nested. First choose the field of this form to fill, then pick the preset field its value comes from.

@@ -17,7 +17,7 @@ Policy authors can define clean, human-readable API endpoint aliases for their p
 1. Open the policy in the Policy Configurator. The documentation can be edited when the policy is Draft, Dry Run, Published or Discontinued and is not a remote policy, by a user with the policy update permission. Otherwise the dialog opens read-only.
 2. Open the **More actions** (⋮) menu in the top toolbar and select **API Documentation**.
 
-<figure><img src="../../.gitbook/assets/image (5) (1).png" alt=""><figcaption></figcaption></figure>
+   <figure><img src="../../.gitbook/assets/ui-policy-more-actions-menu.png" alt="The More actions menu of the policy editor, with API Documentation highlighted"><figcaption></figcaption></figure>
 
 ### 1.2. Add Endpoints
 
@@ -70,6 +70,8 @@ For a published, discontinued or dry-run policy the following also applies:
 ### 1.6. Broken aliases
 
 If a block that has an alias is removed from a draft policy, or its tag or type changes, the alias is no longer accessible. Guardian warns about this in three places: a notification after the policy is saved with the toolbar **Save**, the result of **Validate**, and the **API Documentation** dialog, which marks the rows whose block is missing or no longer supports API calls. The warnings do not block publishing; remove the alias or select another block to resolve them.
+
+<figure><img src="../../.gitbook/assets/ui-policy-api-documentation-dialog.png" alt="The Configure API Documentation dialog, with an endpoint whose block no longer exists marked in red"><figcaption></figcaption></figure>
 
 ***
 
