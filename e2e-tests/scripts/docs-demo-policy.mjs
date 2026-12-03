@@ -153,7 +153,6 @@ async function createSchemas(topicId) {
     const estimate = await createSchema(topicId, {
         name: 'Credit Estimate', description: 'Credits the report would issue', entity: SchemaEntity.VC,
         fields: [
-            text('project_name', 'Project name'),
             number('adjusted_reductions', 'Adjusted reductions (tCO2e)'),
             number('buffer_rate', 'Buffer rate'),
             number('credits', 'Estimated credits'),
