@@ -2716,7 +2716,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     white-space: pre-wrap;
 }
 
-.sc-rp-textarea[aria-label="Advisory text"] {
+.sc-rp-advisory {
     font-style: italic;
 }
 

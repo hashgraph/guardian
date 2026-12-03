@@ -1278,16 +1278,6 @@ export class XlsxToJson {
             }
 
             if (fieldType.name === 'Help Text') {
-                const format = worksheet
-                    .getCell(table.getCol(Dictionary.QUESTION), row)
-                    .getFont();
-                const font = xlsxToFont(format);
-                field.font = font;
-                field.textBold = font.bold;
-                field.textItalic = font.italic;
-                field.textColor = font.color;
-                field.textSize = font.size;
-
                 if (field.required === true) {
                     xlsxResult.addError({
                         type: 'error',
@@ -1325,7 +1315,7 @@ export class XlsxToJson {
                     const font = xlsxToFont(param);
                     field.font = font;
                     field.textBold = font.bold;
-                field.textItalic = font.italic;
+                    field.textItalic = font.italic;
                     field.textColor = font.color;
                     field.textSize = font.size;
                 }

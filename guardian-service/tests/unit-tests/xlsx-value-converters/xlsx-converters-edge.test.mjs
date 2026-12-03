@@ -327,7 +327,7 @@ describe('@unit value-converters edge: xlsxToFont', () => {
         assert.deepEqual(xlsxToFont('{bad'), {});
     });
 
-    it('returns {} for object input (function builds result but never returns it)', () => {
+    it('returns {} for object input (a cell font is not read, only the Parameter JSON)', () => {
         assert.deepEqual(xlsxToFont({ bold: true, size: 12 }), {});
         assert.deepEqual(xlsxToFont(null), {});
         assert.deepEqual(xlsxToFont(undefined), {});

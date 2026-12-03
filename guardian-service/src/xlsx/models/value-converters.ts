@@ -30,12 +30,6 @@ export function xlsxToFont(value: any): any {
     try {
         if (typeof value === 'string') {
             return JSON.parse(value);
-        } else if (value) {
-            const result: any = {};
-            result.bold = !!value.bold;
-            result.italic = !!value.italic;
-            result.size = value.size ? `${value.size}px` : '';
-            result.color = value?.color?.argb?.scale(2) || ''
         }
         return {};
     } catch (error) {
