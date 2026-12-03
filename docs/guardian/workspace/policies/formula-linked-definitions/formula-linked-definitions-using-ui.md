@@ -6,21 +6,17 @@
 
 The **Formulas** page lists the formula documents with their policy, topic and status. The **Policy** filter limits the list to one policy. The icons at the end of each row open the formula in the Formula Editor, export it, and delete it. A published formula cannot be deleted.
 
-![](<../../../../.gitbook/assets/0 (23).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formulas-list.png" alt="The Formulas page: the Policy filter, Create New and Import, and a formula row with its status and the edit, export and delete icons"><figcaption></figcaption></figure>
 
 ### **1.2 New formulas**
 
 Click **Create New**, enter a **Name**, an optional **Description**, select the **Policy** the formula belongs to, and click **Create**. The new formula appears in the list in Draft status. Click its edit icon to open it in the Formula Editor.
 
-<figure><img src="../../../../.gitbook/assets/1 (25).png" alt=""><figcaption></figcaption></figure>
-
-<figure><img src="../../../../.gitbook/assets/2 (27).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../../../.gitbook/assets/ui-formulas-create-dialog.png" alt="The Create New dialog of a formula, with a name, a description and the policy"><figcaption></figcaption></figure>
 
 ### **1.3 Configuration**
 
 The Formula Editor has a top bar, the list of the formula's items on the left, and the editor of the selected item on the right.
-
-![](<../../../../.gitbook/assets/3 (23).png>)
 
 #### **1.3.1 Top bar**
 
@@ -159,7 +155,7 @@ Click the status in the Formula Editor and choose **Dry Run** or **Publish**. **
 
 Publishing a policy also publishes its formulas. Formulas created after the policy has been published are published separately, from the Formula Editor. In the latter case the Policy archive file will not include the Formula definitions but otherwise will also be fully functional.
 
-<figure><img src="../../../../.gitbook/assets/17 (15).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../../../.gitbook/assets/ui-formulas-status-menu.png" alt="The status menu of a formula in the Formulas list, opened from the Draft status"><figcaption></figcaption></figure>
 
 ## **3. Viewing**
 
