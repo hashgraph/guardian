@@ -51,6 +51,13 @@ describe('removeFigures', () => {
         assert.deepEqual(removed, ['old (1).png', 'old2.png']);
     });
 
+    it('removes Markdown images, also in the angle-bracket form GitBook writes for names with spaces', () => {
+        const page = 'Text.\n\n![](<../../../.gitbook/assets/4 (21).png>)\n\nMore.\n\n![alt](../../.gitbook/assets/plain.png)\n\nEnd.\n';
+        const { markdown, removed } = removeFigures(page, ['4 (21).png', 'plain.png']);
+        assert.equal(markdown, 'Text.\n\nMore.\n\nEnd.\n');
+        assert.deepEqual(removed, ['4 (21).png', 'plain.png']);
+    });
+
     it('leaves images of other assets whose names end the same way', () => {
         const page = '<figure><img src="../.gitbook/assets/bold.png" alt=""><figcaption></figcaption></figure>\n';
         assert.deepEqual(removeFigures(page, ['old.png']), { markdown: page, removed: [] });

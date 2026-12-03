@@ -9,6 +9,7 @@ const FRAME_PADDING = 32;
 const FRAME_MARGIN = 40;
 const TARGET = 'data-docs-target';
 const CALLOUT = 'data-docs-callout';
+const EXTRA = 'data-docs-extra';
 const STYLE_ID = 'docs-screenshot-style';
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -24,8 +25,9 @@ const FULL_PAGE_CSS = `app-new-header .user-box, app-new-header .balance-chip { 
 // Only the target and what it contains are painted; its ancestors stay hidden, so their backgrounds do not show.
 const FRAME_CSS = `
 html, body { background: #EEF1F5 !important; }
-body *:not([${TARGET}]):not([${TARGET}] *):not([${CALLOUT}]) { visibility: hidden !important; }
-[${TARGET}] { visibility: visible !important; border-radius: 12px !important; overflow: hidden !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important; }
+body *:not([${TARGET}]):not([${TARGET}] *):not([${EXTRA}]):not([${EXTRA}] *):not([${CALLOUT}]) { visibility: hidden !important; }
+[${TARGET}], [${EXTRA}] { visibility: visible !important; }
+[${TARGET}] { border-radius: 12px !important; overflow: hidden !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important; }
 `;
 
 // Call in beforeEach: the pages open in the Light theme of `username` and the maps show a plain tile instead of
@@ -45,24 +47,28 @@ function addStyle(doc, css) {
 function cleanUp(doc) {
     doc.getElementById(STYLE_ID)?.remove();
     doc.querySelectorAll(`[${CALLOUT}]`).forEach((element) => element.remove());
+    doc.querySelectorAll(`[${EXTRA}]`).forEach((element) => element.removeAttribute(EXTRA));
     doc.querySelectorAll(`[${TARGET}]`).forEach((element) => {
         element.removeAttribute(TARGET);
-        element.style.removeProperty('margin-right');
+        element.style.removeProperty('transform');
+        element.style.removeProperty('padding');
         element.style.removeProperty('max-height');
         element.style.removeProperty('background-color');
     });
 }
 
-// A framed capture needs FRAME_MARGIN of free viewport around the element: an element that reaches the right or
-// bottom edge is narrowed or shortened, one that reaches the top or left edge cannot be framed.
+// A framed capture needs FRAME_MARGIN of free viewport around the element. An element that reaches the right or bottom
+// edge is moved away from it, with a transform because margins do nothing in a flex or table layout; one that has no
+// room above to move up (a full-height panel) is shortened instead. One that still does not fit is refused.
 function fitInViewport(id, element, win) {
     const before = element.getBoundingClientRect();
-    const overflowRight = before.right - (win.innerWidth - FRAME_MARGIN);
-    if (overflowRight > 0) {
-        element.style.setProperty('margin-right', `${overflowRight}px`, 'important');
+    const shiftLeft = Math.max(0, before.right - (win.innerWidth - FRAME_MARGIN));
+    const overflowBottom = Math.max(0, before.bottom - (win.innerHeight - FRAME_MARGIN));
+    const canMoveUp = before.top - overflowBottom >= FRAME_PADDING;
+    if (shiftLeft || (overflowBottom && canMoveUp)) {
+        element.style.setProperty('transform', `translate(${-shiftLeft}px, ${canMoveUp ? -overflowBottom : 0}px)`, 'important');
     }
-    const overflowBottom = before.bottom - (win.innerHeight - FRAME_MARGIN);
-    if (overflowBottom > 0) {
+    if (overflowBottom && !canMoveUp) {
         element.style.setProperty('max-height', `${before.height - overflowBottom}px`, 'important');
     }
     const after = element.getBoundingClientRect();
@@ -72,6 +78,17 @@ function fitInViewport(id, element, win) {
         const box = ['left', 'top', 'right', 'bottom'].map((side) => `${side} ${Math.round(after[side])}`).join(', ');
         throw new Error(`Docs capture "${id}": the element (${box}) does not leave ${FRAME_PADDING}px of viewport around it; capture a smaller element or a full page`);
     }
+}
+
+// The target, and the extra elements painted with it, plus the frame padding, kept inside the viewport.
+function framedArea(doc) {
+    const rects = [...doc.querySelectorAll(`[${TARGET}], [${EXTRA}]`)].map((element) => element.getBoundingClientRect());
+    const win = doc.defaultView;
+    const left = Math.max(0, Math.min(...rects.map((rect) => rect.left)) - FRAME_PADDING);
+    const top = Math.max(0, Math.min(...rects.map((rect) => rect.top)) - FRAME_PADDING);
+    const right = Math.min(win.innerWidth, Math.max(...rects.map((rect) => rect.right)) + FRAME_PADDING);
+    const bottom = Math.min(win.innerHeight, Math.max(...rects.map((rect) => rect.bottom)) + FRAME_PADDING);
+    return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 // An orange box around the element a step refers to, with its step number at the top-left corner.
@@ -85,18 +102,25 @@ function drawCallout(id, $highlight, number) {
     const box = doc.createElement('div');
     box.setAttribute(CALLOUT, '');
     box.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;visibility:visible !important;left:${rect.left - 6}px;top:${rect.top - 6}px;width:${rect.width + 12}px;height:${rect.height + 12}px;border:3px solid #F97316;border-radius:10px;box-sizing:border-box;`;
+    doc.body.append(box);
+    if (number === null) {
+        return;
+    }
     const marker = doc.createElement('div');
     marker.setAttribute(CALLOUT, '');
     marker.textContent = String(number);
     marker.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;visibility:visible !important;left:${rect.left - 22}px;top:${rect.top - 22}px;width:28px;height:28px;border-radius:50%;background:#F97316;color:#fff;font:700 15px/28px Inter, sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);`;
-    doc.body.append(box, marker);
+    doc.body.append(marker);
 }
 
 // Saves cypress/screenshots/docs/<spec>/<id>.png; the manifest says where the image goes in the docs.
 //   target: selector of the one element to capture, framed; or fullPage: true for the whole viewport.
-//   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1).
+//   inset: padding in px added inside the target, for a section that has none of its own and would touch the frame.
+//   alsoVisible: selector (or list) of elements outside the target that stay painted, such as the open list of a dropdown.
+//   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1; null: no number,
+//   for a sentence that is not a numbered step).
 //   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes).
-export function captureDoc(id, { target, fullPage = false, highlight, step = 1, replaceText = {} }) {
+export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisible = [], highlight, step = 1, replaceText = {} }) {
     if (!ID_PATTERN.test(id)) {
         throw new Error(`Docs capture id "${id}" must be lowercase words joined by hyphens`);
     }
@@ -107,6 +131,9 @@ export function captureDoc(id, { target, fullPage = false, highlight, step = 1, 
     cy.document().its('fonts.status', { timeout: TIMEOUTS.ui }).should('equal', 'loaded');
     for (const [selector, text] of Object.entries(replaceText)) {
         cy.get(selector).then(($elements) => $elements.each((_, element) => { element.textContent = text; }));
+    }
+    for (const selector of [alsoVisible].flat()) {
+        cy.get(selector).should('be.visible').then(($extra) => $extra.each((_, element) => element.setAttribute(EXTRA, '')));
     }
     cy.document().then((doc) => addStyle(doc, fullPage ? STILL_PAGE_CSS + FULL_PAGE_CSS : STILL_PAGE_CSS));
     if (target) {
@@ -121,6 +148,9 @@ export function captureDoc(id, { target, fullPage = false, highlight, step = 1, 
                 element.style.setProperty('background-color', '#fff', 'important');
             }
             addStyle(element.ownerDocument, FRAME_CSS);
+            if (inset) {
+                element.style.setProperty('padding', `${inset}px`, 'important');
+            }
             fitInViewport(id, element, win);
         });
     }
@@ -129,7 +159,8 @@ export function captureDoc(id, { target, fullPage = false, highlight, step = 1, 
         cy.get(highlight).should('be.visible').then(($highlight) => drawCallout(id, $highlight, step));
     }
     if (target) {
-        cy.get(`[${TARGET}]`).screenshot(id, { padding: FRAME_PADDING, overwrite: true });
+        // A clip of the viewport, not an element screenshot: that one scrolls the page, which closes an open dropdown.
+        cy.document().then((doc) => cy.screenshot(id, { capture: 'viewport', clip: framedArea(doc), overwrite: true }));
     } else {
         cy.screenshot(id, { capture: 'viewport', overwrite: true });
     }

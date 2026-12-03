@@ -48,8 +48,10 @@ export function insertFigure(markdown, sentence, figure) {
     return lines.join('\n');
 }
 
-const referencesAsset = (line, name) => line.includes(`${ASSETS_DIR}/${name}"`) || line.includes(`${ASSETS_DIR}/${encodeURI(name)}"`)
-    || line.includes(`${ASSETS_DIR}/${name})`) || line.includes(`${ASSETS_DIR}/${encodeURI(name)})`);
+// A source ends with the quote of <img src="…">, the parenthesis of ![](…) or the bracket of ![](<…>), the form GitBook
+// writes for names with spaces. The name may also be percent-encoded.
+const referencesAsset = (line, name) => [name, encodeURI(name)]
+    .some((candidate) => ['"', ')', '>'].some((end) => line.includes(`${ASSETS_DIR}/${candidate}${end}`)));
 
 // Removes the lines that show one of the assets (a figure, an <img> or a Markdown image), and one of the two blank
 // lines that surrounded each.
