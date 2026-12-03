@@ -1,5 +1,6 @@
 import type { MockedObject } from "vitest";
 import { of } from 'rxjs';
+import { fromLonLat } from 'ol/proj';
 import { GeoJsonService } from 'src/app/services/geo-json.service';
 import { GeoFileLink } from 'src/app/services/geo-file-persistence.service';
 import { GeojsonTypeComponent } from './geojson-type.component';
@@ -383,5 +384,49 @@ describe('GeojsonTypeComponent geometry dialog', () => {
 
         expect(value).toEqual({ type: 'Point', coordinates: [1, 2] });
         expect(interaction).toEqual({ dirty: false, touched: false });
+    });
+
+    describe('picking a shape of a file by a click on the map', () => {
+        let host: HTMLElement;
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            host = document.createElement('div');
+            host.style.cssText = 'width: 400px; height: 400px; position: fixed; left: 0; top: 0;';
+            document.body.appendChild(host);
+        });
+
+        afterEach(() => {
+            component.ngOnDestroy();
+            host.remove();
+            vi.useRealTimers();
+        });
+
+        it('picks a polygon in a field that allows only Polygon', () => {
+            component.availableOptions = ['Polygon'];
+            (component as any).applyAvailableOptionsFilter();
+            component.dialogTab = 'file';
+            component.onUploadMultiLocationFile({
+                type: 'FeatureCollection',
+                features: [{
+                    type: 'Feature', properties: {},
+                    geometry: { type: 'Polygon', coordinates: [[[10, 10], [12, 10], [12, 12], [10, 12], [10, 10]]] }
+                }]
+            } as any);
+            const map = (component as any).buildMap(host, true);
+            component.dialogMap = map;
+            map.setSize([400, 400]);
+            map.getView().setCenter(fromLonLat([11, 11]));
+            map.getView().setZoom(8);
+            map.renderSync();
+
+            const coordinate = fromLonLat([11, 11]);
+            map.dispatchEvent({ type: 'singleclick', coordinate, pixel: map.getPixelFromCoordinate(coordinate) } as any);
+            vi.runAllTimers();
+
+            expect(component.geometriesList.length).toBe(1);
+            expect(component.geometriesList[0].type).toBe('Polygon');
+            expect(component.importedLocations.length).toBe(0);
+        });
     });
 });

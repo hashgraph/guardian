@@ -328,9 +328,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
     private selectedFeatureIndex: number = 0;
     private selectedRingIndex: number = 0;
 
-    private lastSelectedGeometry: any;
-    private lastSelectedCoordinates: any[] = [];
-
     public geometriesList: {
         id: string,
         type: GeoJsonType,
@@ -1043,8 +1040,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                         if (ring.intersectsCoordinate(clickCoord)) {
                             this.selectedRingIndex = i;
 
-                            this.lastSelectedGeometry = feature;
-                            this.lastSelectedCoordinates = clickCoord;
                             break;
                         }
                     }
@@ -1227,21 +1222,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             type: 'FeatureCollection',
             features: shapeFeatures,
         });
-
-        // todo on feature collection
-        if (this.type == GeoJsonType.POLYGON && this.lastSelectedGeometry) {
-            const coords = this.parsedCoordinates;
-            const clickCoord = this.lastSelectedCoordinates;
-
-            for (let i = 0; i < coords.length; i++) {
-                const ring = new Polygon([coords[i]]);
-                if (ring.intersectsCoordinate(clickCoord)) {
-                    this.selectedRingIndex = i;
-
-                    break;
-                }
-            }
-        }
 
         this.geoShapesSource?.clear(true);
         this.geoShapesSource?.addFeatures(features);
