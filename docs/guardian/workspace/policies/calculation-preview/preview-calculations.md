@@ -20,7 +20,11 @@ Run a policy's calculations on the values you have entered and check the result 
 2. Click **More actions** (`…`) in the top right corner of the form.
 3. Turn on **Calculation preview**. The hint below it says *Run this policy's calculations without creating documents*.
 
+   <figure><img src="../../../../.gitbook/assets/ui-calc-preview-switch.png" alt="The More actions menu of the request form with the Calculation preview switch highlighted"><figcaption></figcaption></figure>
+
 The form now shows the banner *Calculation preview is on.* The banner also shows how many fields the calculations read, for example *Only the 6 fields the calculations read are required.* The submit button changes to **Preview**, and the steps at the top change to **Fill form** and **Calculation preview**. The banner has an **Exit calculation preview** button on its right side.
+
+<figure><img src="../../../../.gitbook/assets/ui-calc-preview-banner.png" alt="The request form with Calculation preview on: the banner, the Fill form and Calculation preview steps and the Preview button"><figcaption></figcaption></figure>
 
 **2. Fill in the required fields**
 
@@ -33,14 +37,22 @@ Typing in a text or number field does not start a new check. The required fields
 
 1. Click **Preview**.
 2. If a value the calculation needs is still empty, a page opens with the heading *The calculations need N more values*. Each empty field is marked **Missing**. Click **Go to field** next to a field, or **Fix first error**. Fill in the value and click **Preview** again. Failed **Rule checks** listed on the same page are for information and do not block Preview.
+
+   <figure><img src="../../../../.gitbook/assets/ui-calc-preview-missing-values.png" alt="The page The calculations need N more values, with the missing fields and Go to field"><figcaption></figcaption></figure>
+
 3. When all needed values are filled in, the form is locked and shows *Running calculation preview…* while the chain runs. Then the **Preview results** page opens.
 
 **4. Check the results**
 
 1. Review the document list on the left. The **Input document** is first, followed by the documents the chain produced. The page opens the first **Final document**, or the last document when none is final.
+
+   <figure><img src="../../../../.gitbook/assets/ui-calc-preview-results.png" alt="Preview results: the input document, the intermediate documents collapsed in one row, and the final document open"><figcaption></figcaption></figure>
+
 2. Intermediate documents are collapsed into a row with arrows, for example **1 intermediate document**. Click the row to show them.
 3. Click a document to open it. Use the **Document** or **JSON** view to check the calculated values.
 4. If an **Incomplete result** button is shown, click it. The page *The preview is incomplete* lists the messages from the chain, each with the type of the block that produced it. Click **Back to results** to return to the document list.
+
+   <figure><img src="../../../../.gitbook/assets/ui-calc-preview-incomplete.png" alt="The page The preview is incomplete, with the message of the block that stopped the chain"><figcaption></figcaption></figure>
 
 **5. Change values or submit**
 
