@@ -176,8 +176,6 @@ Formulas are shown next to the fields they are linked to:
 
 * **Schema Editor preview**: the **Preview** tab shows the cards of the schema being edited, including assignments not yet saved.
 
-![](<../../../../.gitbook/assets/18 (13).png>)
-
 The View Formula dialog shows the linked formulas and provides facilities to navigate through their components. It has these tabs:
 
 * **Diagram**: opens first. It shows the formula components as a graph, with the values of the document; see [Formulas Graphical View](formulas-graphical-view.md).
@@ -186,10 +184,6 @@ The View Formula dialog shows the linked formulas and provides facilities to nav
 * **Info**: where the formula comes from in the methodology (the **Source** of the item), or **No source information.**
 
   <figure><img src="../../../../.gitbook/assets/ui-formula-view-info.png" alt="The Info tab of the View Formula dialog: methodology, section, equation and page"><figcaption></figcaption></figure>
-
-![](<../../../../.gitbook/assets/19 (11).png>)
-
-![](<../../../../.gitbook/assets/20 (8).png>)
 
 ## **4. Access**
 

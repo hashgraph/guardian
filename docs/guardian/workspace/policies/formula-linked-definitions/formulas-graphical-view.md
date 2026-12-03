@@ -13,8 +13,6 @@ At its core, this feature provides:
 
 It is the **Diagram** tab of the View Formula dialog, the tab that opens first, and is designed to help policy authors understand how formulas, variables, schema fields, and linked document values are connected.
 
-<figure><img src="../../../../.gitbook/assets/unknown (4) (1) (1).png" alt=""><figcaption></figcaption></figure>
-
 ## 2. Purpose
 
 The purpose of this feature is to make complex formula configurations easier to inspect and debug by:
@@ -38,8 +36,6 @@ After a VC document has been created, the Formulas Diagram view can be accessed 
 3.  The View Formula dialog opens on the **Diagram** tab.
 
     <figure><img src="../../../../.gitbook/assets/ui-formula-view-diagram.png" alt="The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons"><figcaption></figcaption></figure>
-
-    <figure><img src="../../../../.gitbook/assets/unknown (1) (1) (1) (1) (2).png" alt=""><figcaption></figcaption></figure>
 
 ### 4. Graphical view
 

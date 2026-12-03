@@ -21,9 +21,9 @@ In the table row of the document, click the button that shows it. The policy aut
 
 The Overview shows how many fields are provided and one card per section. Click a section card to open it, or **Document details** to see the ID, issuer, issue date and proof. For a map field, click **Open in** followed by the section name to go to the map.
 
-<figure><img src="../../../../../.gitbook/assets/ui-document-view-details.png" alt="The Document details card: the document ID, the issuer, the issue date, the relayer account and Show proof"><figcaption></figcaption></figure>
-
 <figure><img src="../../../../../.gitbook/assets/ui-document-view-overview.png" alt="The Overview of a document: the sections in the rail, the number of fields provided and one card per section"><figcaption></figcaption></figure>
+
+<figure><img src="../../../../../.gitbook/assets/ui-document-view-details.png" alt="The Document details card: the document ID, the issuer, the issue date, the relayer account and Show proof"><figcaption></figcaption></figure>
 
 A document without sub-schemas has no Overview: its details and fields are shown on one page.
 

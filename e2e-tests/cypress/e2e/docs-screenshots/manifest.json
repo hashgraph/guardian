@@ -248,16 +248,16 @@
     "alt": "A GeoJSON field with its map, the summary of its shapes, Download GeoJSON, Edit and Clear"
   },
   {
-    "id": "document-view-overview",
-    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
-    "after": "The Overview shows how many fields are provided",
-    "alt": "The Overview of a document: the sections in the rail, the number of fields provided and one card per section"
-  },
-  {
     "id": "document-view-details",
     "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
     "after": "**Document details** to see the ID, issuer, issue date and proof",
     "alt": "The Document details card: the document ID, the issuer, the issue date, the relayer account and Show proof"
+  },
+  {
+    "id": "document-view-overview",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "The Overview shows how many fields are provided",
+    "alt": "The Overview of a document: the sections in the rail, the number of fields provided and one card per section"
   },
   {
     "id": "document-view-records",
@@ -293,13 +293,22 @@
     "id": "formula-view-info",
     "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
     "after": "* **Info**: where the formula comes from in the methodology",
-    "alt": "The Info tab of the View Formula dialog: methodology, section, equation and page"
+    "alt": "The Info tab of the View Formula dialog: methodology, section, equation and page",
+    "replaces": [
+      "18 (13).png",
+      "19 (11).png",
+      "20 (8).png"
+    ]
   },
   {
     "id": "formula-view-diagram",
     "page": "guardian/workspace/policies/formula-linked-definitions/formulas-graphical-view.md",
     "after": "3.  The View Formula dialog opens on the **Diagram** tab.",
-    "alt": "The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons"
+    "alt": "The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons",
+    "replaces": [
+      "unknown (4) (1) (1).png",
+      "unknown (1) (1) (1) (1) (2).png"
+    ]
   },
   {
     "id": "schema-rules-list",
