@@ -7,6 +7,8 @@ import { TIMEOUTS } from './CustomHelpers/timeouts';
 const FRAME_PADDING = 32;
 // room left between a framed element and the viewport edges: the padding plus the shadow
 const FRAME_MARGIN = 40;
+// how long the canvases of a map must stay the same before it is captured
+const MAP_SETTLE_MS = 500;
 const TARGET = 'data-docs-target';
 const CALLOUT = 'data-docs-callout';
 const EXTRA = 'data-docs-extra';
@@ -39,6 +41,38 @@ export function useDocsLook(username) {
         win.localStorage.setItem(`GUARDIAN_APP_THEME:${username}`, 'light');
     });
     cy.intercept({ url: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\// }, { fixture: 'docs/tile.png' });
+}
+
+// A cheap summary of what a canvas shows: the sum of one byte in every sixty-fourth.
+function canvasFingerprint(canvas) {
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let sum = 0;
+    for (let index = 0; index < pixels.length; index += 64) {
+        sum += pixels[index];
+    }
+    return sum;
+}
+
+// A map canvas shows something when a pixel differs from the first one, which is the plain tile.
+function hasDrawnShapes(canvas) {
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const [red, green, blue] = pixels;
+    for (let index = 4; index < pixels.length; index += 4) {
+        if (Math.abs(pixels[index] - red) > 8 || Math.abs(pixels[index + 1] - green) > 8 || Math.abs(pixels[index + 2] - blue) > 8) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Replaces the text of the element, leaving its child elements (a label next to a value) as they are.
+function replaceTextNodes(element, text) {
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent.trim()) {
+            node.textContent = typeof text === 'function' ? text(node.textContent) : text;
+        }
+    }
 }
 
 function addStyle(doc, css) {
@@ -128,14 +162,22 @@ function drawCallout(id, $highlight, number) {
 // The demo policy copies are named `Docs 3.8 demo <random>`, and their ids are in URLs: show them without the variable part.
 export const hideCopySuffix = (text) => text.replace(/(Docs 3\.8 demo) \d+/g, '$1').replace(/[0-9a-f]{24}/g, '6a1b2c3d4e5f60718293a4b5');
 
+// The Document details card of a document view shows its id, its issuer DID and its issue date, which change at each run.
+// `scope` is a selector that limits them to one view.
+export const documentDetailsMasks = (scope = '') => ({
+    [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Document ID")) .sf-dd-mono`]: 'urn:uuid:6a1b2c3d-4e5f-4071-8293-a4b5c6d7e8f9',
+    [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Issuer")) .sf-dd-mono`]: 'did:hedera:testnet:8mVq3LkRt2XaYb6NfH4cZpW1sE7uDgJ5oKiA9TxBnC2y_0.0.1001',
+    [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Issued")) .sf-ro-value`]: 'Dec 1, 2026, 9:00 AM',
+});
+
 // Saves cypress/screenshots/docs/<spec>/<id>.png; the manifest says where the image goes in the docs.
 //   target: selector of the one element to capture, framed; or fullPage: true for the whole viewport.
 //   inset: padding in px added inside the target, for a section that has none of its own and would touch the frame.
 //   alsoVisible: selector (or list) of elements outside the target that stay painted, such as the open list of a dropdown.
 //   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1; null: no number,
 //   for a sentence that is not a numbered step).
-//   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes); the text can be a
-//   function of the current text. The demo policy copy has a random suffix: use hideCopySuffix.
+//   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes); it replaces the text
+//   nodes of the elements, and the text can be a function of the current text. The demo policy copy has a random suffix: use hideCopySuffix.
 export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisible = [], highlight, step = 1, replaceText = {} }) {
     if (!ID_PATTERN.test(id)) {
         throw new Error(`Docs capture id "${id}" must be lowercase words joined by hyphens`);
@@ -145,8 +187,29 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     }
     cy.window().its('devicePixelRatio').should('equal', Cypress.expose('docsScaleFactor'), 'pixel ratio of a run with cypress.docs.config.js');
     cy.document().its('fonts.status', { timeout: TIMEOUTS.ui }).should('equal', 'loaded');
+    // a form or a page dims itself while it loads
+    cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
+        expect($body.find('.guardian-loading:visible').length, 'loading indicators on the page').to.eq(0);
+    });
+    // an OpenLayers map draws its tiles and then its shapes, and animates when it fits them: wait until each map of the
+    // capture shows a shape and has not changed for a moment
+    const mapState = { fingerprint: null, since: 0 };
+    cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
+        const viewports = (target ? $body.find(target) : $body).find('.ol-viewport').toArray();
+        const undrawn = viewports.filter((viewport) => ![...viewport.querySelectorAll('canvas')].some(hasDrawnShapes));
+        expect(undrawn.length, 'maps that show no shape yet').to.eq(0);
+        if (!viewports.length) {
+            return;
+        }
+        const fingerprint = viewports.map((viewport) => [...viewport.querySelectorAll('canvas')].map(canvasFingerprint).join(',')).join(';');
+        if (fingerprint !== mapState.fingerprint) {
+            mapState.fingerprint = fingerprint;
+            mapState.since = Date.now();
+        }
+        expect(Date.now() - mapState.since, 'ms since the maps last changed').to.be.at.least(MAP_SETTLE_MS);
+    });
     for (const [selector, text] of Object.entries(replaceText)) {
-        cy.get(selector).then(($elements) => $elements.each((_, element) => { element.textContent = typeof text === 'function' ? text(element.textContent) : text; }));
+        cy.get(selector).then(($elements) => $elements.each((_, element) => replaceTextNodes(element, text)));
     }
     for (const selector of [alsoVisible].flat()) {
         cy.get(selector).should('be.visible').then(($extra) => $extra.each((_, element) => element.setAttribute(EXTRA, '')));
