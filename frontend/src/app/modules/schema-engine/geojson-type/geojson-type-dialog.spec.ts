@@ -429,4 +429,39 @@ describe('GeojsonTypeComponent geometry dialog', () => {
             expect(component.importedLocations.length).toBe(0);
         });
     });
+
+    describe('right-click on the map', () => {
+        let host: HTMLElement;
+
+        beforeEach(() => {
+            host = document.createElement('div');
+            host.style.cssText = 'width: 400px; height: 400px; position: fixed; left: 0; top: 0;';
+            document.body.appendChild(host);
+        });
+
+        afterEach(() => {
+            component.ngOnDestroy();
+            host.remove();
+        });
+
+        it('leaves the shape and the browser context menu alone', () => {
+            const ring = [[10, 10], [12, 10], [12, 12], [10, 12], [10, 10]];
+            value = { type: 'Polygon', coordinates: [ring.map(p => [...p])] };
+            component.loadValue();
+            component.dialogTab = 'manual';
+            const map = (component as any).buildMap(host, true);
+            component.dialogMap = map;
+            map.setSize([400, 400]);
+            map.getView().setCenter(fromLonLat([11, 11]));
+            map.getView().setZoom(8);
+            map.renderSync();
+
+            const [x, y] = map.getPixelFromCoordinate(fromLonLat([11, 11]));
+            const event = new MouseEvent('contextmenu', { clientX: x, clientY: y, bubbles: true, cancelable: true });
+            map.getViewport().dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(component.geometriesList[0].coordinates[0].length).toBe(5);
+        });
+    });
 });
