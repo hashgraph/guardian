@@ -1,4 +1,4 @@
-# Climate Action Reserve’s U.S. Landfill Protocol Version 6.0
+# Climate Action Reserve’s U.S. Landfill Protocol Version 6.0 1
 
 ## Table of Contents
 
