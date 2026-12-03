@@ -93,7 +93,7 @@ Restart is used to reset the state of the Policy by removing all the records for
 
 By clicking the refresh icon (tooltip **Restart dry run**) on the right side of the top bar.
 
-![](../../../../.gitbook/assets/dr9.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-top-bar.png" alt="The top bar of a policy in Dry Run: the policy name and status, the Acting as chip, Edit, Restart dry run, the savepoint and record buttons and the view button, with the restart button marked"><figcaption></figcaption></figure>
 
 #### 4.2.2 By calling the API
 
@@ -113,7 +113,7 @@ The system provides a facility for the creation of ‘virtual’ users to enable
 
 Virtual User can be created by opening the **Acting as** menu in the top bar and clicking **Create virtual user**, as shown below:
 
-![](../../../../.gitbook/assets/dr10.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-create-virtual-user.png" alt="The Acting as menu of the top bar, with Create virtual user marked"><figcaption></figcaption></figure>
 
 #### 4.3.2 By calling an API
 
@@ -135,7 +135,7 @@ Virtual user can be selected in multiple ways:
 
 Virtual user can be selected by opening the **Acting as** menu in the top bar and clicking the respective user, as shown below:
 
-![](../../../../.gitbook/assets/dr11.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-acting-as-menu.png" alt="The Acting as menu listing the Administrator and the virtual users, with a virtual user marked"><figcaption></figcaption></figure>
 
 #### 4.4.2 By calling the API
 
@@ -151,7 +151,7 @@ To get complete information on above API, please check : [Log virtual user into 
 
 The view button on the right side of the top bar (tooltip **Switch view**) shows the name of the current view and opens a menu with the available views: **Policy**, the **Technical views** (**Transactions**, **Artifacts**, **IPFS**) and the **Developer tools** (**Mock config**, **Mock data**). The **Policy** view shows the complete Policy, where the policy is run and its forms are filled in.
 
-![](<../../../../.gitbook/assets/Screen Shot 2022-08-15 at 12.21.49 PM.png>)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-view-menu.png" alt="The view menu: Policy, the Technical views Transactions, Artifacts and IPFS, and the Developer tools Mock config and Mock data"><figcaption></figcaption></figure>
 
 #### 4.6 Transactions
 
@@ -163,7 +163,7 @@ These transactions can be viewed in different ways:
 
 All the transactions can be viewed by selecting **Transactions** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr13.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-transactions-view.png" alt="The Transactions view: a table of the virtual transactions with date, type, owner and size"><figcaption></figcaption></figure>
 
 #### 4.6.2 By calling an API
 
@@ -185,7 +185,7 @@ These Artifacts can be viewed in different ways:
 
 All the Artifacts can be viewed by selecting **Artifacts** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr14.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-artifacts-view.png" alt="The Artifacts view: a table of the documents created by the policy with date, type, owner and size"><figcaption></figcaption></figure>
 
 #### 4.7.2 By calling an API
 
@@ -207,7 +207,7 @@ There are different ways to view the list of files:
 
 To view the list of the files, that will be stored in IPFS, select **IPFS** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr15.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-ipfs-view.png" alt="The IPFS view: a table of the files that would be stored in IPFS, with their size and URL"><figcaption></figcaption></figure>
 
 #### 4.8.2 By calling an API
 
