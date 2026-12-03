@@ -166,8 +166,14 @@ Publishing a policy also publishes its formulas. Formulas created after the poli
 Formulas are shown next to the fields they are linked to:
 
 * **Request forms**: under a linked field, a card shows the formula expression (or the text). Click the card to see the item name, its description and the **Where** table, which lists the related items in the order of their **Relationships**, with the value of constants. **Open details** opens the View Formula dialog. Formulas with a display condition appear and disappear as the user fills in the form. Formulas generated from Math Blocks are not shown on request forms.
+
+  <figure><img src="../../../../.gitbook/assets/ui-formula-card-form.png" alt="A field of a request form with its formula card opened: the item name and the Where table of its relationships"><figcaption></figcaption></figure>
+
 * **Documents**: read-only documents show the same cards, filtered by the display conditions against the document values. A field written by a Math Block also has an Fx button (**Formulas**) next to its label, which opens the formulas generated from the Math Block (see [Math Block](../policy-creation/introduction/mathblock.md#id-1.2-visualization-at-policy-runtime)).
 * **Tables**: a Table field with declared columns shows an Fx button next to each column header that has a linked formula, in forms and in documents. In documents, cells filled by a Math Block grid have their own Fx button. The button tooltip names the column and, for a cell, the row.
+
+  <figure><img src="../../../../.gitbook/assets/ui-formula-fx-table-column.png" alt="A Table field with the Fx button next to the header of a column that has a linked formula"><figcaption></figcaption></figure>
+
 * **Schema Editor preview**: the **Preview** tab shows the cards of the schema being edited, including assignments not yet saved.
 
 ![](<../../../../.gitbook/assets/18 (13).png>)
@@ -178,6 +184,8 @@ The View Formula dialog shows the linked formulas and provides facilities to nav
 * **Formulas**: a navigation tree of the formula components, with the details of the selected one. Click a link or a relationship to move to that component. This tab is not shown when the dialog is opened from a request form, because the form has no stored values yet.
 * **Files**: the files attached to the formula.
 * **Info**: where the formula comes from in the methodology (the **Source** of the item), or **No source information.**
+
+  <figure><img src="../../../../.gitbook/assets/ui-formula-view-info.png" alt="The Info tab of the View Formula dialog: methodology, section, equation and page"><figcaption></figcaption></figure>
 
 ![](<../../../../.gitbook/assets/19 (11).png>)
 
