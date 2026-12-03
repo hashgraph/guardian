@@ -24,12 +24,12 @@ The Formula Editor has a top bar, the list of the formula's items on the left, a
 
 #### **1.3.1 Top bar**
 
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-overview.png" alt="The Formula Editor: top bar with the formula name, status, Files and Save; the item list with type chips; the editor of a variable"><figcaption></figcaption></figure>
+
 * **Formula details**: click the formula name to edit its **Name** and **Description**. The **Policy** cannot be changed. Use meaningful texts, so that viewers can easily understand the meaning and the purpose of the formula.
 * **Status**: the badge shows **Draft**, **In Dry Run**, **Published** or **Error**. Click it to change the status (see [Publishing](#id-2.-publishing)).
 * **Save**: changes are stored only when you click **Save**. The button is enabled, and an **Unsaved changes** marker is shown, only while there are changes to save. Changing the status saves pending changes first.
 * **Files**: shows the number of attached files and opens the **Attached files** dialog. **Upload file** attaches a file uploaded from your computer (**Import from file**) or a file referenced by its URL (**Import from IPFS**). Viewers find the files on the **Files** tab of the View Formula dialog.
-
-![](<../../../../.gitbook/assets/4 (21).png>)
 
 #### **1.3.2 Items**
 
@@ -42,7 +42,7 @@ A formula is composed of any number of items of 4 types:
 
 Click **Add** and choose a type to add an item. The new item opens in the editor.
 
-![](<../../../../.gitbook/assets/5 (24).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-add-menu.png" alt="The item list of the Formula Editor with the Add menu open: Constant, Variable, Formula and Text"><figcaption></figcaption></figure>
 
 The item list on the left helps to find items in large formulas:
 
@@ -59,19 +59,19 @@ Every item has a **Name**, an optional **Source** (see [Source](#id-1.3.6-source
 
 Constants are items with a fixed **Value**.
 
-![](<../../../../.gitbook/assets/6 (23).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-constant.png" alt="The editor of a constant: name, value, source and description"><figcaption></figcaption></figure>
 
 **1.3.2.2 Variables**
 
 Variables represent data from documents. **Links (Input)** tells where the data comes from: a schema field, or an item of a formula (see [Links](#id-1.3.3-links)).
 
-![](<../../../../.gitbook/assets/7 (23).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-variable.png" alt="The editor of a variable, with its input link, source and description"><figcaption></figcaption></figure>
 
 **1.3.2.3 Formulas**
 
 Formula definitions can be re-used in other formulas. Formulas are defined in the **Formula** field using LaTeX notation.
 
-![](<../../../../.gitbook/assets/11 (18).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-formula.png" alt="The editor of a formula item: the LaTeX expression, output links, relationships and source"><figcaption></figcaption></figure>
 
 ![](<../../../../.gitbook/assets/12 (16).png>)
 
@@ -79,15 +79,13 @@ Formula definitions can be re-used in other formulas. Formulas are defined in th
 
 **Links (Output)** indicates the fields in the document schemas where the result of the calculation is located (see [Links](#id-1.3.3-links)).
 
-![](<../../../../.gitbook/assets/14 (13).png>)
-
 **Relationships** lists the items the formula uses, so that viewers can navigate from the formula to them (see [Relationships](#id-1.3.5-relationships)).
 
 **1.3.2.4 Text**
 
 Text describes the calculation algorithm without mathematical notation. The **Text** field does not require any specific syntax. Like a formula, a text item has **Links (Output)** and **Relationships**.
 
-![](<../../../../.gitbook/assets/16 (14).png>)
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-text.png" alt="The editor of a text item, with its output link, relationships and source"><figcaption></figcaption></figure>
 
 #### **1.3.3 Links**
 
@@ -96,15 +94,13 @@ An item can have several links, for example when the same value is stored in mor
 1. Choose **Schemas** or **Formulas**, select a schema or a formula, and click **Next**.
 2. Select the field of the schema, or the variable of the formula, and click **Confirm**.
 
+   <figure><img src="../../../../.gitbook/assets/ui-formula-editor-set-link.png" alt="The Set Link dialog, selecting the field of a schema"><figcaption></figcaption></figure>
+
 For a Table field with declared columns (see [Table Field Columns](../../schemas/schema-fields-reference/table-field-columns/)), the dialog lists **Link to the whole table** and each column, so a formula can be linked to a single column.
 
-![](<../../../../.gitbook/assets/8 (23).png>)
-
-![](<../../../../.gitbook/assets/9 (20).png>)
-
-![](<../../../../.gitbook/assets/10 (21).png>)
-
 Each link is a row that shows the schema and the field and opens with a click. The first link and the links that need attention are open by default. In an open schema link you can pick another schema from the list and type the **Field path** directly; the input suggests the paths of the schema, and its **Browse schema fields** button opens the **Set Link** dialog. The × button removes the link.
+
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-links.png" alt="The links of a formula item as collapsed rows, one with the has condition tag"><figcaption></figcaption></figure>
 
 A link whose field is not in the schema anymore, for example because the field was renamed or deleted, shows the warning **Linked field not found – it may have been renamed or deleted**. A link to a Table column that the schema no longer declares shows the same warning. When the linked schema itself is not in the policy, the link shows the schema identifier and the **Previously linked field:** path, so that the link can be restored.
 
@@ -113,6 +109,8 @@ A link whose field is not in the schema anymore, for example because the field w
 A link to a schema field can have a **Display condition for this link**. Without a condition, the formula is always shown on the linked field. With a condition, the formula is shown only when the values of the form being filled in, or of the document being viewed, match it. For example, a formula that applies only to one project type is shown only when that project type is selected.
 
 To add a condition, open the link and click **Add display condition**:
+
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-display-condition.png" alt="A link with its display condition: IF the Project type equals Reforestation"><figcaption></figcaption></figure>
 
 1. Choose **IF** for a single rule, **IF ALL** when all rules must match, or **IF ANY** when one rule is enough. Use **Add condition row** to add rules to **IF ALL** and **IF ANY**.
 2. In each rule, select a field of the linked schema or of its sub-schemas, the comparison, and the value.
@@ -123,11 +121,11 @@ The trash button removes the condition. A link with a condition shows the **has 
 
 Relationships list the items a formula or text item uses. Their order is the order of the **Where** table that explains the formula on forms. Click **Edit** to change them:
 
+<figure><img src="../../../../.gitbook/assets/ui-formula-editor-relationships.png" alt="The relationships of a formula in edit mode: ordered rows with move and remove buttons, and Add relationship"><figcaption></figcaption></figure>
+
 * Pick another item in a row's list to replace it, or select an item in **Add relationship…** to add it. Both lists search item names and descriptions.
 * Drag rows, or use the **Move up** and **Move down** buttons, to change the order. The **Remove** button removes a row.
 * Click **Done** when finished.
-
-![](<../../../../.gitbook/assets/15 (15).png>)
 
 #### **1.3.6 Source**
 
@@ -141,6 +139,8 @@ Formulas can also be linked to a field while the schema is edited. In the [Schem
 * **This is a sub-schema – assign formulas from a document schema that uses it.** appears when the open schema is a sub-schema. Formulas link to a field through the document schema that contains it, so open the document schema and drill into the sub-schema field instead.
 
 The section lists the formula items linked to the field, with the name of their formula document. The link icon (**Open this formula in the Formula Editor in a new tab**) opens the item in the Formula Editor. The × button (**Remove from this field**) removes the link; items of published formulas show **Published** and cannot be removed. When the field has no linked items, the section shows **No formulas on this field.**
+
+<figure><img src="../../../../.gitbook/assets/ui-schema-editor-formulas-section.png" alt="The Formulas section of the field properties, listing a linked formula item with the options to assign or create one"><figcaption></figcaption></figure>
 
 * **Assign an existing formula…** lists the variables, formulas and text items of the policy's Draft and Dry Run formula documents, grouped by document, with the field each item is linked to now. Selecting an item adds a link to this field; the item keeps its other links.
 * **New formula** creates an empty formula item linked to the field. Enter its **Name**, choose in **Add to** an existing formula document or **New formula document**, and click **Create**. A new document is named after the policy (`<policy name> formulas`). Write the expression afterwards in the Formula Editor.
