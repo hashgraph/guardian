@@ -107,6 +107,24 @@ The linter reports no finding, and CI keeps it that way. Rules worth knowing:
 
 To check that a change adds no finding, compare with the findings of the last commit. Extract it with `git archive HEAD e2e-tests/cypress/e2e e2e-tests/cypress/support e2e-tests/eslint.config.mjs e2e-tests/package.json | tar -x -C <dir>`, symlink `node_modules` into it and run `npx eslint cypress` there. ESLint pads its columns to the longest message of each file, so squeeze repeated spaces before diffing the two outputs.
 
+## Documentation screenshots
+
+The screenshots of the GitBook documentation (`docs/.gitbook/assets/ui-<id>.png`) are captured by Cypress specs and inserted into the pages by a script, so that they can be refreshed when the UI changes.
+
+```bash
+npm run docs:screenshots
+```
+
+It runs the specs in `cypress/e2e/docs-screenshots/**/*.docs.js` with `cypress.docs.config.js` (the normal runs never pick them up), then `scripts/docs-screenshots.mjs`. It needs the services and the frontend up (see "Preparing the app for UI tests") and the users of `000_accounts_creating`. Run a whole folder at a time: `trashAssetsBeforeRuns` empties the screenshots folder at every run, and the script copies what the run produced.
+
+- **Look.** Chromium (Electron ignores the scale factor) with a 1600 × 1100 window at 2×, the Light theme and the default branding. A capture is either one framed element (`target`) or the whole viewport (`fullPage`, for the context of a top bar or a menu). `captureDoc(id, options)` in `cypress/support/docsScreenshots.js` freezes motion, focus and hover, waits for fonts, loading indicators and OpenLayers maps, and draws the orange numbered callout of a task step (`highlight`, `step`). Its options are described in the comment above the function.
+- **Demo policy.** The specs run on a copy of the `Docs 3.8 demo` policy (`cypress/fixtures/docs/docs-demo.policy`), imported by `setUpDocsDemoPolicy` in `cypress/support/docsDemoPolicy.js` with a random suffix, and deleted by `tearDownDocsDemoPolicy`. `node scripts/docs-demo-policy.mjs` rebuilds the fixture on a local stack; commit the new file when the demo has to change. After a failed run, `node scripts/docs-demo-cleanup.mjs "Docs 3.8 demo"` deletes the copies the run left. The Schema Rules page lists published policies only, so its spec publishes its copy; a published policy cannot be deleted, and each run of that spec leaves one behind.
+- **Volatile values.** Anything that differs between runs (dates, ids, DIDs, accounts, the random suffix of the policy name) is replaced before the capture with `replaceText` (`hideCopySuffix` and `documentDetailsMasks` cover the common ones). Mask a text before opening a menu that hangs under it: the menu is placed once, and a masked text that changes the width of the page moves its anchor.
+- **Adding a screenshot.** Write the capture in a spec, then add an entry to `cypress/e2e/docs-screenshots/manifest.json`: `id` (lowercase words joined by hyphens, the name of the capture), `page` (path under `docs/`), `after` (a sentence of the page, which must appear once; the figure goes after its paragraph or list item), `alt`, and optionally `caption` and `replaces` (the old images to remove from the page). Edit the manifest as text: it is not reformatted.
+- **Checking.** Run the folder twice: the second `scripts/docs-screenshots.mjs` must report `Images written: none`. Open the PNGs and check the content, that no volatile value is visible and that no spinner is. `node scripts/docs-screenshots.mjs` is idempotent, lists the images that no page uses any more (delete them with `git rm` if nothing else needs them) and the manifest entries a run did not capture. Run `npx eslint cypress` and `node --test scripts/*.test.mjs` before committing.
+- **Known residual.** In some full runs `ui-formula-view-info.png` differs by two pixels at the end of the active tab bar, so a second sync can rewrite it.
+- **Not captured yet.** Priority B pages that still show the pre-3.8 UI: multiple drafts, review and approval discussions, remote policies (Incoming Requests, import), schema template conflicts, discontinued policies, data entry updatability, roles and permissions, usage statistics and policy labels, Trust Chain, the policy list filter and import dialog, the policy viewer navigation rail. The Excel workbook header row and the demo videos cannot be captured with Cypress.
+
 ## Guardian E2E via Docker
 
 ### Prerequisites
