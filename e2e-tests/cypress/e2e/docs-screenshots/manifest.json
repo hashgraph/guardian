@@ -138,5 +138,113 @@
     "replaces": [
       "15 (15).png"
     ]
+  },
+  {
+    "id": "request-form-overview",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "The Overview shows how many required answers are done",
+    "alt": "The Overview of a request form: the sections on the left with the required answers counter, the progress circle and one card per section"
+  },
+  {
+    "id": "request-form-section",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "To change section, click **Next**",
+    "alt": "A section of a request form: the side rail, the advisory text under a label, a locked default value, and the footer with Jump to next missing"
+  },
+  {
+    "id": "request-form-more-actions",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "runs the policy's calculations without creating documents",
+    "alt": "The More actions menu of a request form: Save Draft To File, Restore From Draft File, Show field metadata and Calculation preview"
+  },
+  {
+    "id": "request-form-validation-results",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "do not prevent the document from being created",
+    "alt": "The Validation results screen: the number of errors to fix, one row per field with Go to field, and Fix first error"
+  },
+  {
+    "id": "request-form-submitted",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "shows the details of the new document",
+    "alt": "The Document submitted screen: the details of the new document and its read-only view, with Duplicate as new draft and Create another"
+  },
+  {
+    "id": "advisory-text-form-hint",
+    "page": "guardian/workspace/schemas/schema-fields-reference/advisory-text/add-advisory-text.md",
+    "after": "the hint is shown under the field label",
+    "alt": "A field of a request form with its hint shown under the label, above the input"
+  },
+  {
+    "id": "read-only-default-form",
+    "page": "guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md",
+    "after": "In the policy form, the field shows its Default",
+    "alt": "A field with a locked default value: the Default badge, a lock icon and the value that cannot be edited"
+  },
+  {
+    "id": "calc-preview-switch",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "Turn on **Calculation preview**",
+    "alt": "The More actions menu of the request form with the Calculation preview switch highlighted"
+  },
+  {
+    "id": "calc-preview-banner",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "The form now shows the banner",
+    "alt": "The request form with Calculation preview on: the banner, the Fill form and Calculation preview steps and the Preview button"
+  },
+  {
+    "id": "calc-preview-missing-values",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "a page opens with the heading",
+    "alt": "The page The calculations need N more values, with the missing fields and Go to field"
+  },
+  {
+    "id": "calc-preview-results",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "Review the document list on the left",
+    "alt": "Preview results: the input document, the intermediate documents collapsed in one row, and the final document open"
+  },
+  {
+    "id": "calc-preview-incomplete",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "If an **Incomplete result** button",
+    "alt": "The page The preview is incomplete, with the message of the block that stopped the chain"
+  },
+  {
+    "id": "geojson-empty-field",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "Click **Add geometry**, or **Edit**",
+    "alt": "An empty GeoJSON field with its Add geometry button"
+  },
+  {
+    "id": "geojson-dialog-upload",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "appear on the preview map as grey candidates",
+    "alt": "The Add geometry dialog after a file was chosen: its shapes are grey candidates on the map, and none is picked yet"
+  },
+  {
+    "id": "geojson-dialog-picked",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "If the field allows only some shape types",
+    "alt": "The dialog with every shape picked and green, and the error that a LineString is not available"
+  },
+  {
+    "id": "geojson-large-file-dialog",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "When the dialog **File too large to preview**",
+    "alt": "The File too large to preview dialog, with Cancel and Upload without preview"
+  },
+  {
+    "id": "geojson-dialog-manual",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "Click **Add geometry**, choose the",
+    "alt": "The Enter manually tab: the card of a Polygon geometry with its type and coordinates"
+  },
+  {
+    "id": "geojson-filled-field",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "The field shows the map and a short summary",
+    "alt": "A GeoJSON field with its map, the summary of its shapes, Download GeoJSON, Edit and Clear"
   }
 ]
