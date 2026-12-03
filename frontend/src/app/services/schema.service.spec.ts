@@ -3,7 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { SILENT_HTTP_ERRORS } from '../constants';
-import { SchemaService } from './schema.service';
+import { SCHEMA_REFERENCES_TIMEOUT_MS, SchemaService } from './schema.service';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './api';
 import { HandleErrorsService } from './handle-errors.service';
@@ -53,56 +53,81 @@ describe('SchemaService single-schema resolution', () => {
         expect(complete).toHaveBeenCalledWith({ warnings });
     });
 
-    it('shows one blocking error and keeps it on the error channel', async () => {
+    it('continues an action when the advisory request is unavailable', () => {
         const next = vi.fn();
         const error = vi.fn();
-        const message = 'A required field is missing at child → area.';
         service.checkReferences({ toolId: 'tool' }, 'Publish tool').subscribe({ next, error });
 
         const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
         expect(check.request.context.get(SILENT_HTTP_ERRORS)).toBe(true);
-        check.flush({ message, statusCode: 422 }, { status: 422, statusText: 'Unprocessable Entity' });
-        await Promise.resolve();
+        check.flush({}, { status: 503, statusText: 'Service Unavailable' });
 
-        expect(toast.error).toHaveBeenCalledOnce();
-        expect(toast.error).toHaveBeenCalledWith(message, 'Publish tool', { sticky: true });
-        expect(next).not.toHaveBeenCalled();
-        expect(error).toHaveBeenCalledOnce();
+        expect(toast.warn).toHaveBeenCalledOnce();
+        expect(toast.warn).toHaveBeenCalledWith('Could not check schema references.', 'Publish tool', { sticky: true });
+        expect(toast.error).not.toHaveBeenCalled();
+        expect(next).toHaveBeenCalledWith(null);
+        expect(error).not.toHaveBeenCalled();
     });
 
-    it('includes warnings and errors from a blocking response in one notification', () => {
-        service.checkReferences({ schemaId: 'child' }, 'Validate schema').subscribe({ error: () => {} });
+    it('continues an action once when the reference check does not answer and ignores a late reply', () => {
+        vi.useFakeTimers();
+        try {
+            const next = vi.fn();
+            const error = vi.fn();
+            service.checkReferences({ policyId: 'policy' }, 'Dry Run policy').subscribe({ next, error });
+            const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
+
+            vi.advanceTimersByTime(SCHEMA_REFERENCES_TIMEOUT_MS - 1);
+            expect(next).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+
+            expect(toast.warn).toHaveBeenCalledOnce();
+            expect(toast.warn).toHaveBeenCalledWith('Could not check schema references.', 'Dry Run policy', { sticky: true });
+            expect(next).toHaveBeenCalledOnce();
+            expect(next).toHaveBeenCalledWith(null);
+            expect(error).not.toHaveBeenCalled();
+            expect(check.cancelled).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('lets the policy panel handle a reference check that does not answer', () => {
+        vi.useFakeTimers();
+        try {
+            const error = vi.fn();
+            service.validateReferences({ policyId: 'policy' }).subscribe({ error });
+            const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
+            vi.advanceTimersByTime(SCHEMA_REFERENCES_TIMEOUT_MS);
+
+            expect(error).toHaveBeenCalledOnce();
+            expect(toast.warn).not.toHaveBeenCalled();
+            expect(check.cancelled).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('shows multiple warnings in one notification using their message text', () => {
+        const next = vi.fn();
+        service.checkReferences({ schemaId: 'child' }, 'Validate schema').subscribe(next);
         const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
-        check.flush({
-            message: 'Missing target',
-            findings: [{ level: 'error', message: 'Missing target' }, { level: 'warning', message: 'Missing predicate' }]
-        }, { status: 422, statusText: 'Unprocessable Entity' });
+        const warnings = [{ message: 'Missing target' }, { message: 'Missing predicate' }];
+        check.flush({ warnings });
 
-        expect(toast.error).toHaveBeenCalledOnce();
-        expect(toast.error).toHaveBeenCalledWith('Error: Missing target\nWarning: Missing predicate', 'Validate schema', { sticky: true });
+        expect(toast.warn).toHaveBeenCalledWith('Missing target\nMissing predicate', 'Validate schema', { sticky: true });
+        expect(next).toHaveBeenCalledWith({ warnings });
     });
 
-    it('leaves the level out when a blocking response holds only errors', () => {
-        service.checkReferences({ schemaId: 'child' }, 'Validate schema').subscribe({ error: () => {} });
-        const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
-        check.flush({
-            message: 'Missing target',
-            findings: [{ level: 'error', message: 'Missing target' }, { level: 'error', message: 'Missing copy target' }]
-        }, { status: 422, statusText: 'Unprocessable Entity' });
-
-        expect(toast.error).toHaveBeenCalledWith('Missing target\nMissing copy target', 'Validate schema', { sticky: true });
-    });
-
-    it('lets the policy panel handle validation errors without a global toast', async () => {
+    it('lets the policy panel handle an unavailable reference check without a global toast', () => {
         const error = vi.fn();
         service.validateReferences({ policyId: 'policy' }).subscribe({ error });
 
         const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
         expect(check.request.context.get(SILENT_HTTP_ERRORS)).toBe(true);
-        check.flush({ message: 'A required child field is missing.', findings: [] },
-            { status: 422, statusText: 'Unprocessable Entity' });
-        await Promise.resolve();
+        check.flush({}, { status: 503, statusText: 'Service Unavailable' });
 
+        expect(toast.warn).not.toHaveBeenCalled();
         expect(toast.error).not.toHaveBeenCalled();
         expect(error).toHaveBeenCalledOnce();
     });

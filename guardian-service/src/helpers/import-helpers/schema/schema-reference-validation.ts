@@ -79,11 +79,7 @@ async function validateBatch(schemas: (SchemaReferenceDocument & { id?: string }
     }
 
     const resolve = (iri: string) => resolver.get(iri)?.document;
-    const findings = outgoing.flatMap(parent => {
-        const old = previous.get(parent.id);
-        const before = old?.status === SchemaStatus.PUBLISHED ? undefined : old?.document ?? parent.document;
-        return validateChildReferences(parent, resolve, before);
-    });
+    const findings = outgoing.flatMap(parent => validateChildReferences(parent, resolve));
 
     if (changed.size) {
         const parents = await store.findDraftParents([...changed]);
@@ -91,11 +87,8 @@ async function validateBatch(schemas: (SchemaReferenceDocument & { id?: string }
             if (record.owner !== owner.owner || resolver.has(record.iri)) { continue; }
             const parent = candidate(record);
             if (!parent) { continue; }
-            const after = validateChildReferences(parent, resolve, parent.document);
-            if (!after.length) { continue; }
-            const before = new Map(validateChildReferences(parent).map(item => [item.identity, item.level]));
-            findings.push(...after.filter(item => !before.has(item.identity)
-                || (item.level === 'error' && before.get(item.identity) === 'warning')));
+            findings.push(...validateChildReferences(parent, resolve)
+                .filter(finding => finding.relatedIris.some(iri => changed.has(iri))));
         }
     }
     return findings;

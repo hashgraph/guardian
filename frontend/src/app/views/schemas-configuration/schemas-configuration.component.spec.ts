@@ -68,6 +68,7 @@ describe('SchemasConfigurationComponent', () => {
         component.templateConfigDirty = !!state.templateConfigDirty;
         component.templateConfigSaving = false;
         component.isSaving = !!state.isSaving;
+        component.isValidatingReferences = false;
         component.drillStack = [];
         component.schemaEditVersion = 0;
         component.schemasLoading = false;
@@ -340,17 +341,30 @@ describe('SchemasConfigurationComponent', () => {
             expect(success).not.toHaveBeenCalled();
         });
 
-        it('keeps the changes for retry when a reference blocks saving', () => {
+        it('continues saving if the advisory check was unavailable', () => {
             const schema = makeSchema({ id: 'child' });
             const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
-            component.schemaService.checkReferences = () => throwError(() => new Error('A required reference is missing.'));
+            component.schemaService.checkReferences = vi.fn(() => of(null));
             const failed = vi.fn();
             component.saveAll(undefined, failed);
 
-            expect(component.updated).toEqual([]);
-            expect(component.dirtySchemaIds.has('child')).toBe(true);
+            expect(component.updated).toEqual([expect.objectContaining(schema)]);
+            expect(component.dirtySchemaIds.has('child')).toBe(false);
             expect(component.isSaving).toBe(false);
-            expect(failed).toHaveBeenCalledOnce();
+            expect(failed).not.toHaveBeenCalled();
+        });
+
+        it('does not show a clean result if the advisory check was unavailable', () => {
+            const schema = editorSchema('child', [makeField()]);
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            component.schemaService.checkReferences = vi.fn(() => of(null));
+            component.toastService.success = vi.fn();
+
+            component.validateReferences();
+
+            expect(component.schemaService.checkReferences).toHaveBeenCalledWith({ schemaId: schema.id }, 'Validate schema');
+            expect(component.toastService.success).not.toHaveBeenCalled();
+            expect(component.isValidatingReferences).toBe(false);
         });
 
         it('does not validate unsaved changes that Save all could not save', () => {

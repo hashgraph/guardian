@@ -1160,15 +1160,10 @@ export class PolicyConfigurationComponent implements OnInit {
         this.errorMessage(commonErrors, type);
 
         const rootId = this.openFolder?.root?.id;
-        const referenceErrors = references.filter(finding => finding.level === 'error').map(finding => finding.message);
-        const referenceWarnings = references.filter(finding => finding.level === 'warning').map(finding => finding.message);
-        if (rootId && referenceErrors.length) {
-            this.errorsMap[rootId] = [...(this.errorsMap[rootId] || []), ...referenceErrors];
-        }
+        const referenceWarnings = references.map(finding => finding.message);
         if (rootId && referenceWarnings.length) {
             this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...referenceWarnings];
         }
-        this.errorsCount += referenceErrors.length;
         this.warningsCount = Object.keys(this.warningsMap || {}).length + referenceWarnings.length;
         this.infosCount = Object.keys(this.infosMap || {}).length;
 
@@ -1269,10 +1264,7 @@ export class PolicyConfigurationComponent implements OnInit {
         const policyId = this.policyId;
         this.schemaService.checkReferences({ policyId }, 'Publish policy')
             .pipe(takeUntil(this._destroy$))
-            .subscribe({
-                next: () => this.publishCheckedPolicy(policyId, options),
-                error: () => { this.loading = false; }
-            });
+            .subscribe(() => this.publishCheckedPolicy(policyId, options));
     }
 
     private publishCheckedPolicy(
@@ -2281,26 +2273,22 @@ export class PolicyConfigurationComponent implements OnInit {
         this.schemaService.validateReferences({ policyId: this.policyId }).pipe(
             map(({ warnings }) => warnings),
             catchError(error => {
-                const findings = error?.error?.findings;
-                if (error?.status === 422 && Array.isArray(findings)) {
-                    return of<SchemaReferenceFinding[]>(findings);
-                }
                 if (error?.status !== 401) {
-                    this.toastService.error(error?.error?.message || error?.message || 'Could not validate schema references.',
+                    this.toastService.warn('Could not check schema references.',
                         'Validate policy', { sticky: true });
                 }
                 return of([]);
             }),
-            switchMap(findings => this.policyEngineService.validate(object).pipe(
+            switchMap(warnings => this.policyEngineService.validate(object).pipe(
                 tap({
                     next: ({ policy, results }) => {
                         this.policyTemplate.rebuild(policy.config);
-                        this.setErrors(results, 'policy', findings);
+                        this.setErrors(results, 'policy', warnings);
                         this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
                     },
                     error: () => {
-                        if (findings.length) {
-                            this.setErrors({}, 'policy', findings);
+                        if (warnings.length) {
+                            this.setErrors({}, 'policy', warnings);
                             this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
                         }
                     }

@@ -3,7 +3,7 @@ import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
 import { SchemaImportExport } from '@guardian/common/import-export/schema';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
-import { ApiAcceptedResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiGatewayTimeoutResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { Body, Controller, Delete, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Query, Req, Response, Version } from '@nestjs/common';
 import { Auth, AuthUser } from '#auth';
 import { Client, ClientProxy, Transport } from '@nestjs/microservices';
@@ -395,7 +395,7 @@ export class SchemaApi {
         }
     })
     @ApiOkResponse({ description: 'The check succeeded. Warnings, if any, are returned in the warnings array.' })
-    @ApiUnprocessableEntityResponse({ description: 'A broken reference prevents the action. The response includes the findings.' })
+    @ApiGatewayTimeoutResponse({ description: 'The check did not answer in time. Nothing was checked; the action can continue.' })
     @HttpCode(HttpStatus.OK)
     async validateReferences(
         @AuthUser() user: IAuthUser,
@@ -443,15 +443,11 @@ export class SchemaApi {
         try {
             findings = await new Guardians().validateSchemaReferences(request, new EntityOwner(user), category);
         } catch (error) {
+            if (error?.code === 'REQUEST_TIMEOUT') {
+                await this.logger.warn(error.message, ['API_GATEWAY'], user.id);
+                throw new HttpException('The schema reference check did not answer in time.', HttpStatus.GATEWAY_TIMEOUT);
+            }
             await InternalException(error, this.logger, user.id);
-        }
-        const errors = findings.filter(finding => finding.level === 'error');
-        if (errors.length) {
-            throw new HttpException({
-                statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-                message: errors.map(error => error.message).join('\n'),
-                findings
-            }, HttpStatus.UNPROCESSABLE_ENTITY);
         }
         return { warnings: findings };
     }

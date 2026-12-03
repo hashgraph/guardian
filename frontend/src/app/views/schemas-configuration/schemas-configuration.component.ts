@@ -5,7 +5,7 @@ import { EMPTY, Observable, Subject, Subscription, firstValueFrom, forkJoin, of 
 import { IPFSService } from 'src/app/services/ipfs.service';
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, shareReplay, switchMap, take, takeUntil } from 'rxjs/operators';
-import { collectArrayDependencyFieldGroups, isArrayDependencyValueField, resolveArrayDependencyItemFields, DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest, SchemaReferenceValidationRequest } from '@guardian/interfaces';
+import { collectArrayDependencyFieldGroups, collectConditionFields, collectConditionTargetGroups, isArrayDependencyValueField, resolveArrayDependencyItemFields, DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest, SchemaReferenceValidationRequest } from '@guardian/interfaces';
 import { SchemaService } from 'src/app/services/schema.service';
 import { TagsService } from 'src/app/services/tag.service';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
@@ -2374,10 +2374,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.buildSaveDocuments(changedSchemas, true);
         this.schemaService.checkReferences(this.referenceBatch(toCreate, toSave), 'Save all')
             .pipe(takeUntil(this.destroy$))
-            .subscribe({
-                next: () => this.saveCheckedSchemas(toCreate, toSave, changedSchemas, hasFormulaChanges, onSaved, onFailed),
-                error: () => { this.isSaving = false; onFailed?.(); }
-            });
+            .subscribe(() => this.saveCheckedSchemas(toCreate, toSave, changedSchemas, hasFormulaChanges, onSaved, onFailed));
     }
 
     private getSaveRelationshipError(changedSchemas: Schema[]): string | undefined {
@@ -2476,13 +2473,10 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.isValidatingReferences = true;
         this.referenceInspection = this.schemaService.checkReferences(request, 'Validate schema')
             .pipe(takeUntil(this.destroy$), finalize(() => this.isValidatingReferences = false))
-            .subscribe({
-                next: ({ warnings }) => {
-                    if (!warnings.length) {
-                        this.toastService.success('No stale schema references found.', 'Validate schema');
-                    }
-                },
-                error: () => {}
+            .subscribe(result => {
+                if (result && !result.warnings.length) {
+                    this.toastService.success('No stale schema references found.', 'Validate schema');
+                }
             });
     }
 
@@ -4892,7 +4886,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
                 if (refFields.length) {
                     const group = { groupLabel: f.title || f.name, isRoot: false as const, fields: [] as { pathStr: string; label: string; field: SchemaField }[] };
-                    this._collectConditionFields(refFields, [f.name], schemaByIri, group.fields);
+                    group.fields.push(...collectConditionFields(refFields, iri => schemaByIri.get(iri)?.fields, [f.name])
+                        .map(({ path, field }) => ({ pathStr: path.join('.'), label: field.title || field.name, field })));
                     if (group.fields.length) { nested.push(group); }
                 }
             } else {
@@ -4904,32 +4899,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         if (rootGroup.fields.length) { result.push(rootGroup); }
         result.push(...nested);
         return result;
-    }
-
-    private _collectConditionFields(
-        fields: SchemaField[],
-        pathParts: string[],
-        schemaByIri: Map<string, Schema>,
-        out: { pathStr: string; label: string; field: SchemaField }[],
-        seen: Set<string> = new Set()
-    ): void {
-        for (const f of fields) {
-            if (f.readOnly) { continue; }
-            const pathStr = [...pathParts, f.name].join('.');
-            if (f.isRef && f.type) {
-                // Leaves only — whole-container selection is handled separately by getCrossTargetPSelectGroups.
-                if (seen.has(f.type)) { continue; } // guards against cyclic schema refs
-                const ref = schemaByIri.get(f.type);
-                const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                if (refFields.length) {
-                    this._collectConditionFields(
-                        refFields, [...pathParts, f.name], schemaByIri, out, new Set(seen).add(f.type)
-                    );
-                }
-            } else {
-                out.push({ pathStr, label: f.title || f.name, field: f });
-            }
-        }
     }
 
     // Reconstructs the dot-path for the field stored in a condition row.
@@ -5330,51 +5299,20 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private buildCrossTargetPSelectGroups(): { label: string; name: string; parents: string; items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] }[] {
         const schema = this.currentContextSchema;
         if (!schema?.fields) { return []; }
-        const result: { label: string; name: string; parents: string; items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] }[] = [];
-
-
-        const traverse = (fields: SchemaField[], pathParts: string[], trail: string[]) => {
-            const items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] = [];
-            for (const f of fields) {
-                if (f.readOnly) { continue; }
-                if (f.isRef && f.type) {
-                    const ref = this.resolveRefSchema(f.type);
-                    const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                    if (refFields.length) {
-                        items.push({
-                            pathStr: [...pathParts, f.name].join('.'),
-                            label: this.selectorFieldLabel(f),
-                            fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(f)),
-                            isBlock: true
-                        });
-                    }
-                    continue;
-                }
-                items.push({ pathStr: [...pathParts, f.name].join('.'), label: this.selectorFieldLabel(f), fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(f)) });
-            }
-            if (items.length) {
-                result.push({ label: this.groupPathLabel(trail, ''), name: trail[trail.length - 1], parents: this.groupParentsHint(trail), items });
-            }
-            for (const f of fields) {
-                if (f.readOnly || !f.isRef || !f.type) { continue; }
-                const ref = this.resolveRefSchema(f.type);
-                const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                if (refFields.length) {
-                    traverse(refFields, [...pathParts, f.name], [...trail, this.refGroupName(ref, f)]);
-                }
-            }
-        };
-
-        for (const f of schema.fields) {
-            if (f.readOnly || !f.isRef || !f.type) { continue; }
-            const ref = this.resolveRefSchema(f.type);
-            const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-            if (refFields.length) {
-                traverse(refFields, [f.name], [this.refGroupName(ref, f)]);
-            }
-        }
-
-        return result;
+        return collectConditionTargetGroups(schema.fields, iri => this.resolveRefSchema(iri)?.fields).map(({ hops, items }) => {
+            const trail = hops.map(hop => this.refGroupName(this.resolveRefSchema(hop.type), hop));
+            return {
+                label: this.groupPathLabel(trail, ''),
+                name: trail[trail.length - 1],
+                parents: this.groupParentsHint(trail),
+                items: items.map(({ path, field, isBlock }) => ({
+                    pathStr: path.join('.'),
+                    label: this.selectorFieldLabel(field),
+                    fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(field)),
+                    ...(isBlock ? { isBlock } : {})
+                }))
+            };
+        });
     }
 
     // Cached per condition: the template reads the picker several times per change-detection pass.

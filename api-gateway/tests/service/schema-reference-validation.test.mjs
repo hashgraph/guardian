@@ -11,6 +11,8 @@ describe('Schema reference validation endpoint', function () {
     let api;
     let findings;
     let forwarded;
+    let failure;
+    let warned;
     let storedSchemas;
 
     before(async () => {
@@ -20,6 +22,9 @@ describe('Schema reference validation endpoint', function () {
                 Guardians: class {
                     async validateSchemaReferences(input, owner, category) {
                         forwarded.push({ input, owner: owner.owner, category });
+                        if (failure) {
+                            throw failure;
+                        }
                         if (input.schemaId) {
                             const schema = storedSchemas.find(row => row.id === input.schemaId
                                 && (!category || (row.category === SchemaCategory.SYSTEM) === (category === 'system')));
@@ -39,12 +44,14 @@ describe('Schema reference validation endpoint', function () {
             '#middlewares': new Proxy({}, { get: () => class {} }),
             '@guardian/common/helpers/pino-logger': { PinoLogger: class {} }
         });
-        api = new SchemaApi(makeCacheService(), makeLogger());
+        api = new SchemaApi(makeCacheService(), { ...makeLogger(), async warn(...args) { warned.push(args); } });
     });
 
     beforeEach(() => {
         findings = [];
         forwarded = [];
+        failure = undefined;
+        warned = [];
         storedSchemas = [];
     });
 
@@ -74,14 +81,12 @@ describe('Schema reference validation endpoint', function () {
         assert.deepEqual(forwarded, [{ input: publish, owner: user.did, category: 'regular' }]);
     });
 
-    it('returns the error text and all findings when any reference blocks the action', async () => {
-        findings = [{ level: 'error', message: 'A required child field is missing.' },
-            { level: 'warning', message: 'A condition uses a missing child field.' }];
-        await assert.rejects(api.validateReferences(user, request), error => {
-            assert.equal(error.getStatus(), 422);
-            assert.deepEqual(error.getResponse(), { statusCode: 422, message: findings[0].message, findings });
-            return true;
-        });
+    it('returns all stale-reference warnings in the success response', async () => {
+        findings = [
+            { level: 'warning', message: 'A required child field is missing.' },
+            { level: 'warning', message: 'A Repeatable Link uses a locked field.' }
+        ];
+        assert.deepEqual(await api.validateReferences(user, request), { warnings: findings });
     });
 
     it('requires exactly one input kind and the appropriate permissions', async () => {
@@ -89,5 +94,12 @@ describe('Schema reference validation endpoint', function () {
         await assert.rejects(api.validateReferences(user, { ...request, policyId }), error => error.getStatus() === 400);
         await assert.rejects(api.validateReferences(user, { policyId }), error => error.getStatus() === 403);
         assert.deepEqual(forwarded, []);
+    });
+
+    it('answers 504 with a plain message when the check does not answer in time', async () => {
+        failure = Object.assign(new Error('Timeout exceed (validate-schema-references)'), { code: 'REQUEST_TIMEOUT' });
+        await assert.rejects(api.validateReferences(user, request), error => error.getStatus() === 504
+            && error.getResponse() === 'The schema reference check did not answer in time.');
+        assert.equal(warned.length, 1);
     });
 });

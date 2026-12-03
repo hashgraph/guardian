@@ -22,8 +22,7 @@ const parent = (rule, address = child, definitions = {}) => ({
         $defs: { '#address': address, ...definitions }, allOf: rule ? [rule] : []
     })
 });
-const report = (schema, replacements = {}, compare = false) =>
-    validateChildReferences(schema, iri => replacements[iri], compare ? schema.document : undefined);
+const report = (schema, replacements = {}) => validateChildReferences(schema, iri => replacements[iri]);
 const summary = findings => findings.map(({ level, reason, path }) => [level, reason, path.join('.')]);
 const code = kind => doc({ code: kind, country: text }, ['country']);
 
@@ -34,12 +33,43 @@ describe('saved schema conditions', () => {
         ['deletes a required ELSE field', 'else', { code: text }]
     ]) {
         it(name, () => assert.deepEqual(summary(report(parent({ if: rootTrigger, [action]: requiredCountry }),
-            { '#address': doc(props) })), [['error', 'missing-condition-target', 'address.country']]));
+            { '#address': doc(props) })), [['warning', 'missing-condition-target', 'address.country']]));
     }
 
     it('warns when the target becomes optional', () => {
         assert.deepEqual(summary(report(parent({ if: rootTrigger, then: requiredCountry }),
-            { '#address': doc({ code: text, country: text }) })), [['warning', 'optional-condition-target', 'address.country']]);
+            { '#address': doc({ code: text, country: text }) })), [['warning', 'changed-condition-rule', 'address.country']]);
+    });
+
+    it('warns when a target becomes a field the editor does not offer as a target', () => {
+        assert.deepEqual(report(parent({ if: rootTrigger, then: requiredCountry })), []);
+        const address = doc({ code: text, country: ref('#empty') }, ['country'], { $defs: { '#empty': empty } });
+        assert.deepEqual(summary(report(parent({ if: rootTrigger, then: requiredCountry }), { '#address': address })),
+            [['warning', 'unusable-condition-field', 'address.country']]);
+    });
+
+    for (const order of [['first', 'second'], ['second', 'first']]) {
+        it(`names the grandchild when a reused child holds the removed field, fields ${order.join(' then ')}`, () => {
+            const leaf = doc({ code: text }, [], { title: 'Leaf' });
+            const middle = doc({ nested: ref('#leaf') }, [], { title: 'Middle' });
+            const reused = {
+                name: 'Project', iri: '#project',
+                document: doc(Object.fromEntries([...order.map(name => [name, ref('#middle')]), ['taxNumber', text]]), [], {
+                    $defs: { '#middle': middle, '#leaf': leaf },
+                    allOf: [{ if: predicate(['first', 'nested', 'code'], { const: 'Forest' }), then: localTarget }]
+                })
+            };
+            assert.deepEqual(report(reused), []);
+            const findings = report(reused, { '#leaf': doc({}, [], { title: 'Leaf' }) });
+            assert.deepEqual(summary(findings), [['warning', 'missing-condition-predicate', 'first.nested.code']]);
+            assert.ok(findings[0].relatedIris.includes('#leaf'));
+            assert.match(findings[0].message, /in schema "Leaf"/);
+        });
+    }
+
+    it('keeps a target that became a sub-schema quiet because the editor offers it as a target', () => {
+        const address = doc({ code: text, country: ref('#name') }, ['country'], { $defs: { '#name': doc({ name: text }) } });
+        assert.deepEqual(report(parent({ if: rootTrigger, then: requiredCountry }), { '#address': address }), []);
     });
 
     it('keeps an unchanged target quiet when its own child condition requires it', () => {
@@ -59,11 +89,11 @@ describe('saved schema conditions', () => {
         const titled = props => ({ ...doc(props), title: 'Address' });
         const message = (rule, address) => report(parent(rule), { '#address': address })[0].message;
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field no longer exists in schema "Address". Update the condition or restore the field.');
+            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field does not exist in schema "Address". Update the condition or add the field.');
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text, country: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field is no longer required in schema "Address". Update the condition or make the field required again.');
+            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field is optional in schema "Address". Check the condition in schema "Project" and save it again.');
         assert.equal(message({ if: rootTrigger, else: hideCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition shows or hides "address → country", but this field no longer exists in schema "Address". Update the condition or restore the field.');
+            'Schema "Project", condition "choice = \'Forest\'": the condition shows or hides "address → country", but this field does not exist in schema "Address". Update the condition or add the field.');
     });
 
     it('keeps special characters of schema names in messages as they are', () => {
@@ -76,10 +106,10 @@ describe('saved schema conditions', () => {
     it('keeps literal braces and dollar signs in schema names in a list switch message', () => {
         const schema = { ...parent({ if: childTrigger, then: localTarget }), name: 'Project $1 {schema}' };
         const address = { ...code(list(text)), title: 'Address $& {parent}' };
-        const [finding] = report(schema, { '#address': address }, true);
+        const [finding] = report(schema, { '#address': address });
 
         assert.equal(finding.message,
-            'Schema "Project $1 {schema}", condition "code = \'Forest\'": "address → code" in schema "Address $& {parent}" became a list (was one value). Open schema "Project $1 {schema}" and save it again to update the condition.');
+            'Schema "Project $1 {schema}", condition "code = \'Forest\'": the condition compares "address → code" as one value, but in schema "Address $& {parent}" this field holds a list. Check the condition in schema "Project $1 {schema}" and save it again.');
     });
 
     it('keeps literal braces and dollar signs in a comparison value removed from the list of values', () => {
@@ -90,15 +120,15 @@ describe('saved schema conditions', () => {
         const [finding] = report(schema, { '#address': code({ ...text, enum: ['Forest'] }) });
 
         assert.equal(finding.reason, 'invalid-condition-value');
-        assert.ok(finding.message.includes(`can no longer hold the value "${literal}"`), finding.message);
+        assert.ok(finding.message.includes(`does not accept the value "${literal}"`), finding.message);
     });
 
-    it('does not claim an OR condition can never match when one part breaks', () => {
+    it('describes the missing comparison path when one OR predicate breaks', () => {
         const either = { anyOf: [predicate(['address', 'code'], { const: 'Forest' }), predicate(['choice'], { const: 'Yes' })] };
         const [finding] = report(parent({ if: either, then: localTarget }), { '#address': doc({ country: text }) });
         assert.equal(finding.reason, 'missing-condition-predicate');
-        assert.match(finding.message, /This part of the condition can never match\./);
-        assert.doesNotMatch(finding.message, /The condition can never match/);
+        assert.match(finding.message, /this path does not resolve to a field/);
+        assert.doesNotMatch(finding.message, /never match/);
     });
 
     it('warns when a hide-only target disappears', () => {
@@ -152,46 +182,49 @@ describe('saved schema conditions', () => {
 
     it('names a compared field that switched between a single value and a list', () => {
         const schema = parent({ if: childTrigger, then: localTarget });
-        assert.deepEqual(summary(report(schema, { '#address': code(list(text)) }, true)),
-            [['warning', 'changed-cardinality', 'address.code']]);
+        assert.deepEqual(summary(report(schema, { '#address': code(list(text)) })),
+            [['warning', 'changed-condition-rule', 'address.code']]);
         const stored = parent({ if: predicate(['address', 'code'], { contains: { const: 'Forest' } }), then: localTarget }, code(list(text)));
+        assert.deepEqual(report(stored), []);
         assert.deepEqual(summary(report(stored, { '#address': code(text) })),
-            [['warning', 'changed-cardinality', 'address.code']]);
+            [['warning', 'changed-condition-rule', 'address.code']]);
     });
 
     for (const [name, trigger] of [
         ['single comparison', childTrigger],
         ['OR condition', { anyOf: [childTrigger, rootTrigger] }]
     ]) {
-        it(`warns when a field in a ${name} becomes a list and the only required target is removed`, () => {
+        it(`reports both the list comparison and the removed target when a field in a ${name} becomes a list and the only required target is removed`, () => {
             const schema = parent({ if: trigger, then: requiredCountry, else: hideCountry });
-            assert.deepEqual(summary(report(schema, { '#address': doc({ code: list(text) }) }, true)), [
-                ['warning', 'changed-cardinality', 'address.code'],
+            assert.deepEqual(summary(report(schema, { '#address': doc({ code: list(text) }) })), [
+                ['warning', 'changed-condition-rule', 'address.code'],
+                ['warning', 'missing-condition-target', 'address.country']
+            ]);
+            assert.deepEqual(summary(report(schema, { '#address': doc({ code: text }) })), [
                 ['warning', 'missing-condition-target', 'address.country']
             ]);
         });
     }
 
-    it('warns about the new list on a target path when the only IF field was also removed', () => {
+    it('reports both the removed IF field and the target path that became a list', () => {
         const group = doc({ country: text }, ['country']);
         const then = { properties: { address: { properties: { reports: { required: ['country'] } } } } };
         const otherwise = { properties: { address: { properties: { reports: { properties: { country: false } } } } } };
         const schema = parent({ if: childTrigger, then, else: otherwise },
             doc({ code: text, reports: ref('#group') }), { '#group': group });
-        assert.deepEqual(summary(report(schema, { '#address': doc({ reports: list(ref('#group')) }) }, true)), [
+        assert.deepEqual(summary(report(schema, { '#address': doc({ reports: list(ref('#group')) }) })), [
             ['warning', 'missing-condition-predicate', 'address.code'],
-            ['warning', 'changed-cardinality', 'address.reports']
+            ['warning', 'changed-condition-rule', 'address.reports']
+        ]);
+        assert.deepEqual(summary(report(schema, { '#address': doc({ reports: ref('#group') }) })), [
+            ['warning', 'missing-condition-predicate', 'address.code']
         ]);
     });
 
-    it('uses the old field model to warn about an intermediate compared hop only before the copy refresh', () => {
+    it('keeps a compared hop that became a list quiet because Guardian writes the same condition', () => {
         const schema = parent({ if: predicate(['address', 'group', 'code'], { const: 'Forest' }), then: localTarget },
             doc({ group: ref('#group') }), { '#group': code(text) });
-        const after = doc({ group: list(ref('#group')) });
-        assert.deepEqual(summary(report(schema, { '#address': after }, true)),
-            [['warning', 'changed-cardinality', 'address.group']]);
-        schema.document.$defs['#address'] = after;
-        assert.deepEqual(report(schema), []);
+        assert.deepEqual(report(schema, { '#address': doc({ group: list(ref('#group')) }) }), []);
     });
 
     it('keeps a saved items wrapper as evidence and clears it after the rule is rebuilt', () => {
@@ -200,8 +233,8 @@ describe('saved schema conditions', () => {
         const schema = parent({ if: rootTrigger, then }, doc({ reports: list(ref('#group')) }), { '#group': group });
         assert.deepEqual(report(schema), []);
         const after = doc({ reports: ref('#group') });
-        const changed = summary(report(schema, { '#address': after }, true));
-        assert.deepEqual(changed, [['warning', 'changed-cardinality', 'address.reports']]);
+        const changed = summary(report(schema, { '#address': after }));
+        assert.deepEqual(changed, [['warning', 'changed-condition-rule', 'address.reports']]);
         schema.document.$defs['#address'] = after;
         assert.deepEqual(summary(report(schema)), changed);
         const rebuilt = Schema.fromDocument(schema.document);
@@ -210,28 +243,55 @@ describe('saved schema conditions', () => {
         assert.deepEqual(report(rebuilt), []);
     });
 
-    it('warns at save for the opposite target hop change and accepts an indistinguishable legacy wrapper after refresh', () => {
+    it('warns about a target hop that became a list while the condition is written without the list wrapper', () => {
         const group = doc({ country: text }, ['country']);
         const then = { properties: { address: { properties: { reports: { required: ['country'] } } } } };
         const schema = parent({ if: rootTrigger, then }, doc({ reports: ref('#group') }), { '#group': group });
         const after = doc({ reports: list(ref('#group')) });
-        const [finding] = report(schema, { '#address': after }, true);
+        const [finding] = report(schema, { '#address': after });
         assert.equal(finding.level, 'warning');
         assert.equal(finding.path.join('.'), 'address.reports');
-        assert.match(finding.message, /became a list \(was one value\)/);
+        assert.match(finding.message, /the condition requires "address → reports → country", but "address → reports" in schema "address" holds a list and the condition is written for one value there\./);
+        assert.ok(finding.relatedIris.includes('#address'));
+        assert.deepEqual(report(schema, { '#address': doc({ reports: ref('#group') }) }), []);
         schema.document.$defs['#address'] = after;
+        assert.deepEqual(summary(report(schema)), [['warning', 'changed-condition-rule', 'address.reports']]);
+    });
+
+    it('does not blame a list target that is still written for its rows when the IF path starts to cross a list', () => {
+        const site = doc({ address: ref('#place'), reports: list(ref('#entry')) });
+        const hide = { properties: { site: { properties: { reports: { items: { properties: { country: false } } } } } } };
+        const schema = {
+            name: 'Project', iri: '#project',
+            document: doc({ site: ref('#site') }, [], {
+                $defs: { '#site': site, '#place': doc({ mode: text }), '#entry': doc({ country: text }) },
+                allOf: [{ if: predicate(['site', 'address', 'mode'], { const: 'Forest' }), else: hide }]
+            })
+        };
         assert.deepEqual(report(schema), []);
+        const findings = report(schema, { '#site': doc({ address: list(ref('#place')), reports: list(ref('#entry')) }) });
+        assert.deepEqual(summary(findings), [['warning', 'changed-condition-rule', 'site.reports.country']]);
+        assert.doesNotMatch(findings[0].message, /written for one value/);
+        assert.match(findings[0].message, /the stored condition differs from how Guardian writes it for "site → reports → country"/);
+    });
+
+    it('explains a stored list comparison or list wrapper on a field that now holds one value', () => {
+        const listed = parent({ if: predicate(['address', 'code'], { contains: { const: 'Forest' } }), then: localTarget }, code(text));
+        assert.match(report(listed)[0].message, /the condition compares "address → code" as a list, but in schema "address" this field holds one value\./);
+        const wrapped = parent({ if: rootTrigger, then: { properties: { address: { properties: { reports: { items: { required: ['country'] } } } } } } },
+            doc({ reports: ref('#group') }), { '#group': doc({ country: text }, ['country']) });
+        assert.match(report(wrapped)[0].message, /"address → reports" in schema "address" holds one value and the condition is written for a list there\./);
     });
 
     it('leaves a presence-only target quiet when its own value becomes a list', () => {
         assert.deepEqual(report(parent({ if: rootTrigger, then: requiredCountry }),
-            { '#address': doc({ country: list(text) }, ['country']) }, true), []);
+            { '#address': doc({ country: list(text) }, ['country']) }), []);
     });
 
     it('keeps a condition reading through an existing list quiet without a change', () => {
         const schema = parent({ if: predicate(['address', 'group', 'code'], { const: 'Forest' }), then: requiredCountry },
             doc({ group: list(ref('#group')), country: text }, ['country']), { '#group': code(text) });
-        assert.deepEqual(report(schema, {}, true), []);
+        assert.deepEqual(report(schema), []);
     });
 
     it('finds a missing required target at six levels', () => {
@@ -243,7 +303,7 @@ describe('saved schema conditions', () => {
         const then = fields.slice(0, -1).reduceRight((part, name) => ({ properties: { [name]: part } }),
             { required: ['country'] });
         assert.deepEqual(summary(report(parent({ if: rootTrigger, then }, doc({ district: ref('#district') }), definitions),
-            { '#site': empty })), [['error', 'missing-condition-target', fields.join('.')]]);
+            { '#site': empty })), [['warning', 'missing-condition-target', fields.join('.')]]);
     });
 
     it('clears the diagnostic once the editor saves the parent without the broken rule', () => {
@@ -264,10 +324,11 @@ describe('saved schema conditions', () => {
         });
     }
 
-    it('checks a scalar literal against the field after it became a sub-schema', () => {
+    it('warns when a compared field becomes a sub-schema the editor does not offer in a condition', () => {
         const schema = parent({ if: childTrigger, then: localTarget });
-        const next = doc({ code: ref('#code') }, [], { $defs: { '#code': empty } });
-        assert.deepEqual(summary(report(schema, { '#address': next })), [['warning', 'invalid-condition-value', 'address.code']]);
+        assert.deepEqual(report(schema), []);
+        const next = doc({ code: ref('#code') }, [], { $defs: { '#code': doc({ name: text }) } });
+        assert.deepEqual(summary(report(schema, { '#address': next })), [['warning', 'unusable-condition-field', 'address.code']]);
     });
 
     it('treats formats as field changes and ignores schema and field display edits', () => {
@@ -300,13 +361,40 @@ const linkParent = (plots = rows, reports = list(ref('#report')), reportRow = re
 
 describe('saved Repeatable Links', () => {
     for (const [name, fields, levels] of [
-        ['one missing list', { reports: rows }, ['error']],
+        ['one missing list', { reports: rows }, ['warning']],
         ['both missing lists', {}, ['warning', 'warning']],
         ['missing list and a terminal single field', { reports: oneValue }, ['warning', 'warning']],
         ['one terminal single field and a list', { plots: oneValue, reports: rows }, ['warning']]
     ]) {
         it(`reports ${name}`, () => assert.deepEqual(report(linkParent(), { '#group': doc(fields) }).map(f => f.level), levels));
     }
+
+    it('reports a known list of text at an endpoint that used to supply mapped row fields', () => {
+        const schema = linkParent();
+        const edited = doc({ plots: list(text), reports: list(ref('#report')) });
+        const expected = [['warning', 'unusable-linked-list', 'group.plots']];
+        assert.deepEqual(summary(report(schema, { '#group': edited })), expected);
+        schema.document.$defs['#group'] = edited;
+        assert.deepEqual(summary(report(schema)), expected);
+    });
+
+    it('reports a removed copy target in a working list when the other list became text', () => {
+        const schema = linkParent();
+        const replacements = { '#group': doc({ plots: list(text), reports: list(ref('#report')) }) };
+        assert.deepEqual(summary(report(schema, { ...replacements, '#report': doc({ label: text }) })), [
+            ['warning', 'unusable-linked-list', 'group.plots'],
+            ['warning', 'missing-copy-target', 'group.reports.code']
+        ]);
+        assert.deepEqual(summary(report(schema, replacements)), [['warning', 'unusable-linked-list', 'group.plots']]);
+    });
+
+    it('reports a list of text that the editor does not offer as a linked list, also without mappings', () => {
+        const schema = linkParent();
+        schema.document.$comment = JSON.stringify({ arrayDependencies: [{ kind: 'array', on: ['group', 'plots'], field: ['group', 'reports'] }] });
+        assert.deepEqual(report(schema), []);
+        assert.deepEqual(summary(report(schema, { '#group': doc({ plots: list(text), reports: list(ref('#report')) }) })),
+            [['warning', 'unusable-linked-list', 'group.plots']]);
+    });
 
     it('reports a linked list below a container that became repeatable', () => {
         const schema = linkParent();
@@ -315,13 +403,13 @@ describe('saved Repeatable Links', () => {
         const link = { ...relationship, field: ['other', 'reports'] };
         schema.document.$comment = JSON.stringify({ arrayDependencies: [link] });
         const findings = report(schema);
-        assert.deepEqual(summary(findings), [['error', 'missing-linked-list', 'group.plots']]);
-        assert.match(findings[0].message, /the list "group → plots" is now inside another list/);
-        assert.doesNotMatch(findings[0].message, /no longer exists/);
+        assert.deepEqual(summary(findings), [['warning', 'unusable-linked-list', 'group']]);
+        assert.match(findings[0].message, /the Repeatable Link editor does not offer "group → plots" as a list, because the path goes through the list "group" in schema "Project"/);
+        assert.doesNotMatch(findings[0].message, /does not exist/);
     });
 
     for (const [scenario, reports, expected] of [
-        ['still works', { reports: list(ref('#report')) }, [['error', 'missing-linked-list', 'group.address.plots']]],
+        ['still works', { reports: list(ref('#report')) }, [['warning', 'missing-linked-list', 'group.address.plots']]],
         ['was removed', {}, [
             ['warning', 'missing-linked-list', 'group.address.plots'],
             ['warning', 'missing-linked-list', 'group.reports']
@@ -344,16 +432,16 @@ describe('saved Repeatable Links', () => {
     const rowWithReference = doc({ label: text, code: ref('#code') }, [], { $defs: { '#code': empty } });
     const locked = doc({ code: { ...text, default: 'Forest', $comment: '{"defaultReadOnly":true}' } });
     for (const [name, from, to, result] of [
-        ['missing target', record, rowWithoutCode, ['error']],
+        ['missing target', record, rowWithoutCode, ['warning']],
         ['missing source with an optional target', rowWithoutCode, record, ['warning']],
-        ['missing source with a required target', rowWithoutCode, doc({ code: text }, ['code']), ['error']],
-        ['both missing mapped fields', rowWithoutCode, rowWithoutCode, ['warning']],
-        ['target became a list', record, rowWithList, ['error']],
-        ['target became a sub-schema', record, rowWithReference, ['error']],
-        ['source became a sub-schema', rowWithReference, record, ['error']],
-        ['source missing and target became a list', rowWithoutCode, rowWithList, ['error']],
-        ['Read-only target', record, locked, ['error']],
-        ['Read-only target with the source missing', rowWithoutCode, locked, ['warning', 'error']],
+        ['missing source with a required target', rowWithoutCode, doc({ code: text }, ['code']), ['warning']],
+        ['both missing mapped fields', rowWithoutCode, rowWithoutCode, ['warning', 'warning']],
+        ['target became a list', record, rowWithList, ['warning']],
+        ['target became a sub-schema', record, rowWithReference, ['warning']],
+        ['source became a sub-schema', rowWithReference, record, ['warning']],
+        ['source missing and target became a list', rowWithoutCode, rowWithList, ['warning', 'warning']],
+        ['Read-only target', record, locked, ['warning']],
+        ['Read-only target with the source missing', rowWithoutCode, locked, ['warning', 'warning']],
         ['missing title', doc({ code: text }), record, ['warning']],
         ['eligible fields of different scalar types', record, doc({ code: { type: 'number' } }), []]
     ]) {
@@ -368,21 +456,30 @@ describe('saved Repeatable Links', () => {
         row.update(row.fields, [{ ifCondition: { field: label, fieldValue: 'Forest' }, thenFields: [target], elseFields: [] }], true);
         const { $id, ...conditional } = row.document;
         assert.deepEqual(report(linkParent(rows, list(ref('#report')), conditional, rowWithoutCode)).map(f => [f.level, f.reason]),
-            [['error', 'missing-copy-source']]);
+            [['warning', 'missing-copy-source']]);
     });
 
     it('reports both copy fields switched to lists by editing their shared child', () => {
         const schema = linkParent(rows, rows);
-        assert.deepEqual(report(schema, { '#row': rowWithList }).map(f => f.level), ['error', 'error']);
+        assert.deepEqual(report(schema, { '#row': rowWithList }).map(f => f.level), ['warning', 'warning']);
     });
 
-    it('describes the numbered fallback without assuming a list title', () => {
+    it('names a missing row title field without describing what the form shows', () => {
         const [finding] = report(linkParent(), { '#row': doc({ code: text }) });
 
         assert.equal(finding.level, 'warning');
         assert.equal(finding.reason, 'missing-link-title');
-        assert.match(finding.message, /rows use the default numbered titles/);
-        assert.doesNotMatch(finding.message, /List #1/);
+        assert.match(finding.message, /the row title field "group → plots → label" does not exist in schema "plots"\. Update the link or add the field\./);
+        assert.doesNotMatch(finding.message, /numbered|List #1/);
+    });
+
+    it('warns when the row title field becomes a sub-schema', () => {
+        assert.deepEqual(summary(report(linkParent())), []);
+        const findings = report(linkParent(), { '#row': doc({ code: text, label: ref('#name') }), '#name': doc({ name: text }) });
+
+        assert.deepEqual(summary(findings), [['warning', 'unusable-link-title', 'group.plots.label']]);
+        assert.match(findings[0].message, /the Repeatable Link editor does not offer "group → plots → label" in schema "plots" as a row title field\./);
+        assert.doesNotMatch(findings[0].message, /cannot/);
     });
 
     it('leaves legacy conflict handling to the editor', () => {

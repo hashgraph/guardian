@@ -23,7 +23,7 @@ describe('Policy configuration schema reference validation', () => {
             policyEngineService: { validate: vi.fn(() => of({ policy: { config: {} }, results })) },
             openFolder: { root },
             onSelect: vi.fn(),
-            toastService: { error: vi.fn() }
+            toastService: { warn: vi.fn() }
         });
         return component;
     }
@@ -45,36 +45,34 @@ describe('Policy configuration schema reference validation', () => {
         expect(component.loading).toBe(false);
     });
 
-    it('shows reference errors alongside existing block errors, warnings and infos', () => {
-        const error = { level: 'error', message: 'A required child field is missing.' };
+    it('shows reference warnings alongside existing block errors, warnings and infos', () => {
         const component = createComponent(
-            () => throwError(() => ({ status: 422, error: { findings: [error, finding] } })),
+            () => of({ warnings: [finding] }),
             { blocks: [block] }
         );
         component.validationPolicy();
 
         expect(component.policyEngineService.validate).toHaveBeenCalledOnce();
         expect(component.policyTemplate.rebuild).toHaveBeenCalledWith({});
-        expect(component.errorsMap.root).toEqual([error.message]);
+        expect(component.errorsMap.root).toBeUndefined();
         expect(component.warningsListMap.root).toEqual([finding.message]);
         expect(component.errorsMap.block).toEqual(block.errors);
         expect(component.warningsListMap.block).toEqual(block.warnings);
         expect(component.infosListMap.block).toEqual(block.infos);
-        expect(component.toastService.error).not.toHaveBeenCalled();
+        expect(component.toastService.warn).not.toHaveBeenCalled();
         expect(component.validationLevel).toBe('error');
         expect(component.loading).toBe(false);
     });
 
     it('reports reference findings when the legacy validation request fails', () => {
-        const error = { level: 'error', message: 'A required child field is missing.' };
         const component = createComponent(
-            () => throwError(() => ({ status: 422, error: { findings: [error, finding] } }))
+            () => of({ warnings: [finding] })
         );
         component.policyEngineService.validate.mockReturnValue(throwError(() => new Error('Server unavailable')));
 
         component.validationPolicy();
 
-        expect(component.errorsMap.root).toEqual([error.message]);
+        expect(component.errorsMap.root).toBeUndefined();
         expect(component.warningsListMap.root).toEqual([finding.message]);
         expect(component.onSelect).toHaveBeenCalledWith({ block: root, isMultiSelect: false });
         expect(component.policyTemplate.rebuild).not.toHaveBeenCalled();
@@ -82,15 +80,14 @@ describe('Policy configuration schema reference validation', () => {
     });
 
     it.each([0, 403, 500])('still shows existing policy results after a reference request fails with status %s', (status: number) => {
-        const message = 'Could not check schema references.';
         const component = createComponent(
-            () => throwError(() => ({ status, message })),
+            () => throwError(() => ({ status })),
             { blocks: [block] }
         );
         component.validationPolicy();
 
-        expect(component.toastService.error).toHaveBeenCalledOnce();
-        expect(component.toastService.error).toHaveBeenCalledWith(message, 'Validate policy', { sticky: true });
+        expect(component.toastService.warn).toHaveBeenCalledOnce();
+        expect(component.toastService.warn).toHaveBeenCalledWith('Could not check schema references.', 'Validate policy', { sticky: true });
         expect(component.policyEngineService.validate).toHaveBeenCalledOnce();
         expect(component.errorsMap.block).toEqual(block.errors);
         expect(component.warningsListMap.block).toEqual(block.warnings);

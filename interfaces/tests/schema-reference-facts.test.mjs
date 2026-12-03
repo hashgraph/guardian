@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { SchemaHelper } from '../dist/helpers/schema-helper.js';
 import {
     collectArrayDependencyFieldGroups,
-    getArrayDependencyValueField,
+    isArrayDependencyValueField,
     resolveArrayDependencyItemFields
 } from '../dist/helpers/schema-array-link-fields.js';
 import { coerceConditionValue } from '../dist/helpers/schema-field-value.js';
@@ -47,8 +47,8 @@ describe('shared schema reference facts', () => {
         assert.equal(resolveArrayDependencyItemFields([group], ['group'], resolve).state, 'terminal-single');
         assert.equal(resolveArrayDependencyItemFields([{ ...group, isArray: true }], ['group', 'rows'], resolve).state, 'through-list');
         assert.equal(resolveArrayDependencyItemFields([group], ['group', 'missing'], resolve).state, 'missing');
-        assert.equal(getArrayDependencyValueField([code], ['code']).state, 'ok');
-        assert.equal(getArrayDependencyValueField([{ ...code, isRef: true }], ['code']).state, 'changed');
+        assert.equal(isArrayDependencyValueField(code), true);
+        assert.equal(isArrayDependencyValueField({ ...code, isRef: true }), false);
     });
 
     it('distinguishes a scalar hop from an unloaded child definition', () => {

@@ -1,4 +1,4 @@
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ToolsListComponent } from './tools-list.component';
 
 describe('Tool schema reference validation', () => {
@@ -23,21 +23,21 @@ describe('Tool schema reference validation', () => {
         expect(dryRun).toHaveBeenCalledWith('tool');
     });
 
-    it('stops publication after an error', () => {
+    it('publishes after the check returns a warning', () => {
         const confirmation = new Subject();
-        const pushPublish = vi.fn();
-        const checkReferences = vi.fn(() => throwError(() => ({ error: 'Missing required field' })));
+        const pushPublish = vi.fn(() => of({ taskId: 'published' }));
+        const checkReferences = vi.fn(() => of({ warnings: [{ message: 'Missing child field' }] }));
         const component = Object.assign(Object.create(ToolsListComponent.prototype), {
             _destroy$: new Subject<void>(),
             dialogService: { open: () => ({ onClose: confirmation }) },
             schemaService: { checkReferences },
-            toolsService: { pushPublish }
+            toolsService: { pushPublish },
+            router: { navigate: vi.fn() }
         });
         component.setToolVersion(tool);
         confirmation.next({ version: '1.0.0' });
 
         expect(checkReferences).toHaveBeenCalledWith({ toolId: 'tool' }, 'Publish tool');
-        expect(pushPublish).not.toHaveBeenCalled();
-        expect(component.loading).toBe(false);
+        expect(pushPublish).toHaveBeenCalledWith('tool', { version: '1.0.0' });
     });
 });

@@ -88,6 +88,12 @@ interface ResponseAndCount<U> {
 }
 
 /**
+ * Upper bound for the schema reference check. The check only advises, so a missing reply must not
+ * hold the user's action: the request fails and the interface continues without it.
+ */
+export const SCHEMA_REFERENCES_TIMEOUT_MS = 30 * 1000;
+
+/**
  * Guardians service
  */
 @Singleton
@@ -848,7 +854,7 @@ export class Guardians extends NatsService {
     public async validateSchemaReferences(
         request: SchemaReferenceValidationRequest, owner: IOwner, category?: 'system' | 'regular'
     ): Promise<SchemaReferenceFinding[]> {
-        return this.sendMessage(MessageAPI.VALIDATE_SCHEMA_REFERENCES, { request, owner, category });
+        return this.sendMessageWithTimeout(MessageAPI.VALIDATE_SCHEMA_REFERENCES, SCHEMA_REFERENCES_TIMEOUT_MS, { request, owner, category });
     }
 
     /**

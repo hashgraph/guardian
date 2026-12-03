@@ -1153,10 +1153,7 @@ export class PoliciesComponent implements OnInit {
         const policyId = element.id;
         this.schemaService.checkReferences({ policyId }, 'Publish policy')
             .pipe(takeUntil(this._destroy$))
-            .subscribe({
-                next: () => this.publishCheckedPolicy(policyId, options),
-                error: () => { this.loading = false; }
-            });
+            .subscribe(() => this.publishCheckedPolicy(policyId, options));
     }
 
     private publishCheckedPolicy(

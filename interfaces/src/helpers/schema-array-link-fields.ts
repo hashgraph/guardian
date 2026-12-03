@@ -50,33 +50,34 @@ export function resolveArrayDependencyItemFields(
     fields: SchemaField[],
     path: string[],
     resolve: ResolveFields
-): { fields: SchemaField[]; state: 'missing' | 'terminal-single' | 'through-list' | 'unresolved' | 'ok' } {
+): { fields: SchemaField[]; state: 'missing' | 'terminal-single' | 'primitive-list' | 'through-list' | 'unresolved' | 'ok'; listStep?: number } {
     let throughList = false;
+    let listStep: number | undefined;
     let unresolved = false;
     for (const [index, name] of path.entries()) {
         const field = fields.find(item => item.name === name);
         if (!field) {
-            return { fields: [], state: throughList ? 'through-list' : unresolved ? 'unresolved' : 'missing' };
+            return throughList ? { fields: [], state: 'through-list', listStep } : { fields: [], state: unresolved ? 'unresolved' : 'missing' };
         }
         if (!field.isRef) {
-            if (index < path.length - 1 && !throughList) {
-                return { fields: [], state: 'missing' };
-            }
-            return {
-                fields: [],
-                state: throughList ? 'through-list' : field.isArray ? 'unresolved' : 'terminal-single'
-            };
+            if (throughList) { return { fields: [], state: 'through-list', listStep }; }
+            if (unresolved || field.readOnly) { return { fields: [], state: 'unresolved' }; }
+            if (index < path.length - 1) { return { fields: [], state: 'missing' }; }
+            return { fields: [], state: field.isArray ? 'primitive-list' : 'terminal-single' };
         }
         const resolved = resolve(field.type);
         fields = resolved ?? field.fields ?? [];
         unresolved ||= (resolved === undefined && !fields.length) || !!field.readOnly;
         if (index === path.length - 1) {
-            return {
+            return throughList ? { fields, state: 'through-list', listStep } : {
                 fields,
-                state: throughList ? 'through-list' : !field.isArray ? 'terminal-single' : unresolved ? 'unresolved' : 'ok'
+                state: !field.isArray ? 'terminal-single' : unresolved ? 'unresolved' : 'ok'
             };
         }
-        throughList ||= !!field.isArray;
+        if (field.isArray && !throughList) {
+            throughList = true;
+            listStep = index;
+        }
     }
     return { fields, state: 'ok' };
 }
@@ -85,13 +86,70 @@ export function isArrayDependencyValueField(field: SchemaField): boolean {
     return !field.isRef && !field.isArray && !field.readOnly;
 }
 
-export function getArrayDependencyValueField(fields: SchemaField[], path: string[]): {
-    field?: SchemaField;
-    state: 'missing' | 'changed' | 'unresolved' | 'ok';
-} {
-    if (path.length !== 1) { return { state: 'unresolved' }; }
-    const field = fields.find(item => item.name === path[0]);
-    if (!field) { return { state: 'missing' }; }
-    if (isArrayDependencyValueField(field)) { return { field, state: 'ok' }; }
-    return { field, state: field.isRef || field.isArray ? 'changed' : 'unresolved' };
+export interface ConditionFieldOption {
+    path: string[];
+    field: SchemaField;
+}
+
+export function collectConditionFields(
+    fields: SchemaField[],
+    resolve: ResolveFields,
+    prefix: string[] = [],
+    seen: Set<string> = new Set()
+): ConditionFieldOption[] {
+    const options: ConditionFieldOption[] = [];
+    for (const field of fields) {
+        if (field.readOnly) { continue; }
+        const path = [...prefix, field.name];
+        if (field.isRef && field.type) {
+            if (seen.has(field.type)) { continue; }
+            const nested = childFields(field, resolve);
+            if (nested.length) {
+                options.push(...collectConditionFields(nested, resolve, path, new Set(seen).add(field.type)));
+            }
+        } else {
+            options.push({ path, field });
+        }
+    }
+    return options;
+}
+
+export interface ConditionTargetGroup {
+    hops: SchemaField[];
+    items: (ConditionFieldOption & { isBlock: boolean })[];
+}
+
+export function collectConditionTargetGroups(fields: SchemaField[], resolve: ResolveFields): ConditionTargetGroup[] {
+    const groups: ConditionTargetGroup[] = [];
+    const traverse = (level: SchemaField[], prefix: string[], hops: SchemaField[]) => {
+        const items: ConditionTargetGroup['items'] = [];
+        for (const field of level) {
+            if (field.readOnly) { continue; }
+            if (field.isRef && field.type) {
+                if (childFields(field, resolve).length) {
+                    items.push({ path: [...prefix, field.name], field, isBlock: true });
+                }
+                continue;
+            }
+            items.push({ path: [...prefix, field.name], field, isBlock: false });
+        }
+        if (items.length) {
+            groups.push({ hops, items });
+        }
+        for (const field of level) {
+            if (field.readOnly || !field.isRef || !field.type) { continue; }
+            const nested = childFields(field, resolve);
+            if (nested.length) {
+                traverse(nested, [...prefix, field.name], [...hops, field]);
+            }
+        }
+    };
+    for (const field of fields) {
+        if (field.readOnly || !field.isRef || !field.type) { continue; }
+        const nested = childFields(field, resolve);
+        if (nested.length) {
+            traverse(nested, [field.name], [field]);
+        }
+    }
+    return groups;
 }

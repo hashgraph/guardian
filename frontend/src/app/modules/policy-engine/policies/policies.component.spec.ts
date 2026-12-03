@@ -1,4 +1,4 @@
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { PoliciesComponent } from './policies.component';
 
 describe('PoliciesComponent', () => {
@@ -38,20 +38,20 @@ describe('PoliciesComponent', () => {
             expect(pushDryRun).toHaveBeenCalledWith('policy', { enableMock: true });
         });
 
-        it('does not publish or clear local state after an error', () => {
-            const pushPublish = vi.fn();
+        it('publishes after the check returns a warning', () => {
+            const pushPublish = vi.fn(() => of({ taskId: 'published' }));
             const clearByKeyPrefixAcrossStores = vi.fn();
             Object.assign(component, {
-                schemaService: { checkReferences: () => throwError(() => new Error('A required child field is missing.')) },
+                schemaService: { checkReferences: () => of({ warnings: [{ message: 'Missing child field' }] }) },
                 policyEngineService: { pushPublish },
-                indexedDb: { clearByKeyPrefixAcrossStores }
+                indexedDb: { clearByKeyPrefixAcrossStores, delete: vi.fn().mockResolvedValue(undefined) },
+                router: { navigate: vi.fn() }
             });
 
             (component as any).publish({ id: 'policy' }, { policyVersion: '1.0.0' });
 
-            expect(pushPublish).not.toHaveBeenCalled();
-            expect(clearByKeyPrefixAcrossStores).not.toHaveBeenCalled();
-            expect(component.loading).toBe(false);
+            expect(pushPublish).toHaveBeenCalledWith('policy', { policyVersion: '1.0.0' });
+            expect(clearByKeyPrefixAcrossStores).toHaveBeenCalled();
         });
     });
 

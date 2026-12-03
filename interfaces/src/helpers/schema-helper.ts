@@ -1603,7 +1603,7 @@ export class SchemaHelper {
      */
     public static buildDocument(
         schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults = false,
-        onCondition?: (condition: SchemaCondition, ifNode: object, wrapItems: boolean) => void
+        onCondition?: (condition: SchemaCondition, node: { if: object | null; then?: object; else?: object }) => void
     ): ISchemaDocument {
         const type = SchemaHelper.buildType(schema.uuid, schema.version);
         const ref = SchemaHelper.buildRef(type);
@@ -1824,7 +1824,7 @@ export class SchemaHelper {
 
         const serializeCondition = (cond: SchemaCondition) => {
             const ifNode = serializeIf(cond);
-            if (!ifNode) {
+            if (!ifNode && !onCondition) {
                 return null;
             }
 
@@ -1862,7 +1862,8 @@ export class SchemaHelper {
                 buildForbid(cond.thenFields?.filter(f => !cond.elseFields?.some(t => t.name === f.name)))
             );
 
-            if (!thenObj && !elseObj) {
+            onCondition?.(cond, { if: ifNode, then: thenObj, else: elseObj });
+            if (!ifNode || (!thenObj && !elseObj)) {
                 return null;
             }
             const obj: any = { if: ifNode };
@@ -1872,7 +1873,6 @@ export class SchemaHelper {
             if (elseObj) {
                 obj.else = elseObj;
             }
-            onCondition?.(cond, ifNode, wrapItems);
             return obj;
         };
 

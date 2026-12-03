@@ -974,22 +974,19 @@ export class SchemaConfigComponent implements OnInit {
         const isTag = this.type === SchemaType.Tag;
         this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
             .pipe(takeUntil(this._destroy$))
-            .subscribe({
-                next: () => {
-                    if (isTag) {
-                        this.tagsService.publishSchema(id).subscribe(() => {
-                            this.loading = false;
-                            this.loadSchemas();
-                        }, error => this.loadError(error));
-                    } else {
-                        this.schemaService.pushPublish(id, version).subscribe(result => {
-                            void this.router.navigate(['task', result.taskId], {
-                                queryParams: { last: btoa(location.href) }
-                            });
-                        }, error => this.loadError(error));
-                    }
-                },
-                error: () => { this.loading = false; }
+            .subscribe(() => {
+                if (isTag) {
+                    this.tagsService.publishSchema(id).subscribe(() => {
+                        this.loading = false;
+                        this.loadSchemas();
+                    }, error => this.loadError(error));
+                } else {
+                    this.schemaService.pushPublish(id, version).subscribe(result => {
+                        void this.router.navigate(['task', result.taskId], {
+                            queryParams: { last: btoa(location.href) }
+                        });
+                    }, error => this.loadError(error));
+                }
             });
     }
 

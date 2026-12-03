@@ -1,4 +1,4 @@
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { SchemaConfigComponent } from './schemas.component';
 
 describe('Schema list reference validation', () => {
@@ -20,18 +20,15 @@ describe('Schema list reference validation', () => {
         expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
     });
 
-    it('keeps the list visible when validation blocks publication', () => {
-        const page = [{ id: 'schema' }];
-        const pushPublish = vi.fn();
+    it('publishes when the advisory check was unavailable', () => {
+        const pushPublish = vi.fn(() => of({ taskId: 'publish-task' }));
         const component = Object.assign(Object.create(SchemaConfigComponent.prototype), {
             _destroy$: new Subject<void>(),
-            page,
-            schemaService: { checkReferences: () => throwError(() => new Error('Missing field')), pushPublish }
+            schemaService: { checkReferences: () => of(null), pushPublish },
+            router: { navigate: vi.fn() }
         });
         component.publishSchema('schema', '1.0.0');
 
-        expect(pushPublish).not.toHaveBeenCalled();
-        expect(component.page).toBe(page);
-        expect(component.loading).toBe(false);
+        expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
     });
 });
