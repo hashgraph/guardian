@@ -1,6 +1,7 @@
 // The "Docs 3.8 demo" policy of the documentation screenshots (fixture docs/docs-demo.policy): a monitoring report
 // whose chain runs a Custom Logic and a Math Block, a verification with a preset, schemas with the 3.8 field
 // features, a formula document and API documentation entries. Each spec folder imports its own copy and deletes it.
+// scripts/docs-demo-policy.mjs regenerates the fixture; scripts/docs-demo-cleanup.mjs removes the copies a failed run leaves.
 import API from './ApiUrls';
 import { METHOD, STATUS_CODE } from './api/api-const';
 import { getAccessToken } from './authorization';
