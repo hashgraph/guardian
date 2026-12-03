@@ -56,6 +56,7 @@
     "after": "#### **1.3.1 Top bar**",
     "alt": "The Formula Editor: top bar with the formula name, status, Files and Save; the item list with type chips; the editor of a variable",
     "replaces": [
+      "3 (23).png",
       "4 (21).png"
     ]
   },
@@ -351,5 +352,33 @@
     "page": "guardian/workspace/defining-schema-rules-using-ui.md",
     "after": "Hovering a row of the panel highlights the corresponding row of the table.",
     "alt": "The Test rules panel with sample values, a Fails result for the leakage and a Passes result for the net reductions"
+  },
+  {
+    "id": "formulas-list",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "The **Formulas** page lists the formula documents",
+    "alt": "The Formulas page: the Policy filter, Create New and Import, and a formula row with its status and the edit, export and delete icons",
+    "replaces": [
+      "0 (23).png"
+    ]
+  },
+  {
+    "id": "formulas-create-dialog",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Create New**, enter a **Name**",
+    "alt": "The Create New dialog of a formula, with a name, a description and the policy",
+    "replaces": [
+      "1 (25).png",
+      "2 (27).png"
+    ]
+  },
+  {
+    "id": "formulas-status-menu",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Publishing a policy also publishes its formulas.",
+    "alt": "The status menu of a formula in the Formulas list, opened from the Draft status",
+    "replaces": [
+      "17 (15).png"
+    ]
   }
 ]
