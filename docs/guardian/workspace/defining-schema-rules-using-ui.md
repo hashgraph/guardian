@@ -15,9 +15,13 @@ Schema rules have been created to enable authorised policy users to offer assist
 
 Each policy can have schema rules. The list is under **Manage › Schema Rules** and can be filtered by policy. Each rule has a **Status** switch (**Active** / **Inactive**) and edit, export and delete icons; an active rule cannot be deleted.
 
+<figure><img src="../../.gitbook/assets/ui-schema-rules-list.png" alt="The Schema Rules list: a rule with its policy, the Active switch and the edit, export and delete icons"><figcaption></figcaption></figure>
+
 #### **1.2 Creation**
 
 Click **Create New**. The dialog asks for a name (required), a description and the policy the rule applies to (required; only published policies are listed).
+
+<figure><img src="../../.gitbook/assets/ui-schema-rules-create-dialog.png" alt="The Create New dialog of a schema rule, with a name, a description and the policy"><figcaption></figcaption></figure>
 
 #### **1.3 Configuration**
 
@@ -27,6 +31,8 @@ After a rule has been created it must be configured: click the edit icon of the 
 
 Click the rule title in the top bar to open the **Rule details** popover. There you can change the name and the description; the policy is shown but cannot be changed. Click **Save** in the top bar to store your changes. The **Unsaved changes** marker appears after any edit.
 
+<figure><img src="../../.gitbook/assets/ui-schema-rules-top-bar.png" alt="The rule page with the Rule details popover open under the rule title in the top bar"><figcaption></figcaption></figure>
+
 The top bar also shows the rule status (**Draft** or **Active**). Users with the **Create** permission can click the status badge to **Activate** or **Deactivate** the rule.
 
 Switch between the two views with the **Schemas | Rules** control. **Schemas** shows the schema tree, where you select input fields. **Rules** shows the table of the selected input fields, and the number next to **Rules** is how many fields are selected.
@@ -34,6 +40,8 @@ Switch between the two views with the **Schemas | Rules** control. **Schemas** s
 **1.3.2 Configuring fields and schema**
 
 To source data from documents rule creators need to specify which fields from which schemas should be retrieved. Schema tree view shows policy schemas in a hierarchical structure, and allows to select the target fields.
+
+<figure><img src="../../.gitbook/assets/ui-schema-rules-schemas-view.png" alt="The Schemas view: the schema tree with the selected fields in each schema box, and the field panel of the selected schema"><figcaption></figcaption></figure>
 
 **1.3.2.1 Search**
 
@@ -57,9 +65,13 @@ The selected schemas and their fields constitute ‘input’ data for the rules.
 
 The system automatically creates short variable names for the target fields, each of which then can be used as a rule target (for which to specify the acceptable values/ranges) or used in a formula to specify those for another field variable. To rename a variable, click its value in the **ID** column.
 
+<figure><img src="../../.gitbook/assets/ui-schema-rules-rules-view.png" alt="The Rules view: the table of input fields with their ID, path, field, type and rule template"><figcaption></figcaption></figure>
+
 **1.3.3.1 Editing rules**
 
 In the **Rules** view, click the edit icon on a field's row to open the **Rule** dialog and choose a **Template**. **None** means that the field has no rule. **Save** in the dialog applies the change to the page; click **Save** in the top bar to store the rule.
+
+<figure><img src="../../.gitbook/assets/ui-schema-rules-rule-dialog.png" alt="The Rule dialog with the Formula template and a formula written with the IDs of the fields"><figcaption></figcaption></figure>
 
 **1.3.3.2 Templates**
 
@@ -96,6 +108,8 @@ Formulas support notations for the following typical operations:
 The **Test** button in the top bar opens the **Test rules** panel next to the table of the Rules view. It helps users to test the behaviour of the formulas during their configuration. The panel can be used in the read-only mode (active rules) as well.
 
 Users populate the values for the ‘input’ fields (fields with enum values offer a drop-down list). The results are updated as the values are typed and after every rule edit, and the values are kept until the user leaves the page. They are never saved. **Clear values** resets the panel. Hovering a row of the panel highlights the corresponding row of the table.
+
+<figure><img src="../../.gitbook/assets/ui-schema-rules-test-panel.png" alt="The Test rules panel with sample values, a Fails result for the leakage and a Passes result for the net reductions"><figcaption></figcaption></figure>
 
 If the formula contains an error, or the system is unable to calculate the resulting value the field would be marked **Can't evaluate** and highlighted in red.
 
