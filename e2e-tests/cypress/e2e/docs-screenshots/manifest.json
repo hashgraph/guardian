@@ -443,5 +443,32 @@
     "replaces": [
       "dr15.png"
     ]
+  },
+  {
+    "id": "dry-run-savepoint-button",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Click the flag button (tooltip **Create savepoint**) in the top bar.",
+    "alt": "The top bar of a policy in Dry Run with the savepoint flag button and its counter marked",
+    "replaces": [
+      "image (435).png"
+    ]
+  },
+  {
+    "id": "dry-run-add-savepoint",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Enter a name in the dialog box.",
+    "alt": "The Add Savepoint dialog with a name typed in",
+    "replaces": [
+      "image (436).png"
+    ]
+  },
+  {
+    "id": "dry-run-savepoints-dialog",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Click the chevron on the right of the flag button (tooltip **Restore or manage savepoints**)",
+    "alt": "The Restore Savepoint dialog with two savepoints, their rename, restore and delete buttons, and Delete All Savepoints",
+    "replaces": [
+      "image (437).png"
+    ]
   }
 ]
