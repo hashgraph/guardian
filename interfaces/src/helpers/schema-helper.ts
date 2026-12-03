@@ -380,6 +380,7 @@ export class SchemaHelper {
             textColor,
             textSize,
             textBold,
+            textItalic,
             orderPosition,
             availableOptions,
             isPrivate,
@@ -412,6 +413,7 @@ export class SchemaHelper {
             field.textColor = textColor;
             field.textSize = textSize;
             field.textBold = textBold;
+            field.textItalic = textItalic;
             if (textColor) {
                 if (!field.font) {
                     field.font = {};
@@ -429,6 +431,12 @@ export class SchemaHelper {
                     field.font = {};
                 }
                 field.font.bold = textBold;
+            }
+            if (textItalic) {
+                if (!field.font) {
+                    field.font = {};
+                }
+                field.font.italic = textItalic;
             }
         }
         field.availableOptions = availableOptions;
@@ -2140,6 +2148,9 @@ export class SchemaHelper {
         }
         if (field.textBold) {
             comment.textBold = field.textBold;
+        }
+        if (field.textItalic) {
+            comment.textItalic = field.textItalic;
         }
         if (field.availableOptions) {
             comment.availableOptions = field.availableOptions;

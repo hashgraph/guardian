@@ -49,6 +49,7 @@ export interface IFieldJson {
     textSize?: string;
     textColor?: string;
     textBold?: boolean;
+    textItalic?: boolean;
     pattern?: string;
 
     expression?: string;
@@ -258,12 +259,14 @@ export class SchemaToJson {
         size: string;
         color: string;
         bold: boolean;
+        italic?: boolean;
     } | null {
-        if (field.textSize || field.textColor || field.textBold) {
+        if (field.textSize || field.textColor || field.textBold || field.textItalic) {
             return {
                 size: field.textSize || '18',
                 color: field.textColor || '#000000',
                 bold: field.textBold || false,
+                ...(field.textItalic ? { italic: true } : {}),
             };
         }
         return null;
@@ -349,6 +352,9 @@ export class SchemaToJson {
             fieldJson.textSize = font.size;
             fieldJson.textColor = font.color;
             fieldJson.textBold = font.bold;
+            if (font.italic) {
+                fieldJson.textItalic = true;
+            }
         }
 
         const expression = SchemaToJson.getExpression(field);
@@ -733,12 +739,14 @@ export class JsonToSchema {
         size: string | undefined;
         color: string | undefined;
         bold: boolean | undefined;
+        italic?: boolean;
     } {
         if (JsonToSchema.equalString(value.type, 'Help Text')) {
             return {
                 size: JsonToSchema.fromTextSize(value.textSize, context.add('textSize')) || '18',
                 color: JsonToSchema.fromTextColor(value.textColor, context.add('textColor')) || '#000000',
                 bold: JsonToSchema.fromBoolean(value.textBold, context.add('textBold')) || false,
+                ...(JsonToSchema.fromBoolean(value.textItalic, context.add('textItalic')) ? { italic: true } : {}),
             }
         }
         if (value.textSize) {
@@ -759,6 +767,13 @@ export class JsonToSchema {
             throw JsonToSchema.createError(
                 context
                     .add('textBold')
+                    .setMessage(JsonError.NOT_AVAILABLE)
+            );
+        }
+        if (value.textItalic) {
+            throw JsonToSchema.createError(
+                context
+                    .add('textItalic')
                     .setMessage(JsonError.NOT_AVAILABLE)
             );
         }
@@ -1135,6 +1150,7 @@ export class JsonToSchema {
             textColor: JsonToSchema.fromFont(value, context).color,
             textSize: JsonToSchema.fromFont(value, context).size,
             textBold: JsonToSchema.fromFont(value, context).bold,
+            textItalic: JsonToSchema.fromFont(value, context).italic,
 
             enum: JsonToSchema.fromEnum(value, context).enum,
             enumName: JsonToSchema.fromString(value.enumName, context.add('enumName')) as any,

@@ -2716,6 +2716,10 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     white-space: pre-wrap;
 }
 
+.sc-rp-advisory {
+    font-style: italic;
+}
+
 .sc-rp-color {
     display: flex;
     align-items: center;
