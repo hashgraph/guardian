@@ -246,5 +246,59 @@
     "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
     "after": "The field shows the map and a short summary",
     "alt": "A GeoJSON field with its map, the summary of its shapes, Download GeoJSON, Edit and Clear"
+  },
+  {
+    "id": "document-view-overview",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "The Overview shows how many fields are provided",
+    "alt": "The Overview of a document: the sections in the rail, the number of fields provided and one card per section"
+  },
+  {
+    "id": "document-view-details",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "**Document details** to see the ID, issuer, issue date and proof",
+    "alt": "The Document details card: the document ID, the issuer, the issue date, the relayer account and Show proof"
+  },
+  {
+    "id": "document-view-records",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "In a list of records, click a record to open it",
+    "alt": "A section with a list of records: one row per record, with Expand all and Collapse all"
+  },
+  {
+    "id": "document-view-not-provided",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "Click **Fields not provided**.",
+    "alt": "A section with the fields not provided shown as Not provided"
+  },
+  {
+    "id": "document-view-field-metadata",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "Click **Field metadata**.",
+    "alt": "A section with the key, type and path of each field under its label"
+  },
+  {
+    "id": "formula-card-form",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Request forms**: under a linked field, a card shows the formula expression",
+    "alt": "A field of a request form with its formula card opened: the item name and the Where table of its relationships"
+  },
+  {
+    "id": "formula-fx-table-column",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Tables**: a Table field with declared columns shows an Fx button",
+    "alt": "A Table field with the Fx button next to the header of a column that has a linked formula"
+  },
+  {
+    "id": "formula-view-info",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Info**: where the formula comes from in the methodology",
+    "alt": "The Info tab of the View Formula dialog: methodology, section, equation and page"
+  },
+  {
+    "id": "formula-view-diagram",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formulas-graphical-view.md",
+    "after": "3.  The View Formula dialog opens on the **Diagram** tab.",
+    "alt": "The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons"
   }
 ]

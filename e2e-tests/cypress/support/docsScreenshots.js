@@ -9,16 +9,20 @@ const FRAME_PADDING = 32;
 const FRAME_MARGIN = 40;
 // how long the canvases of a map must stay the same before it is captured
 const MAP_SETTLE_MS = 500;
+const MAP_CAPTURE_ATTEMPTS = 3;
 const TARGET = 'data-docs-target';
 const CALLOUT = 'data-docs-callout';
 const EXTRA = 'data-docs-extra';
 const STYLE_ID = 'docs-screenshot-style';
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// Motion, the caret, toasts and scrollbars differ from one run to the next.
+// Motion, the caret, toasts, focus rings, the hover state under the pointer and scrollbars differ from one run to the next.
 const STILL_PAGE_CSS = `
 *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
 p-toast, .p-toast { display: none !important; }
+:focus, :focus-visible { outline: none !important; }
+* { pointer-events: none !important; }
+.p-tab:focus-visible, .p-tab[data-p-focused='true'] { box-shadow: none !important; outline: none !important; }
 * { scrollbar-width: none !important; }
 *::-webkit-scrollbar { display: none !important; }
 `;
@@ -33,6 +37,10 @@ body *:not([${TARGET}]):not([${TARGET}] *):not([${EXTRA}]):not([${EXTRA}] *):not
 :has([${TARGET}]) { overflow: visible !important; }
 [${TARGET}] { border-radius: 12px !important; overflow: hidden !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important; }
 `;
+
+// Chromium reports this when a layout settles over more than one frame. It is not a failure of the app, and it can
+// land in a hook after the last capture.
+Cypress.on('uncaught:exception', (error) => !error.message.includes('ResizeObserver loop completed with undelivered notifications'));
 
 // Call in beforeEach: the pages open in the Light theme of `username` and the maps show a plain tile instead of
 // OpenStreetMap, so the images do not depend on the user's choice or on the network.
@@ -137,6 +145,50 @@ function framedArea(doc) {
     return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+// The areas of the maps in the capture, relative to the clip, for checking that the image shows them.
+function mapAreas(doc) {
+    return [...doc.querySelectorAll('.ol-viewport')].map((viewport) => viewport.getBoundingClientRect());
+}
+
+// The screenshot itself resizes the page, so an OpenLayers map can redraw after the checks and come out blank. The
+// saved image is read back, and the capture repeated when a map area shows a single colour.
+function screenshotClip(id, clip, maps, attemptsLeft) {
+    let savedPath;
+    cy.screenshot(id, { capture: 'viewport', clip, overwrite: true, onAfterScreenshot: (_, details) => { savedPath = details.path; } });
+    if (!maps.length) {
+        return;
+    }
+    cy.then(() => cy.readFile(savedPath, 'base64', { log: false })).then((base64) => new Cypress.Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext('2d');
+            context.drawImage(image, 0, 0);
+            const scale = image.width / clip.width;
+            const blank = maps.some((map) => {
+                const { data } = context.getImageData(Math.round((map.left - clip.x) * scale), Math.round((map.top - clip.y) * scale), Math.round(map.width * scale), Math.round(map.height * scale));
+                for (let index = 4; index < data.length; index += 4) {
+                    if (data[index] !== data[0] || data[index + 1] !== data[1] || data[index + 2] !== data[2]) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            resolve(blank);
+        };
+        image.src = `data:image/png;base64,${base64}`;
+    })).then((blank) => {
+        if (blank) {
+            if (attemptsLeft <= 1) {
+                throw new Error(`Docs capture "${id}": a map is blank in the saved image after ${MAP_CAPTURE_ATTEMPTS} attempts`);
+            }
+            screenshotClip(id, clip, maps, attemptsLeft - 1);
+        }
+    });
+}
+
 // An orange box around the element a step refers to, with its step number at the top-left corner.
 function drawCallout(id, $highlight, number) {
     if ($highlight.length !== 1) {
@@ -162,12 +214,14 @@ function drawCallout(id, $highlight, number) {
 // The demo policy copies are named `Docs 3.8 demo <random>`, and their ids are in URLs: show them without the variable part.
 export const hideCopySuffix = (text) => text.replace(/(Docs 3\.8 demo) \d+/g, '$1').replace(/[0-9a-f]{24}/g, '6a1b2c3d4e5f60718293a4b5');
 
-// The Document details card of a document view shows its id, its issuer DID and its issue date, which change at each run.
-// `scope` is a selector that limits them to one view.
-export const documentDetailsMasks = (scope = '') => ({
+// The Document details card of a document view shows its id, its issuer DID, its issue date and its relayer account, which
+// change at each run.
+// `scope` is a selector that limits them to one view; a saved document also shows its relayer account.
+export const documentDetailsMasks = (scope = '', { relayerAccount = false } = {}) => ({
     [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Document ID")) .sf-dd-mono`]: 'urn:uuid:6a1b2c3d-4e5f-4071-8293-a4b5c6d7e8f9',
     [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Issuer")) .sf-dd-mono`]: 'did:hedera:testnet:8mVq3LkRt2XaYb6NfH4cZpW1sE7uDgJ5oKiA9TxBnC2y_0.0.1001',
     [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Issued")) .sf-ro-value`]: 'Dec 1, 2026, 9:00 AM',
+    ...(relayerAccount ? { [`${scope} .sf-ro-cell:has(.sf-ro-lt:contains("Relayer account")) .sf-dd-mono`]: '0.0.1001' } : {}),
 });
 
 // Saves cypress/screenshots/docs/<spec>/<id>.png; the manifest says where the image goes in the docs.
@@ -190,23 +244,6 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     // a form or a page dims itself while it loads
     cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
         expect($body.find('.guardian-loading:visible').length, 'loading indicators on the page').to.eq(0);
-    });
-    // an OpenLayers map draws its tiles and then its shapes, and animates when it fits them: wait until each map of the
-    // capture shows a shape and has not changed for a moment
-    const mapState = { fingerprint: null, since: 0 };
-    cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
-        const viewports = (target ? $body.find(target) : $body).find('.ol-viewport').toArray();
-        const undrawn = viewports.filter((viewport) => ![...viewport.querySelectorAll('canvas')].some(hasDrawnShapes));
-        expect(undrawn.length, 'maps that show no shape yet').to.eq(0);
-        if (!viewports.length) {
-            return;
-        }
-        const fingerprint = viewports.map((viewport) => [...viewport.querySelectorAll('canvas')].map(canvasFingerprint).join(',')).join(';');
-        if (fingerprint !== mapState.fingerprint) {
-            mapState.fingerprint = fingerprint;
-            mapState.since = Date.now();
-        }
-        expect(Date.now() - mapState.since, 'ms since the maps last changed').to.be.at.least(MAP_SETTLE_MS);
     });
     for (const [selector, text] of Object.entries(replaceText)) {
         cy.get(selector).then(($elements) => $elements.each((_, element) => replaceTextNodes(element, text)));
@@ -237,9 +274,29 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     if (highlight) {
         cy.get(highlight).should('be.visible').then(($highlight) => drawCallout(id, $highlight, step));
     }
+    // an OpenLayers map draws its tiles and then its shapes, redraws when the frame resizes it, and animates when it fits
+    // them: wait, after the frame, until each map of the capture shows a shape and has not changed for a moment
+    const mapState = { fingerprint: null, since: 0 };
+    cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
+        const scope = target ? $body.find(target) : $body;
+        const unmounted = scope.find('.map').toArray().filter((container) => !container.querySelector('.ol-viewport'));
+        expect(unmounted.length, 'map containers OpenLayers has not drawn into yet').to.eq(0);
+        const viewports = scope.find('.ol-viewport').toArray();
+        const undrawn = viewports.filter((viewport) => ![...viewport.querySelectorAll('canvas')].some(hasDrawnShapes));
+        expect(undrawn.length, 'maps that show no shape yet').to.eq(0);
+        if (!viewports.length) {
+            return;
+        }
+        const fingerprint = viewports.map((viewport) => [...viewport.querySelectorAll('canvas')].map(canvasFingerprint).join(',')).join(';');
+        if (fingerprint !== mapState.fingerprint) {
+            mapState.fingerprint = fingerprint;
+            mapState.since = Date.now();
+        }
+        expect(Date.now() - mapState.since, 'ms since the maps last changed').to.be.at.least(MAP_SETTLE_MS);
+    });
     if (target) {
         // A clip of the viewport, not an element screenshot: that one scrolls the page, which closes an open dropdown.
-        cy.document().then((doc) => cy.screenshot(id, { capture: 'viewport', clip: framedArea(doc), overwrite: true }));
+        cy.document().then((doc) => screenshotClip(id, framedArea(doc), mapAreas(doc), MAP_CAPTURE_ATTEMPTS));
     } else {
         cy.screenshot(id, { capture: 'viewport', overwrite: true });
     }
