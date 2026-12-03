@@ -42,8 +42,8 @@ body *:not([${TARGET}]):not([${TARGET}] *):not([${EXTRA}]):not([${EXTRA}] *):not
 // land in a hook after the last capture.
 Cypress.on('uncaught:exception', (error) => !error.message.includes('ResizeObserver loop completed with undelivered notifications'));
 
-// Call in beforeEach: the pages open in the Light theme of `username` and the maps show a plain tile instead of
-// OpenStreetMap, so the images do not depend on the user's choice or on the network.
+// Call in beforeEach: the pages open in the Light theme of `username`, the maps show a plain tile instead of OpenStreetMap
+// and the fonts come from cypress/fixtures/docs/fonts, so the images do not depend on the user's choice or on the network.
 export function useDocsLook(username) {
     cy.on('window:before:load', (win) => {
         win.localStorage.setItem(`GUARDIAN_APP_THEME:${username}`, 'light');
