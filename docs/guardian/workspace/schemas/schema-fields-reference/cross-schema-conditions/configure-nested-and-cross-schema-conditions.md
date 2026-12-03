@@ -19,6 +19,9 @@ Set up a condition where the trigger field, the controlled fields, or both live 
 1. Open the schema in the schema editor and switch to the **Conditions** tab.
 2. Click **Add condition**.
 3. Open the IF field picker. Fields are grouped: **This schema** at the top, then one group per referenced sub-schema labelled with the sub-schema's name.
+
+   <figure><img src="../../../../../.gitbook/assets/ui-conditions-if-field-picker.png" alt="The IF field picker listing the fields of This schema, followed by one group per sub-schema"><figcaption></figcaption></figure>
+
 4. Select a field from one of the sub-schema groups.
 5. Enter the match value in the field to the right of the picker.
 6. Add THEN and ELSE fields with the **Select field…** picker of each branch, as for any condition.
@@ -29,6 +32,9 @@ Set up a condition where the trigger field, the controlled fields, or both live 
 Continue from step 5 above, or open an existing condition that already has a nested IF field set.
 
 6. In the THEN (or ELSE) branch, open the **Select field…** picker. Below **This schema**, it lists one group per referenced sub-schema; select a field from one of them. The field is added to the branch with its path (for example `Project › Location`) and an **open** link to its sub-schema.
+
+   <figure><img src="../../../../../.gitbook/assets/ui-conditions-nested-target.png" alt="A THEN branch with a target inside a sub-schema, shown with its path and an open link"><figcaption></figcaption></figure>
+
 7. Repeat for any additional target fields across other sub-schemas. A field already used in another condition is disabled, with the tooltip *Already used in another condition*.
 8. Save the schema.
 

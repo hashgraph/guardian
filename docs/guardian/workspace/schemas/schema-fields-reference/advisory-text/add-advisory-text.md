@@ -22,6 +22,8 @@ Click the field in the schema editor. Its settings open on the right.
 
 Turn on the **Advisory text** switch. It is right after **Description**. A text box appears.
 
+<figure><img src="../../../../../.gitbook/assets/ui-advisory-text-settings.png" alt="The Advisory text switch turned on, with its text box, in the field properties of the schema editor"><figcaption></figcaption></figure>
+
 **3. Write the hint**
 
 Enter the hint as plain text, for example *Use the same name as in the project registry*. Line breaks are kept. To remove the hint, turn the switch off. Changing the field to Help Text, a sub-schema or Auto Calculate also removes it.

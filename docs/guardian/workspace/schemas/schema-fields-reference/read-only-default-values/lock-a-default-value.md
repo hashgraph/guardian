@@ -26,6 +26,8 @@ In the **Values** block, enter the value in **Default**. The **Read-only** check
 
 Select **Read-only**. To remove the lock later, clear the checkbox or clear the Default. Changing the field type clears both the Default and the lock.
 
+<figure><img src="../../../../../.gitbook/assets/ui-read-only-default-values.png" alt="The Values block of the field properties, with a Default value and the Read-only checkbox selected"><figcaption></figcaption></figure>
+
 **4. Save the schema**
 
 Click **Save all**. If another setting would give the field a different value, for example **Auto Calculate** or **Updatable field**, Guardian shows an error that names the field. Remove one of the two settings and save again.
