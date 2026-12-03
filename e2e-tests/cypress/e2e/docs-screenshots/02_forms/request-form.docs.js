@@ -51,7 +51,11 @@ describe('Docs: request form', () => {
         startForm();
         cy.get(`${form} button[aria-label="More actions"]`).click();
         cy.contains(`${form} .form-menu-switch`, 'Show field metadata').should('be.visible');
-        captureDoc('request-form-more-actions', { target: form, highlight: `${form} .form-menu-switch:contains("Show field metadata")`, step: null });
+        captureDoc('request-form-more-actions', {
+            target: form,
+            highlight: [`${form} .form-menu-switch:contains("Show field metadata")`, `${form} .form-menu-hint:contains("Key, type, path")`],
+            step: null,
+        });
     });
 
     it('shows the validation results of a form with missing answers', () => {

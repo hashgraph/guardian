@@ -92,6 +92,19 @@ function addStyle(doc, css) {
     style.textContent += css;
 }
 
+// PrimeNG places the active bar of a tab list once, from the position the tab has while its dialog is still opening, so it
+// lands up to a device pixel off from run to run. Place it again, with the same formula, on the settled layout.
+function settleActiveBars(doc) {
+    doc.querySelectorAll('.p-tablist-active-bar').forEach((bar) => {
+        const tabList = bar.closest('.p-tablist-tab-list');
+        const activeTab = tabList?.querySelector('[data-pc-name="tab"][data-p-active="true"]');
+        if (activeTab) {
+            bar.style.width = `${activeTab.offsetWidth}px`;
+            bar.style.left = `${activeTab.getBoundingClientRect().left - tabList.getBoundingClientRect().left}px`;
+        }
+    });
+}
+
 function cleanUp(doc) {
     doc.getElementById(STYLE_ID)?.remove();
     doc.querySelectorAll(`[${CALLOUT}]`).forEach((element) => element.remove());
@@ -194,13 +207,23 @@ function screenshotClip(id, clip, maps, attemptsLeft) {
 }
 
 // An orange box around the element a step refers to, with its step number at the top-left corner.
-function drawCallout(id, $highlight, number) {
-    if ($highlight.length !== 1) {
-        throw new Error(`Docs capture "${id}": the highlight selector matches ${$highlight.length} elements, expected 1`);
-    }
-    const element = $highlight[0];
-    const doc = element.ownerDocument;
-    const rect = element.getBoundingClientRect();
+function drawCallout(id, $highlights, number) {
+    const elements = $highlights.map(($highlight) => {
+        if ($highlight.length !== 1) {
+            throw new Error(`Docs capture "${id}": a highlight selector matches ${$highlight.length} elements, expected 1`);
+        }
+        return $highlight[0];
+    });
+    const doc = elements[0].ownerDocument;
+    const rects = elements.map((element) => element.getBoundingClientRect());
+    const rect = {
+        left: Math.min(...rects.map((r) => r.left)),
+        top: Math.min(...rects.map((r) => r.top)),
+        right: Math.max(...rects.map((r) => r.right)),
+        bottom: Math.max(...rects.map((r) => r.bottom)),
+    };
+    rect.width = rect.right - rect.left;
+    rect.height = rect.bottom - rect.top;
     const box = doc.createElement('div');
     box.setAttribute(CALLOUT, '');
     box.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;visibility:visible !important;left:${rect.left - 6}px;top:${rect.top - 6}px;width:${rect.width + 12}px;height:${rect.height + 12}px;border:3px solid #F97316;border-radius:10px;box-sizing:border-box;`;
@@ -232,11 +255,14 @@ export const documentDetailsMasks = (scope = '', { relayerAccount = false } = {}
 //   target: selector of the one element to capture, framed; or fullPage: true for the whole viewport.
 //   inset: padding in px added inside the target, for a section that has none of its own and would touch the frame.
 //   alsoVisible: selector (or list) of elements outside the target that stay painted, such as the open list of a dropdown.
-//   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1; null: no number,
+//   highlight: selector of the element a task step refers to (or a list: one box around all of them, for a control and the
+//   text under it), boxed and numbered with `step` (default 1; null: no number,
 //   for a sentence that is not a numbered step).
+//   keepScroll: selector of a scrolled panel inside the target whose scroll position must survive the framing, for a section
+//   that is scrolled into view before the capture.
 //   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes); it replaces the text
 //   nodes of the elements, and the text can be a function of the current text. The demo policy copy has a random suffix: use hideCopySuffix.
-export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisible = [], highlight, step = 1, replaceText = {} }) {
+export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisible = [], highlight, step = 1, replaceText = {}, keepScroll }) {
     if (!ID_PATTERN.test(id)) {
         throw new Error(`Docs capture id "${id}" must be lowercase words joined by hyphens`);
     }
@@ -255,7 +281,15 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     for (const selector of [alsoVisible].flat()) {
         cy.get(selector).should('be.visible').then(($extra) => $extra.each((_, element) => element.setAttribute(EXTRA, '')));
     }
-    cy.document().then((doc) => addStyle(doc, fullPage ? STILL_PAGE_CSS + FULL_PAGE_CSS : STILL_PAGE_CSS));
+    // framing the target resets the scroll of the panels inside it; keepScroll names the ones to put back
+    const scrolled = [];
+    if (keepScroll) {
+        cy.get(target).find(keepScroll).then(($panels) => $panels.each((_, panel) => { scrolled.push([panel, panel.scrollTop]); }));
+    }
+    cy.document().then((doc) => {
+        addStyle(doc, fullPage ? STILL_PAGE_CSS + FULL_PAGE_CSS : STILL_PAGE_CSS);
+        settleActiveBars(doc);
+    });
     if (target) {
         cy.get(target).should('be.visible').then(($target) => {
             if ($target.length !== 1) {
@@ -272,11 +306,16 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
                 element.style.setProperty('padding', `${inset}px`, 'important');
             }
             fitInViewport(id, element, win);
+            scrolled.forEach(([scrolledElement, scrollTop]) => { scrolledElement.scrollTop = scrollTop; });
         });
     }
     // drawn last, because the frame moves the layout
     if (highlight) {
-        cy.get(highlight).should('be.visible').then(($highlight) => drawCallout(id, $highlight, step));
+        const highlighted = [];
+        for (const selector of [highlight].flat()) {
+            cy.get(selector).should('be.visible').then(($highlight) => { highlighted.push($highlight); });
+        }
+        cy.then(() => drawCallout(id, highlighted, step));
     }
     // an OpenLayers map draws its tiles and then its shapes, redraws when the frame resizes it, and animates when it fits
     // them: wait, after the frame, until each map of the capture shows a shape and has not changed for a moment

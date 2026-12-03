@@ -54,6 +54,7 @@ describe('Docs: schema editor', () => {
         cy.get(`${settingsPanel} .sc-fv-input`).first().should('have.value', 'VM0042 v2.1');
         captureDoc('read-only-default-values', {
             target: settingsPanel,
+            keepScroll: '.sc-rp-pane',
             highlight: `${settingsPanel} .sc-fv-item:first .sc-fv-label label`,
             step: 3,
         });
@@ -88,6 +89,6 @@ describe('Docs: schema editor', () => {
         selectField('Baseline emissions (tCO2e)');
         cy.contains(`${settingsPanel} .sc-rp-label`, 'Formulas').scrollIntoView();
         cy.contains(settingsPanel, 'BE_y').should('be.visible');
-        captureDoc('schema-editor-formulas-section', { target: settingsPanel });
+        captureDoc('schema-editor-formulas-section', { target: settingsPanel, keepScroll: '.sc-rp-pane' });
     });
 });

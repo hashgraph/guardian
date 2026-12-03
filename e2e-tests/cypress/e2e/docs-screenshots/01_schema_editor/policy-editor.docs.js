@@ -28,6 +28,9 @@ describe('Docs: policy editor', () => {
     });
 
     it('shows API Documentation in the More actions menu', () => {
+        // the canvas legend is open by default and is not part of this menu
+        cy.get('.theme-legends-icon').click();
+        cy.get('.theme-legends-container').should('not.be.visible');
         cy.get(moreActions).click();
         cy.contains('.overflow-menu .toolbar-menu', 'API Documentation').should('be.visible');
         // the menu hangs from the right edge of the toolbar, so the page is the frame

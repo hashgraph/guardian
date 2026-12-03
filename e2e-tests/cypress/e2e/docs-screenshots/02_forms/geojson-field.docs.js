@@ -15,7 +15,8 @@ const openGeoDialog = () => {
 
 const SITES_FILE = 'docs/riverside-sites.geojson';
 const POLYGONS_FILE = 'docs/riverside-polygons.geojson';
-const POLYGON = '[[[-9.20,38.70],[-9.15,38.70],[-9.15,38.74],[-9.20,38.74],[-9.20,38.70]]]';
+// About 1 degree wide: the dialog map shows a typed shape at zoom 6, where a smaller polygon is a dot.
+const POLYGON = '[[[-9.60,38.30],[-8.60,38.30],[-8.60,39.10],[-9.60,39.10],[-9.60,38.30]]]';
 
 const uploadInDialog = (fileName) => {
     cy.get(`${geoDialog} app-file-drag-n-drop input[type="file"]`).selectFile(`cypress/fixtures/${fileName}`, { force: true });

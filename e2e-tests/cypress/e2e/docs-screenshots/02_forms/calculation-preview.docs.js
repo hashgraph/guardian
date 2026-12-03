@@ -8,6 +8,7 @@ import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 const registry = Cypress.expose('SRUser');
 const moreActions = `${form} button[aria-label="More actions"]`;
 const previewSwitch = `${form} .form-menu-switch:contains("Calculation preview")`;
+const previewHint = `${form} .form-menu-hint:contains("Run this policy's calculations")`;
 
 const turnOnPreview = () => {
     cy.get(moreActions).click();
@@ -40,7 +41,7 @@ describe('Docs: Calculation Preview', () => {
     it('shows the Calculation preview switch of the More actions menu', () => {
         cy.get(moreActions).click();
         cy.get(previewSwitch).should('be.visible');
-        captureDoc('calc-preview-switch', { target: form, highlight: previewSwitch, step: 3 });
+        captureDoc('calc-preview-switch', { target: form, highlight: [previewSwitch, previewHint], step: 3 });
     });
 
     it('shows the banner and the counters of the fields the calculations read', () => {

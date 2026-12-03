@@ -11,7 +11,7 @@ const maskViewer = { [`${toolbar} .policy-identity-name`]: hideCopySuffix };
 // The technical views list timestamps, accounts, DIDs and IPFS ids, which differ at each run.
 const maskTableValues = (text) => text
     .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, '2026-12-01T09:00:00.000Z')
-    .replace(/did:hedera:\S+/, 'did:hedera:testnet:8mVq3LkRt2XaYb6NfH4cZpW1sE7uDgJ5oKiA9TxBnC2y_0.0.1001')
+    .replace(/did:hedera:\S+/, 'did:hedera:testnet:8mVq3LkRt2…BnC2y_0.0.1001')
     .replace(/^0\.0\.\d+$/, '0.0.1001')
     .replace(/ipfs:\/\/\S+/, 'ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi');
 const maskUsersMenu = { ...maskViewer, '.viewer-menu--users .viewer-menu-sub': 'Account 0.0.1001 · did:hedera:testnet:8mVq…2y' };
