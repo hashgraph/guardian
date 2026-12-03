@@ -245,9 +245,9 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     }
     cy.window().its('devicePixelRatio').should('equal', Cypress.expose('docsScaleFactor'), 'pixel ratio of a run with cypress.docs.config.js');
     cy.document().its('fonts.status', { timeout: TIMEOUTS.ui }).should('equal', 'loaded');
-    // a form or a page dims itself while it loads
+    // a form or a page dims itself while it loads; the policy viewer and its blocks show a preloader instead
     cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
-        expect($body.find('.guardian-loading:visible').length, 'loading indicators on the page').to.eq(0);
+        expect($body.find('.guardian-loading:visible, .preloader-image:visible').length, 'loading indicators on the page').to.eq(0);
     });
     for (const [selector, text] of Object.entries(replaceText)) {
         cy.get(selector).then(($elements) => $elements.each((_, element) => replaceTextNodes(element, text)));

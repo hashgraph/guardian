@@ -43,6 +43,12 @@ describe('Docs: savepoints', () => {
         captureDoc('dry-run-add-savepoint', { target: '.p-dialog' });
     });
 
+    // Before the savepoints exist: once the policy has some, the viewer opens Restore Savepoint each time it loads.
+    it('shows the flag button in the top bar', () => {
+        cy.get(flagButton).should('be.visible');
+        captureDoc('dry-run-savepoint-button', { fullPage: true, highlight: flagButton, step: null, replaceText: maskName });
+    });
+
     it('shows the savepoints dialog', () => {
         addSavepoint('Before the first report');
         addSavepoint('Report submitted');
@@ -50,10 +56,5 @@ describe('Docs: savepoints', () => {
         cy.get(`${flagButton} .expand-group`).click();
         cy.contains('.p-dialog', 'Report submitted').should('be.visible');
         captureDoc('dry-run-savepoints-dialog', { target: '.p-dialog', replaceText: { '.p-dialog .col.date': (text) => (/\d/.test(text) ? '01 Dec, 09:00' : text) } });
-    });
-
-    it('shows the flag button in the top bar', () => {
-        cy.get(flagButton).should('be.visible');
-        captureDoc('dry-run-savepoint-button', { fullPage: true, highlight: flagButton, step: null, replaceText: maskName });
     });
 });
