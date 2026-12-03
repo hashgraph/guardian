@@ -26060,10 +26060,10 @@ paths:
                 message: Forbidden resource
                 error: Forbidden
                 statusCode: 403
-        '422':
+        '504':
           description: >-
-            A broken reference prevents the action. The response includes the
-            findings.
+            The check did not answer in time. Nothing was checked; the action
+            can continue.
       security:
         - bearer: []
       summary: Check conditions and Repeatable Links for stale schema references.
