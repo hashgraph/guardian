@@ -1,1 +1,142 @@
-[]
+[
+  {
+    "id": "advisory-text-settings",
+    "page": "guardian/workspace/schemas/schema-fields-reference/advisory-text/add-advisory-text.md",
+    "after": "It is right after **Description**.",
+    "alt": "The Advisory text switch turned on, with its text box, in the field properties of the schema editor"
+  },
+  {
+    "id": "read-only-default-values",
+    "page": "guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md",
+    "after": "Select **Read-only**.",
+    "alt": "The Values block of the field properties, with a Default value and the Read-only checkbox selected"
+  },
+  {
+    "id": "conditions-if-field-picker",
+    "page": "guardian/workspace/schemas/schema-fields-reference/cross-schema-conditions/configure-nested-and-cross-schema-conditions.md",
+    "after": "Open the IF field picker.",
+    "alt": "The IF field picker listing the fields of This schema, followed by one group per sub-schema"
+  },
+  {
+    "id": "conditions-nested-target",
+    "page": "guardian/workspace/schemas/schema-fields-reference/cross-schema-conditions/configure-nested-and-cross-schema-conditions.md",
+    "after": "The field is added to the branch with its path",
+    "alt": "A THEN branch with a target inside a sub-schema, shown with its path and an open link"
+  },
+  {
+    "id": "schema-editor-formulas-section",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "The section lists the formula items linked to the field",
+    "alt": "The Formulas section of the field properties, listing a linked formula item with the options to assign or create one"
+  },
+  {
+    "id": "policy-more-actions-menu",
+    "page": "developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md",
+    "after": "Open the **More actions** (⋮) menu",
+    "alt": "The More actions menu of the policy editor, with API Documentation highlighted",
+    "replaces": [
+      "image (5) (1).png"
+    ]
+  },
+  {
+    "id": "policy-api-documentation-dialog",
+    "page": "developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md",
+    "after": "If a block that has an alias is removed from a draft policy",
+    "alt": "The Configure API Documentation dialog, with an endpoint whose block no longer exists marked in red"
+  },
+  {
+    "id": "request-block-preset-editor",
+    "page": "guardian/workspace/policies/policy-creation/introduction/request-workflow-block.md",
+    "after": "The form uses the preset whenever a **Preset Schema** is selected.",
+    "alt": "The preset editor of a Request block: mapped fields with their source, the readonly switch, a type mismatch warning and the Add new field list"
+  },
+  {
+    "id": "formula-editor-overview",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "#### **1.3.1 Top bar**",
+    "alt": "The Formula Editor: top bar with the formula name, status, Files and Save; the item list with type chips; the editor of a variable",
+    "replaces": [
+      "4 (21).png"
+    ]
+  },
+  {
+    "id": "formula-editor-add-menu",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Add** and choose a type to add an item.",
+    "alt": "The item list of the Formula Editor with the Add menu open: Constant, Variable, Formula and Text",
+    "replaces": [
+      "5 (24).png"
+    ]
+  },
+  {
+    "id": "formula-editor-constant",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Constants are items with a fixed **Value**.",
+    "alt": "The editor of a constant: name, value, source and description",
+    "replaces": [
+      "6 (23).png"
+    ]
+  },
+  {
+    "id": "formula-editor-variable",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Variables represent data from documents.",
+    "alt": "The editor of a variable, with its input link, source and description",
+    "replaces": [
+      "7 (23).png"
+    ]
+  },
+  {
+    "id": "formula-editor-formula",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Formula definitions can be re-used in other formulas.",
+    "alt": "The editor of a formula item: the LaTeX expression, output links, relationships and source",
+    "replaces": [
+      "11 (18).png",
+      "14 (13).png"
+    ]
+  },
+  {
+    "id": "formula-editor-text",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Text describes the calculation algorithm without mathematical notation.",
+    "alt": "The editor of a text item, with its output link, relationships and source",
+    "replaces": [
+      "16 (14).png"
+    ]
+  },
+  {
+    "id": "formula-editor-set-link",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "2. Select the field of the schema, or the variable of the formula, and click **Confirm**.",
+    "alt": "The Set Link dialog, selecting the field of a schema",
+    "replaces": [
+      "10 (21).png"
+    ]
+  },
+  {
+    "id": "formula-editor-links",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Each link is a row that shows the schema and the field and opens with a click.",
+    "alt": "The links of a formula item as collapsed rows, one with the has condition tag",
+    "replaces": [
+      "8 (23).png",
+      "9 (20).png"
+    ]
+  },
+  {
+    "id": "formula-editor-display-condition",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "To add a condition, open the link and click **Add display condition**",
+    "alt": "A link with its display condition: IF the Project type equals Reforestation"
+  },
+  {
+    "id": "formula-editor-relationships",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Edit** to change them:",
+    "alt": "The relationships of a formula in edit mode: ordered rows with move and remove buttons, and Add relationship",
+    "replaces": [
+      "15 (15).png"
+    ]
+  }
+]
