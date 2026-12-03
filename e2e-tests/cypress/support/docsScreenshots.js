@@ -73,8 +73,12 @@ function hasDrawnShapes(canvas) {
     return false;
 }
 
-// Replaces the text of the element, leaving its child elements (a label next to a value) as they are.
+// Replaces the text of the element, leaving its child elements (a label next to a value) as they are; an input gets a new value.
 function replaceTextNodes(element, text) {
+    if (element instanceof element.ownerDocument.defaultView.HTMLInputElement) {
+        element.value = typeof text === 'function' ? text(element.value) : text;
+        return;
+    }
     const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (node.textContent.trim()) {

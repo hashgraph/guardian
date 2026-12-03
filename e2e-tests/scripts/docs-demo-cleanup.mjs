@@ -10,7 +10,8 @@ const E2E_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const api = process.env.GUARDIAN_API ?? 'http://127.0.0.1:3002';
 const POLL_INTERVAL_MS = 500;
 
-export const policiesToDelete = (policies, prefixes) => policies.filter((policy) => prefixes.some((prefix) => policy.name.startsWith(prefix)));
+// A published policy cannot be deleted, so the copies the Schema Rules specs publish stay behind.
+export const policiesToDelete = (policies, prefixes) => policies.filter((policy) => policy.status !== 'PUBLISH' && prefixes.some((prefix) => policy.name.startsWith(prefix)));
 
 async function call(token, method, route, body) {
     const response = await fetch(api + route, {

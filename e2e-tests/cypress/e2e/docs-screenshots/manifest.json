@@ -300,5 +300,47 @@
     "page": "guardian/workspace/policies/formula-linked-definitions/formulas-graphical-view.md",
     "after": "3.  The View Formula dialog opens on the **Diagram** tab.",
     "alt": "The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons"
+  },
+  {
+    "id": "schema-rules-list",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "an active rule cannot be deleted.",
+    "alt": "The Schema Rules list: a rule with its policy, the Active switch and the edit, export and delete icons"
+  },
+  {
+    "id": "schema-rules-create-dialog",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "only published policies are listed",
+    "alt": "The Create New dialog of a schema rule, with a name, a description and the policy"
+  },
+  {
+    "id": "schema-rules-top-bar",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "The **Unsaved changes** marker appears after any edit.",
+    "alt": "The rule page with the Rule details popover open under the rule title in the top bar"
+  },
+  {
+    "id": "schema-rules-schemas-view",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "Schema tree view shows policy schemas in a hierarchical structure, and allows to select the target fields.",
+    "alt": "The Schemas view: the schema tree with the selected fields in each schema box, and the field panel of the selected schema"
+  },
+  {
+    "id": "schema-rules-rules-view",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "To rename a variable, click its value in the **ID** column.",
+    "alt": "The Rules view: the table of input fields with their ID, path, field, type and rule template"
+  },
+  {
+    "id": "schema-rules-rule-dialog",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "**Save** in the dialog applies the change to the page; click **Save** in the top bar to store the rule.",
+    "alt": "The Rule dialog with the Formula template and a formula written with the IDs of the fields"
+  },
+  {
+    "id": "schema-rules-test-panel",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "Hovering a row of the panel highlights the corresponding row of the table.",
+    "alt": "The Test rules panel with sample values, a Fails result for the leakage and a Passes result for the net reductions"
   }
 ]

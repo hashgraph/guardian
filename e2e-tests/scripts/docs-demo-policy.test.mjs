@@ -113,4 +113,9 @@ describe('policiesToDelete', () => {
     it('selects nothing without prefixes', () => {
         assert.deepEqual(policiesToDelete(policies, []), []);
     });
+
+    it('leaves a published policy alone, because the product cannot delete it', () => {
+        const withPublished = [{ name: 'Docs 3.8 demo 1', status: 'PUBLISH' }, { name: 'Docs 3.8 demo 2', status: 'DRAFT' }];
+        assert.deepEqual(policiesToDelete(withPublished, ['Docs 3.8 demo']).map((policy) => policy.name), ['Docs 3.8 demo 2']);
+    });
 });

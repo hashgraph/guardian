@@ -67,13 +67,27 @@ function startDryRun(authorization, policyId) {
         });
 }
 
+// Publishes a draft copy, for the pages that only list published policies (Schema Rules). A published policy cannot be
+// deleted, so the copy stays behind; `tearDownDocsDemoPolicy` leaves it alone. Yields the same object, marked `published`.
+export function publishDocsDemoPolicy(demo) {
+    expect(demo.dryRun, 'a draft copy to publish').to.eq(false);
+    return request(demo.authorization, METHOD.PUT, policyUrl(demo.policyId, `/${API.Publish}`), { policyVersion: '1.0.0' })
+        .then(({ body }) => {
+            expect(body.isValid, `publishing the demo copy: ${JSON.stringify(body.errors)}`).to.eq(true);
+            return { ...demo, published: true };
+        });
+}
+
 function deleteDraftPolicy(authorization, policyId) {
     return request(authorization, METHOD.DELETE, `${API.ApiServer}${API.Policies}${API.Async}${policyId}`)
         .then(({ body }) => waitForTask(authorization, body.taskId));
 }
 
-// Deletes the copy and its formulas, which the policy deletion leaves behind.
-export function tearDownDocsDemoPolicy({ authorization, policyId, dryRun }) {
+// Deletes the copy and its formulas, which the policy deletion leaves behind (a published copy stays).
+export function tearDownDocsDemoPolicy({ authorization, policyId, dryRun, published }) {
+    if (published) {
+        return cy.wrap(null, { log: false });
+    }
     return request(authorization, METHOD.GET, `${API.ApiServer}${API.Formulas}?policyId=${policyId}`)
         .then(({ body }) => body.forEach((formula) => request(authorization, METHOD.DELETE, `${API.ApiServer}${API.Formulas}${formula.id}`)))
         .then(() => (dryRun ? deleteDryRunPolicy(authorization, policyId) : deleteDraftPolicy(authorization, policyId)));
