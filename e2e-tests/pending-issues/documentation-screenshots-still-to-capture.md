@@ -1,6 +1,6 @@
 # Documentation screenshots: the pages that still show the pre-3.8 UI, and the final check
 
-**Status:** open, work in progress (branch `docs/3.8-review`; 65 screenshots are in the docs, steps 0 to 9 of the plan are done, step 7 only in part; some captured images need a fix, see below)
+**Status:** open, work in progress (branch `docs/3.8-review`; 65 screenshots are in the docs, steps 0 to 9 of the plan are done, step 7 only in part)
 **Component:** `e2e-tests/cypress/e2e/docs-screenshots/`, `e2e-tests/scripts/docs-screenshots.mjs`, `docs/`
 **Severity:** low — the pages work, but their images show the UI of Guardian 3.7 or older
 **Found by:** the review of the 3.8 documentation
@@ -31,18 +31,15 @@ Folders in use: `00_demo_policy`, `01_schema_editor`, `02_forms`, `03_documents`
 
 - Schema Rules: the **Select Properties** tab (the demo schemas have no property, so it only shows greyed items), the **Condition** template of the Rule dialog, the read-only page of an active rule, and the Can't evaluate result of the Test rules panel (`defining-schema-rules-using-ui.md`).
 - Formulas: the replace-schemas dialog with the broken-links warning (`formula-linked-definitions-using-ui.md`, section 5.1), and the side panel and value status images of `formulas-graphical-view.md`, which still show the old UI.
-- Known residual: in some full runs `ui-formula-view-info.png` differs by two pixels at the end of the active tab bar (it did between the fresh database and the earlier one, not between two runs on the same database); find what moves it (probably the active-bar position of `p-tablist`) and neutralise it in `STILL_PAGE_CSS`.
 
-## Captured images that need a fix
+## Captured images that could be better
 
-Found by looking at every image after the final check of 2026-12-03 (fresh database, two full runs, byte-identical). The images are deterministic; what they show is wrong or poor.
+A look at every image after the final check (2026-12-03) found these. They are deterministic and show the right state; the first three are crops of a scrolled area, as tall as the real screen, so they stay as they are unless a page needs the cut part.
 
-- `ui-read-only-default-values.png` and `ui-schema-editor-formulas-section.png` (`01_schema_editor/schema-editor.docs.js`) show the top of the field properties panel (title, key, type grid) instead of the Values block and the Formulas section that their pages describe. Probable cause, not verified yet: the frame CSS sets `overflow: visible` on every ancestor of the target (`:has([data-docs-target])` in `FRAME_CSS`), which drops the scroll position set by `scrollIntoView`, and `fitInViewport` then cuts the panel at the bottom. Capture the section itself, or keep the scroll of the panel.
-- `ui-policy-more-actions-menu.png` (`01_schema_editor/policy-editor.docs.js`): the canvas theme legend popover (UI Components, Server Components, Addons…) is open in the middle of the canvas next to the More actions menu.
-- `ui-geojson-dialog-manual.png` (`02_forms/geojson-field.docs.js`): the map is zoomed out to the world, so the polygon is a dot of a few pixels.
-- `ui-dry-run-artifacts-view.png` (`05_policy_viewer/policy-viewer.docs.js`): the masked DIDs widen the Owner column and the table is cut at the right, so the Url column shows only "Ur".
-- `ui-calc-preview-switch.png` and `ui-request-form-more-actions.png` (`02_forms`): the callout frame around the menu switch runs through the description of the item below it.
-- Cut at the bottom edge: `ui-formula-editor-text.png` (the Description textarea), `ui-formula-editor-set-link.png` (the "Notes" row of the field tree), `ui-calc-preview-banner.png` (the "Monitoring sites →" link).
+- `ui-formula-editor-text.png`: the Description textarea at the bottom of the item card is cut by the viewport.
+- `ui-formula-editor-set-link.png`: the "Notes" row at the end of the field tree is cut.
+- `ui-calc-preview-banner.png`: the "Monitoring sites →" link is half under the footer of the form.
+- Not checked after the review mentioned them: the first row of `ui-dry-run-savepoints-dialog.png` looks tinted as hovered, and a faded "×" overlaps the right border of the Reforestation input in `ui-formula-editor-display-condition.png`.
 
 ## Not automatable with Cypress
 

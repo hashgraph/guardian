@@ -63,6 +63,8 @@ describe('Docs: Schema Rules', () => {
         cy.get('.p-dialog input#name').type(RULE_NAME);
         cy.get('.p-dialog input#description').type('Checks the figures of the monitoring report');
         chooseListedPolicy('.p-dialog p-select', demo.name);
+        // the focus ends on the Name field or on the Policy select, depending on timing: leave it on the dialog
+        cy.contains('.p-dialog *', 'Create New').click();
         captureDoc('schema-rules-create-dialog', { target: '.p-dialog', replaceText: { '.p-dialog .guardian-dropdown-item': hideCopySuffix } });
         cy.contains('.p-dialog button', 'Create').click();
         cy.contains('.guardian-grid-row', RULE_NAME, { timeout: TIMEOUTS.backend }).should('be.visible');

@@ -49,6 +49,27 @@ export function useDocsLook(username) {
         win.localStorage.setItem(`GUARDIAN_APP_THEME:${username}`, 'light');
     });
     cy.intercept({ url: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\// }, { fixture: 'docs/tile.png' });
+    serveFontsFromCache();
+}
+
+// The fonts come from the cache of the docs run (cypress/tasks/docsFonts.js), not from Google Fonts, whose answers can stall.
+// The task is asked once per spec file; the routes it returns are registered again for every test.
+let fontRoutes;
+const bytesOf = (base64) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0)).buffer;
+
+function serveFontsFromCache() {
+    if (!fontRoutes) {
+        cy.task('docsFonts', navigator.userAgent, { timeout: TIMEOUTS.longOperation }).then((routes) => { fontRoutes = routes; });
+    }
+    cy.then(() => {
+        cy.intercept({ url: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/./ }, (request) => {
+            const route = fontRoutes[request.url];
+            if (!route) {
+                throw new Error(`Docs fonts: ${request.url} is not in the fonts cache; the app asks for a font index.html does not list`);
+            }
+            request.reply({ statusCode: 200, headers: { 'content-type': route.contentType, 'access-control-allow-origin': '*' }, body: bytesOf(route.bodyBase64) });
+        });
+    });
 }
 
 // A cheap summary of what a canvas shows: the sum of one byte in every sixty-fourth.
