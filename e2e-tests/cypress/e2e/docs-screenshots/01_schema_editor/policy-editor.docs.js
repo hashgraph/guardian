@@ -1,7 +1,7 @@
 // Documentation screenshots of the policy editor: the More actions menu, the API Documentation dialog and the preset editor.
 import { HomePage } from '../../ui-tests/pages/homePage';
 import { setUpDocsDemoPolicy, tearDownDocsDemoPolicy } from '../../../support/docsDemoPolicy';
-import { captureDoc, useDocsLook } from '../../../support/docsScreenshots';
+import { captureDoc, hideCopySuffix, useDocsLook } from '../../../support/docsScreenshots';
 import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
 const registry = Cypress.expose('SRUser');
@@ -33,6 +33,7 @@ describe('Docs: policy editor', () => {
         // the menu hangs from the right edge of the toolbar, so the page is the frame
         captureDoc('policy-more-actions-menu', {
             fullPage: true,
+            replaceText: { '.policy-identity-name': hideCopySuffix },
             highlight: '.overflow-menu .toolbar-menu:contains("API Documentation")',
             step: 2,
         });
@@ -47,7 +48,7 @@ describe('Docs: policy editor', () => {
         cy.get('.p-dialog select-block').eq(1).should(($cell) => expect($cell.text()).to.contain('reports_to_verify'));
         cy.get('.p-dialog .entries-container').scrollTo('bottom');
         cy.contains('.p-dialog', 'Block no longer exists in the policy').should('be.visible');
-        captureDoc('policy-api-documentation-dialog', { target: '.p-dialog' });
+        captureDoc('policy-api-documentation-dialog', { target: '.p-dialog', replaceText: { '.p-dialog .preview-url': hideCopySuffix } });
     });
 
     it('shows the preset editor of a Request block', () => {

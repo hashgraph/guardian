@@ -20,13 +20,15 @@ p-toast, .p-toast { display: none !important; }
 * { scrollbar-width: none !important; }
 *::-webkit-scrollbar { display: none !important; }
 `;
-// The signed-in user and the balance are not part of what a page documents.
-const FULL_PAGE_CSS = `app-new-header .user-box, app-new-header .balance-chip { visibility: hidden !important; }`;
-// Only the target and what it contains are painted; its ancestors stay hidden, so their backgrounds do not show.
+// The signed-in user, the balance and the number of notifications are not part of what a page documents.
+const FULL_PAGE_CSS = `app-new-header .user-box, app-new-header .balance-chip, app-new-header app-notification .badge, app-new-header app-notification .badge-dot { visibility: hidden !important; }`;
+// Only the target and what it contains are painted; its ancestors stay hidden, so their backgrounds do not show, and do
+// not clip: a scroll container around the target would cut its shadow.
 const FRAME_CSS = `
 html, body { background: #EEF1F5 !important; }
 body *:not([${TARGET}]):not([${TARGET}] *):not([${EXTRA}]):not([${EXTRA}] *):not([${CALLOUT}]) { visibility: hidden !important; }
 [${TARGET}], [${EXTRA}] { visibility: visible !important; }
+:has([${TARGET}]) { overflow: visible !important; }
 [${TARGET}] { border-radius: 12px !important; overflow: hidden !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important; }
 `;
 
@@ -53,17 +55,27 @@ function cleanUp(doc) {
         element.style.removeProperty('transform');
         element.style.removeProperty('padding');
         element.style.removeProperty('max-height');
+        element.style.removeProperty('max-width');
         element.style.removeProperty('background-color');
     });
 }
 
-// A framed capture needs FRAME_MARGIN of free viewport around the element. An element that reaches the right or bottom
-// edge is moved away from it, with a transform because margins do nothing in a flex or table layout; one that has no
-// room above to move up (a full-height panel) is shortened instead. One that still does not fit is refused.
+// A framed capture needs FRAME_MARGIN of free viewport around the element. An element that reaches the right edge is
+// narrowed; if it does not narrow (a table cell), it is moved with a transform, which its container may clip, so it is
+// the second choice. One that reaches the bottom edge is moved up, or shortened when there is no room above (a
+// full-height panel). One that still does not fit is refused.
 function fitInViewport(id, element, win) {
     const before = element.getBoundingClientRect();
-    const shiftLeft = Math.max(0, before.right - (win.innerWidth - FRAME_MARGIN));
+    const overflowRight = Math.max(0, before.right - (win.innerWidth - FRAME_MARGIN));
     const overflowBottom = Math.max(0, before.bottom - (win.innerHeight - FRAME_MARGIN));
+    let shiftLeft = 0;
+    if (overflowRight) {
+        element.style.setProperty('max-width', `${before.width - overflowRight}px`, 'important');
+        if (element.getBoundingClientRect().right > win.innerWidth - FRAME_MARGIN + 0.5) {
+            element.style.removeProperty('max-width');
+            shiftLeft = overflowRight;
+        }
+    }
     const canMoveUp = before.top - overflowBottom >= FRAME_PADDING;
     if (shiftLeft || (overflowBottom && canMoveUp)) {
         element.style.setProperty('transform', `translate(${-shiftLeft}px, ${canMoveUp ? -overflowBottom : 0}px)`, 'important');
@@ -113,13 +125,17 @@ function drawCallout(id, $highlight, number) {
     doc.body.append(marker);
 }
 
+// The demo policy copies are named `Docs 3.8 demo <random>`, and their ids are in URLs: show them without the variable part.
+export const hideCopySuffix = (text) => text.replace(/(Docs 3\.8 demo) \d+/g, '$1').replace(/[0-9a-f]{24}/g, '6a1b2c3d4e5f60718293a4b5');
+
 // Saves cypress/screenshots/docs/<spec>/<id>.png; the manifest says where the image goes in the docs.
 //   target: selector of the one element to capture, framed; or fullPage: true for the whole viewport.
 //   inset: padding in px added inside the target, for a section that has none of its own and would touch the frame.
 //   alsoVisible: selector (or list) of elements outside the target that stay painted, such as the open list of a dropdown.
 //   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1; null: no number,
 //   for a sentence that is not a numbered step).
-//   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes).
+//   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes); the text can be a
+//   function of the current text. The demo policy copy has a random suffix: use hideCopySuffix.
 export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisible = [], highlight, step = 1, replaceText = {} }) {
     if (!ID_PATTERN.test(id)) {
         throw new Error(`Docs capture id "${id}" must be lowercase words joined by hyphens`);
@@ -130,7 +146,7 @@ export function captureDoc(id, { target, fullPage = false, inset = 0, alsoVisibl
     cy.window().its('devicePixelRatio').should('equal', Cypress.expose('docsScaleFactor'), 'pixel ratio of a run with cypress.docs.config.js');
     cy.document().its('fonts.status', { timeout: TIMEOUTS.ui }).should('equal', 'loaded');
     for (const [selector, text] of Object.entries(replaceText)) {
-        cy.get(selector).then(($elements) => $elements.each((_, element) => { element.textContent = text; }));
+        cy.get(selector).then(($elements) => $elements.each((_, element) => { element.textContent = typeof text === 'function' ? text(element.textContent) : text; }));
     }
     for (const selector of [alsoVisible].flat()) {
         cy.get(selector).should('be.visible').then(($extra) => $extra.each((_, element) => element.setAttribute(EXTRA, '')));

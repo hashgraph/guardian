@@ -1,7 +1,7 @@
 // Documentation screenshots of the Formula Editor: the item list with its type chips, links with a display condition, relationships.
 import { HomePage } from '../../ui-tests/pages/homePage';
 import { demoFormulaUrl, setUpDocsDemoPolicy, tearDownDocsDemoPolicy } from '../../../support/docsDemoPolicy';
-import { captureDoc, useDocsLook } from '../../../support/docsScreenshots';
+import { captureDoc, hideCopySuffix, useDocsLook } from '../../../support/docsScreenshots';
 import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
 const registry = Cypress.expose('SRUser');
@@ -33,7 +33,7 @@ describe('Docs: Formula Editor', () => {
     });
 
     it('shows the item list with its type chips, and a variable with its link and source', () => {
-        captureDoc('formula-editor-overview', { fullPage: true });
+        captureDoc('formula-editor-overview', { fullPage: true, replaceText: { '.policy-identity-meta': hideCopySuffix } });
     });
 
     it('shows the Add menu with the four item types, next to the item list', () => {
