@@ -1,0 +1,137 @@
+// Captures for the documentation, run with cypress.docs.config.js (see "Documentation screenshots" in README.md).
+// The look was chosen on samples: the element alone on a neutral background, as a card with rounded corners and a
+// shadow, at 2x, in the Light theme with the instance's own branding; a full page only where the context matters;
+// a numbered callout only on task pages.
+import { TIMEOUTS } from './CustomHelpers/timeouts';
+
+const FRAME_PADDING = 32;
+// room left between a framed element and the viewport edges: the padding plus the shadow
+const FRAME_MARGIN = 40;
+const TARGET = 'data-docs-target';
+const CALLOUT = 'data-docs-callout';
+const STYLE_ID = 'docs-screenshot-style';
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+// Motion, the caret, toasts and scrollbars differ from one run to the next.
+const STILL_PAGE_CSS = `
+*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
+p-toast, .p-toast { display: none !important; }
+* { scrollbar-width: none !important; }
+*::-webkit-scrollbar { display: none !important; }
+`;
+// The signed-in user and the balance are not part of what a page documents.
+const FULL_PAGE_CSS = `app-new-header .user-box, app-new-header .balance-chip { visibility: hidden !important; }`;
+// Only the target and what it contains are painted; its ancestors stay hidden, so their backgrounds do not show.
+const FRAME_CSS = `
+html, body { background: #EEF1F5 !important; }
+body *:not([${TARGET}]):not([${TARGET}] *):not([${CALLOUT}]) { visibility: hidden !important; }
+[${TARGET}] { visibility: visible !important; border-radius: 12px !important; overflow: hidden !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important; }
+`;
+
+// Call in beforeEach: the pages open in the Light theme of `username` and the maps show a plain tile instead of
+// OpenStreetMap, so the images do not depend on the user's choice or on the network.
+export function useDocsLook(username) {
+    cy.on('window:before:load', (win) => {
+        win.localStorage.setItem(`GUARDIAN_APP_THEME:${username}`, 'light');
+    });
+    cy.intercept({ url: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\// }, { fixture: 'docs/tile.png' });
+}
+
+function addStyle(doc, css) {
+    const style = doc.getElementById(STYLE_ID) ?? doc.head.appendChild(Object.assign(doc.createElement('style'), { id: STYLE_ID }));
+    style.textContent += css;
+}
+
+function cleanUp(doc) {
+    doc.getElementById(STYLE_ID)?.remove();
+    doc.querySelectorAll(`[${CALLOUT}]`).forEach((element) => element.remove());
+    doc.querySelectorAll(`[${TARGET}]`).forEach((element) => {
+        element.removeAttribute(TARGET);
+        element.style.removeProperty('margin-right');
+        element.style.removeProperty('max-height');
+        element.style.removeProperty('background-color');
+    });
+}
+
+// A framed capture needs FRAME_MARGIN of free viewport around the element: an element that reaches the right or
+// bottom edge is narrowed or shortened, one that reaches the top or left edge cannot be framed.
+function fitInViewport(id, element, win) {
+    const before = element.getBoundingClientRect();
+    const overflowRight = before.right - (win.innerWidth - FRAME_MARGIN);
+    if (overflowRight > 0) {
+        element.style.setProperty('margin-right', `${overflowRight}px`, 'important');
+    }
+    const overflowBottom = before.bottom - (win.innerHeight - FRAME_MARGIN);
+    if (overflowBottom > 0) {
+        element.style.setProperty('max-height', `${before.height - overflowBottom}px`, 'important');
+    }
+    const after = element.getBoundingClientRect();
+    const fits = after.left >= FRAME_PADDING && after.top >= FRAME_PADDING
+        && after.right <= win.innerWidth - FRAME_PADDING && after.bottom <= win.innerHeight - FRAME_PADDING;
+    if (!fits) {
+        const box = ['left', 'top', 'right', 'bottom'].map((side) => `${side} ${Math.round(after[side])}`).join(', ');
+        throw new Error(`Docs capture "${id}": the element (${box}) does not leave ${FRAME_PADDING}px of viewport around it; capture a smaller element or a full page`);
+    }
+}
+
+// An orange box around the element a step refers to, with its step number at the top-left corner.
+function drawCallout(id, $highlight, number) {
+    if ($highlight.length !== 1) {
+        throw new Error(`Docs capture "${id}": the highlight selector matches ${$highlight.length} elements, expected 1`);
+    }
+    const element = $highlight[0];
+    const doc = element.ownerDocument;
+    const rect = element.getBoundingClientRect();
+    const box = doc.createElement('div');
+    box.setAttribute(CALLOUT, '');
+    box.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;visibility:visible !important;left:${rect.left - 6}px;top:${rect.top - 6}px;width:${rect.width + 12}px;height:${rect.height + 12}px;border:3px solid #F97316;border-radius:10px;box-sizing:border-box;`;
+    const marker = doc.createElement('div');
+    marker.setAttribute(CALLOUT, '');
+    marker.textContent = String(number);
+    marker.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;visibility:visible !important;left:${rect.left - 22}px;top:${rect.top - 22}px;width:28px;height:28px;border-radius:50%;background:#F97316;color:#fff;font:700 15px/28px Inter, sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);`;
+    doc.body.append(box, marker);
+}
+
+// Saves cypress/screenshots/docs/<spec>/<id>.png; the manifest says where the image goes in the docs.
+//   target: selector of the one element to capture, framed; or fullPage: true for the whole viewport.
+//   highlight: selector of the element a task step refers to, boxed and numbered with `step` (default 1).
+//   replaceText: { selector: text } for values that change between runs (DIDs, dates, random suffixes).
+export function captureDoc(id, { target, fullPage = false, highlight, step = 1, replaceText = {} }) {
+    if (!ID_PATTERN.test(id)) {
+        throw new Error(`Docs capture id "${id}" must be lowercase words joined by hyphens`);
+    }
+    if (Boolean(target) === fullPage) {
+        throw new Error(`Docs capture "${id}": give either a target selector or fullPage: true`);
+    }
+    cy.window().its('devicePixelRatio').should('equal', Cypress.expose('docsScaleFactor'), 'pixel ratio of a run with cypress.docs.config.js');
+    cy.document().its('fonts.status', { timeout: TIMEOUTS.ui }).should('equal', 'loaded');
+    for (const [selector, text] of Object.entries(replaceText)) {
+        cy.get(selector).then(($elements) => $elements.each((_, element) => { element.textContent = text; }));
+    }
+    cy.document().then((doc) => addStyle(doc, fullPage ? STILL_PAGE_CSS + FULL_PAGE_CSS : STILL_PAGE_CSS));
+    if (target) {
+        cy.get(target).should('be.visible').then(($target) => {
+            if ($target.length !== 1) {
+                throw new Error(`Docs capture "${id}": the target selector matches ${$target.length} elements, expected 1`);
+            }
+            const element = $target[0];
+            const win = element.ownerDocument.defaultView;
+            element.setAttribute(TARGET, '');
+            if (win.getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)') {
+                element.style.setProperty('background-color', '#fff', 'important');
+            }
+            addStyle(element.ownerDocument, FRAME_CSS);
+            fitInViewport(id, element, win);
+        });
+    }
+    // drawn last, because the frame moves the layout
+    if (highlight) {
+        cy.get(highlight).should('be.visible').then(($highlight) => drawCallout(id, $highlight, step));
+    }
+    if (target) {
+        cy.get(`[${TARGET}]`).screenshot(id, { padding: FRAME_PADDING, overwrite: true });
+    } else {
+        cy.screenshot(id, { capture: 'viewport', overwrite: true });
+    }
+    cy.document().then(cleanUp);
+}
