@@ -297,6 +297,7 @@ export function buildFormulaConfig({ report }) {
             links: [reportLink('emissions.net_reductions'), reportLink('details.project_name', { condition: reforestation })],
             source: source('Equation 1', '38'),
         },
+        constant: { uuid: randomUUID(), name: 'EF_grid', description: 'Emission factor of the grid (tCO2e/MWh)', type: 'constant', value: '0.45', source: source('Table 2', '40') },
         note: { uuid: randomUUID(), name: 'Leakage note', description: '', type: 'text', value: 'Leakage is deducted from the net reductions before the buffer is applied.', links: [reportLink('emissions.leakage_rate')] },
     };
     items.reductions.relationships = [items.baseline.uuid, items.project.uuid];

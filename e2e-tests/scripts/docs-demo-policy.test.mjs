@@ -90,6 +90,10 @@ describe('the demo formula', () => {
         }
     });
 
+    it('has an item of each of the four types, so every type chip of the editor has a count', () => {
+        assert.deepEqual([...new Set(formulas.map((item) => item.type))].sort(), ['constant', 'formula', 'text', 'variable']);
+    });
+
     it('covers a field link, a table column link, a display condition and a source', () => {
         const links = formulas.flatMap((item) => item.links ?? []);
         assert.ok(links.some((link) => link.columnKey === 'quantity'), 'table column');

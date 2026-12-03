@@ -7,6 +7,7 @@ import { METHOD, STATUS_CODE } from './api/api-const';
 import { getAccessToken } from './authorization';
 import { namePattern, parseImportResponse } from './cdmTools';
 import { deleteDryRunPolicy } from './CustomHelpers/policyTests';
+import { waitForTask } from './CustomHelpers/tasks';
 import { TIMEOUTS } from './CustomHelpers/timeouts';
 import { randomInt } from './random';
 
@@ -29,9 +30,10 @@ const policyUrl = (policyId, path = '') => `${API.ApiServer}${API.Policies}${pol
 
 const request = (authorization, method, url, body) => cy.request({ method, url, body, headers: { authorization }, timeout: TIMEOUTS.longOperation });
 
-// Imports a copy of the demo policy, names it `<exported name> <random>`, starts Dry Run and puts its formula in
-// Dry Run, so formulas show in forms and documents. Yields { authorization, policyId, name }.
-export function setUpDocsDemoPolicy(username) {
+// Imports a copy of the demo policy and names it `<exported name> <random>`. By default it starts Dry Run and puts the
+// formula in Dry Run, so the forms and documents show it; with `dryRun: false` the policy stays a draft, which is what
+// the editors need to look editable. Yields { authorization, policyId, name, dryRun }.
+export function setUpDocsDemoPolicy(username, { dryRun = true } = {}) {
     const name = `${DOCS_DEMO.exportedName} ${randomInt(1000000)}`;
     return getAccessToken(username).then((authorization) => {
         let knownIds;
@@ -47,25 +49,34 @@ export function setUpDocsDemoPolicy(username) {
                 return request(authorization, METHOD.GET, policyUrl(policyId));
             })
             .then(({ body }) => request(authorization, METHOD.PUT, policyUrl(policyId), { ...body, name }))
-            .then(() => request(authorization, METHOD.PUT, policyUrl(policyId, `/${API.DryRun}`)))
-            .then(({ body }) => {
-                expect(body.errors?.errors, 'dry-run validation errors').to.deep.equal([]);
-                return request(authorization, METHOD.GET, `${API.ApiServer}${API.Formulas}?policyId=${policyId}`);
-            })
-            .then(({ body }) => {
-                const formula = body.find((item) => item.name === DOCS_DEMO.formulaName);
-                expect(formula, `formula "${DOCS_DEMO.formulaName}" imported with the policy`).to.exist;
-                return request(authorization, METHOD.PUT, `${API.ApiServer}${API.Formulas}${formula.id}/dry-run`);
-            })
-            .then(() => ({ authorization, policyId, name }));
+            .then(() => (dryRun ? startDryRun(authorization, policyId) : undefined))
+            .then(() => ({ authorization, policyId, name, dryRun }));
     });
 }
 
+function startDryRun(authorization, policyId) {
+    return request(authorization, METHOD.PUT, policyUrl(policyId, `/${API.DryRun}`))
+        .then(({ body }) => {
+            expect(body.errors?.errors, 'dry-run validation errors').to.deep.equal([]);
+            return request(authorization, METHOD.GET, `${API.ApiServer}${API.Formulas}?policyId=${policyId}`);
+        })
+        .then(({ body }) => {
+            const formula = body.find((item) => item.name === DOCS_DEMO.formulaName);
+            expect(formula, `formula "${DOCS_DEMO.formulaName}" imported with the policy`).to.exist;
+            return request(authorization, METHOD.PUT, `${API.ApiServer}${API.Formulas}${formula.id}/dry-run`);
+        });
+}
+
+function deleteDraftPolicy(authorization, policyId) {
+    return request(authorization, METHOD.DELETE, `${API.ApiServer}${API.Policies}${API.Async}${policyId}`)
+        .then(({ body }) => waitForTask(authorization, body.taskId));
+}
+
 // Deletes the copy and its formulas, which the policy deletion leaves behind.
-export function tearDownDocsDemoPolicy({ authorization, policyId }) {
+export function tearDownDocsDemoPolicy({ authorization, policyId, dryRun }) {
     return request(authorization, METHOD.GET, `${API.ApiServer}${API.Formulas}?policyId=${policyId}`)
         .then(({ body }) => body.forEach((formula) => request(authorization, METHOD.DELETE, `${API.ApiServer}${API.Formulas}${formula.id}`)))
-        .then(() => deleteDryRunPolicy(authorization, policyId));
+        .then(() => (dryRun ? deleteDryRunPolicy(authorization, policyId) : deleteDraftPolicy(authorization, policyId)));
 }
 
 // Creates a virtual user, makes it the active one of the registry and gives it `role`. The policy viewer of the
@@ -89,4 +100,24 @@ export function switchVirtualUser({ authorization, policyId }, did) {
 export function submitDemoReport({ authorization, policyId }, report = DEMO_REPORT) {
     return request(authorization, METHOD.POST, API.BlockByTag(policyId, 'submit_report'), { document: report, ref: null })
         .its('status').should('equal', STATUS_CODE.OK);
+}
+
+// The schema editor URL of one schema of the policy copy, by its name: /schema-configuration?type=policy&topic=...&schemaId=...
+export function demoSchemaUrl({ authorization, policyId }, schemaName) {
+    return request(authorization, METHOD.GET, policyUrl(policyId)).then(({ body: policy }) =>
+        request(authorization, METHOD.GET, `${API.ApiServer}schemas?category=POLICY&topicId=${policy.topicId}&pageIndex=0&pageSize=100`)
+            .then(({ body: schemas }) => {
+                const schema = schemas.find((item) => item.name === schemaName);
+                expect(schema, `schema "${schemaName}" of the demo policy`).to.exist;
+                return `/schema-configuration?type=policy&topic=${policy.topicId}&schemaId=${schema.id}`;
+            }));
+}
+
+// The Formula Editor URL of the formula of the policy copy.
+export function demoFormulaUrl({ authorization, policyId }) {
+    return request(authorization, METHOD.GET, `${API.ApiServer}${API.Formulas}?policyId=${policyId}`).then(({ body }) => {
+        const formula = body.find((item) => item.name === DOCS_DEMO.formulaName);
+        expect(formula, `formula "${DOCS_DEMO.formulaName}" of the demo policy`).to.exist;
+        return `/formulas/${formula.id}`;
+    });
 }
