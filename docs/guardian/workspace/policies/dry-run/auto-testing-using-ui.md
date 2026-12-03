@@ -86,6 +86,6 @@ This view allows to:
 
 To simplify the UI of policy testing (useful for novice users) a new ‘**Demo**’ mode of policy import has been introduced. In this mode all policy processing is ‘read-only’, policy editing is not possible, and no communication with external systems such as Hedera network and/or IPFS is performed. Policy execution in the **Demo** mode is similar to **dry-run**.
 
-To use demo mode the corresponding option should be selected on the policy import dialogue.
+To use demo mode, select **Demo mode** in the **Import as** bar of the policy import dialogue.
 
 <figure><img src="../../../../.gitbook/assets/13 (13).png" alt=""><figcaption></figcaption></figure>

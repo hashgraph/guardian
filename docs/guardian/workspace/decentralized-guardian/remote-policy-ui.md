@@ -37,7 +37,7 @@ To enable users to participate in the remote policy workflow they must be regist
 
 Profile files can be used to create corresponding Remote Users, which can participate in the policy execution workflow using external (other) Guardian instance as a ‘console’ without exposing users private keys to any Guardian other than user’s home instance.
 
-The profile file includes a registration proof signed with the user's DID key on the home instance. When the file is imported, the other Guardian loads the user's DID document from Hedera, checks that it was published by the user's Hedera account, and verifies the proof against it. The proof is accepted for 24 hours after the profile is downloaded; after that, download the profile again. Profile files downloaded before this check was introduced have no proof and can't be imported.
+The profile file includes a registration proof, signed with the user's DID key on the user's own Guardian instance. It covers the user's DID, Hedera account and DID topic, so it cannot be reused for another account. When the file is imported on the policy's Guardian instance, the **Registration proof** field of the import form is filled from the file; Guardian loads the user's DID document from Hedera, checks that it was published by the user's Hedera account, and verifies the proof against it. The proof is accepted for 24 hours after the profile is downloaded (with 5 minutes of tolerance for clock differences); after that, download the profile again. Profile files downloaded from Guardian versions before 3.8 have no proof and can't be imported, so the user's own instance must run 3.8 or later.
 
 ![](<../../../.gitbook/assets/7 (24).png>)
 
@@ -86,6 +86,12 @@ For the avoidance of doubt, such confirmations to do not pass private keys to th
 ![](<../../../.gitbook/assets/9 (21).png>)
 
 ![](<../../../.gitbook/assets/10 (22).png>)
+
+* **Incoming Requests**
+
+Requests and actions are listed on the **Incoming Requests** page, in four tabs: **Needs your approval** (requests waiting for your decision), **In progress** (actions you submitted that the policy is still processing), **Failed** (requests and actions that ended with an error) and **All**. Approve or reject a request with **Approve** or **Reject**, or select several and use **Approve selected** or **Reject selected**. **Details** shows the operation, its status and its document.
+
+Rejecting a request fails the policy step waiting on it. A request or action left without a response fails after the number of days set in `REMOTE_ACTIONS_EXPIRATION_DAYS` (7 by default, `0` disables the expiry). When the policy restarts on the Guardian instance where it is deployed, for example after a policy-service restart, requests still waiting for a response and actions whose processing had started fail and have to be submitted again; actions that had not started yet are processed again.
 
 #### 6. Disconnecting from a Remote Policy
 

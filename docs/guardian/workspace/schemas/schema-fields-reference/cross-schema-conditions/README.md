@@ -23,7 +23,7 @@ A cross-schema condition uses the same `if/then/else` structure as a regular con
 
 **The IF trigger is a nested field.** The `if` clause points to a leaf field inside one referenced sub-schema. The condition editor shows these fields grouped under each sub-schema name.
 
-**THEN and ELSE target existing sub-schema fields.** The `then` and `else` branches point to fields that already exist inside referenced sub-schemas through **Sub-schema THEN** and **Sub-schema ELSE** targets.
+**THEN and ELSE can target existing sub-schema fields.** The `then` and `else` branches can point to fields that already exist inside referenced sub-schemas, picked from the same **Select field…** list as the fields of the schema itself.
 
 When a branch is active, the target field appears in its sub-schema. When inactive, the field is hidden and must not appear in the submitted document.
 
@@ -46,11 +46,10 @@ A target can also be a field of a sub-schema that is a **repeatable** (array) re
 Guardian compiles this by placing the rule under the list's `items`, so that it is enforced for each entry when the document is validated.
 
 {% hint style="info" %}
-A trigger that lives inside a repeatable sub-schema and controls a field outside it is not supported, because it is unclear whether one entry or all of them should decide. See [Array Element Conditions](../array-element-conditions/README.md) for conditions on list values.
+A trigger that lives inside a repeatable sub-schema and controls a field outside any list is not supported, because it is unclear whether one entry or all of them should decide. When the target is in another repeatable sub-schema linked to the trigger's list by a [Repeatable Field Link](../repeatable-field-links/README.md), the condition is evaluated entry by entry. See [Array Element Conditions](../array-element-conditions/README.md) for conditions on list values.
 {% endhint %}
 
 ### Related
 
 * Task: [Configure Nested and Cross-Schema Conditions](configure-nested-and-cross-schema-conditions.md)
 * Reference: [Conditional and Visibility Logic](../../best-practices-to-implement-schema/conditional-and-visibility-logic.md)
-* Concept: [Cross-Schema Conditions](./)

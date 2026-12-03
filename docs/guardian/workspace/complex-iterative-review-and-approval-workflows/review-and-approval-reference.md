@@ -22,32 +22,32 @@ When opening a comments section a list of discussions is displayed. To create a 
 
 To create a discussion several fields must be filled out:
 
-**Discussion name** - arbitrary human readable name (usually used for indicating the topic of the discussion).
+**Name** - arbitrary human readable name (usually used for indicating the topic of the discussion).
 
-**Relationships** – references to other documents related to the current one.
+**Related documents** – optional references to other documents related to the current one.
 
 <figure><img src="../../../.gitbook/assets/image (850).png" alt=""><figcaption></figcaption></figure>
 
-Selecting document in the ‘relationships’ will cause the discussion to be shown when viewing them as well.
+Selecting document in **Related documents** will cause the discussion to be shown when viewing them as well.
 
 <figure><img src="../../../.gitbook/assets/image (851).png" alt=""><figcaption></figcaption></figure>
 
-You can also link a discussion to a specific field in the document by adding a field reference.
+You can also link a discussion to a specific field in the document: when the new discussion is started from a field, the field is shown in **About the field**, where it can be removed.
 
 <figure><img src="../../../.gitbook/assets/image (852).png" alt=""><figcaption></figcaption></figure>
 
-1. **Visibility Scope**\
-   The visibility scope determines who can see a given discussion.
+1. **Who can see it**\
+   This option determines who can see a given discussion.
 
-a. **Public** – all users who have access to the document
+a. **Everyone** – all users who have access to the document
 
 <figure><img src="../../../.gitbook/assets/image (853).png" alt=""><figcaption></figcaption></figure>
 
-b. **Roles** – users with specific roles (and the creator of the discussion)
+b. **Selected roles** – users with specific roles (and the creator of the discussion)
 
 <figure><img src="../../../.gitbook/assets/image (854).png" alt=""><figcaption></figcaption></figure>
 
-c. **Users** – only specified users (and the creator of the discussion)
+c. **Selected people** – only specified users (and the creator of the discussion)
 
 <figure><img src="../../../.gitbook/assets/image (855).png" alt=""><figcaption></figcaption></figure>
 
@@ -61,11 +61,13 @@ Also it is possible to search (filter) discussions based on their field links
 
 <figure><img src="../../../.gitbook/assets/image (857).png" alt=""><figcaption></figcaption></figure>
 
-The list of discussion participants can be viewed inside each discussion.
+The list of discussion participants can be viewed inside each discussion: select the discussion name at the top to open **Participants**.
 
 <figure><img src="../../../.gitbook/assets/image (858).png" alt=""><figcaption></figcaption></figure>
 
 ### 1.3 Messages
+
+A message can be up to 2000 characters long. Enter sends the message, Shift+Enter starts a new line.
 
 #### 1.3.1 User mentions
 

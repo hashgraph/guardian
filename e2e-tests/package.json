@@ -6,6 +6,7 @@
     "scripts": {
         "api-tests": "npx cypress run --expose \"grepTags=all,grepFilterSpecs=true\" --spec \"cypress/e2e/api-tests/**/*.cy.js\" --browser chromium",
         "e2e": "npx cypress run --browser chromium",
+        "docs:screenshots": "npx cypress run --config-file cypress.docs.config.js --browser chromium && node scripts/docs-screenshots.mjs",
         "guardian:build": "scripts/local-guardian.sh build",
         "guardian:down": "scripts/local-guardian.sh down",
         "guardian:infra:down": "scripts/local-guardian.sh infra-down",

@@ -8,7 +8,7 @@
 
 ## 1. Import-Time Configuration
 
-When importing a policy (via file or message), users can enable tamper-resistance by selecting a dedicated “Track policy changes” checkbox during the import process.
+When importing a policy (via file or message), users can enable tamper-resistance by selecting the **Show if the original policy will be modified** checkbox at the bottom of the import dialog.
 
 Once enabled:
 
