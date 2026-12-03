@@ -380,5 +380,68 @@
     "replaces": [
       "17 (15).png"
     ]
+  },
+  {
+    "id": "dry-run-top-bar",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "By clicking the refresh icon (tooltip **Restart dry run**) on the right side of the top bar.",
+    "alt": "The top bar of a policy in Dry Run: the policy name and status, the Acting as chip, Edit, Restart dry run, the savepoint and record buttons and the view button, with the restart button marked",
+    "replaces": [
+      "dr9.png"
+    ]
+  },
+  {
+    "id": "dry-run-create-virtual-user",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "clicking **Create virtual user**, as shown below:",
+    "alt": "The Acting as menu of the top bar, with Create virtual user marked",
+    "replaces": [
+      "dr10.png"
+    ]
+  },
+  {
+    "id": "dry-run-acting-as-menu",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "clicking the respective user, as shown below:",
+    "alt": "The Acting as menu listing the Administrator and the virtual users, with a virtual user marked",
+    "replaces": [
+      "dr11.png"
+    ]
+  },
+  {
+    "id": "dry-run-view-menu",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "The view button on the right side of the top bar (tooltip **Switch view**)",
+    "alt": "The view menu: Policy, the Technical views Transactions, Artifacts and IPFS, and the Developer tools Mock config and Mock data",
+    "replaces": [
+      "Screen Shot 2022-08-15 at 12.21.49 PM.png"
+    ]
+  },
+  {
+    "id": "dry-run-transactions-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "All the transactions can be viewed by selecting **Transactions** in the view menu as shown below:",
+    "alt": "The Transactions view: a table of the virtual transactions with date, type, owner and size",
+    "replaces": [
+      "dr13.png"
+    ]
+  },
+  {
+    "id": "dry-run-artifacts-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "All the Artifacts can be viewed by selecting **Artifacts** in the view menu as shown below:",
+    "alt": "The Artifacts view: a table of the documents created by the policy with date, type, owner and size",
+    "replaces": [
+      "dr14.png"
+    ]
+  },
+  {
+    "id": "dry-run-ipfs-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "select **IPFS** in the view menu as shown below:",
+    "alt": "The IPFS view: a table of the files that would be stored in IPFS, with their size and URL",
+    "replaces": [
+      "dr15.png"
+    ]
   }
 ]
