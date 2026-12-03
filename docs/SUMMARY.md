@@ -435,6 +435,7 @@
     * [Landfill Gas Destruction and Beneficial Use Projects, Version 2.0](guardian/tutorials/carbon-offsets/landfill-gas-destruction-and-beneficial-use-projects-version-2.0.md)
     * [VM0042 Improved Agricultural Land Management, v2.1](guardian/tutorials/carbon-offsets/vm0042-improved-agricultural-land-management-v2.1.md)
     * [VM0033 Methodology for Tidal Wetland and Seagrass Restoration](guardian/tutorials/carbon-offsets/vm0033-methodology-for-tidal-wetland-and-seagrass-restoration.md)
+    * [Climate Action Reserve’s U.S. Landfill Protocol Version 6.0 1](guardian/tutorials/carbon-offsets/climate-action-reserves-u.s.-landfill-protocol-version-6.0.md)
   * [Carbon Emissions](guardian/tutorials/carbon-emissions/README.md)
     * [Remote Work GHG Policy](guardian/tutorials/carbon-emissions/remote-work-ghg-policy/README.md)
       * [Introduction to Remote Work GHG](guardian/tutorials/carbon-emissions/remote-work-ghg-policy/introduction-to-remote-work-ghg.md)
@@ -445,7 +446,6 @@
     * [Atma Scope 3 GHG Policy](guardian/tutorials/carbon-emissions/atma-scope-3-ghg-policy.md)
     * [GHGP Corporate Standard](guardian/tutorials/carbon-emissions/ghgp-corporate-standard.md)
     * [GHGP Corporate Standard V2](guardian/tutorials/carbon-emissions/ghgp-corporate-standard-v2.md)
-    * [Climate Action Reserve’s U.S. Landfill Protocol Version 6.0](guardian/tutorials/carbon-emissions/climate-action-reserves-u.s.-landfill-protocol-version-6.0.md)
 
 ## Explorers
 
