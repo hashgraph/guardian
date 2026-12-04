@@ -590,6 +590,30 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.match(res.error, /\(rows\[1\]\.parameters\.fy\) is required/);
         });
 
+        it('the required toggle makes a shown optional field mandatory, off leaves it optional', async () => {
+            const ref = source({ q: { flag: true } });
+            const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy' };
+            const oy = { oy: { v: 'x' } };
+            const rowsOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters: { ...fy, ...parameters } })) });
+            assert.equal((await check(block([optional]), rowsOf({}, {}), ref)).valid, true);
+            const res = await check(block([{ ...optional, required: true }]), rowsOf(oy, {}), ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[1\]\.parameters\.oy\) is required/);
+            assert.equal((await check(block([{ ...optional, required: true }]), rowsOf(oy, oy), ref)).valid, true);
+            // hidden: still not allowed, required or not
+            const off = source({ q: { flag: false } });
+            assert.equal((await check(block([{ ...optional, required: true }]), rowsOf({}, {}), off)).valid, true);
+            assert.equal((await check(block([optional]), rowsOf(oy, {}), off)).valid, false);
+        });
+
+        it('does not demand a field that another condition on it hides', async () => {
+            const ref = source({ q: { flag: true, other: false } });
+            const required = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy', required: true };
+            const hides = { source: 'q.other', value: 'true', target: 'rows.parameters.oy' };
+            const rowsOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters: { ...fy, ...parameters } })) });
+            assert.equal((await check(block([required, hides]), rowsOf({}, {}), ref)).valid, true);
+        });
+
         it('an empty source value hides the field', async () => {
             const ref = source({ q: {} });
             assert.equal((await check(block([flag]), docOf({}, {}), ref)).valid, true);

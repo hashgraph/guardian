@@ -197,11 +197,13 @@ export function checkPresetConditions(
             (value, indexes) => {
                 const qualified = [...indexes.map(String), condition.target].join('.');
                 const hidden = PresetPath.hiddenBy(source, [condition], qualified);
+                // Another condition on the same field may hide it: then nothing is demanded
+                const hiddenByAny = !!PresetPath.hiddenBy(source, conditions, qualified);
                 const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
                 if (hidden && present) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
                 }
-                if (!hidden && !present && enforceRequired && targetField?.required) {
+                if (!hidden && !hiddenByAny && !present && enforceRequired && (targetField?.required || condition.required)) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
                 }
                 return null;

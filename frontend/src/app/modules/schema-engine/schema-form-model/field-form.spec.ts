@@ -1436,6 +1436,59 @@ describe('FieldForm — fields hidden by the preset conditions of the block', ()
         expect(parametersOf(rows[1])).toEqual(['oy']);
     });
 
+    describe('required by the condition', () => {
+        const optionalDocument = () => {
+            const doc = document();
+            doc.$defs['#params'].required = [];
+            return doc;
+        };
+
+        const buildOptional = (presetSource: any, presetConditions: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: optionalDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, presetSource, presetConditions } as any);
+            result.build();
+            return result;
+        };
+
+        const fyOf = (entry: IFieldIndexControl<any>) => entry.control.get('parameters.fy');
+
+        it('makes a shown optional field required', () => {
+            form = buildOptional({ q: { flag: true } }, [{ ...flag, required: true }]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                const fy = fyOf(entry)!;
+                fy.setValue('');
+                expect(fy.valid).toBe(false);
+                fy.setValue('x');
+                expect(fy.valid).toBe(true);
+            }
+        });
+
+        it('leaves a shown optional field optional without the flag', () => {
+            form = buildOptional({ q: { flag: true } }, [flag]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                const fy = fyOf(entry)!;
+                fy.setValue('');
+                expect(fy.valid).toBe(true);
+            }
+        });
+
+        it('requires the field only in the entries where it is shown', () => {
+            form = buildOptional({ rows: [{ flag: true }, { flag: false }] }, [{ ...perRow, required: true }]);
+            const rows = controlOf(form, 'rows').list!;
+            fyOf(rows[0])!.setValue('');
+            expect(fyOf(rows[0])!.valid).toBe(false);
+            expect(fyOf(rows[1])).toBeNull();
+        });
+
+        it('does not build a hidden field, required or not', () => {
+            form = buildOptional({ q: { flag: false } }, [{ ...flag, required: true }]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                expect(fyOf(entry)).toBeNull();
+            }
+        });
+    });
+
     it('leaves the form alone without conditions', () => {
         form = build({ q: { flag: false } }, []);
         for (const entry of controlOf(form, 'rows').list!) {
