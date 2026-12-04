@@ -52,3 +52,31 @@ describe('RequestDocumentBlockComponent.getJson', () => {
         expect(json).toEqual({ owner: 'Virtual User 1', acc: '0.0.99' });
     });
 });
+
+describe('RequestDocumentBlockComponent.setData preset source', () => {
+    const make = () => {
+        const component: any = Object.create(RequestDocumentBlockComponent.prototype);
+        component.user = { username: 'alice', hederaAccountId: '0.0.7', location: 'LOCAL' };
+        component.dryRun = false;
+        component.openPageFormOnce = () => { };
+        component.preset = () => { };
+        return component;
+    };
+    const data = (over: any = {}): any => ({
+        uiMetaData: { type: 'page' },
+        schema: { iri: '#S', document: { $id: '#S', type: 'object', properties: {} } },
+        presetSchema: '#P',
+        presetFields: [],
+        presetConditions: [{ source: 'q.flag', target: 'rows.fy', value: 'true' }],
+        ...over
+    });
+
+    it('takes the source from the preset row and drops it when there is no row', () => {
+        const component = make();
+        component.setData(data({ data: row({ q: { flag: true } }) }));
+        expect(component.presetSource).toEqual({ q: { flag: true } });
+        component.setData(data({ data: null }));
+        expect(component.presetSource).toBeNull();
+        expect(component.presetConditions).toHaveLength(1);
+    });
+});

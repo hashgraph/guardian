@@ -332,7 +332,7 @@ export class PresetPath {
             }
             const next = value[keys[index]];
             if (Array.isArray(next)) {
-                return 1 + Math.max(0, ...next.map((item) => levels(item, index + 1)));
+                return 1 + next.reduce((max: number, item: any) => Math.max(max, levels(item, index + 1)), 0);
             }
             return levels(next, index + 1);
         };
