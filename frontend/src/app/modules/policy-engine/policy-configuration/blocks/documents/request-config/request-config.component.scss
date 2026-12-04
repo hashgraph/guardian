@@ -230,43 +230,33 @@ p-select.preset-select {
     line-height: 16px;
 }
 
-// Path of a nested field: a breadcrumb line under the title, readable even when long
+// Nested field: a short link under the title, the full path is in its tooltip
 .preset-path {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    flex: 1 0 100%;
+    flex: 0 0 auto;
     gap: 4px;
-    min-width: 0;
-    overflow: hidden;
     font-size: 12px;
     line-height: 18px;
     color: var(--guardian-font-color-secondary);
+    cursor: help;
 
     i {
-        flex: 0 0 auto;
         font-size: 12px;
         color: var(--guardian-primary-color);
     }
+
+    span {
+        border-bottom: 1px dotted currentColor;
+    }
 }
 
-.preset-path-part {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.preset-path-last {
-    flex-shrink: 0;
-    max-width: 60%;
-    font-weight: 600;
-    color: var(--guardian-font-color);
-}
-
-.preset-path-sep {
+.preset-opt-required {
     flex: 0 0 auto;
-    color: var(--guardian-grey-color-3, var(--guardian-font-color-secondary));
+    margin-left: 6px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--guardian-warning-color);
 }
 
 ::ng-deep .preset-tooltip {
@@ -286,6 +276,17 @@ p-select.preset-select {
     min-width: 0;
 }
 
+.condition-line-wrap {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.condition-required {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
 .condition-word {
     flex: 0 0 auto;
     min-width: 40px;
@@ -293,13 +294,11 @@ p-select.preset-select {
     color: var(--guardian-font-color-secondary);
 }
 
-.condition-line .condition-word + p-select ~ .condition-word {
-    min-width: 0;
-}
-
 .condition-value {
-    flex: 0 0 96px;
+    flex: 1 1 96px;
     width: 96px;
+    min-width: 72px;
+    max-width: 200px;
     height: var(--pc-control-height, 28px);
     box-sizing: border-box;
     padding: 3px 8px;

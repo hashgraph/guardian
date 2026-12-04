@@ -19,7 +19,7 @@ const makeSchema = (iri: string, fields: any[]) => {
 
 // block form: title, projectLocations[] { location, details { code } }
 const blockFields = () => [
-    field('title'),
+    field('title', { required: true }),
     field('owner'),
     field('projectLocations', {
         isRef: true, isArray: true, type: '#Loc&1',
@@ -265,14 +265,15 @@ describe('RequestConfigComponent presets', () => {
         expect(row.title).toBe('Gone');
     });
 
-    it('shortens a long path and keeps the first and last segments', () => {
+    it('keeps the whole path of a nested row for its tooltip, without shortening', () => {
         const { component } = create({
             presetFields: [{ name: 'a.b.c.d.e.f', title: 'f', value: 'title', readonly: false }]
         });
         const row = component.rows.find((r) => r.name === 'a.b.c.d.e.f')!;
-        expect(row.pathParts).toEqual(['a', '…', 'e', 'f']);
+        expect(row.nested).toBe(true);
+        expect(row.fullPath).toBe('a \u203a b \u203a c \u203a d \u203a e \u203a f');
         const root = create({ presetFields: [{ name: 'title', title: 'title', value: 'title', readonly: false }] });
-        expect(root.component.rows[0].pathParts).toEqual(['title']);
+        expect(root.component.rows[0].nested).toBe(false);
     });
 
     it('clear preset removes the schema and every mapping', () => {
@@ -309,6 +310,34 @@ describe('RequestConfigComponent visibility conditions', () => {
         });
         // like a schema condition, an empty value is a value: it compares to an empty string
         expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    it('warns, without blocking, when the target field is required', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'source', 'places.title');
+        component.setConditionField(condition, 'target', 'title');
+        expect(component.conditionWarning(condition)).toMatch(/Change it to optional/);
+        component.setConditionField(condition, 'target', 'owner');
+        expect(component.conditionWarning(condition)).toBeNull();
+        const flags = component.conditionTargets().flatMap((g) => g.items).filter((i) => i.required).map((i) => i.value);
+        expect(flags).toEqual(['title']);
+    });
+
+    it('stores the required toggle on the condition and drops it when off', () => {
+        const { component, block } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'owner');
+        component.setConditionField(condition, 'source', 'title');
+        expect(component.isTargetRequired(condition)).toBe(false);
+        component.setConditionRequired(condition, true);
+        expect(block.properties.presetConditions[0].required).toBe(true);
+        component.setConditionRequired(condition, false);
+        expect('required' in block.properties.presetConditions[0]).toBe(false);
+        component.setConditionField(condition, 'target', 'title');
+        expect(component.isTargetRequired(condition)).toBe(true);
     });
 
     it('a source outside lists governs a target inside a list', () => {

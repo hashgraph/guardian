@@ -274,15 +274,12 @@
                   @if (row.sourceMissing) {
                     <span class="preset-chip preset-chip-warning" pTooltip="The preset field of this mapping is not in the preset schema any more" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">preset field missing</span>
                   }
-                  <div class="preset-path" [pTooltip]="row.name" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">
-                    <i class="pi pi-sitemap"></i>
-                    @for (part of row.pathParts; track $index; let last = $last) {
-                      <span class="preset-path-part" [class.preset-path-last]="last">{{ part }}</span>
-                      @if (!last) {
-                        <span class="preset-path-sep">&rsaquo;</span>
-                      }
-                    }
-                  </div>
+                  @if (row.nested) {
+                    <span class="preset-path" [pTooltip]="row.fullPath" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 200}">
+                      <i class="pi pi-sitemap"></i>
+                      <span>See full path</span>
+                    </span>
+                  }
                 </div>
                 <div class="preset-controls">
                   <p-select
@@ -377,14 +374,14 @@
         <td class="propRowCol"></td>
         <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.conditions">
           <i class="pi pi-chevron-down chevron-icon"></i>
-          <span>Conditions</span>
+          <span>Preset conditions</span>
         </td>
         <td class="propHeaderCell"></td>
       </tr>
       <tr class="propRow" [attr.collapse]="propHidden.conditions">
         <td class="propRowCol"></td>
         <td class="presetCell" colspan="2">
-          <div class="preset-hint">Show a field of this form only while a field of the preset document has the value. Otherwise the field is hidden, not required and not submitted.</div>
+          <div class="preset-hint">Show a field of this form only while a field of the preset document has the value. Otherwise the field is hidden and not submitted. Turn on Required to make users fill the field while it is shown.</div>
           <div class="preset-list">
             @for (condition of conditions; track $index) {
               <div class="preset-item" [class.stale]="!!conditionIssue(condition)">
@@ -452,11 +449,25 @@
                       <ng-container *ngTemplateOutlet="optionRow; context: { $implicit: option }"></ng-container>
                     </ng-template>
                   </p-select>
+                </div>
+                <div class="condition-line condition-line-wrap">
                   <span class="condition-word">equals</span>
                   <input class="condition-value" [(ngModel)]="condition.value" (ngModelChange)="onSave()" [readonly]="readonly" placeholder="Value, e.g. true" />
+                  @if (condition.target) {
+                    <label class="preset-readonly condition-required" [pTooltip]="isTargetRequired(condition) ? 'Required by the schema of this form' : 'Users must fill this field while it is shown. Off: it may stay empty, and it is not allowed while hidden.'" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">
+                      <span>Required</span>
+                      <p-toggleswitch
+                        [ngModel]="!!condition.required || isTargetRequired(condition)"
+                        (ngModelChange)="setConditionRequired(condition, $event)"
+                        [disabled]="readonly || isTargetRequired(condition)">
+                      </p-toggleswitch>
+                    </label>
+                  }
                 </div>
                 @if (conditionIssue(condition); as issue) {
                   <div class="condition-issue">{{ issue }}</div>
+                } @else if (conditionWarning(condition); as warning) {
+                  <div class="condition-issue"><i class="pi pi-exclamation-triangle"></i> {{ warning }}</div>
                 }
               </div>
             }
@@ -465,7 +476,7 @@
             <div class="preset-add">
               <button type="button" class="condition-add" (click)="addCondition()">
                 <i class="pi pi-plus"></i>
-                <span>Add condition</span>
+                <span>Add preset condition</span>
               </button>
             </div>
           }
@@ -489,6 +500,9 @@
     <span class="sc-cond-opt-label" [pTooltip]="option.fullLabel" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">{{ option.label }}</span>
     @if (option.mismatch) {
       <i class="pi pi-exclamation-triangle preset-opt-warn" pTooltip="The type differs from this field" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}"></i>
+    }
+    @if (option.required) {
+      <span class="preset-opt-required" pTooltip="This field is required" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">required</span>
     }
     <span class="preset-opt-type">{{ option.type }}</span>
   </span>

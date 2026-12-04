@@ -34,6 +34,8 @@ export interface IPresetCondition {
     value: any;
     comparator?: 'equals' | 'contains';
     title?: string;
+    /** The target must be filled while it is shown. Without it a shown target keeps the schema's own rule. */
+    required?: boolean;
 }
 
 /**

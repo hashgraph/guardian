@@ -1336,13 +1336,29 @@ export class FieldForm {
         };
     }
 
+    /**
+     * True if a preset condition that targets this field asks for it to be filled while it is shown.
+     * A hidden field is not built at all, so this only matters for the shown ones.
+     */
+    private isRequiredByPreset(field: SchemaField, parentPath: string = this.previewPath()): boolean {
+        const conditions = this.rootForm?.presetConditions;
+        if (!conditions?.length) {
+            return false;
+        }
+        const { name } = PresetPath.splitIndexes([parentPath, field.name].filter(Boolean).join('.'));
+        return conditions.some((item) => item.required && item.target === name && PresetPath.isCondition(item));
+    }
+
     private isFieldRequired(field: SchemaField, parentPath: string = this.previewPath()): boolean {
         const requiredFields = this.rootForm.requiredFields;
         if (!requiredFields) {
-            return !!field.required;
+            return !!field.required || this.isRequiredByPreset(field, parentPath);
         }
         if (field.hidden || field.autocalculate) {
             return false;
+        }
+        if (this.isRequiredByPreset(field, parentPath)) {
+            return true;
         }
         const path = parentPath ? `${parentPath}.${field.name}` : field.name;
         if (requiredFields.has(path) || requiredFields.has(field.path || field.name)) {
@@ -1464,7 +1480,7 @@ export class FieldForm {
         if (!field.isArray && field.isRef) {
             item.fields = field.fields;
             item.displayRequired = item.fields?.some((refField: any) => this.isFieldRequired(refField));
-            if (field.required || item.preset) {
+            if (field.required || this.isRequiredByPreset(field) || item.preset) {
                 item.control = this.createSubSchemaControl(item);
                 item.model = this.createSubForm(
                     item.customType,
@@ -1495,7 +1511,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required) {
+            } else if (field.required || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item);
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
@@ -1518,7 +1534,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required) {
+            } else if (field.required || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item); //todo
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });

@@ -212,7 +212,7 @@ export class RequestConfigComponent implements OnInit {
             type: node?.type || '',
             level: node?.arrayLvl ?? 0,
             nested: name.includes('.'),
-            pathParts: this.shortPath(name),
+            fullPath: name.split('.').join(' \u203a '),
             stale: !node,
             sourceMissing: this.isSourceMissing(name)
         };
@@ -244,15 +244,6 @@ export class RequestConfigComponent implements OnInit {
             }
             this.syncLevels(entry);
         }
-    }
-
-    /**
-     * Path segments for display. A long path keeps its first segment and the last two,
-     * the full path is in the tooltip.
-     */
-    private shortPath(path: string): string[] {
-        const parts = path.split('.');
-        return parts.length > 4 ? [parts[0], '\u2026', ...parts.slice(-2)] : parts;
     }
 
     public entryOf(row: IPresetRow): any {
@@ -331,7 +322,7 @@ export class RequestConfigComponent implements OnInit {
         let groups = this.optionsCache.get('condition-targets');
         if (!groups) {
             const target = this.blockSchema;
-            groups = target?.getDeepFields ? this.buildGroups(target, () => true) : [];
+            groups = target?.getDeepFields ? this.buildGroups(target, () => true, undefined, true) : [];
             this.optionsCache.set('condition-targets', groups);
         }
         return groups;
@@ -376,11 +367,39 @@ export class RequestConfigComponent implements OnInit {
         return null;
     }
 
+    /** True if the schema itself marks the target as required: then the toggle has nothing to add. */
+    public isTargetRequired(condition: any): boolean {
+        return !!this.targetNodes.get(condition.target)?.field?.required;
+    }
+
+    public setConditionRequired(condition: any, value: boolean) {
+        if (value) {
+            condition.required = true;
+        } else {
+            delete condition.required;
+        }
+        this.changed();
+    }
+
+    /** Not an error: the condition works, but a required target should be made optional in its schema. */
+    public conditionWarning(condition: any): string | null {
+        if (!condition.target || !this.targetNodes.get(condition.target)?.field?.required) {
+            return null;
+        }
+        return 'This field is required in its schema. Change it to optional in the schema, '
+            + 'a field that can be hidden by a preset condition should not be required.';
+    }
+
     /**
      * Groups the fields of a schema the way the schema editor's reference picker does:
      * one group per (sub-)schema, with the field label, its full path and its type.
      */
-    private buildGroups(schema: any, accept: (node: any) => boolean, mismatch?: (node: any) => boolean): IPresetGroup[] {
+    private buildGroups(
+        schema: any,
+        accept: (node: any) => boolean,
+        mismatch?: (node: any) => boolean,
+        markRequired = false
+    ): IPresetGroup[] {
         const groups: IPresetGroup[] = [];
         const add = (nodes: any[], trail: string[]) => {
             const items: IPresetOption[] = [];
@@ -394,7 +413,8 @@ export class RequestConfigComponent implements OnInit {
                     label,
                     fullLabel: trail.length ? `${trail.join(' › ')} › ${label}` : label,
                     type: node.type,
-                    mismatch: mismatch ? mismatch(node) : false
+                    mismatch: mismatch ? mismatch(node) : false,
+                    required: markRequired && !!node.field?.required
                 });
             }
             if (items.length) {
@@ -534,6 +554,8 @@ interface IPresetOption {
     fullLabel: string;
     type: string;
     mismatch: boolean;
+    /** The schema marks the field as required. Only set for condition targets. */
+    required?: boolean;
 }
 
 interface IPresetGroup {
@@ -557,8 +579,8 @@ interface IPresetRow {
     type: string;
     level: number;
     nested: boolean;
-    /** Segments of the path to show, shortened when long. */
-    pathParts: string[];
+    /** The whole path, segments joined for the tooltip. */
+    fullPath: string;
     /** The block schema has no such field any more. */
     stale: boolean;
     sourceMissing: boolean;
