@@ -46,8 +46,11 @@ describe('Schema read-only defaults', () => {
             SchemaHelper.validateReadOnlyDefaults(schema);
             assert.equal(read(JSON.parse(schema.document).properties.project).defaultReadOnly, true);
             const rebuilt = build({ type, default: value });
-            assert.equal(Object.hasOwn(rebuilt, 'default'), false);
-            assert.equal(JSON.parse(rebuilt.$comment).defaultReadOnly, undefined);
+            assert.equal(rebuilt.default, value);
+            assert.equal(read(rebuilt).defaultReadOnly, true);
+            const unlocked = build({ type, default: value, defaultReadOnly: false });
+            assert.equal(Object.hasOwn(unlocked, 'default'), false);
+            assert.equal(read(unlocked).defaultReadOnly, undefined);
         });
     }
 
