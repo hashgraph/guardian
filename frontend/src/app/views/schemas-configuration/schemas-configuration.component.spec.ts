@@ -469,6 +469,9 @@ describe('SchemasConfigurationComponent', () => {
             component.schemaService.iwaUpgradePreview = vi.fn(() => preview);
             component.schemaService.upgradeToIwaV3 = vi.fn(() => upgrade);
             component.dialogService = { open: () => ({ onClose: closed }) };
+            component.schemaLoad$ = new Subject<string>();
+            const reloaded: string[] = [];
+            component.schemaLoad$.subscribe((id: string) => reloaded.push(id));
 
             component.onUpgradeToIwaV3();
             expect(component.isUpgradingIwa).toBe(true);
@@ -479,6 +482,7 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.isUpgradingIwa).toBe(true);
             upgrade.next({});
             upgrade.complete();
+            expect(reloaded).toEqual(['child']);
             expect(component.isUpgradingIwa).toBe(false);
         });
 
