@@ -207,7 +207,7 @@ export class VerificationMethod {
                 json.publicKeyJwk === current.publicKeyJwk &&
                 json.publicKeyMultibase === current.publicKeyMultibase
             );
-        } catch (error) {
+        } catch {
             return false;
         }
     }

@@ -1095,7 +1095,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                         const schema = await DatabaseServer.getSchema({
                             iri: type
                         });
-                        if (schema && result.findIndex(item => item.type === schema.iri) === -1) {
+                        if (schema && !result.some(item => item.type === schema.iri)) {
                             result.push(await createNode(schema));
                         }
                     }
@@ -1149,11 +1149,11 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 const iriToAlias = new Map<string, string>();
 
                 const sanitizeAlias = (name: string): string => {
-                    return name.replace(/[^a-zA-Z0-9_]/g, '_');
+                    return name.replaceAll(/[^a-zA-Z0-9_]/g, '_');
                 };
 
                 const sanitizeFieldName = (name: string): string => {
-                    return name.replace(/\./g, '_');
+                    return name.replaceAll('.', '_');
                 };
 
                 const buildSchemaClass = (schemaDoc: any, alias: string): string => {
@@ -1164,7 +1164,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                             (f: any) => f.type !== '#GeoJSON' && f.type !== '#SentinelHUB' && f.type !== null
                         );
                         for (const field of fields) {
-                            const desc = (field.description || '').replace(/[\r\n]+/g, ' ').trim();
+                            const desc = (field.description || '').replaceAll(/[\r\n]+/g, ' ').trim();
                             const fieldName = sanitizeFieldName(field.name);
                             classBlock += `  {field} ${fieldName} (${desc})\n`;
                         }
@@ -1343,8 +1343,8 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                             for (const item of items) {
                                 const compAlias = sanitizeAlias(`${formula.name}_${item.name}`);
                                 const stereotype = item.type || 'unknown';
-                                const desc = (item.description || '').replace(/[\r\n]+/g, ' ').trim();
-                                const val = item.value !== null && item.value !== undefined && item.value !== '' ? String(item.value).replace(/[\r\n]+/g, ' ').trim() : '';
+                                const desc = (item.description || '').replaceAll(/[\r\n]+/g, ' ').trim();
+                                const val = item.value !== null && item.value !== undefined && item.value !== '' ? String(item.value).replaceAll(/[\r\n]+/g, ' ').trim() : '';
 
                                 packageLines.push(`  class "${item.name}" as ${compAlias} <<${stereotype}>> {`);
                                 packageLines.push(`    description : ${desc || 'Empty'}`);

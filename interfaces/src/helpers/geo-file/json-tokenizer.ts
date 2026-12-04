@@ -150,8 +150,7 @@ export class JsonTokenizer {
             }
             if (['dot', 'fraction'].includes(this.numberState)) {
                 this.numberState = 'fraction'; this.fractionCount += 1;
-            } else { this.numberState = this.numberState === 'start' || this.numberState === 'sign'
-                ? character === '0' ? 'zero' : 'integer' : 'integer';
+            } else { this.numberState = (this.numberState === 'start' || this.numberState === 'sign') && (character === '0') ? 'zero' : 'integer';
             }
             if (character !== '0' || this.significantCount) {
                 this.significantCount += 1;

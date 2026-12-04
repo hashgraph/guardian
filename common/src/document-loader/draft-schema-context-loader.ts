@@ -55,7 +55,7 @@ export class DraftSchemaContextLoader extends DocumentLoader {
             const _iri = '#' + iri.substring(7);
             return await this.dataBaseServer.findOne(Schema, { iri: _iri });
         }
-        catch (error) {
+        catch {
             return null;
         }
     }

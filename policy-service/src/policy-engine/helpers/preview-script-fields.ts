@@ -379,7 +379,7 @@ class Resolver {
         } else {
             prefixes = base && this.roots.includes(base.name) ? new Set([this.prefix]) : new Set<string>();
         }
-        if (subject >= 0) {
+        if (subject !== -1) {
             return prefixes.size === 1 && prefixes.has(OTHER) ? prefixes : this.join(new Set([this.prefix]), keys.slice(subject + 1));
         }
         return this.join(prefixes, keys);

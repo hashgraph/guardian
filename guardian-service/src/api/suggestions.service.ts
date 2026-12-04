@@ -35,7 +35,7 @@ export async function suggestionsAPI(): Promise<void> {
             const i = srcNodes.findIndex(
                 (srcNode) => srcNode?.blockType === destNodes[0].blockType
             );
-            if (i < 0) {
+            if (i === -1) {
                 continue;
             }
             let notMatch = false;
@@ -54,7 +54,7 @@ export async function suggestionsAPI(): Promise<void> {
             if (notMatch) {
                 if (srcNodes.length > i + 1) {
                     stack.push({
-                        srcNodes: srcNodes.slice(i + 1, srcNodes.length),
+                        srcNodes: srcNodes.slice(i + 1),
                         destNodes,
                     });
                 }

@@ -28,7 +28,7 @@ export function formatSchemaFieldValue(
     }
     if (type === 'number' || type === 'integer') {
         if (typeof value === 'string' && (pattern ? value.match(pattern) : numberPatterns[type].test(value))) {
-            const parsed = type === 'integer' ? parseInt(value, /^\s*[-+]?0x/i.test(value) ? 16 : 10) : parseFloat(value);
+            const parsed = type === 'integer' ? Number.parseInt(value, /^\s*[-+]?0x/i.test(value) ? 16 : 10) : Number.parseFloat(value);
             if (Number.isFinite(parsed)) {
                 return { value: parsed };
             }

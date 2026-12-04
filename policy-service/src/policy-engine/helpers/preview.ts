@@ -472,7 +472,7 @@ export function calculatePreviewAutoFields(
             } else {
                 Reflect.set(document, field.name, result);
             }
-        } catch (error) {
+        } catch {
             Reflect.deleteProperty(document, field.name);
             errors.push(`Invalid expression: ${path}`);
             failed = failed || isPreviewFieldFailure(thrown?.name, thrown?.message);

@@ -96,8 +96,8 @@ export class SplitBlock {
             const options = await ref.getOptions(user);
             addPreviewDocumentRead(doc, options.sourceField);
             const value = PolicyUtils.getObjectValue<any>(doc, options.sourceField);
-            return parseFloat(value);
-        } catch (error) {
+            return Number.parseFloat(value);
+        } catch {
             return 0;
         }
     }
@@ -188,7 +188,7 @@ export class SplitBlock {
         actionStatusId: string
     ) {
         const options = await ref.getOptions(user);
-        const threshold = parseFloat(options.threshold);
+        const threshold = Number.parseFloat(options.threshold);
         const value = await this.calcDocValue(ref, document, user);
 
         let sum = 0;

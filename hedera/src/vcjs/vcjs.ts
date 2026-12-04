@@ -507,7 +507,7 @@ export class VCJS {
             return;
         }
         const rootProperties = container.properties || {};
-        const scopeKey = String(scope).replace(/[^A-Za-z0-9_-]/g, '');
+        const scopeKey = String(scope).replaceAll(/[^A-Za-z0-9_-]/g, '');
 
         // Collect fields to strip keyed by container dot-path (not by IRI).
         // Multiple conditions targeting the same container accumulate into one Set.
@@ -735,7 +735,7 @@ export class VCJS {
         const coerceConst = (value: any, type: string): any => {
             if (type === 'number' || type === 'integer') {
                 const n = Number(value);
-                return isNaN(n) ? value : n;
+                return Number.isNaN(n) ? value : n;
             }
             if (type === 'boolean') {
                 if (typeof value === 'boolean') { return value; }
@@ -1011,7 +1011,7 @@ export class VCJS {
     private readArrayDependencies(schema: any): ISchemaArrayDependency[] {
         try {
             return SchemaHelper.collectArrayDependencies(schema);
-        } catch (error) {
+        } catch {
             return [];
         }
     }
@@ -1090,7 +1090,7 @@ export class VCJS {
                 response = (await axios.get(uri)).data;
             }
             return response;
-        } catch (err) {
+        } catch {
             throw new Error('Can not resolve reference: ' + uri);
         }
     }

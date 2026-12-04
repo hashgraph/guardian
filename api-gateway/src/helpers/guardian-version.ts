@@ -14,11 +14,11 @@ export function getGuardianVersion(): string {
             const unknown = 'Unknown';
             try {
                 const packageJsonUrl = new URL('../../package.json', import.meta.url);
-                const raw = fs.readFileSync(packageJsonUrl, 'utf-8');
+                const raw = fs.readFileSync(packageJsonUrl, 'utf8');
                 const parsed = JSON.parse(raw);
 
                 cachedVersion = parsed.version || unknown;
-            } catch (error) {
+            } catch {
                 cachedVersion = unknown;
             }
         }
