@@ -3,7 +3,7 @@ import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
 import { SchemaImportExport } from '@guardian/common/import-export/schema';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
-import { ApiAcceptedResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiGatewayTimeoutResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiGatewayTimeoutResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { Body, Controller, Delete, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Query, Req, Response, Version } from '@nestjs/common';
 import { Auth, AuthUser } from '#auth';
 import { Client, ClientProxy, Transport } from '@nestjs/microservices';
@@ -383,18 +383,66 @@ export class SchemaApi {
             oneOf: [
                 {
                     type: 'object', required: ['schemas'],
-                    properties: { schemas: { type: 'array', items: { type: 'object' } } }
+                    properties: {
+                        schemas: {
+                            type: 'array', minItems: 1,
+                            items: {
+                                type: 'object', required: ['document'],
+                                description: 'A schema without id needs iri or document.$id.',
+                                properties: {
+                                    id: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' },
+                                    iri: { type: 'string' },
+                                    name: { type: 'string' },
+                                    document: { type: 'object' }
+                                }
+                            }
+                        }
+                    }
                 },
                 {
                     type: 'object', required: ['schemaId'],
-                    properties: { schemaId: { type: 'string' }, action: { type: 'string', enum: ['publish'] } }
+                    properties: { schemaId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
                 },
-                { type: 'object', required: ['policyId'], properties: { policyId: { type: 'string' } } },
-                { type: 'object', required: ['toolId'], properties: { toolId: { type: 'string' } } }
+                {
+                    type: 'object', required: ['policyId'],
+                    properties: { policyId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                },
+                {
+                    type: 'object', required: ['toolId'],
+                    properties: { toolId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                }
             ]
         }
     })
-    @ApiOkResponse({ description: 'The check succeeded. Warnings, if any, are returned in the warnings array.' })
+    @ApiOkResponse({
+        description: 'The check succeeded. Warnings, if any, are returned in the warnings array.',
+        schema: {
+            type: 'object', required: ['warnings'],
+            properties: {
+                warnings: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        required: ['level', 'parentName', 'rule', 'ruleText', 'path', 'reason', 'message', 'identity', 'relatedIris'],
+                        properties: {
+                            level: { type: 'string', enum: ['warning'] },
+                            parentIri: { type: 'string' },
+                            parentName: { type: 'string' },
+                            rule: { type: 'string', enum: ['condition', 'link'] },
+                            ruleText: { type: 'string' },
+                            path: { type: 'array', items: { type: 'string' } },
+                            reason: { type: 'string' },
+                            message: { type: 'string' },
+                            identity: { type: 'string' },
+                            relatedIris: { type: 'array', items: { type: 'string' } }
+                        }
+                    }
+                }
+            }
+        }
+    })
+    @ApiBadRequestResponse({ description: 'The request does not match any of the request shapes.' })
+    @ApiForbiddenResponse({ description: 'The user has no permission for this kind of check.' })
     @ApiGatewayTimeoutResponse({ description: 'The check did not answer in time. Nothing was checked; the action can continue.' })
     @HttpCode(HttpStatus.OK)
     async validateReferences(
@@ -415,7 +463,7 @@ export class SchemaApi {
                     && (schema.iri === undefined || typeof schema.iri === 'string')
                     && (schema.name === undefined || typeof schema.name === 'string'))
             : 'schemaId' in request
-                ? validId(request.schemaId) && (request.action === undefined || request.action === 'publish')
+                ? validId(request.schemaId)
                 : 'policyId' in request ? validId(request.policyId) : validId(request.toolId);
         if (!valid) {
             throw new HttpException('Invalid reference validation input.', HttpStatus.BAD_REQUEST);
@@ -436,8 +484,7 @@ export class SchemaApi {
         if (!allowed) {
             throw new HttpException('Insufficient permissions to validate references.', HttpStatus.FORBIDDEN);
         }
-        const savedInspection = 'schemaId' in request && request.action !== 'publish';
-        const category = savedInspection || 'policyId' in request || 'toolId' in request || regular === system
+        const category = 'schemaId' in request || 'policyId' in request || 'toolId' in request || regular === system
             ? undefined : system ? 'system' : 'regular';
         let findings: SchemaReferenceFinding[];
         try {

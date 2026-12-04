@@ -380,7 +380,6 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
-    private destroyed = false;
 
     ngOnInit() {
         const type = this.route.snapshot.queryParams.type;
@@ -395,7 +394,6 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     ngOnDestroy(): void {
-        this.destroyed = true;
         this._destroy$.next();
         this._destroy$.complete();
     }
@@ -969,32 +967,37 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private publishSchema(id: string, version: string): void {
-        if (this.type === SchemaType.System) {
-            return;
-        }
         this.loading = true;
-        const isTag = this.type === SchemaType.Tag;
-        this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
-            .subscribe(() => {
-                if (isTag) {
-                    this.tagsService.publishSchema(id).subscribe(() => {
-                        if (this.destroyed) {
-                            return;
+        switch (this.type) {
+            case SchemaType.System: {
+                return;
+            }
+            case SchemaType.Tag: {
+                this.tagsService.publishSchema(id).subscribe((res) => {
+                    this.loading = false;
+                    this.loadSchemas();
+                }, (e) => {
+                    this.loadError(e);
+                });
+                break;
+            }
+            case SchemaType.Module:
+            case SchemaType.Tool:
+            case SchemaType.Policy:
+            default: {
+                this.schemaService.pushPublish(id, version).subscribe((result) => {
+                    const { taskId } = result;
+                    this.router.navigate(['task', taskId], {
+                        queryParams: {
+                            last: btoa(location.href)
                         }
-                        this.loading = false;
-                        this.loadSchemas();
-                    }, error => this.loadError(error));
-                } else {
-                    this.schemaService.pushPublish(id, version).subscribe(result => {
-                        if (this.destroyed) {
-                            return;
-                        }
-                        void this.router.navigate(['task', result.taskId], {
-                            queryParams: { last: btoa(location.href) }
-                        });
-                    }, error => this.loadError(error));
-                }
-            });
+                    });
+                }, (e) => {
+                    this.loadError(e);
+                });
+                break;
+            }
+        }
     }
 
     private importByMessage(data: any, topicId: string, schemasForReplace?: string[]): void {

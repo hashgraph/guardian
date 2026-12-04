@@ -31,7 +31,7 @@ export interface SchemaReferenceDocument {
 
 export type SchemaReferenceValidationRequest =
     | { schemas: (SchemaReferenceDocument & { id?: string })[] }
-    | { schemaId: string; action?: 'publish' }
+    | { schemaId: string }
     | { policyId: string }
     | { toolId: string };
 
@@ -47,16 +47,38 @@ type FindingMessage = (schemaName: string, parentName: string, field?: SchemaFie
 type ReportFinding = (reason: string, path: string[], detail: FindingMessage,
     relatedPaths?: string[][]) => void;
 
-function indexFields(schema: Schema) {
-    return new Map(schema.searchFields(() => true).map(field => [field.path, field]));
+function findField(fields: SchemaField[] | undefined, path: string[]): SchemaField | undefined {
+    let field: SchemaField | undefined;
+    for (const name of path) {
+        field = fields?.find(item => item.name === name);
+        if (!field) { return undefined; }
+        fields = field.fields;
+    }
+    return field;
 }
 
-function useChildDefinitions(document: ISchemaDocument, resolveChild?: ResolveChild): ISchemaDocument {
+interface ChildModelCache {
+    definitions: WeakMap<ISchemaDocument, ISchemaDocument>;
+    models: WeakMap<ISchemaDocument, { uses: Map<string, ISchemaDocument | undefined>; fields: SchemaField[] | undefined }>;
+}
+
+function createChildModelCache(): ChildModelCache {
+    return { definitions: new WeakMap(), models: new WeakMap() };
+}
+
+function useChildDefinitions(document: ISchemaDocument, resolveChild: ResolveChild | undefined,
+    cache: ChildModelCache): ISchemaDocument {
     const definitions = new Map(Object.entries(document.$defs ?? {}));
     for (const [iri, stored] of definitions) {
-        const { $defs, ...child } = resolveChild?.(iri) ?? stored;
+        const source = resolveChild?.(iri) ?? stored;
+        let child = cache.definitions.get(source);
+        if (!child) {
+            const { $defs: _, ...rest } = source;
+            child = rest;
+            cache.definitions.set(source, child);
+        }
         definitions.set(iri, child);
-        for (const [key, nested] of Object.entries($defs ?? {})) {
+        for (const [key, nested] of Object.entries(source.$defs ?? {})) {
             if (!definitions.has(key)) { definitions.set(key, nested); }
         }
     }
@@ -171,7 +193,7 @@ function inspectCondition(evidence: SchemaConditionEvidence, rebuilt: SchemaCond
             } else if (ref.required || !evidence.references.some(target => target.branch !== 'if' && target.required
                 && SchemaHelper.stableStringify(target.path) === SchemaHelper.stableStringify(ref.path))) {
                 report('missing-condition-target', ref.path,
-                    schemaName => `the condition ${use} "${text(ref.path)}", but this field does not exist in schema "${schemaName}". Update the condition or add the field.`);
+                    schemaName => `the condition ${use} "${text(ref.path)}", but this path does not resolve to a field in schema "${schemaName}". Update the condition or add the field.`);
             }
         } else if (!(trigger ? options.triggers : options.targets).has(ref.path.join('.'))) {
             report('unusable-condition-field', ref.path,
@@ -234,37 +256,88 @@ function inspectLink(link: ISchemaArrayDependency, schema: Schema,
 
 export function createSchemaReferenceValidator() {
     const validate = createReadOnlyDefaultValidator();
+    const cache = createChildModelCache();
     return (parent: SchemaReferenceDocument, resolveChild?: ResolveChild) =>
-        validateChildReferences(parent, resolveChild, validate);
+        validateChildReferences(parent, resolveChild, validate, cache);
 }
 
 export function validateChildReferences(parent: SchemaReferenceDocument, resolveChild?: ResolveChild,
-    validate = createReadOnlyDefaultValidator()): SchemaReferenceFinding[] {
+    validate = createReadOnlyDefaultValidator(), childCache = createChildModelCache()): SchemaReferenceFinding[] {
     const { allOf, $comment } = parent.document;
     const rawLinks = SchemaHelper.parseSchemaComment($comment).arrayDependencies;
     const links: ISchemaArrayDependency[] = Array.isArray(rawLinks)
         ? rawLinks.filter(link => Array.isArray(link?.on) && Array.isArray(link?.field)) : [];
     if (!allOf?.length && !Reflect.get(parent.document, 'anyOf')?.length && !links.length) { return []; }
 
-    const document = useChildDefinitions(parent.document, resolveChild);
+    const document = useChildDefinitions(parent.document, resolveChild, childCache);
     const schema = Schema.fromDocument(document);
     if (!schema) { return []; }
-    const useChildModels = (fields: SchemaField[], seen: Set<string>): void => {
+    const childModels = new Map<string, SchemaField[] | undefined>();
+    const definitionUses = (iri: string): Map<string, ISchemaDocument | undefined> => {
+        const uses = new Map<string, ISchemaDocument | undefined>();
+        const pending = [iri];
+        while (pending.length) {
+            const key = pending.pop();
+            if (key === undefined || uses.has(key)) { continue; }
+            const definition = document.$defs?.[key];
+            uses.set(key, definition);
+            JSON.stringify(definition ?? null, (name, value) => {
+                if (name === '$ref' && typeof value === 'string') { pending.push(value); }
+                return value;
+            });
+        }
+        return uses;
+    };
+    const childModel = (iri: string): SchemaField[] | undefined => {
+        if (!childModels.has(iri)) {
+            const definition = document.$defs?.[iri];
+            const stored = definition && childCache.models.get(definition);
+            if (stored && [...stored.uses].every(([key, definitionUsed]) => document.$defs?.[key] === definitionUsed)) {
+                childModels.set(iri, stored.fields);
+            } else if (definition) {
+                const fields = Schema.fromDocument({ ...definition, $defs: document.$defs })?.fields;
+                childCache.models.set(definition, { uses: definitionUses(iri), fields });
+                childModels.set(iri, fields);
+            } else {
+                childModels.set(iri, undefined);
+            }
+        }
+        return childModels.get(iri);
+    };
+    const used = new Set<string>();
+    const use = (path: unknown): void => {
+        if (!Array.isArray(path)) { return; }
+        for (const part of hops(path)) { used.add(part.join('.')); }
+    };
+    const referenced: SchemaConditionEvidence[] = [];
+    SchemaHelper.parseConditions(document, schema.contextURL, schema.fields, new Map(), null, referenced);
+    referenced.forEach(rule => rule.references.forEach(reference => use(reference.path)));
+    for (const link of links) {
+        use(link.on);
+        use(link.field);
+        for (const mapping of Array.isArray(link.valueMappings) ? link.valueMappings : []) {
+            if (Array.isArray(mapping?.source)) { use([...link.on, ...mapping.source]); }
+            if (Array.isArray(mapping?.target)) { use([...link.field, ...mapping.target]); }
+        }
+        if (Array.isArray(link.title)) { use([...link.on, ...link.title]); }
+    }
+    const useChildModels = (fields: SchemaField[], prefix: string[]): void => {
         for (const field of fields) {
-            if (!field.isRef || seen.has(field.type)) { continue; }
-            const definition = document.$defs?.[field.type];
-            field.fields = (definition ? Schema.fromDocument({ ...definition, $defs: document.$defs })?.fields : undefined) ?? field.fields;
-            useChildModels(field.fields ?? [], new Set(seen).add(field.type));
+            const path = [...prefix, field.name];
+            if (!field.isRef || !used.has(path.join('.'))) { continue; }
+            const model = childModel(field.type);
+            if (model) { field.fields = model.map(item => ({ ...item })); }
+            useChildModels(field.fields ?? [], path);
         }
     };
-    useChildModels(schema.fields, new Set());
-    const current = indexFields(schema);
+    useChildModels(schema.fields, []);
+    const fieldAt = (path: string[]) => findField(schema.fields, path);
     const parentName = parent.name || document.title || parent.iri || document.$id || 'Schema';
     const parentIri = parent.iri || document.$id;
     const findings = new Map<string, SchemaReferenceFinding>();
     const holder = (path: string[]): string => {
         for (let length = path.length - 1; length > 0; length--) {
-            const field = current.get(path.slice(0, length).join('.'));
+            const field = fieldAt(path.slice(0, length));
             if (field?.isRef) { return document.$defs?.[field.type]?.title || field.title || field.name; }
         }
         return parentName;
@@ -274,7 +347,7 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
             const iris = new Set<string>();
             for (const relatedPath of relatedPaths) {
                 for (const part of hops(relatedPath)) {
-                    const field = current.get(part.join('.'));
+                    const field = fieldAt(part);
                     if (field?.isRef) { iris.add(field.type); }
                 }
             }
@@ -284,13 +357,11 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
             findings.set(identity, {
                 level: 'warning', parentIri, parentName, rule, ruleText, path, reason, identity, relatedIris: [...iris],
                 message: `Schema "${parentName}", ${rule === 'link' ? 'Repeatable Link' : 'condition'} "${ruleText}": `
-                    + detail(holder(path), parentName, current.get(path.join('.')))
+                    + detail(holder(path), parentName, fieldAt(path))
             });
         };
 
-    const childFields = new Map([...current.values()].filter(field => field.isRef && document.$defs?.[field.type])
-        .map(field => [field.type, field.fields ?? []]));
-    const resolveFields = (iri: string) => childFields.get(iri);
+    const resolveFields = (iri: string) => childModel(iri);
 
     if (schema.conditions.length) {
         const options = {
@@ -313,7 +384,7 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
                 SchemaHelper.parseConditions(single, schema.contextURL, schema.fields, cache, document.$defs, rebuilt);
             }
             inspectCondition(rule, rebuilt[0], document, options, validate,
-                report('condition', key, SchemaHelper.describeIfCondition(rule.storedIf)), path => current.get(path.join('.')));
+                report('condition', key, SchemaHelper.describeIfCondition(rule.storedIf)), fieldAt);
         }
     }
 
@@ -328,7 +399,7 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
         for (const { scope, link, path } of SchemaHelper.readOnlyDefaultLinkConflicts(document)) {
             if (scope.length) { continue; }
             linkReport(link)('read-only-copy-target', path,
-                schemaName => `the copy target "${text(path)}" is locked by Read-only Default in schema "${schemaName}". Remove the Repeatable Link or Read-only Default.`);
+                schemaName => `the field "${text(path)}" in schema "${schemaName}" has a Read-only Default that conflicts with this Repeatable Link. Remove the Repeatable Link or Read-only Default.`);
         }
     }
     return [...findings.values()];

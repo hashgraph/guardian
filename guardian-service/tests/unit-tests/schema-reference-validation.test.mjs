@@ -80,7 +80,6 @@ describe('schema reference request state', () => {
         for (const [request, store] of [
             [{ schemas: [edited] }, save.store],
             [{ schemaId: edited.id }, saved.store],
-            [{ schemaId: edited.id, action: 'publish' }, saved.store],
             [{ policyId: 'policy' }, saved.store],
             [{ toolId: 'tool' }, saved.store]
         ]) {
@@ -111,7 +110,7 @@ describe('schema reference request state', () => {
             const edited = { ...leaf, document: { title: 'Leaf', properties: {} } };
             for (const [request, rows] of [
                 [{ schemas: [edited] }, [leaf, middle, root]],
-                [{ schemaId: leaf.id, action: 'publish' }, [edited, middle, root]]
+                [{ schemaId: leaf.id }, [edited, middle, root]]
             ]) {
                 const findings = await checkSchemaReferences(request, owner, fixture(rows).store);
                 assert.deepEqual(findings.map(({ reason, path }) => [reason, path]),
@@ -175,6 +174,30 @@ describe('schema reference request state', () => {
         assert.deepEqual(await checkSchemaReferences({
             schemas: [repaired, { ...child, document: state }]
         }, owner, store), []);
+    });
+
+    it('shows every warning of an outside parent it reads on Save all', async () => {
+        const report = { id: 'report', iri: '#report', owner: owner.owner, name: 'Report', document: state };
+        const both = structuredClone(parent);
+        both.document.properties.report = { $ref: report.iri };
+        both.document.$defs[report.iri] = state;
+        both.document.allOf[0].then.properties.report = { required: ['country'] };
+        const findings = await checkSchemaReferences({ schemas: [{ ...child, document: state }] }, owner,
+            fixture([child, report, both]).store);
+        assert.deepEqual(findings.map(({ reason, path }) => [reason, path.join('.')]).sort(), [
+            ['missing-condition-target', 'address.country'],
+            ['missing-condition-target', 'report.country']
+        ]);
+    });
+
+    it('matches a sent schema ID to its stored record regardless of letter case', async () => {
+        const stored = { ...child, id: '64aa00000000000000000abc' };
+        const { calls, store } = fixture([stored, parent]);
+        const findings = await checkSchemaReferences({
+            schemas: [{ ...stored, id: stored.id.toUpperCase(), document: state }]
+        }, owner, store);
+        assert.deepEqual(calls, [[child.iri]]);
+        assert.deepEqual(findings.map(f => f.path), [['address', 'country']]);
     });
 
     it('skips parent reads for clean metadata edits', async () => {
@@ -249,22 +272,6 @@ describe('schema reference request state', () => {
         const findings = await checkSchemaReferences({ schemaId: child.id }, owner, store);
         assert.equal(findings[0].reason, 'missing-condition-target');
         assert.deepEqual(calls, [[child.iri]]);
-    });
-
-    it('reports existing damage on the published path and ignores damage through a sibling', async () => {
-        const sibling = { ...child, id: 'report', iri: '#report', document: state };
-        const both = structuredClone(parent);
-        both.document.properties.report = { $ref: sibling.iri };
-        both.document.$defs[sibling.iri] = state;
-        both.document.allOf[0].then.properties.report = { required: ['country'] };
-
-        const clean = fixture([child, sibling, both]);
-        assert.deepEqual(await checkSchemaReferences({ schemaId: child.id, action: 'publish' }, owner, clean.store), []);
-
-        both.document.$defs[child.iri] = state;
-        const broken = fixture([{ ...child, document: state }, sibling, both]);
-        const findings = await checkSchemaReferences({ schemaId: child.id, action: 'publish' }, owner, broken.store);
-        assert.deepEqual(findings.map(f => f.path), [['address', 'country']]);
     });
 
     it('batches package dependency reads and checks only candidate package drafts', async () => {

@@ -2,7 +2,7 @@ import { CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-dro
 import { ChangeDetectorRef, Component, HostListener, Inject, OnInit, ViewChild } from '@angular/core';
 import { CodemirrorComponent } from '@ctrl/ngx-codemirror';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ContractType, IContract, LocationType, getPolicyDocumentationIssues, isPolicyDocumentationEditable, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, TagType, Token, UserPermissions, SchemaReferenceFinding } from '@guardian/interfaces';
+import { ContractType, IContract, LocationType, getPolicyDocumentationIssues, isPolicyDocumentationEditable, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, SchemaReferenceFinding, TagType, Token, UserPermissions } from '@guardian/interfaces';
 import * as yaml from 'js-yaml';
 import { DialogService } from 'primeng/dynamicdialog';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
@@ -31,7 +31,7 @@ import { OrderOption } from '../../structures/interfaces/order-option.interface'
 import { PolicyFolder, PolicyItem, PolicyRoot } from '../../structures/policy-models/interfaces/types';
 import { PolicyPropertiesComponent } from '../policy-properties/policy-properties.component';
 import { PolicyTreeComponent } from '../policy-tree/policy-tree.component';
-import { catchError, finalize, map, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { catchError, takeUntil, tap } from 'rxjs/operators';
 import { TestCodeDialog } from '../../dialogs/test-code-dialog/test-code-dialog.component';
 import { CustomConfirmDialogComponent } from 'src/app/modules/common/custom-confirm-dialog/custom-confirm-dialog.component';
 import { confirmDryRun } from '../../dialogs/dry-run-dialog/dry-run-dialog.component';
@@ -166,7 +166,7 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
-    private destroyed = false;
+    private validationRun = 0;
     private indexedDb: IndexedDbRegistryService;
 
     public openToolBlock: PolicyFolder | undefined;
@@ -418,6 +418,7 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private loadData(): void {
+        this.validationRun++;
         this.errors = [];
         this.errorsCount = -1;
         this.errorsMap = {};
@@ -895,6 +896,7 @@ export class PolicyConfigurationComponent implements OnInit {
         if (root.view === 'blocks') {
             const policy = this.jsonToObject(root.value);
             this.rootTemplate.rebuild(policy);
+            this.validationRun++;
             this.errors = [];
             this.errorsCount = -1;
             this.errorsMap = {};
@@ -1087,7 +1089,7 @@ export class PolicyConfigurationComponent implements OnInit {
         return parent.createChild(newBlock);
     }
 
-    private setErrors(results: any, type: string, references: SchemaReferenceFinding[] = []) {
+    private setErrors(results: any, type: string) {
         const blocks = results.blocks || [];
         const modules = results.modules || [];
         const tools = results.tools || [];
@@ -1160,12 +1162,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
         this.errorMessage(commonErrors, type);
 
-        const rootId = this.openFolder?.root?.id;
-        const referenceWarnings = references.map(finding => finding.message);
-        if (rootId && referenceWarnings.length) {
-            this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...referenceWarnings];
-        }
-        this.warningsCount = Object.keys(this.warningsMap || {}).length + referenceWarnings.length;
+        this.warningsCount = Object.keys(this.warningsMap || {}).length;
         this.infosCount = Object.keys(this.infosMap || {}).length;
 
         if ((this.errorsCount ?? 0) > 0) {
@@ -1176,6 +1173,21 @@ export class PolicyConfigurationComponent implements OnInit {
             this.validationLevel = 'info';
         } else {
             this.validationLevel = 'success';
+        }
+    }
+
+    private addReferenceWarnings(findings: SchemaReferenceFinding[]) {
+        const rootId = this.policyTemplate?.root?.id;
+        if (!rootId || !findings.length) {
+            return;
+        }
+        this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...findings.map(finding => finding.message)];
+        this.warningsMap = { ...this.warningsMap, [rootId]: true };
+        this.errorsMap = { ...this.errorsMap };
+        this.infosMap = { ...this.infosMap };
+        this.warningsCount = Object.keys(this.warningsMap).length;
+        if (this.validationLevel !== 'error') {
+            this.validationLevel = 'warning';
         }
     }
 
@@ -1262,19 +1274,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private publishPolicy(options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }) {
         this.loading = true;
-        const policyId = this.policyId;
-        this.schemaService.checkReferences({ policyId }, 'Publish policy')
-            .subscribe(() => this.publishCheckedPolicy(policyId, options));
-    }
-
-    private publishCheckedPolicy(
-        policyId: string,
-        options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }
-    ) {
-        this.policyEngineService.pushPublish(policyId, options).subscribe((result) => {
-            if (this.destroyed) {
-                return;
-            }
+        this.policyEngineService.pushPublish(this.policyId, options).pipe(takeUntil(this._destroy$)).subscribe((result) => {
             const { taskId, expectation } = result;
             this.router.navigate(['task', taskId], {
                 queryParams: {
@@ -1291,7 +1291,7 @@ export class PolicyConfigurationComponent implements OnInit {
             STORES_NAME.FILES_STORE,
             STORES_NAME.DRAFT_STORE
         ];
-        const keyPrefix = `${policyId}__`;
+        const keyPrefix = `${this.policyId}__`;
 
         this.indexedDb.clearByKeyPrefixAcrossStores(
             databaseName,
@@ -1300,7 +1300,7 @@ export class PolicyConfigurationComponent implements OnInit {
         );
 
         this.indexedDb
-            .delete(DB_NAME.POLICY_WARNINGS, STORES_NAME.IGNORE_RULES_STORE, policyId)
+            .delete(DB_NAME.POLICY_WARNINGS, STORES_NAME.IGNORE_RULES_STORE, this.policyId)
             .then(() => { this.ignoreRules = []; })
             .catch(() => {
                 //
@@ -1311,7 +1311,7 @@ export class PolicyConfigurationComponent implements OnInit {
                 return this.indexedDb.clearByKeyPrefixAcrossStores(
                     DB_NAME.HIDE_EVENTS_UI_STATE,
                     [STORES_NAME.POLICY_HIDE_EVENTS_STORE],
-                    `${policyId}`
+                    `${this.policyId}`
                 );
             })
             .catch(() => {
@@ -1331,15 +1331,10 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private executeDryRun(enableMock: boolean) {
         this.loading = true;
-        const policyId = this.policyId;
-        this.schemaService.checkReferences({ policyId }, 'Dry Run policy')
-            .pipe(
-                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock }))
-            )
+        this.policyEngineService
+            .pushDryRun(this.policyId, { enableMock })
+            .pipe(takeUntil(this._destroy$))
             .subscribe((result) => {
-                if (this.destroyed) {
-                    return;
-                }
                 const { taskId } = result;
                 this.clearState();
                 this.router.navigate(['task', taskId], {
@@ -1358,6 +1353,7 @@ export class PolicyConfigurationComponent implements OnInit {
         this.policyTemplate.setTokens(this.tokens);
         this.policyTemplate.setSchemas(this.schemas);
         this.policyTemplate.setTools(this.tools.items);
+        this.validationRun++;
 
         this.currentView = 'blocks';
         this.errors = [];
@@ -1474,7 +1470,6 @@ export class PolicyConfigurationComponent implements OnInit {
 
     public async ngOnDestroy(): Promise<void> {
 
-        this.destroyed = true;
         this.storage.destroy();
 
         this._destroy$.next();
@@ -2276,33 +2271,49 @@ export class PolicyConfigurationComponent implements OnInit {
             ignoreRules
         }
 
-        this.schemaService.validateReferences({ policyId: this.policyId }).pipe(
-            map(({ warnings }) => warnings),
-            catchError(error => {
-                if (error?.status !== 401) {
-                    this.toastService.warn('Could not check schema references.',
-                        'Validate policy', { sticky: true });
+        const policyId = this.policyId;
+        const run = ++this.validationRun;
+        let references: SchemaReferenceFinding[] | undefined;
+        let validated: boolean | undefined;
+        const showReferences = () => {
+            if (!references?.length || validated === undefined
+                || run !== this.validationRun || policyId !== this.policyId) {
+                return;
+            }
+            if (validated) {
+                this.addReferenceWarnings(references);
+            } else {
+                this.toastService.warn(references.map(finding => finding.message).join('\n'),
+                    'Validate policy', { sticky: true });
+            }
+        };
+
+        this.schemaService.validateReferences({ policyId }).pipe(takeUntil(this._destroy$)).subscribe({
+            next: ({ warnings }) => {
+                references = warnings;
+                showReferences();
+            },
+            error: (error) => {
+                if (error?.status !== 401 && run === this.validationRun && policyId === this.policyId) {
+                    this.toastService.warn('Could not check schema references.', 'Validate policy', { sticky: true });
                 }
-                return of([]);
-            }),
-            switchMap(warnings => this.policyEngineService.validate(object).pipe(
-                tap({
-                    next: ({ policy, results }) => {
-                        this.policyTemplate.rebuild(policy.config);
-                        this.setErrors(results, 'policy', warnings);
-                        this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
-                    },
-                    error: () => {
-                        if (warnings.length) {
-                            this.toastService.warn(warnings.map(warning => warning.message).join('\n'),
-                                'Validate policy', { sticky: true });
-                        }
-                    }
-                })
-            )),
-            takeUntil(this._destroy$),
-            finalize(() => { this.loading = false; })
-        ).subscribe({ error: () => {} });
+            }
+        });
+
+        this.policyEngineService.validate(object).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
+            const { policy, results } = data;
+            const config = policy.config;
+            this.policyTemplate.rebuild(config);
+            this.setErrors(results, 'policy');
+            validated = true;
+            showReferences();
+            this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
+            this.loading = false;
+        }, (e) => {
+            validated = false;
+            showReferences();
+            this.loading = false;
+        });
     }
 
     public setVersion() {
@@ -2685,13 +2696,7 @@ export class PolicyConfigurationComponent implements OnInit {
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (options) => {
             if (options) {
                 this.loading = true;
-                const toolId = this.toolId;
-                this.schemaService.checkReferences({ toolId }, 'Publish tool').pipe(
-                    switchMap(() => this.toolsService.pushPublish(toolId, options))
-                ).subscribe((result) => {
-                    if (this.destroyed) {
-                        return;
-                    }
+                this.toolsService.pushPublish(this.toolId, options).pipe(takeUntil(this._destroy$)).subscribe((result) => {
                     const { taskId, expectation } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -2727,13 +2732,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private dryRunTool() {
         this.loading = true;
-        const toolId = this.toolId;
-        this.schemaService.checkReferences({ toolId }, 'Dry Run tool').pipe(
-            switchMap(() => this.toolsService.dryRun(toolId))
-        ).subscribe((data: any) => {
-            if (this.destroyed) {
-                return;
-            }
+        this.toolsService.dryRun(this.toolId).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
             const { policies, isValid, errors } = data;
             if (isValid) {
                 this.clearState();

@@ -1,9 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GenerateUUIDv4, IUser, ModuleStatus, SchemaHelper, TagType, UserPermissions } from '@guardian/interfaces';
-import { forkJoin, Subject, switchMap, takeUntil } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ToastService } from 'src/app/services/toast.service';
-import { SchemaService } from 'src/app/services/schema.service';
 import { ProfileService } from 'src/app/services/profile.service';
 import { TagsService } from 'src/app/services/tag.service';
 import { ToolsService } from 'src/app/services/tools.service';
@@ -110,7 +109,6 @@ export class ToolsListComponent implements OnInit, OnDestroy {
     ];
 
     private _destroy$ = new Subject<void>();
-    private destroyed = false;
 
     constructor(
         public tagsService: TagsService,
@@ -120,7 +118,6 @@ export class ToolsListComponent implements OnInit, OnDestroy {
         private dialogService: DialogService,
         private route: ActivatedRoute,
         private toastService: ToastService,
-        private schemaService: SchemaService,
         private router: Router,
     ) {
         this.tools = null;
@@ -138,7 +135,6 @@ export class ToolsListComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
-        this.destroyed = true;
         this._destroy$.next();
         this._destroy$.complete();
     }
@@ -432,13 +428,7 @@ export class ToolsListComponent implements OnInit, OnDestroy {
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (options) => {
             if (options) {
                 this.loading = true;
-                const toolId = tool.id;
-                this.schemaService.checkReferences({ toolId }, 'Publish tool').pipe(
-                    switchMap(() => this.toolsService.pushPublish(toolId, options))
-                ).subscribe((result) => {
-                    if (this.destroyed) {
-                        return;
-                    }
+                this.toolsService.pushPublish(tool.id, options).pipe(takeUntil(this._destroy$)).subscribe((result) => {
                     const { taskId, expectation } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -455,13 +445,7 @@ export class ToolsListComponent implements OnInit, OnDestroy {
 
     private dryRunTool(tool: any) {
         this.loading = true;
-        const toolId = tool.id;
-        this.schemaService.checkReferences({ toolId }, 'Dry Run tool').pipe(
-            switchMap(() => this.toolsService.dryRun(toolId))
-        ).subscribe((data: any) => {
-            if (this.destroyed) {
-                return;
-            }
+        this.toolsService.dryRun(tool.id).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
             const { policies, isValid, errors } = data;
             if (isValid) {
                 this.loadAllTools();

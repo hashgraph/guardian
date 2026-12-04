@@ -49,7 +49,7 @@ import {
 } from '../../common/import-entity-dialog/import-entity-dialog.component';
 import { SearchExternalPolicyDialog } from '../dialogs/search-external-policy-dialog/search-external-policy-dialog.component';
 import { Popover as OverlayPanel } from 'primeng/popover';
-import { switchMap, takeUntil } from 'rxjs/operators';
+import { takeUntil } from 'rxjs/operators';
 import { IndexedDbRegistryService } from 'src/app/services/indexed-db-registry.service';
 import { DB_NAME, STORES_NAME } from 'src/app/constants';
 import { UserPolicyDialog } from '../dialogs/user-policy-dialog/user-policy-dialog.component';
@@ -821,7 +821,6 @@ export class PoliciesComponent implements OnInit {
     @ViewChild('policySubMenu') policySubMenu?: OverlayPanel;
 
     private _destroy$ = new Subject<void>();
-    private destroyed = false;
     private _cancelLoad$ = new Subject<void>();
 
     constructor(
@@ -895,7 +894,6 @@ export class PoliciesComponent implements OnInit {
     }
 
     ngOnDestroy(): void {
-        this.destroyed = true;
         this.subscription.unsubscribe();
 
         this.policyMenu?.hide();
@@ -1069,16 +1067,11 @@ export class PoliciesComponent implements OnInit {
 
     private executeDryRun(element: any, enableMock: boolean) {
         this.loading = true;
-        const policyId = element.id;
-        this.schemaService.checkReferences({ policyId }, 'Dry Run policy')
-            .pipe(
-                switchMap(() => this.policyEngineService.pushDryRun(policyId, { enableMock }))
-            )
+        this.policyEngineService
+            .pushDryRun(element.id, { enableMock })
+            .pipe(takeUntil(this._destroy$))
             .subscribe(
                 (result) => {
-                    if (this.destroyed) {
-                        return;
-                    }
                     const { taskId } = result;
                     this.router.navigate(['task', taskId], {
                         queryParams: {
@@ -1154,20 +1147,8 @@ export class PoliciesComponent implements OnInit {
         options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }
     ) {
         this.loading = true;
-        const policyId = element.id;
-        this.schemaService.checkReferences({ policyId }, 'Publish policy')
-            .subscribe(() => this.publishCheckedPolicy(policyId, options));
-    }
-
-    private publishCheckedPolicy(
-        policyId: string,
-        options: { policyVersion: string, policyAvailability: PolicyAvailability, recordingEnabled: boolean }
-    ) {
-        this.policyEngineService.pushPublish(policyId, options).subscribe(
+        this.policyEngineService.pushPublish(element.id, options).pipe(takeUntil(this._destroy$)).subscribe(
             (result) => {
-                if (this.destroyed) {
-                    return;
-                }
                 const { taskId, expectation } = result;
                 this.router.navigate(['task', taskId], {
                     queryParams: {
@@ -1185,7 +1166,7 @@ export class PoliciesComponent implements OnInit {
             STORES_NAME.FILES_STORE,
             STORES_NAME.DRAFT_STORE
         ];
-        const keyPrefix = `${policyId}__`;
+        const keyPrefix = `${element.id}__`;
 
         this.indexedDb.clearByKeyPrefixAcrossStores(
             databaseName,
@@ -1193,14 +1174,14 @@ export class PoliciesComponent implements OnInit {
             keyPrefix
         );
 
-        this.indexedDb.delete(DB_NAME.POLICY_WARNINGS, STORES_NAME.IGNORE_RULES_STORE, policyId).catch(() => {
+        this.indexedDb.delete(DB_NAME.POLICY_WARNINGS, STORES_NAME.IGNORE_RULES_STORE, element.id).catch(() => {
             //
         })
 
         return this.indexedDb.clearByKeyPrefixAcrossStores(
             DB_NAME.HIDE_EVENTS_UI_STATE,
             [STORES_NAME.POLICY_HIDE_EVENTS_STORE],
-            `${policyId}`
+            `${element.id}`
         );
     }
 

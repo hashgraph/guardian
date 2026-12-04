@@ -18,7 +18,6 @@ type Candidate = SchemaReferenceDocument & { iri: string; id?: string };
 
 interface SchemaReferenceStore {
     findSchemasByIds(ids: string[]): Promise<StoredSchema[]>;
-    findDraftChildren(iris: string[]): Promise<StoredSchema[]>;
     findDraftParents(iris: string[]): Promise<StoredSchema[]>;
     canAccessPolicy(policyId: string): Promise<boolean>;
     findPackage(request: { policyId: string } | { toolId: string }): Promise<{ topicId: string; schemas: StoredSchema[] }>;
@@ -53,19 +52,20 @@ async function collectDefinitions(roots: StoredSchema[],
 
 async function validateBatch(schemas: (SchemaReferenceDocument & { id?: string })[], owner: IOwner,
     store: SchemaReferenceStore, validateChildReferences: ReturnType<typeof createSchemaReferenceValidator>): Promise<SchemaReferenceFinding[]> {
-    const ids = [...new Set(schemas.flatMap(schema => schema.id ? [schema.id] : []))];
+    const key = (id: string) => String(id).toLowerCase();
+    const ids = [...new Set(schemas.flatMap(schema => schema.id ? [key(schema.id)] : []))];
     const previous = new Map((ids.length ? await store.findSchemasByIds(ids) : [])
-        .filter(schema => schema.owner === owner.owner).map(schema => [schema.id, schema]));
+        .filter(schema => schema.owner === owner.owner).map(schema => [key(schema.id), schema]));
     if (ids.some(id => !previous.has(id))) { throw new Error('Schema not found.'); }
 
-    const newVersion = schemas.find(schema => schema.id && previous.get(schema.id)?.status === SchemaStatus.PUBLISHED);
+    const newVersion = schemas.find(schema => schema.id && previous.get(key(schema.id))?.status === SchemaStatus.PUBLISHED);
     const written = newVersion ? [...schemas.filter(schema => !schema.id), newVersion] : schemas;
     const resolver = new Map<string, Candidate>();
     const outgoing: Candidate[] = [];
     const changed = new Set<string>();
 
     for (const input of written) {
-        const stored = previous.get(input.id);
+        const stored = input.id ? previous.get(key(input.id)) : undefined;
         const next = candidate({ ...input, iri: stored?.iri || input.iri });
         if (!next || (input !== newVersion && resolver.has(next.iri))) {
             throw new Error('The schema batch contains a duplicate or unidentified schema.');
@@ -87,8 +87,7 @@ async function validateBatch(schemas: (SchemaReferenceDocument & { id?: string }
             if (record.owner !== owner.owner || resolver.has(record.iri)) { continue; }
             const parent = candidate(record);
             if (!parent) { continue; }
-            findings.push(...validateChildReferences(parent, resolve)
-                .filter(finding => finding.relatedIris.some(iri => changed.has(iri))));
+            findings.push(...validateChildReferences(parent, resolve));
         }
     }
     return findings;
@@ -104,36 +103,17 @@ export async function checkSchemaReferences(
 
     if ('schemaId' in request) {
         const [schema] = await store.findSchemasByIds([request.schemaId]);
-        const publish = request.action === 'publish';
-        if (!schema || (publish ? schema.owner !== owner.owner || schema.status === SchemaStatus.PUBLISHED : !canReadSchema(schema, owner))) {
+        if (!schema || !canReadSchema(schema, owner)) {
             throw new Error('Schema not found.');
         }
         const selected = candidate(schema);
         if (!selected) { return []; }
-        if (!publish) {
-            const parents = await store.findDraftParents([selected.iri]);
-            return [...new Map([schema, ...parents.filter(parent => canReadSchema(parent, owner))]
-                .map(record => [record.iri, record])).values()].flatMap(record => {
-                    const parent = candidate(record);
-                    return parent ? validateChildReferences(parent, iri => iri === selected.iri ? selected.document : undefined) : [];
-                });
-        }
-
-        const chain = await collectDefinitions([schema], store.findDraftChildren);
-        const drafts = new Map(chain.flatMap(record => {
-            const item = candidate(record);
-            return item ? [[item.iri, item] as const] : [];
-        }));
-        const resolve = (iri: string) => drafts.get(iri)?.document;
-        const findings = [...drafts.values()].flatMap(parent => validateChildReferences(parent, resolve));
-        for (const record of await store.findDraftParents([...drafts.keys()])) {
-            if (record.owner !== owner.owner || drafts.has(record.iri)) { continue; }
-            const parent = candidate(record);
-            if (!parent) { continue; }
-            findings.push(...validateChildReferences(parent, resolve)
-                .filter(finding => finding.relatedIris.some(iri => drafts.has(iri))));
-        }
-        return findings;
+        const parents = await store.findDraftParents([selected.iri]);
+        return [...new Map([schema, ...parents.filter(parent => canReadSchema(parent, owner))]
+            .map(record => [record.iri, record])).values()].flatMap(record => {
+                const parent = candidate(record);
+                return parent ? validateChildReferences(parent, iri => iri === selected.iri ? selected.document : undefined) : [];
+            });
     }
 
     if ('policyId' in request && !await store.canAccessPolicy(request.policyId)) {

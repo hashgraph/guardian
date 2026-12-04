@@ -217,7 +217,7 @@
                 </button>
                 @if (!isTemplateConfigMode) {
                 <button class="sc-btn"
-                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || currentSchemaErrorCount > 0"
+                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || isUpgradingIwa || isDeletingSchema || hasOpenDialog || currentSchemaErrorCount > 0"
                     (click)="validateReferences()">
                     <i class="pi pi-check-circle"></i>
                     Validate
@@ -230,7 +230,7 @@
                 </button>
                 @if (canUpgradeToIwaV3) {
                 <button class="sc-btn"
-                    [disabled]="isSaving"
+                    [disabled]="isSaving || isValidatingReferences || isUpgradingIwa"
                     pTooltip="Remap every field property from IWA v1 to IWA v3"
                     tooltipStyleClass="guardian-tooltip"
                     tooltipPosition="bottom"
@@ -342,7 +342,7 @@
         </div>
     }
 
-    <div class="sc-main" #schemaLayout [attr.inert]="isSaving && !isTemplateConfigMode ? '' : null">
+    <div class="sc-main" #schemaLayout [attr.inert]="(isSaving || isValidatingReferences) && !isTemplateConfigMode ? '' : null">
 
         <!-- ── Sidebar ──────────────────────────────────────────── -->
         <aside class="sc-sidebar" [appSchemaListResize]="schemaLayout" #sidebarResize="schemaListResize">

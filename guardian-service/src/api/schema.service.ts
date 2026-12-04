@@ -597,17 +597,14 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     : category === 'regular' ? { category: { $ne: SchemaCategory.SYSTEM } } : {};
                 const findings = await checkSchemaReferences(request, owner, {
                     findSchemasByIds: ids => DatabaseServer.getSchemas({ ...scope, id: { $in: ids } }),
-                    findDraftChildren: iris => DatabaseServer.getSchemas({
-                        ...scope,
-                        iri: { $in: iris },
-                        owner: owner.owner,
-                        status: { $ne: SchemaStatus.PUBLISHED }
-                    }),
-                    findDraftParents: iris => DatabaseServer.getSchemas({
-                        ...scope,
-                        defs: { $in: iris },
-                        status: { $ne: SchemaStatus.PUBLISHED }
-                    }),
+                    findDraftParents: async iris => {
+                        const filter = { ...scope, defs: { $in: iris }, status: { $ne: SchemaStatus.PUBLISHED } };
+                        const [own, system] = await Promise.all([
+                            DatabaseServer.getSchemas({ ...filter, owner: owner.owner }),
+                            DatabaseServer.getSchemas({ ...filter, system: true })
+                        ]);
+                        return [...new Map([...own, ...system].map(schema => [schema.id, schema])).values()];
+                    },
                     canAccessPolicy: async policyId => await new PolicyEngine(logger).accessPolicyCode(
                         await DatabaseServer.getPolicyById(policyId), owner) === PolicyAccessCode.AVAILABLE,
                     findPackage: async input => {

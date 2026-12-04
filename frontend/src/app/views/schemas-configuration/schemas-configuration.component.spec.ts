@@ -305,19 +305,60 @@ describe('SchemasConfigurationComponent', () => {
             expect(canLeave).toHaveBeenCalledWith(true);
         });
 
-        it('cancels a pending Validate when a new schema is started', () => {
+        it('keeps a pending Validate when the leave dialog is cancelled', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.askUnsavedAction = () => of('cancel');
+            const canLeave = vi.fn();
+
+            component.validateReferences();
+            component.canLeave().subscribe(canLeave);
+
+            expect(canLeave).toHaveBeenCalledWith(false);
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+        });
+
+        it('keeps a pending Validate when the switch dialog is cancelled and drops it on a real switch', () => {
+            const schema = makeSchema({ id: 'child' });
+            const other = makeSchema({ id: 'other' });
+            const component = createComponent({ schemas: [schema, other], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.doSwitchSchema = vi.fn();
+            let answer = 'cancel';
+            component.askUnsavedAction = () => of(answer);
+
+            component.validateReferences();
+            component.switchSchema(other);
+            expect(component.doSwitchSchema).not.toHaveBeenCalled();
+            expect(response.observed).toBe(true);
+
+            answer = 'discard';
+            component.discardUnsavedChanges = vi.fn();
+            component.switchSchema(other);
+            expect(component.doSwitchSchema).toHaveBeenCalledWith(other);
+            expect(response.observed).toBe(false);
+            expect(component.isValidatingReferences).toBe(false);
+        });
+
+        it('drops a pending Validate only when the new schema is created', () => {
             const schema = makeSchema({ id: 'child' });
             const component = createComponent({ schemas: [schema], selectedSchema: schema });
             const response = new Subject<{ warnings: unknown[] }>();
             component.schemaService.checkReferences = vi.fn(() => response);
 
             component.validateReferences();
-            expect(component.isValidatingReferences).toBe(true);
+            component.onNewSchema();
+            expect(component.showNewSchemaDialog).toBe(true);
             expect(response.observed).toBe(true);
 
-            Object.defineProperty(component, 'isTemplatePreviewMode', { get: () => true });
-            component.onNewSchema();
+            component.newSchemaName = 'Address';
+            component.saveNewSchema();
 
+            expect(component.selectedSchema.name).toBe('Address');
             expect(component.isValidatingReferences).toBe(false);
             expect(response.observed).toBe(false);
         });
@@ -380,6 +421,33 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.isValidatingReferences).toBe(false);
         });
 
+        it('does not report a clean result for a schema edited while Validate ran', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.toastService.success = vi.fn();
+            component.toastService.warn = vi.fn();
+
+            component.validateReferences();
+            component.schemaEditVersion++;
+            response.next({ warnings: [] });
+            response.complete();
+
+            expect(component.toastService.success).not.toHaveBeenCalled();
+            expect(component.toastService.warn).toHaveBeenCalledWith('The schema changed while Validate was running. Run Validate again.', 'Validate schema');
+            expect(component.isValidatingReferences).toBe(false);
+        });
+
+        it('reports an open editor dialog so Validate can wait for it', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            component.dialogService = { dialogComponentRefMap: new Map() };
+            expect(component.hasOpenDialog).toBe(false);
+            component.dialogService.dialogComponentRefMap.set({}, {});
+            expect(component.hasOpenDialog).toBe(true);
+        });
+
         it('validates the selected stored schema without saving it', () => {
             const schema = makeSchema({ id: 'child' });
             const component = createComponent({ schemas: [schema], selectedSchema: schema });
@@ -391,45 +459,108 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.updated).toEqual([]);
             expect(component.isValidatingReferences).toBe(false);
         });
-    });
 
-    describe('leaving the page while a publish is checked', () => {
-        it('still publishes the schema but does not open its task', () => {
-            const response = new Subject<{ warnings: unknown[] }>();
-            const version = new Subject<string>();
-            const pushPublish = vi.fn(() => of({ taskId: 'publish-task' }));
-            const navigate = vi.fn();
-            const component = createComponent({ selectedSchema: makeSchema({ id: 'schema' }) });
-            component.dialogService = { open: () => ({ onClose: version }) };
-            component.schemaService.checkReferences = () => response;
-            component.schemaService.pushPublish = pushPublish;
-            component.router.navigate = navigate;
+        it('keeps the IWA upgrade marked as running from the preview until the upgrade answers', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const preview = new Subject<any>();
+            const closed = new Subject<string>();
+            const upgrade = new Subject<any>();
+            component.schemaService.iwaUpgradePreview = vi.fn(() => preview);
+            component.schemaService.upgradeToIwaV3 = vi.fn(() => upgrade);
+            component.dialogService = { open: () => ({ onClose: closed }) };
 
-            component.onPublish();
-            version.next('1.0.0');
-            component.ngOnDestroy();
-            response.next({ warnings: [] });
-            response.complete();
-
-            expect(pushPublish).toHaveBeenCalledWith('schema', '1.0.0');
-            expect(navigate).not.toHaveBeenCalled();
+            component.onUpgradeToIwaV3();
+            expect(component.isUpgradingIwa).toBe(true);
+            preview.next({});
+            expect(component.isUpgradingIwa).toBe(true);
+            closed.next('Upgrade');
+            expect(component.schemaService.upgradeToIwaV3).toHaveBeenCalledWith('child');
+            expect(component.isUpgradingIwa).toBe(true);
+            upgrade.next({});
+            upgrade.complete();
+            expect(component.isUpgradingIwa).toBe(false);
         });
 
-        it('still publishes the tag schema but does not reload it', () => {
-            const response = new Subject<{ warnings: unknown[] }>();
-            const publishSchema = vi.fn(() => of({}));
-            const component = createComponent({ selectedSchema: makeSchema({ id: 'schema' }) });
-            component.schemaService.checkReferences = () => response;
-            component.tagsService.publishSchema = publishSchema;
-            component.schemaLoad$ = { next: vi.fn() };
+        it('keeps a schema deletion marked as running from the preview until the deletion answers', () => {
+            const schema = makeSchema({ id: 'child' });
+            const open = makeSchema({ id: 'open' });
+            const component = createComponent({ schemas: [open, schema], selectedSchema: open });
+            const preview = new Subject<any>();
+            const closed = new Subject<any>();
+            const deletion = new Subject<any>();
+            component.schemaService.getSchemaDeletionPreview = vi.fn(() => preview);
+            component.schemaService.delete = vi.fn(() => deletion);
+            component.dialogService = { open: () => ({ onClose: closed }) };
 
-            component.onPublishTag();
-            component.ngOnDestroy();
-            response.next({ warnings: [] });
-            response.complete();
+            component.onDeleteSchema(schema);
+            expect(component.isDeletingSchema).toBe(true);
+            component.onDeleteSchema(schema);
+            expect(component.schemaService.getSchemaDeletionPreview).toHaveBeenCalledTimes(1);
+            preview.next({ deletableChildren: [], blockedChildren: [] });
+            expect(component.isDeletingSchema).toBe(true);
+            closed.next({ action: 'Delete', includeChildren: false });
+            expect(component.schemaService.delete).toHaveBeenCalledWith('child', false);
+            expect(component.isDeletingSchema).toBe(true);
+            deletion.next({ taskId: 'task' });
+            deletion.complete();
+            expect(component.isDeletingSchema).toBe(false);
+        });
 
-            expect(publishSchema).toHaveBeenCalledWith('schema');
-            expect(component.schemaLoad$.next).not.toHaveBeenCalled();
+        it('ends the schema deletion mark when the preview fails or the dialog is closed', () => {
+            const schema = makeSchema({ id: 'child' });
+            const open = makeSchema({ id: 'open' });
+            const component = createComponent({ schemas: [open, schema], selectedSchema: open });
+            component.schemaService.getSchemaDeletionPreview = vi.fn(() => throwError(() => ({ error: { message: 'blocked' } })));
+
+            component.onDeleteSchema(schema);
+            expect(component.isDeletingSchema).toBe(false);
+
+            component.schemaService.getSchemaDeletionPreview = vi.fn(() => of({ deletableChildren: [], blockedChildren: [] }));
+            component.schemaService.delete = vi.fn(() => of({}));
+            component.dialogService = { open: () => ({ onClose: of(null) }) };
+            component.onDeleteSchema(schema);
+            expect(component.schemaService.delete).not.toHaveBeenCalled();
+            expect(component.isDeletingSchema).toBe(false);
+        });
+
+        it('does not start a second IWA upgrade while one is in progress', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const preview = new Subject<any>();
+            const opened: Subject<string>[] = [];
+            component.schemaService.iwaUpgradePreview = vi.fn(() => preview);
+            component.dialogService = {
+                open: () => {
+                    const closed = new Subject<string>();
+                    opened.push(closed);
+                    return { onClose: closed };
+                }
+            };
+
+            component.onUpgradeToIwaV3();
+            component.onUpgradeToIwaV3();
+            expect(component.schemaService.iwaUpgradePreview).toHaveBeenCalledTimes(1);
+            preview.next({});
+            opened[0].next('Cancel');
+            expect(opened.length).toBe(1);
+            expect(component.isUpgradingIwa).toBe(false);
+        });
+
+        it('ends the IWA upgrade mark when the preview fails or the dialog is closed', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            component.schemaService.iwaUpgradePreview = vi.fn(() => throwError(() => ({ error: { message: 'nope' } })));
+
+            component.onUpgradeToIwaV3();
+            expect(component.isUpgradingIwa).toBe(false);
+
+            component.schemaService.iwaUpgradePreview = vi.fn(() => of({}));
+            component.schemaService.upgradeToIwaV3 = vi.fn(() => of({}));
+            component.dialogService = { open: () => ({ onClose: of(undefined) }) };
+            component.onUpgradeToIwaV3();
+            expect(component.schemaService.upgradeToIwaV3).not.toHaveBeenCalled();
+            expect(component.isUpgradingIwa).toBe(false);
         });
     });
 

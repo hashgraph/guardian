@@ -207,6 +207,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private savedSignatures = new Map<string, string>();
     public isSaving: boolean = false;
     public isValidatingReferences = false;
+    public isUpgradingIwa = false;
+    public isDeletingSchema = false;
+
+    public get hasOpenDialog(): boolean {
+        return (this.dialogService.dialogComponentRefMap?.size ?? 0) > 0;
+    }
     private referenceInspection?: Subscription;
     private pendingSubSchemaLoads = 0;
     private _subSchemasByIri = new Map<string, Schema>();
@@ -810,7 +816,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private destroy$ = new Subject<void>();
-    private destroyed = false;
     private schemaLoad$ = new Subject<string>();
     private schemasFetched: boolean = false;
 
@@ -1000,11 +1005,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
      * removed are cleared, so the author confirms before anything is written.
      */
     public onUpgradeToIwaV3(): void {
-        if (this.isTemplatePreviewMode) { return; }
+        if (this.isTemplatePreviewMode || this.isUpgradingIwa) { return; }
         const schema = this.selectedSchema;
         const id = schema?.id || (schema as any)?._id;
         if (!id) { return; }
 
+        this.isUpgradingIwa = true;
         this.schemaService.iwaUpgradePreview(id)
             .pipe(takeUntil(this.destroy$))
             .subscribe({
@@ -1018,18 +1024,27 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             report
                         },
                     });
-                    if (!dialogRef) { return; }
+                    if (!dialogRef) {
+                        this.isUpgradingIwa = false;
+                        return;
+                    }
                     dialogRef.onClose.pipe(takeUntil(this.destroy$)).subscribe((result: string) => {
-                        if (result !== 'Upgrade') { return; }
+                        if (result !== 'Upgrade') {
+                            this.isUpgradingIwa = false;
+                            return;
+                        }
                         this.schemaService.upgradeToIwaV3(id)
-                            .pipe(takeUntil(this.destroy$))
+                            .pipe(takeUntil(this.destroy$), finalize(() => this.isUpgradingIwa = false))
                             .subscribe({
                                 next: () => this.schemaLoad$.next(id),
                                 error: (error) => this.reportError('Upgrade to IWA v3', error)
                             });
                     });
                 },
-                error: (error) => this.reportError('Upgrade preview', error)
+                error: (error) => {
+                    this.isUpgradingIwa = false;
+                    this.reportError('Upgrade preview', error);
+                }
             });
     }
 
@@ -1594,19 +1609,21 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public switchSchema(schema: Schema): void {
-        this.referenceInspection?.unsubscribe();
         const targetId = schema.id || (schema as any)._id;
         const isSame = !!targetId && targetId === this.selectedSchemaId;
         if (isSame || !this.needsSwitchConfirmation) {
+            if (!isSame) { this.referenceInspection?.unsubscribe(); }
             this.doSwitchSchema(schema);
             return;
         }
         if (this.isSaving) { return; }
         this.askUnsavedAction('switch').subscribe((action) => {
             if (action === 'discard') {
+                this.referenceInspection?.unsubscribe();
                 this.discardUnsavedChanges(true);
                 this.doSwitchSchema(schema);
             } else if (action === 'save') {
+                this.referenceInspection?.unsubscribe();
                 this.saveAll(() => this.doSwitchSchema(schema));
             }
         });
@@ -1614,16 +1631,17 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
 
     /** Route guard hook: asks before the page is left with unsaved changes. */
     public canLeave(): Observable<boolean> | boolean {
-        this.referenceInspection?.unsubscribe();
         if (this.skipLeaveGuard || !this.needsLeaveConfirmation) { return true; }
         if (this.isSaving) { return false; }
         return this.askUnsavedAction('leave').pipe(
             switchMap((action) => {
                 if (action === 'discard') {
+                    this.referenceInspection?.unsubscribe();
                     this.discardUnsavedChanges(false);
                     return of(true);
                 }
                 if (action === 'save') {
+                    this.referenceInspection?.unsubscribe();
                     return new Observable<boolean>((subscriber) => {
                         this.saveAll(
                             () => { subscriber.next(true); subscriber.complete(); },
@@ -2471,11 +2489,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             }
         }
         if (!request) { return; }
+        const editVersion = this.schemaEditVersion;
         this.isValidatingReferences = true;
         this.referenceInspection = this.schemaService.checkReferences(request, 'Validate schema')
             .pipe(takeUntil(this.destroy$), finalize(() => this.isValidatingReferences = false))
             .subscribe(result => {
-                if (result && !result.warnings.length) {
+                if (editVersion !== this.schemaEditVersion) {
+                    this.toastService.warn('The schema changed while Validate was running. Run Validate again.', 'Validate schema');
+                } else if (result && !result.warnings.length) {
                     this.toastService.success('No stale schema references found.', 'Validate schema');
                 }
             });
@@ -4750,7 +4771,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public onNewSchema(): void {
-        this.referenceInspection?.unsubscribe();
         if (this.isTemplatePreviewMode) {
             return;
         }
@@ -4780,6 +4800,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public saveNewSchema(): void {
         const name = this.newSchemaName.trim();
         if (!name || this.isSchemaDataLoading) { return; }
+        this.referenceInspection?.unsubscribe();
         const schema = new Schema();
         schema.name = name;
         schema.entity = this.type === 'system' ? SchemaEntity.STANDARD_REGISTRY : SchemaEntity.NONE;
@@ -5737,7 +5758,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             return;
         }
         const id = schema.id || (schema as any)._id;
-        if (!id) { return; }
+        if (!id || this.isDeletingSchema) { return; }
+        this.isDeletingSchema = true;
         this.schemaService.getSchemaDeletionPreview([id])
             .pipe(takeUntil(this.destroy$))
             .subscribe(result => {
@@ -5752,9 +5774,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                         blockedChildren: result.blockedChildren,
                     },
                 });
-                if (!dialogRef) { return; }
+                if (!dialogRef) {
+                    this.isDeletingSchema = false;
+                    return;
+                }
                 dialogRef.onClose.pipe(takeUntil(this.destroy$)).subscribe((res: any) => {
-                    if (res?.action === 'Delete') {
+                    if (res?.action !== 'Delete') {
+                        this.isDeletingSchema = false;
+                    } else {
                         const wasSelected = this.selectedSchema?.id === id || (this.selectedSchema as any)?._id === id;
                         let returnUrl = location.href;
                         if (wasSelected) {
@@ -5777,7 +5804,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             ? this.schemaService.deleteSystemSchema(id)
                             : this.schemaService.delete(id, res.includeChildren);
                         deletion
-                            .pipe(takeUntil(this.destroy$))
+                            .pipe(takeUntil(this.destroy$), finalize(() => this.isDeletingSchema = false))
                             .subscribe((result: any) => {
                                 void this.router.navigate(['task', result.taskId], {
                                     queryParams: { last: btoa(returnUrl) },
@@ -5785,7 +5812,10 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             }, (error) => this.reportError('Delete schema', error));
                     }
                 });
-            }, (error) => this.reportError('Delete schema', error));
+            }, (error) => {
+                this.isDeletingSchema = false;
+                this.reportError('Delete schema', error);
+            });
     }
 
     // Build $defs the same way as the old editor (SchemaHelper.findRefs + uniqueRefs),
@@ -5818,22 +5848,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         if (!dialogRef) { return; }
         dialogRef.onClose.pipe(takeUntil(this.destroy$)).subscribe((version: string) => {
             if (!version) { return; }
-            this.isValidatingReferences = true;
-            this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
-                .pipe(
-                    switchMap(() => this.schemaService.pushPublish(id, version)),
-                    finalize(() => this.isValidatingReferences = false)
-                )
-                .subscribe({
-                    next: result => {
-                        if (this.destroyed) {
-                            return;
-                        }
-                        void this.router.navigate(['task', result.taskId], {
-                            queryParams: { last: btoa(location.href) },
-                        });
-                    },
-                    error: () => {}
+            this.schemaService.pushPublish(id, version)
+                .pipe(takeUntil(this.destroy$))
+                .subscribe(result => {
+                    void this.router.navigate(['task', result.taskId], {
+                        queryParams: { last: btoa(location.href) },
+                    });
                 });
         });
     }
@@ -5841,18 +5861,10 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public onPublishTag(): void {
         const id = this.selectedSchemaId;
         if (!id || !this.canPublish) { return; }
-        this.isValidatingReferences = true;
-        this.schemaService.checkReferences({ schemaId: id, action: 'publish' }, 'Publish schema')
-            .pipe(
-                switchMap(() => this.tagsService.publishSchema(id)),
-                finalize(() => this.isValidatingReferences = false)
-            )
+        this.tagsService.publishSchema(id)
+            .pipe(takeUntil(this.destroy$))
             .subscribe({
-                next: () => {
-                    if (!this.destroyed) {
-                        this.schemaLoad$.next(id);
-                    }
-                },
+                next: () => { this.schemaLoad$.next(id); },
                 error: () => {},
             });
     }
@@ -6026,7 +6038,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public ngOnDestroy(): void {
-        this.destroyed = true;
         this.clearReorder();
         this.forgetCanvasTab();
         this.destroy$.next();

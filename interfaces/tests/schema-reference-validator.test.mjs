@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { schemaFieldDefinitionsChanged, validateChildReferences } from '../dist/helpers/schema-reference-validator.js';
+import { createSchemaReferenceValidator, schemaFieldDefinitionsChanged, validateChildReferences } from '../dist/helpers/schema-reference-validator.js';
 import { Schema } from '../dist/models/schema.js';
 
 const text = { type: 'string' };
@@ -89,11 +89,11 @@ describe('saved schema conditions', () => {
         const titled = props => ({ ...doc(props), title: 'Address' });
         const message = (rule, address) => report(parent(rule), { '#address': address })[0].message;
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field does not exist in schema "Address". Update the condition or add the field.');
+            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this path does not resolve to a field in schema "Address". Update the condition or add the field.');
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text, country: text })),
             'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field is optional in schema "Address". Check the condition in schema "Project" and save it again.');
         assert.equal(message({ if: rootTrigger, else: hideCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition shows or hides "address → country", but this field does not exist in schema "Address". Update the condition or add the field.');
+            'Schema "Project", condition "choice = \'Forest\'": the condition shows or hides "address → country", but this path does not resolve to a field in schema "Address". Update the condition or add the field.');
     });
 
     it('keeps special characters of schema names in messages as they are', () => {
@@ -306,6 +306,77 @@ describe('saved schema conditions', () => {
             { '#site': empty })), [['warning', 'missing-condition-target', fields.join('.')]]);
     });
 
+    it('parses each shared child once and still reports a break below it', () => {
+        const depth = 10;
+        const definitions = Object.fromEntries(Array.from({ length: depth }, (_, i) => [`#level${i}`,
+            i < depth - 1 ? doc({ left: ref(`#level${i + 1}`), right: ref(`#level${i + 1}`) }) : child]));
+        const path = ['address', ...Array(depth).fill('left'), 'country'];
+        const then = path.slice(0, -1).reduceRight((part, name) => ({ properties: { [name]: part } }),
+            { required: ['country'] });
+        const schema = parent({ if: rootTrigger, then }, doc({ left: ref('#level0'), right: ref('#level0') }), definitions);
+        const fromDocument = Schema.fromDocument;
+        let calls = 0;
+        Schema.fromDocument = document => { calls++; return fromDocument.call(Schema, document); };
+        try {
+            assert.deepEqual(report(schema), []);
+            assert.ok(calls <= depth + 2, `parsed ${calls} times`);
+            calls = 0;
+            assert.deepEqual(summary(report(schema, { [`#level${depth - 1}`]: doc({ code: text }) })),
+                [['warning', 'missing-condition-target', path.join('.')]]);
+            assert.ok(calls <= depth + 2, `parsed ${calls} times`);
+        } finally {
+            Schema.fromDocument = fromDocument;
+        }
+    });
+
+    it('reads a child shared by several parents once per request', () => {
+        const current = { '#address': child };
+        const parents = ['first', 'second', 'third'].map(name => ({
+            ...parent({ if: rootTrigger, then: requiredCountry }), name, iri: '#' + name
+        }));
+        const fromDocument = Schema.fromDocument;
+        const parsed = [];
+        Schema.fromDocument = document => { parsed.push(document.title ?? document.$id); return fromDocument.call(Schema, document); };
+        try {
+            const check = createSchemaReferenceValidator();
+            for (const item of parents) {
+                assert.deepEqual(check(item, iri => current[iri]), []);
+            }
+        } finally {
+            Schema.fromDocument = fromDocument;
+        }
+        assert.equal(parsed.length, parents.length + 1, `parsed ${parsed.length} times`);
+    });
+
+    it('uses each parent\'s own stored child copy when nothing replaces it within one request', () => {
+        const check = createSchemaReferenceValidator();
+        const rule = { if: rootTrigger, then: requiredCountry };
+        assert.deepEqual(check(parent(rule)), []);
+        assert.deepEqual(summary(check(parent(rule, doc({ code: text })))),
+            [['warning', 'missing-condition-target', 'address.country']]);
+        assert.deepEqual(check(parent(rule)), []);
+    });
+
+    it('checks a deep shared hierarchy in time close to Guardian parsing it', () => {
+        const depth = 13;
+        const definitions = Object.fromEntries(Array.from({ length: depth }, (_, i) => [`#level${i}`,
+            i < depth - 1 ? doc({ left: ref(`#level${i + 1}`), right: ref(`#level${i + 1}`) }) : child]));
+        const path = ['address', ...Array(depth).fill('left'), 'country'];
+        const then = path.slice(0, -1).reduceRight((part, name) => ({ properties: { [name]: part } }),
+            { required: ['country'] });
+        const schema = parent({ if: rootTrigger, then }, doc({ left: ref('#level0'), right: ref('#level0') }), definitions);
+        const fastest = run => Math.min(...Array.from({ length: 3 }, () => {
+            const start = performance.now();
+            run();
+            return performance.now() - start;
+        }));
+        const parse = fastest(() => Schema.fromDocument(structuredClone(schema.document)));
+        let findings;
+        const check = fastest(() => { findings = report(schema); });
+        assert.deepEqual(findings, []);
+        assert.ok(check < parse * 5 + 50, `check ${Math.round(check)} ms, Guardian parse ${Math.round(parse)} ms`);
+    });
+
     it('clears the diagnostic once the editor saves the parent without the broken rule', () => {
         const schema = parent({ if: childTrigger, then: localTarget }, doc({ country: text }));
         assert.equal(report(schema)[0].reason, 'missing-condition-predicate');
@@ -480,6 +551,14 @@ describe('saved Repeatable Links', () => {
         assert.deepEqual(summary(findings), [['warning', 'unusable-link-title', 'group.plots.label']]);
         assert.match(findings[0].message, /the Repeatable Link editor does not offer "group → plots → label" in schema "plots" as a row title field\./);
         assert.doesNotMatch(findings[0].message, /cannot/);
+    });
+
+    it('names the field locked by Read-only Default without calling it a copy target', () => {
+        const locked = doc({ code: { ...text, default: 'Forest', $comment: '{"defaultReadOnly":true}' } });
+        const [finding] = report(linkParent(rows, list(ref('#report')), locked));
+        assert.equal(finding.reason, 'read-only-copy-target');
+        assert.match(finding.message, /the field "group → reports → code" in schema "[^"]+" has a Read-only Default that conflicts with this Repeatable Link\. Remove the Repeatable Link or Read-only Default\./);
+        assert.doesNotMatch(finding.message, /copy target/);
     });
 
     it('leaves legacy conflict handling to the editor', () => {
