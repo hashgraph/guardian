@@ -522,7 +522,7 @@ export class Schema implements ISchema {
     /**
      * Update Document
      */
-    public updateDocument(preserveReadOnlyDefaults = false): void {
+    public updateDocument(preserveReadOnlyDefaults?: boolean): void {
         this.document = SchemaHelper.buildDocument(this, this.fields, this.conditions, preserveReadOnlyDefaults);
     }
 
@@ -531,7 +531,7 @@ export class Schema implements ISchema {
      * @param fields
      * @param conditions
      */
-    public update(fields?: SchemaField[], conditions?: SchemaCondition[], preserveReadOnlyDefaults = false): void {
+    public update(fields?: SchemaField[], conditions?: SchemaCondition[], preserveReadOnlyDefaults?: boolean): void {
         if (Array.isArray(fields)) {
             this.fields = fields;
         }
