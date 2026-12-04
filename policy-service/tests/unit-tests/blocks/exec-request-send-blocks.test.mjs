@@ -672,6 +672,51 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             });
         });
 
+        describe('readonly mappings next to conditions', () => {
+            const mk = (presetFields, presetConditions) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields, presetConditions },
+                });
+                result._schema = schema;
+                return result;
+            };
+            const mr = (flagValue) => source({ q: { flag: flagValue }, rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] });
+
+            it('a root readonly mapping the condition hides is not expected', async () => {
+                const rootSchema = { iri: '#R', fields: [f('title'), f('fy', { required: true })], conditions: [] };
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: {
+                        presetSchema: '#P',
+                        presetFields: [{ name: 'fy', value: 'fy', readonly: true }],
+                        presetConditions: [{ source: 'q.flag', value: 'true', target: 'fy' }],
+                    },
+                });
+                result._schema = rootSchema;
+                const ref = source({ q: { flag: false }, fy: 'x' });
+                assert.equal((await check(result, { title: 't' }, ref)).valid, true);
+                const shown = source({ q: { flag: true }, fy: 'x' });
+                assert.equal((await check(result, { title: 't', fy: 'x' }, shown)).valid, true);
+                assert.equal((await check(result, { title: 't', fy: 'y' }, shown)).valid, false);
+            });
+
+            it('a readonly mapping of a whole object keeps no child the condition hides', async () => {
+                const fields = [{ name: 'rows.parameters', value: 'rows.parameters', readonly: true, nameLevel: 1, valueLevel: 1 }];
+                const doc = { rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] };
+                const hiddenDoc = { rows: [{ name: 'A', parameters: {} }] };
+                assert.equal((await check(mk(fields, [flag]), hiddenDoc, mr(false))).valid, true);
+                assert.equal((await check(mk(fields, [flag]), doc, mr(true))).valid, true);
+                assert.equal((await check(mk(fields, [flag]), hiddenDoc, mr(true))).valid, false);
+            });
+        });
+
+        it('ignores a condition whose target is not in the block schema', async () => {
+            const gone = { source: 'q.flag', value: 'true', target: 'rows.parameters.gone', required: true };
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(block([gone]), docOf(fy, fy), ref)).valid, true);
+            const hidden = source({ q: { flag: false } });
+            assert.equal((await check(block([gone]), docOf({ gone: { v: 'x' }, ...fy }), hidden)).valid, true);
+        });
+
         it('ignores a condition that has no value, an empty string is a value', async () => {
             const unfinished = { ...flag, value: undefined };
             assert.equal((await check(block([unfinished]), docOf(fy), source({ q: { flag: false } }))).valid, true);

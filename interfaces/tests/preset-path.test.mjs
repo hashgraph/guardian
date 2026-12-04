@@ -364,6 +364,11 @@ describe('PresetPath conditions', () => {
 
     it('counts nested arrays and treats an array at the end as a list of values', () => {
         assert.equal(PresetPath.sourceDepth({ a: [{ b: [{ c: 1 }] }] }, 'a.b.c'), 2);
+    });
+
+    it('sourceDepth handles a very large array', () => {
+        const big = Array.from({ length: 300000 }, () => ({ b: 1 }));
+        assert.equal(PresetPath.sourceDepth({ a: big }, 'a.b'), 1);
         assert.equal(PresetPath.sourceDepth({ a: [] }, 'a.b'), 1);
         assert.equal(PresetPath.sourceDepth({ tags: ['x', 'y'] }, 'tags'), 0);
         assert.equal(PresetPath.sourceDepth({ a: { b: 1 } }, 'a.b'), 0);

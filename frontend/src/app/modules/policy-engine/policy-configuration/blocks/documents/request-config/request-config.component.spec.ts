@@ -340,6 +340,16 @@ describe('RequestConfigComponent visibility conditions', () => {
         expect(component.isTargetRequired(condition)).toBe(true);
     });
 
+    it('keeps the conditions when a schema is missing from the list, and flags them', () => {
+        const { component, block } = create({
+            presetConditions: [{ source: 'places.title', target: 'title', value: 'x' }]
+        });
+        block.moduleVariables.schemas = block.moduleVariables.schemas.filter((e: any) => e.value !== '#Preset');
+        component.load(block);
+        expect(block.properties.presetConditions).toHaveLength(1);
+        expect(component.conditionIssue(block.properties.presetConditions[0])).toMatch(/not in its schema/);
+    });
+
     it('a source outside lists governs a target inside a list', () => {
         const { component } = create();
         component.addCondition();

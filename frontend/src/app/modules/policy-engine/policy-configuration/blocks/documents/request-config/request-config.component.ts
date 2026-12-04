@@ -108,7 +108,6 @@ export class RequestConfigComponent implements OnInit {
         const presetSchema = this.schemas.find(e => e.value == this.properties.presetSchema);
         if (!schema || !presetSchema) {
             this.properties.presetFields = [];
-            delete this.properties.presetConditions;
         }
         this.buildModel();
     }

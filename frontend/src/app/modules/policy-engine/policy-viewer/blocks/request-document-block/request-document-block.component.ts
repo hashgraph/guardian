@@ -264,6 +264,7 @@ export class RequestDocumentBlockComponent
             this.presetReadonlyFields = this.presetFields.filter(
                 (item: any) => item.readonly && item.value
             );
+            this.presetSource = null;
             if (this.needPreset && row) {
                 this.presetSource = this.getSource(row);
                 this.rowDocument = this.getJson(row, this.presetFields);

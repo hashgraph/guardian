@@ -80,7 +80,7 @@ export function checkReadonlyPreset(
     // A readonly value the user can not change must not be dodged by editing the condition input
     const hiddenCheckDocument = withReadonlyValues(document, readonly, presetDocumentCopy, schema);
     const sizes = new Map<string, ArraySize>();
-    const conditions = activeConditions(options);
+    const conditions = activeConditions(options, schema);
     for (const field of readonly) {
         // The form does not fill an incompatible nested mapping, so there is no value to compare.
         // A plain root mapping is always copied as before
@@ -101,7 +101,7 @@ export function checkReadonlyPreset(
         const actual = PresetPath.withoutSystemKeys(actualRaw, targetField);
         const shown = PresetPath.withoutSystemKeys(expectedRaw, targetField);
         // A field the block hides by its own condition is legitimately absent
-        const expected = nested && conditions.length
+        const expected = conditions.length
             ? dropHidden(shown, depthOf(schema, field), [], field.name, conditions, presetDocumentCopy)
             : shown;
         // A field hidden by a false condition is legitimately absent from the document.
@@ -143,12 +143,16 @@ export function presetConditionPaths(options: any): string[] {
 /**
  * The conditions of the block that are in force.
  * @param options block options (`presetSchema`, `presetConditions`)
+ * @param schema schema of the block: conditions on a field it does not have are left out
  */
-function activeConditions(options: any): IPresetCondition[] {
+function activeConditions(options: any, schema?: any): IPresetCondition[] {
     if (!options?.presetSchema || !Array.isArray(options.presetConditions)) {
         return [];
     }
-    return options.presetConditions.filter((item: IPresetCondition) => PresetPath.isCondition(item));
+    // A condition whose target is gone from the block schema has nothing to hide or require
+    return options.presetConditions.filter((item: IPresetCondition) =>
+        PresetPath.isCondition(item) && (!schema?.fields || !!PresetPath.findField(schema.fields, item.target))
+    );
 }
 
 /**
@@ -168,7 +172,7 @@ export function checkPresetConditions(
     documentRef: VcDocumentCollection,
     enforceRequired: boolean = true
 ): CheckResult {
-    const conditions = activeConditions(options);
+    const conditions = activeConditions(options, schema);
     if (!conditions.length || !document || !documentRef) {
         return { valid: true };
     }
@@ -233,7 +237,34 @@ function dropHidden(
             ? value.map((item, index) => dropHidden(item, depth - 1, [...indexes, index], name, conditions, source))
             : value;
     }
-    return PresetPath.hiddenBy(source, conditions, [...indexes.map(String), name].join('.')) ? undefined : value;
+    const path = [...indexes.map(String), name].join('.');
+    if (PresetPath.hiddenBy(source, conditions, path)) {
+        return undefined;
+    }
+    // A mapped object keeps no child the block hides
+    const inner = conditions.filter((item) => item.target.startsWith(`${name}.`));
+    return inner.length ? pruneHidden(value, path.split('.'), inner, source) : value;
+}
+
+/**
+ * The value without the children a condition hides. Lists inside the value are walked
+ * entry by entry, their indexes are added to the path.
+ */
+function pruneHidden(value: any, path: string[], conditions: IPresetCondition[], source: any): any {
+    if (Array.isArray(value)) {
+        return value.map((item, index) => pruneHidden(item, [...path, String(index)], conditions, source));
+    }
+    if (!value || typeof value !== 'object') {
+        return value;
+    }
+    const result: any = {};
+    for (const [key, child] of Object.entries(value)) {
+        const childPath = [...path, key];
+        if (!PresetPath.hiddenBy(source, conditions, childPath.join('.'))) {
+            result[key] = pruneHidden(child, childPath, conditions, source);
+        }
+    }
+    return result;
 }
 
 function arrayDepth(fields: any[] | undefined, path: string): number {
