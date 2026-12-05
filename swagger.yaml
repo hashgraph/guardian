@@ -26129,6 +26129,15 @@ paths:
                 message: Forbidden resource
                 error: Forbidden
                 statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+              example:
+                code: 500
+                message: Error message
         '504':
           description: >-
             The check did not answer in time. Nothing was checked; the action
