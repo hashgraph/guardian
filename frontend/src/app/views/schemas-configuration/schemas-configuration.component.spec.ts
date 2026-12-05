@@ -1,4 +1,4 @@
-import { of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { UntypedFormGroup } from '@angular/forms';
 import { Schema, SchemaCategory, SchemaEntity, SchemaField } from '@guardian/interfaces';
 import { SchemasConfigurationComponent } from './schemas-configuration.component';
@@ -342,6 +342,219 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.doSwitchSchema).toHaveBeenCalledWith(other);
             expect(response.observed).toBe(false);
             expect(component.isValidatingReferences).toBe(false);
+        });
+
+        it('keeps a pending Validate when Save and leave fails', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn((_request: unknown, label: string) =>
+                label === 'Validate schema' ? response : of({ warnings: [] }));
+            component.schemaService.update = () => throwError(() => ({ status: 500 }));
+            component.toastService.success = vi.fn();
+            component.askUnsavedAction = () => of('save');
+            const canLeave = vi.fn();
+
+            component.validateReferences();
+            component.canLeave().subscribe(canLeave);
+
+            expect(canLeave).toHaveBeenCalledWith(false);
+            expect(component.toasts[0].action).toBe('Save all');
+            expect(component.isSaving).toBe(false);
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+
+            response.next({ warnings: [] });
+            response.complete();
+            expect(component.isValidatingReferences).toBe(false);
+            expect(component.toastService.success).toHaveBeenCalledWith('No stale schema references found.', 'Validate schema');
+        });
+
+        it('keeps a pending Validate when a second leave cancels the first Save and leave', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn((_request: unknown, label: string) =>
+                label === 'Validate schema' ? response : of({ warnings: [] }));
+            const written = new Subject<unknown>();
+            component.schemaService.update = () => written;
+            component.askUnsavedAction = () => of('save');
+            const canLeave = vi.fn();
+
+            component.validateReferences();
+            const firstLeave = component.canLeave().subscribe(canLeave);
+            expect(component.isSaving).toBe(true);
+            expect(component.canLeave()).toBe(false);
+            firstLeave.unsubscribe();
+
+            written.next([]);
+            written.complete();
+
+            expect(canLeave).not.toHaveBeenCalled();
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+        });
+
+        it('keeps a pending Validate when Save and open fails and drops it once the save succeeds', () => {
+            const schema = makeSchema({ id: 'child' });
+            const other = makeSchema({ id: 'other' });
+            const component = createComponent({ schemas: [schema, other], selectedSchema: schema, dirtyIds: ['child'] });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn((_request: unknown, label: string) =>
+                label === 'Validate schema' ? response : of({ warnings: [] }));
+            let write: () => Observable<unknown> = () => throwError(() => ({ status: 500 }));
+            component.schemaService.update = () => write();
+            component.doSwitchSchema = vi.fn();
+            component.askUnsavedAction = () => of('save');
+
+            component.validateReferences();
+            component.switchSchema(other);
+            expect(component.doSwitchSchema).not.toHaveBeenCalled();
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+
+            write = () => of([]);
+            component.switchSchema(other);
+            expect(component.doSwitchSchema).toHaveBeenCalledWith(other);
+            expect(component.isValidatingReferences).toBe(false);
+            expect(response.observed).toBe(false);
+        });
+
+        it('ignores Export and the Builder and Preview tabs while Validate runs', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.schemaService.exportInMessage = vi.fn(() => of({}));
+            component.dialogService = { open: vi.fn() };
+            component.activeTab = 'preview';
+
+            component.validateReferences();
+            component.onExport();
+            component.setActiveTab('builder');
+
+            expect(component.schemaService.exportInMessage).not.toHaveBeenCalled();
+            expect(component.dialogService.open).not.toHaveBeenCalled();
+            expect(component.activeTab).toBe('preview');
+
+            response.complete();
+            component.setActiveTab('builder');
+            expect(component.activeTab).toBe('builder');
+        });
+
+        it('does not start Validate while an export is loading', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const exported = new Subject<unknown>();
+            component.schemaService.exportInMessage = vi.fn(() => exported);
+            component.schemaService.checkReferences = vi.fn(() => of({ warnings: [] }));
+            component.dialogService = { open: vi.fn() };
+
+            component.onExport();
+            component.validateReferences();
+            expect(component.schemaService.checkReferences).not.toHaveBeenCalled();
+
+            exported.next({});
+            exported.complete();
+            expect(component.dialogService.open).toHaveBeenCalledTimes(1);
+            expect(component.isExporting).toBe(false);
+
+            component.validateReferences();
+            expect(component.schemaService.checkReferences).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps a pending Validate when the address only gains the id of the schema just saved', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const params = new Subject<{ get: (key: string) => string | null }>();
+            const paramMap = (values: Record<string, string>) => ({ get: (key: string) => values[key] ?? null });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.schemaService.getSchemaWithSubSchemas = () => new Subject();
+            component.route = { queryParamMap: params };
+            component.restoreCanvasTab = () => { };
+            component.aiSearchService = { isGlossaryAiEnabled: () => of(false) };
+            component.loadProperties = () => { };
+            component.loadSchemaTemplate = () => { };
+            component.schemaLoad$ = new Subject<string>();
+            component.schemaSearch$ = new Subject<string>();
+            component.ngOnInit();
+
+            component.validateReferences();
+            params.next(paramMap({ schemaId: 'child' }));
+            expect(component.isValidatingReferences).toBe(true);
+            expect(response.observed).toBe(true);
+
+            params.next(paramMap({ schemaId: 'other' }));
+            expect(response.observed).toBe(false);
+        });
+
+        it('ignores Schema details, copying and the schema list border while Validate runs', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            component.schemaService.checkReferences = vi.fn(() => new Subject());
+            component.sidebarResize = { cancel: vi.fn() };
+            component.identityMenu = { hide: vi.fn() };
+            const writeText = vi.fn(() => Promise.resolve());
+            vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+            component.validateReferences();
+            component.copyIri('#child');
+            component.copyIdentity('uuid', 'uuid-1');
+
+            expect(component.sidebarResize.cancel).toHaveBeenCalledOnce();
+            expect(component.identityMenu.hide).toHaveBeenCalledOnce();
+            expect(writeText).not.toHaveBeenCalled();
+            vi.unstubAllGlobals();
+        });
+
+        it('ignores a second Export click while the first export is loading', () => {
+            const schema = makeSchema({ id: 'child' });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const exported = new Subject<unknown>();
+            component.schemaService.exportInMessage = vi.fn(() => exported);
+            component.dialogService = { open: vi.fn() };
+
+            component.onExport();
+            component.onExport();
+            expect(component.schemaService.exportInMessage).toHaveBeenCalledTimes(1);
+
+            exported.next({});
+            exported.complete();
+            expect(component.dialogService.open).toHaveBeenCalledTimes(1);
+            expect(component.isExporting).toBe(false);
+        });
+
+        it('drops a field drag and a table column drag released while Validate runs', () => {
+            const fields = [makeField({ name: 'a' }), makeField({ name: 'b' })];
+            const columns = [{ name: 'A', key: 'a' }, { name: 'B', key: 'b' }];
+            const schema = makeSchema({ id: 'child', fields });
+            const component = createComponent({ schemas: [schema], selectedSchema: schema });
+            const response = new Subject<{ warnings: unknown[] }>();
+            component.schemaService.checkReferences = vi.fn(() => response);
+            component.toastService.success = vi.fn();
+            component.toastService.warn = vi.fn();
+            component.isTemplateFieldLocked = () => false;
+            Object.assign(component, {
+                reorderField: fields[0], _dragFields: fields, isDragActive: true, reorderOverIndex: 1,
+                selectedField: makeField({ customType: 'table', tableColumns: columns }),
+                tableColumnDragIndex: 0, tableColumnDragOverIndex: 1, isTableColumnDragActive: true
+            });
+
+            component.validateReferences();
+            component.onDocMouseUp({});
+            component.onTableColumnMouseUp();
+
+            expect(fields.map(field => field.name)).toEqual(['a', 'b']);
+            expect(columns.map(column => column.key)).toEqual(['a', 'b']);
+            expect(component.reorderField).toBeNull();
+            expect(component.tableColumnDragIndex).toBe(-1);
+            expect(component.schemaEditVersion).toBe(0);
+
+            response.next({ warnings: [] });
+            response.complete();
+            expect(component.toastService.warn).not.toHaveBeenCalled();
+            expect(component.toastService.success).toHaveBeenCalledWith('No stale schema references found.', 'Validate schema');
         });
 
         it('drops a pending Validate only when the new schema is created', () => {

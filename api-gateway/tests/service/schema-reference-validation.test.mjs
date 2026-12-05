@@ -90,12 +90,14 @@ describe('Schema reference validation endpoint', function () {
         assert.deepEqual(forwarded, []);
     });
 
-    it('describes the warnings reply, the 400 reply and the request limits in the API description', () => {
+    it('describes the warnings reply, the 400 and 500 replies and the request limits in the API description', () => {
         const method = controller.prototype.validateReferences;
         const responses = Reflect.getMetadata('swagger/apiResponse', method);
         assert.deepEqual(responses['200'].schema.required, ['warnings']);
         assert.equal(responses['200'].schema.properties.warnings.items.properties.level.enum[0], 'warning');
         assert.ok(responses['400']);
+        assert.equal(responses['500'].description, 'Internal server error.');
+        assert.deepEqual(responses['500'].example, { code: 500, message: 'Error message' });
         const [body] = Reflect.getMetadata('swagger/apiParameters', method).filter(parameter => parameter.in === 'body');
         const shapes = body.schema.oneOf;
         assert.deepEqual(shapes.map(shape => shape.required[0]), ['schemas', 'schemaId', 'policyId', 'toolId']);

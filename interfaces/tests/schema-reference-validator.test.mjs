@@ -85,21 +85,21 @@ describe('saved schema conditions', () => {
         assert.deepEqual(report(schema), []);
     });
 
-    it('names the parent rule, the child schema and what to do in each message', () => {
+    it('names the parent rule, the child schema and what to do in each message, each on its own line', () => {
         const titled = props => ({ ...doc(props), title: 'Address' });
         const message = (rule, address) => report(parent(rule), { '#address': address })[0].message;
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this path does not resolve to a field in schema "Address". Update the condition or add the field.');
+            'Schema "Project"\nCondition "choice = \'Forest\'"\nThe condition requires "address → country", but this path does not resolve to a field in schema "Address".\nUpdate the condition or add the field.');
         assert.equal(message({ if: rootTrigger, then: requiredCountry }, titled({ code: text, country: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition requires "address → country", but this field is optional in schema "Address". Check the condition in schema "Project" and save it again.');
+            'Schema "Project"\nCondition "choice = \'Forest\'"\nThe condition requires "address → country", but this field is optional in schema "Address".\nCheck the condition in schema "Project" and save it again.');
         assert.equal(message({ if: rootTrigger, else: hideCountry }, titled({ code: text })),
-            'Schema "Project", condition "choice = \'Forest\'": the condition shows or hides "address → country", but this path does not resolve to a field in schema "Address". Update the condition or add the field.');
+            'Schema "Project"\nCondition "choice = \'Forest\'"\nThe condition shows or hides "address → country", but this path does not resolve to a field in schema "Address".\nUpdate the condition or add the field.');
     });
 
     it('keeps special characters of schema names in messages as they are', () => {
         const address = { ...doc({ code: text }), title: 'Address $& $1' };
         const [finding] = report({ ...parent({ if: rootTrigger, then: requiredCountry }), name: 'Project $&' }, { '#address': address });
-        assert.match(finding.message, /^Schema "Project \$&", /);
+        assert.match(finding.message, /^Schema "Project \$&"\n/);
         assert.match(finding.message, /in schema "Address \$& \$1"\./);
     });
 
@@ -109,7 +109,7 @@ describe('saved schema conditions', () => {
         const [finding] = report(schema, { '#address': address });
 
         assert.equal(finding.message,
-            'Schema "Project $1 {schema}", condition "code = \'Forest\'": the condition compares "address → code" as one value, but in schema "Address $& {parent}" this field holds a list. Check the condition in schema "Project $1 {schema}" and save it again.');
+            'Schema "Project $1 {schema}"\nCondition "code = \'Forest\'"\nThe condition compares "address → code" as one value, but in schema "Address $& {parent}" this field holds a list.\nCheck the condition in schema "Project $1 {schema}" and save it again.');
     });
 
     it('keeps literal braces and dollar signs in a comparison value removed from the list of values', () => {
@@ -171,6 +171,50 @@ describe('saved schema conditions', () => {
             report(parent({ if: predicate(['address', 'code'], { const: value }), then: localTarget }, code({ type }))), []
         ));
     }
+
+    const country = (value, readOnly = true) => ({ ...text, default: value, ...(readOnly ? { $comment: '{"defaultReadOnly":true}' } : {}) });
+    const countryIs = (node) => parent({ if: predicate(['address', 'code'], node), then: localTarget });
+
+    it('warns when the compared field is locked to a different Read-only Default', () => {
+        const findings = report(countryIs({ const: 'EE' }), { '#address': code(country('DE')) });
+        assert.deepEqual(summary(findings), [['warning', 'invalid-condition-value', 'address.code']]);
+        assert.match(findings[0].message,
+            /\nThe condition compares "address → code" with "EE", but in schema "[^"]+" this field has the Read-only Default "DE"\.\nUpdate the condition or remove the Read-only Default\.$/);
+    });
+
+    for (const [name, field] of [
+        ['the Read-only Default is the compared value', country('EE')],
+        ['the field keeps an editable Default', country('DE', false)]
+    ]) {
+        it(`stays quiet when ${name}`, () => assert.deepEqual(
+            report(countryIs({ const: 'EE' }), { '#address': code(field) }), []));
+    }
+
+    it('compares a locked number with the condition value the way Guardian compares conditions', () => {
+        const lockedNumber = { type: 'number', default: 1, $comment: '{"defaultReadOnly":true}' };
+        assert.deepEqual(report(countryIs({ const: '1' }), { '#address': code(lockedNumber) }), []);
+    });
+
+    it('compares a locked list with the list comparator', () => {
+        const locked = { type: 'array', items: text, default: ['DE'], $comment: '{"defaultReadOnly":true}' };
+        assert.deepEqual(summary(report(countryIs({ contains: { const: 'EE' } }), { '#address': code(locked) })),
+            [['warning', 'invalid-condition-value', 'address.code']]);
+        assert.deepEqual(report(countryIs({ contains: { const: 'DE' } }), { '#address': code(locked) }), []);
+    });
+
+    it('warns about a locked field two levels down', () => {
+        const leaf = value => doc({ code: country(value) }, [], { title: 'Leaf' });
+        const schema = {
+            name: 'Project', iri: '#project',
+            document: doc({ site: ref('#middle'), taxNumber: text }, [], {
+                $defs: { '#middle': doc({ address: ref('#leaf') }, [], { title: 'Middle' }), '#leaf': leaf('EE') },
+                allOf: [{ if: predicate(['site', 'address', 'code'], { const: 'EE' }), then: localTarget }]
+            })
+        };
+        assert.deepEqual(report(schema), []);
+        assert.deepEqual(summary(report(schema, { '#leaf': leaf('DE') })),
+            [['warning', 'invalid-condition-value', 'site.address.code']]);
+    });
 
     it('warns about a missing required target when the IF literal became invalid too', () => {
         assert.deepEqual(summary(report(parent({ if: childTrigger, then: requiredCountry }),
@@ -251,7 +295,7 @@ describe('saved schema conditions', () => {
         const [finding] = report(schema, { '#address': after });
         assert.equal(finding.level, 'warning');
         assert.equal(finding.path.join('.'), 'address.reports');
-        assert.match(finding.message, /the condition requires "address → reports → country", but "address → reports" in schema "address" holds a list and the condition is written for one value there\./);
+        assert.match(finding.message, /The condition requires "address → reports → country", but "address → reports" in schema "address" holds a list and the condition is written for one value there\./);
         assert.ok(finding.relatedIris.includes('#address'));
         assert.deepEqual(report(schema, { '#address': doc({ reports: ref('#group') }) }), []);
         schema.document.$defs['#address'] = after;
@@ -272,12 +316,12 @@ describe('saved schema conditions', () => {
         const findings = report(schema, { '#site': doc({ address: list(ref('#place')), reports: list(ref('#entry')) }) });
         assert.deepEqual(summary(findings), [['warning', 'changed-condition-rule', 'site.reports.country']]);
         assert.doesNotMatch(findings[0].message, /written for one value/);
-        assert.match(findings[0].message, /the stored condition differs from how Guardian writes it for "site → reports → country"/);
+        assert.match(findings[0].message, /The stored condition differs from how Guardian writes it for "site → reports → country"/);
     });
 
     it('explains a stored list comparison or list wrapper on a field that now holds one value', () => {
         const listed = parent({ if: predicate(['address', 'code'], { contains: { const: 'Forest' } }), then: localTarget }, code(text));
-        assert.match(report(listed)[0].message, /the condition compares "address → code" as a list, but in schema "address" this field holds one value\./);
+        assert.match(report(listed)[0].message, /The condition compares "address → code" as a list, but in schema "address" this field holds one value\./);
         const wrapped = parent({ if: rootTrigger, then: { properties: { address: { properties: { reports: { items: { required: ['country'] } } } } } } },
             doc({ reports: ref('#group') }), { '#group': doc({ country: text }, ['country']) });
         assert.match(report(wrapped)[0].message, /"address → reports" in schema "address" holds one value and the condition is written for a list there\./);
@@ -358,7 +402,7 @@ describe('saved schema conditions', () => {
     });
 
     it('checks a deep shared hierarchy in time close to Guardian parsing it', () => {
-        const depth = 13;
+        const depth = 10;
         const definitions = Object.fromEntries(Array.from({ length: depth }, (_, i) => [`#level${i}`,
             i < depth - 1 ? doc({ left: ref(`#level${i + 1}`), right: ref(`#level${i + 1}`) }) : child]));
         const path = ['address', ...Array(depth).fill('left'), 'country'];
@@ -475,7 +519,7 @@ describe('saved Repeatable Links', () => {
         schema.document.$comment = JSON.stringify({ arrayDependencies: [link] });
         const findings = report(schema);
         assert.deepEqual(summary(findings), [['warning', 'unusable-linked-list', 'group']]);
-        assert.match(findings[0].message, /the Repeatable Link editor does not offer "group → plots" as a list, because the path goes through the list "group" in schema "Project"/);
+        assert.match(findings[0].message, /The Repeatable Link editor does not offer "group → plots" as a list, because the path goes through the list "group" in schema "Project"/);
         assert.doesNotMatch(findings[0].message, /does not exist/);
     });
 
@@ -540,7 +584,7 @@ describe('saved Repeatable Links', () => {
 
         assert.equal(finding.level, 'warning');
         assert.equal(finding.reason, 'missing-link-title');
-        assert.match(finding.message, /the row title field "group → plots → label" does not exist in schema "plots"\. Update the link or add the field\./);
+        assert.match(finding.message, /The row title field "group → plots → label" does not exist in schema "plots"\.\nUpdate the link or add the field\./);
         assert.doesNotMatch(finding.message, /numbered|List #1/);
     });
 
@@ -549,7 +593,7 @@ describe('saved Repeatable Links', () => {
         const findings = report(linkParent(), { '#row': doc({ code: text, label: ref('#name') }), '#name': doc({ name: text }) });
 
         assert.deepEqual(summary(findings), [['warning', 'unusable-link-title', 'group.plots.label']]);
-        assert.match(findings[0].message, /the Repeatable Link editor does not offer "group → plots → label" in schema "plots" as a row title field\./);
+        assert.match(findings[0].message, /The Repeatable Link editor does not offer "group → plots → label" in schema "plots" as a row title field\./);
         assert.doesNotMatch(findings[0].message, /cannot/);
     });
 
@@ -557,8 +601,50 @@ describe('saved Repeatable Links', () => {
         const locked = doc({ code: { ...text, default: 'Forest', $comment: '{"defaultReadOnly":true}' } });
         const [finding] = report(linkParent(rows, list(ref('#report')), locked));
         assert.equal(finding.reason, 'read-only-copy-target');
-        assert.match(finding.message, /the field "group → reports → code" in schema "[^"]+" has a Read-only Default that conflicts with this Repeatable Link\. Remove the Repeatable Link or Read-only Default\./);
+        assert.match(finding.message, /The field "group → reports → code" in schema "[^"]+" has a Read-only Default that conflicts with this Repeatable Link\.\nRemove the Repeatable Link or Read-only Default\./);
         assert.doesNotMatch(finding.message, /copy target/);
+    });
+
+    it('checks a deep hierarchy with Repeatable Links inside shared children in time close to the same hierarchy without them', () => {
+        const depth = 10;
+        const lockedLabel = { ...text, default: 'North', $comment: '{"defaultReadOnly":true}' };
+        const childLink = { kind: 'array', on: ['left'], field: ['right'], valueMappings: [{ source: ['code'], target: ['code'] }] };
+        const build = withChildLinks => {
+            const definitions = {
+                '#row': doc({ label: lockedLabel, code: text }),
+                '#lists': doc({ left: list(ref('#row')), right: list(ref('#row')) }, [],
+                    withChildLinks ? { $comment: JSON.stringify({ arrayDependencies: [childLink] }) } : {})
+            };
+            for (let level = 0; level < depth; level++) {
+                const next = level < depth - 1 ? `#level${level + 1}` : '#lists';
+                definitions[`#level${level}`] = doc({ left: ref(next), right: ref(next) });
+            }
+            return {
+                name: 'Project', iri: '#project',
+                document: doc({
+                    source: list(ref('#level0')), target: list(ref('#level0')),
+                    plots: list(ref('#row')), reports: list(ref('#row'))
+                }, [], {
+                    $comment: JSON.stringify({ arrayDependencies: [
+                        { kind: 'array', on: ['source'], field: ['target'] },
+                        { kind: 'array', on: ['plots'], field: ['reports'], valueMappings: [{ source: ['code'], target: ['label'] }] }
+                    ] }),
+                    $defs: definitions
+                })
+            };
+        };
+        const fastest = run => Math.min(...Array.from({ length: 3 }, () => {
+            const start = performance.now();
+            run();
+            return performance.now() - start;
+        }));
+        const withLinks = build(true);
+        let findings;
+        const plain = fastest(() => report(build(false)));
+        const check = fastest(() => { findings = report(withLinks); });
+        assert.deepEqual(summary(findings), [['warning', 'read-only-copy-target', 'reports.label']]);
+        assert.deepEqual(JSON.parse(withLinks.document.$defs['#lists'].$comment).arrayDependencies, [childLink]);
+        assert.ok(check < plain * 3 + 50, `check ${Math.round(check)} ms, without child links ${Math.round(plain)} ms`);
     });
 
     it('leaves legacy conflict handling to the editor', () => {

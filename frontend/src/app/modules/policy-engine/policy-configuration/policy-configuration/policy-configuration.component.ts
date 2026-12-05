@@ -99,6 +99,7 @@ export class PolicyConfigurationComponent implements OnInit {
     public warningsMap: Record<string, true> = {};
     public infosMap: Record<string, true> = {};
     public warningsListMap: Record<string, string[]> = {};
+    public referenceWarnings = new Set<string>();
     public infosListMap: Record<string, string[]> = {};
     public validationLevel: 'error' | 'warning' | 'info' | 'success' | 'ok' = 'ok';
 
@@ -167,6 +168,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private _destroy$ = new Subject<void>();
     private validationRun = 0;
+    private lastValidationRun = 0;
     private indexedDb: IndexedDbRegistryService;
 
     public openToolBlock: PolicyFolder | undefined;
@@ -1181,7 +1183,9 @@ export class PolicyConfigurationComponent implements OnInit {
         if (!rootId || !findings.length) {
             return;
         }
-        this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...findings.map(finding => finding.message)];
+        const messages = findings.map(finding => finding.message);
+        this.referenceWarnings = new Set(messages);
+        this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...messages];
         this.warningsMap = { ...this.warningsMap, [rootId]: true };
         this.errorsMap = { ...this.errorsMap };
         this.infosMap = { ...this.infosMap };
@@ -2273,6 +2277,16 @@ export class PolicyConfigurationComponent implements OnInit {
 
         const policyId = this.policyId;
         const run = ++this.validationRun;
+        this.lastValidationRun = run;
+        const stale = () => {
+            if (run === this.validationRun) {
+                return false;
+            }
+            if (run === this.lastValidationRun) {
+                this.loading = false;
+            }
+            return true;
+        };
         let references: SchemaReferenceFinding[] | undefined;
         let validated: boolean | undefined;
         const showReferences = () => {
@@ -2283,7 +2297,7 @@ export class PolicyConfigurationComponent implements OnInit {
             if (validated) {
                 this.addReferenceWarnings(references);
             } else {
-                this.toastService.warn(references.map(finding => finding.message).join('\n'),
+                this.toastService.warn(references.map(finding => finding.message).join('\n\n'),
                     'Validate policy', { sticky: true });
             }
         };
@@ -2301,6 +2315,9 @@ export class PolicyConfigurationComponent implements OnInit {
         });
 
         this.policyEngineService.validate(object).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
+            if (stale()) {
+                return;
+            }
             const { policy, results } = data;
             const config = policy.config;
             this.policyTemplate.rebuild(config);
@@ -2310,6 +2327,9 @@ export class PolicyConfigurationComponent implements OnInit {
             this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
             this.loading = false;
         }, (e) => {
+            if (stale()) {
+                return;
+            }
             validated = false;
             showReferences();
             this.loading = false;

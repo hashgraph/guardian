@@ -60,10 +60,39 @@ function findField(fields: SchemaField[] | undefined, path: string[]): SchemaFie
 interface ChildModelCache {
     definitions: WeakMap<ISchemaDocument, ISchemaDocument>;
     models: WeakMap<ISchemaDocument, { uses: Map<string, ISchemaDocument | undefined>; fields: SchemaField[] | undefined }>;
+    withoutLinks: WeakMap<ISchemaDocument, ISchemaDocument>;
 }
 
 function createChildModelCache(): ChildModelCache {
-    return { definitions: new WeakMap(), models: new WeakMap() };
+    return { definitions: new WeakMap(), models: new WeakMap(), withoutLinks: new WeakMap() };
+}
+
+function withoutChildLinks(definitions: ISchemaDocument['$defs'],
+    cache: WeakMap<ISchemaDocument, ISchemaDocument>): ISchemaDocument['$defs'] {
+    if (!definitions) { return definitions; }
+    const result: ISchemaDocument['$defs'] = {};
+    for (const [iri, definition] of Object.entries(definitions)) {
+        if (!definition || typeof definition !== 'object') {
+            result[iri] = definition;
+            continue;
+        }
+        let copy = cache.get(definition);
+        if (!copy) {
+            const comment = SchemaHelper.parseSchemaComment(definition.$comment);
+            const hasLinks = !!comment && typeof comment === 'object' && Object.hasOwn(comment, 'arrayDependencies');
+            if (!hasLinks && !definition.$defs) {
+                copy = definition;
+                cache.set(definition, copy);
+            } else {
+                if (hasLinks) { Reflect.deleteProperty(comment, 'arrayDependencies'); }
+                copy = { ...definition, $comment: hasLinks ? JSON.stringify(comment) : definition.$comment };
+                cache.set(definition, copy);
+                if (definition.$defs) { copy.$defs = withoutChildLinks(definition.$defs, cache); }
+            }
+        }
+        result[iri] = copy;
+    }
+    return result;
 }
 
 function useChildDefinitions(document: ISchemaDocument, resolveChild: ResolveChild | undefined,
@@ -133,6 +162,14 @@ function conditionLiteralFits(reference: SchemaConditionReference, document: ISc
     return validate(currentProperty, value);
 }
 
+function lockedConditionValue(reference: SchemaConditionReference,
+    validate: ReturnType<typeof createReadOnlyDefaultValidator>): { value: unknown } | undefined {
+    const { field, predicate } = reference;
+    if (!field || !predicate || !SchemaHelper.isDefaultReadOnly(field)) { return undefined; }
+    const value = SchemaHelper.getReadOnlyDefaultValue(field, validate);
+    return SchemaHelper.testPredicateValue(predicate.comparator, value, predicate.value) ? undefined : { value };
+}
+
 function ruleMismatch(reference: SchemaConditionReference, rebuilt: SchemaConditionEvidence | undefined,
     fieldAt: (path: string[]) => SchemaField | undefined): { path: string[]; part: 'list' | 'required' | 'comparison' | 'other' } {
     const same = rebuilt?.references.find(item => item.branch === reference.branch
@@ -162,7 +199,7 @@ function ruleMismatch(reference: SchemaConditionReference, rebuilt: SchemaCondit
 
 function ruleMismatchText(reference: SchemaConditionReference, use: string, path: string[],
     part: 'list' | 'required' | 'comparison' | 'other'): FindingMessage {
-    const repair = (parentName: string) => ` Check the condition in schema "${parentName}" and save it again.`;
+    const repair = (parentName: string) => `\nCheck the condition in schema "${parentName}" and save it again.`;
     const holds = (field?: SchemaField) => field?.isArray ? 'a list' : 'one value';
     const other = (field?: SchemaField) => field?.isArray ? 'one value' : 'a list';
     switch (part) {
@@ -173,7 +210,7 @@ function ruleMismatchText(reference: SchemaConditionReference, use: string, path
         case 'comparison':
             return (schemaName, parentName, field) => `the condition compares "${text(path)}" as ${other(field)}, but in schema "${schemaName}" this field holds ${holds(field)}.${repair(parentName)}`;
         default:
-            return (schemaName, parentName, field) => `the stored condition differs from how Guardian writes it for "${text(path)}" in schema "${schemaName}".${describe(field)} Update the condition in schema "${parentName}".`;
+            return (schemaName, parentName, field) => `the stored condition differs from how Guardian writes it for "${text(path)}" in schema "${schemaName}".${describe(field)}\nUpdate the condition in schema "${parentName}".`;
     }
 }
 
@@ -186,21 +223,25 @@ function inspectCondition(evidence: SchemaConditionEvidence, rebuilt: SchemaCond
         if (ref.path.length < 2 || ref.unresolved) { continue; }
         const trigger = ref.branch === 'if';
         const use = trigger ? 'checks' : ref.required ? 'requires' : 'shows or hides';
+        const locked = trigger ? lockedConditionValue(ref, validate) : undefined;
         if (!ref.field) {
             if (trigger) {
                 report('missing-condition-predicate', ref.path,
-                    schemaName => `the condition checks "${text(ref.path)}", but this path does not resolve to a field in schema "${schemaName}". Update the condition or add the field.`);
+                    schemaName => `the condition checks "${text(ref.path)}", but this path does not resolve to a field in schema "${schemaName}".\nUpdate the condition or add the field.`);
             } else if (ref.required || !evidence.references.some(target => target.branch !== 'if' && target.required
                 && SchemaHelper.stableStringify(target.path) === SchemaHelper.stableStringify(ref.path))) {
                 report('missing-condition-target', ref.path,
-                    schemaName => `the condition ${use} "${text(ref.path)}", but this path does not resolve to a field in schema "${schemaName}". Update the condition or add the field.`);
+                    schemaName => `the condition ${use} "${text(ref.path)}", but this path does not resolve to a field in schema "${schemaName}".\nUpdate the condition or add the field.`);
             }
         } else if (!(trigger ? options.triggers : options.targets).has(ref.path.join('.'))) {
             report('unusable-condition-field', ref.path,
-                (schemaName, _, field) => `the condition ${use} "${text(ref.path)}", but the condition editor does not offer this field in schema "${schemaName}" ${trigger ? 'as a condition field' : 'as a condition target'}.${describe(field)} Update the condition or the field.`);
+                (schemaName, _, field) => `the condition ${use} "${text(ref.path)}", but the condition editor does not offer this field in schema "${schemaName}" ${trigger ? 'as a condition field' : 'as a condition target'}.${describe(field)}\nUpdate the condition or the field.`);
         } else if (trigger && !conditionLiteralFits(ref, document, validate)) {
             report('invalid-condition-value', ref.path,
-                schemaName => `Guardian's field validation does not accept the value "${String(ref.predicate?.value)}" for "${text(ref.path)}" in schema "${schemaName}". Update the condition or the field.`);
+                schemaName => `Guardian's field validation does not accept the value "${String(ref.predicate?.value)}" for "${text(ref.path)}" in schema "${schemaName}".\nUpdate the condition or the field.`);
+        } else if (locked) {
+            report('invalid-condition-value', ref.path,
+                schemaName => `the condition compares "${text(ref.path)}" with "${String(ref.predicate?.value)}", but in schema "${schemaName}" this field has the Read-only Default "${String(locked.value)}".\nUpdate the condition or remove the Read-only Default.`);
         } else if (written && !written.has(conditionReferenceKey(ref))) {
             const { path, part } = ruleMismatch(ref, rebuilt, fieldAt);
             report('changed-condition-rule', path, ruleMismatchText(ref, use, path, part));
@@ -220,10 +261,10 @@ function inspectLink(link: ISchemaArrayDependency, schema: Schema,
         if (state === 'unresolved') { continue; }
         const step = listStep === undefined ? path : path.slice(0, listStep + 1);
         report(state === 'missing' ? 'missing-linked-list' : 'unusable-linked-list', step, state === 'missing'
-            ? schemaName => `the list "${text(path)}" does not exist in schema "${schemaName}". Update the link or add the list.`
+            ? schemaName => `the list "${text(path)}" does not exist in schema "${schemaName}".\nUpdate the link or add the list.`
             : step === path
-                ? (schemaName, _, field) => `the Repeatable Link editor does not offer "${text(path)}" in schema "${schemaName}" as a list.${describe(field)} Update the link or the field.`
-                : schemaName => `the Repeatable Link editor does not offer "${text(path)}" as a list, because the path goes through the list "${text(step)}" in schema "${schemaName}". Update the link or the field.`, paths);
+                ? (schemaName, _, field) => `the Repeatable Link editor does not offer "${text(path)}" in schema "${schemaName}" as a list.${describe(field)}\nUpdate the link or the field.`
+                : schemaName => `the Repeatable Link editor does not offer "${text(path)}" as a list, because the path goes through the list "${text(step)}" in schema "${schemaName}".\nUpdate the link or the field.`, paths);
     }
     const [source, target] = ends.map(end => end.fields);
     const check = (fields: SchemaField[], list: string[], path: string[], missing: string,
@@ -233,10 +274,10 @@ function inspectLink(link: ISchemaArrayDependency, schema: Schema,
         const fullPath = [...list, ...path];
         if (path.length === 1 && !field) {
             report(missing, fullPath,
-                schemaName => `the ${place} "${text(fullPath)}" does not exist in schema "${schemaName}". Update the link or add the field.`, relatedPaths);
+                schemaName => `the ${place} "${text(fullPath)}" does not exist in schema "${schemaName}".\nUpdate the link or add the field.`, relatedPaths);
         } else {
             report(missing === 'missing-link-title' ? 'unusable-link-title' : 'unusable-copy-field', fullPath,
-                (schemaName, _, current) => `the Repeatable Link editor does not offer "${text(fullPath)}" in schema "${schemaName}" as a ${place}.${describe(current)} Update the link or the field.`, relatedPaths);
+                (schemaName, _, current) => `the Repeatable Link editor does not offer "${text(fullPath)}" in schema "${schemaName}" as a ${place}.${describe(current)}\nUpdate the link or the field.`, relatedPaths);
         }
     };
     for (const mapping of Array.isArray(link.valueMappings) ? link.valueMappings : []) {
@@ -354,10 +395,11 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
             if (!iris.size) { return; }
             const identity = SchemaHelper.stableStringify([parentIri, rule, key, path, reason]);
             if (findings.has(identity)) { return; }
+            const problem = detail(holder(path), parentName, fieldAt(path));
             findings.set(identity, {
                 level: 'warning', parentIri, parentName, rule, ruleText, path, reason, identity, relatedIris: [...iris],
-                message: `Schema "${parentName}", ${rule === 'link' ? 'Repeatable Link' : 'condition'} "${ruleText}": `
-                    + detail(holder(path), parentName, fieldAt(path))
+                message: `Schema "${parentName}"\n${rule === 'link' ? 'Repeatable Link' : 'Condition'} "${ruleText}"\n`
+                    + problem.charAt(0).toUpperCase() + problem.slice(1)
             });
         };
 
@@ -396,10 +438,11 @@ export function validateChildReferences(parent: SchemaReferenceDocument, resolve
         inspectLink(link, schema, resolveFields, lists, linkReport(link));
     }
     if (links.length) {
-        for (const { scope, link, path } of SchemaHelper.readOnlyDefaultLinkConflicts(document)) {
+        const scanned = { ...document, $defs: withoutChildLinks(document.$defs, childCache.withoutLinks) };
+        for (const { scope, link, path } of SchemaHelper.readOnlyDefaultLinkConflicts(scanned)) {
             if (scope.length) { continue; }
             linkReport(link)('read-only-copy-target', path,
-                schemaName => `the field "${text(path)}" in schema "${schemaName}" has a Read-only Default that conflicts with this Repeatable Link. Remove the Repeatable Link or Read-only Default.`);
+                schemaName => `the field "${text(path)}" in schema "${schemaName}" has a Read-only Default that conflicts with this Repeatable Link.\nRemove the Repeatable Link or Read-only Default.`);
         }
     }
     return [...findings.values()];

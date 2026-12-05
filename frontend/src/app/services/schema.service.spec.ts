@@ -108,14 +108,14 @@ describe('SchemaService single-schema resolution', () => {
         }
     });
 
-    it('shows multiple warnings in one notification using their message text', () => {
+    it('shows multiple warnings in one notification, separated by a blank line', () => {
         const next = vi.fn();
         service.checkReferences({ schemaId: 'child' }, 'Validate schema').subscribe(next);
         const check = httpMock.expectOne(`${API_BASE_URL}/schemas/validate-references`);
         const warnings = [{ message: 'Missing target' }, { message: 'Missing predicate' }];
         check.flush({ warnings });
 
-        expect(toast.warn).toHaveBeenCalledWith('Missing target\nMissing predicate', 'Validate schema', { sticky: true });
+        expect(toast.warn).toHaveBeenCalledWith('Missing target\n\nMissing predicate', 'Validate schema', { sticky: true });
         expect(next).toHaveBeenCalledWith({ warnings });
     });
 

@@ -444,6 +444,11 @@ export class SchemaApi {
     @ApiBadRequestResponse({ description: 'The request does not match any of the request shapes.' })
     @ApiForbiddenResponse({ description: 'The user has no permission for this kind of check.' })
     @ApiGatewayTimeoutResponse({ description: 'The check did not answer in time. Nothing was checked; the action can continue.' })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { code: 500, message: 'Error message' }
+    })
     @HttpCode(HttpStatus.OK)
     async validateReferences(
         @AuthUser() user: IAuthUser,

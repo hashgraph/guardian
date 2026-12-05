@@ -46,7 +46,7 @@ export class SchemaService {
             }),
             tap(result => {
                 if (result?.warnings.length) {
-                    this.toastService.warn(result.warnings.map(warning => warning.message).join('\n'), action, { sticky: true });
+                    this.toastService.warn(result.warnings.map(warning => warning.message).join('\n\n'), action, { sticky: true });
                 }
             })
         );

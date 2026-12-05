@@ -32,6 +32,8 @@ import { ProfileService } from 'src/app/services/profile.service';
 import { FormulasTree } from 'src/app/modules/formulas/models/formula-tree';
 import { IFormulaLinkScope } from 'src/app/modules/formulas/models/form-formulas';
 import { IFieldFormulaRow, IFieldFormulasView, IFieldScope, SchemaFieldFormulas } from './schema-field-formulas';
+import { SchemaListResizeDirective } from './schema-list-layout.directive';
+import { Popover } from 'primeng/popover';
 
 export interface DrillEntry {
     fieldLabel: string;
@@ -195,6 +197,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private previewBuiltFor: { schema: Schema | null; version: number; path: string } = { schema: null, version: -1, path: '' };
     public richTextPresetTarget: 'default' | 'suggest' | 'test' | null = null;
     @ViewChild('richTextPresetEditor') public richTextPresetEditor?: RichTextEditorComponent;
+    @ViewChild('sidebarResize') public sidebarResize?: SchemaListResizeDirective;
+    @ViewChild('identityMenu') public identityMenu?: Popover;
 
     public drillStack: DrillEntry[] = [];
     public drillEntering = false;
@@ -207,6 +211,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private savedSignatures = new Map<string, string>();
     public isSaving: boolean = false;
     public isValidatingReferences = false;
+    public isExporting = false;
     public isUpgradingIwa = false;
     public isDeletingSchema = false;
 
@@ -1330,7 +1335,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.route.queryParamMap.pipe(
             takeUntil(this.destroy$)
         ).subscribe(params => {
-            this.referenceInspection?.unsubscribe();
+            if (params.get('schemaId') !== this.selectedSchemaId) {
+                this.referenceInspection?.unsubscribe();
+            }
             this.type = params.get('type') || (this.router.url.startsWith('/schema-template-configuration') ? 'template' : '');
             this.topic = params.get('topic') || '';
             this.templateId = params.get('templateId') || '';
@@ -1623,8 +1630,10 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 this.discardUnsavedChanges(true);
                 this.doSwitchSchema(schema);
             } else if (action === 'save') {
-                this.referenceInspection?.unsubscribe();
-                this.saveAll(() => this.doSwitchSchema(schema));
+                this.saveAll(() => {
+                    this.referenceInspection?.unsubscribe();
+                    this.doSwitchSchema(schema);
+                });
             }
         });
     }
@@ -1641,10 +1650,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                     return of(true);
                 }
                 if (action === 'save') {
-                    this.referenceInspection?.unsubscribe();
                     return new Observable<boolean>((subscriber) => {
                         this.saveAll(
-                            () => { subscriber.next(true); subscriber.complete(); },
+                            () => {
+                                if (subscriber.closed) { return; }
+                                this.referenceInspection?.unsubscribe();
+                                subscriber.next(true);
+                                subscriber.complete();
+                            },
                             () => { subscriber.next(false); subscriber.complete(); }
                         );
                     });
@@ -2347,7 +2360,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             onFailed?.();
             return;
         }
-        if (!this.hasUnsavedChanges || this.isSaving || this.isValidatingReferences || !this.allDirtySchemasValid) { onFailed?.(); return; }
+        if (!this.hasUnsavedChanges || this.isSaving || (this.isValidatingReferences && !onSaved) || !this.allDirtySchemasValid) { onFailed?.(); return; }
         const { toSave, toCreate } = this.getSchemasToSave();
         if (onSaved && toSave.some(s => s.status === SchemaStatus.PUBLISHED)) {
             onFailed?.();
@@ -2462,7 +2475,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
 
     public validateReferences(): void {
         const selected = this.selectedSchema;
-        if (!selected || this.isValidatingReferences || this.isSaving || this.isSchemaDataLoading
+        if (!selected || this.isValidatingReferences || this.isExporting || this.isSaving || this.isSchemaDataLoading
             || this.isTemplatePreviewMode || this.isTemplateReadonly || this.isTemplateConfigMode
             || !this.allDirtySchemasValid) {
             return;
@@ -2490,6 +2503,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         }
         if (!request) { return; }
         const editVersion = this.schemaEditVersion;
+        this.sidebarResize?.cancel();
+        this.identityMenu?.hide();
         this.isValidatingReferences = true;
         this.referenceInspection = this.schemaService.checkReferences(request, 'Validate schema')
             .pipe(takeUntil(this.destroy$), finalize(() => this.isValidatingReferences = false))
@@ -2899,7 +2914,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
 
     public copyIdentity(field: 'iri' | 'uuid' | 'id', value: string | null | undefined, event?: Event): void {
         event?.stopPropagation();
-        if (!value) { return; }
+        if (!value || this.isValidatingReferences) { return; }
         navigator.clipboard.writeText(value).then(() => {
             this.copiedField = field;
             setTimeout(() => {
@@ -3330,7 +3345,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private onTableColumnMouseUp(): void {
-        this.applyTableColumnDrag();
+        if (!this.isSaving && !this.isValidatingReferences) {
+            this.applyTableColumnDrag();
+        }
         this.clearTableColumnDrag();
     }
 
@@ -4530,7 +4547,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private onDocMouseUp(event: MouseEvent): void {
-        if (this.reorderField && this.isTemplateFieldLocked(this.reorderField)) {
+        if (this.isSaving || this.isValidatingReferences
+            || (this.reorderField && this.isTemplateFieldLocked(this.reorderField))) {
             this.clearReorder();
             return;
         }
@@ -5914,6 +5932,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public setActiveTab(tab: 'builder' | 'preview'): void {
+        if (this.isValidatingReferences) { return; }
         this.activeTab = tab;
         if (tab === 'preview') {
             this.previewMounted = true;
@@ -5969,11 +5988,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public onExport(): void {
-        if (this.isTemplatePreviewMode) { return; }
+        if (this.isTemplatePreviewMode || this.isValidatingReferences || this.isExporting) { return; }
         const id = this.selectedSchema?.id || (this.selectedSchema as any)?._id;
         if (!id) { return; }
+        this.isExporting = true;
         this.schemaService.exportInMessage(id)
-            .pipe(takeUntil(this.destroy$))
+            .pipe(takeUntil(this.destroy$), finalize(() => this.isExporting = false))
             .subscribe(schema => {
                 this.dialogService.open(ExportSchemaDialog, {
                     header: 'Export Schema',

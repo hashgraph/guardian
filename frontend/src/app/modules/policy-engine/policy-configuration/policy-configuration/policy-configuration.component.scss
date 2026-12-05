@@ -2570,6 +2570,10 @@
     box-sizing: border-box;
 }
 
+.warnings-property.reference-warning {
+    white-space: pre-line;
+}
+
 .infos-properties {
     max-height: 200px;
     overflow: auto;

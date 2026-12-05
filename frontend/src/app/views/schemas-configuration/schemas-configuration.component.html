@@ -64,7 +64,7 @@
                 </div>
             }
         } @else if (selectedSchema) {
-            <div class="sc-identity" [class.open]="identityMenu.overlayVisible" (click)="identityMenu.toggle($event)">
+            <div class="sc-identity" [class.open]="identityMenu.overlayVisible" (click)="!isValidatingReferences && identityMenu.toggle($event)">
                 <i class="pi pi-table sc-identity-icon"></i>
                 <div class="sc-identity-text">
                     <span #schemaNameEl class="sc-identity-name"
@@ -161,10 +161,10 @@
         @if (showTopSaveActions) {
             @if (!isTemplateConfigMode && (!isTemplatePreviewMode || selectedSchema)) {
             <div class="sc-nav-tabs">
-                <button class="sc-nav-tab" [class.active]="activeTab === 'builder'" (click)="setActiveTab('builder')">
+                <button class="sc-nav-tab" [class.active]="activeTab === 'builder'" [disabled]="isValidatingReferences" (click)="setActiveTab('builder')">
                     Builder
                 </button>
-                <button class="sc-nav-tab" [class.active]="activeTab === 'preview'" (click)="setActiveTab('preview')">
+                <button class="sc-nav-tab" [class.active]="activeTab === 'preview'" [disabled]="isValidatingReferences" (click)="setActiveTab('preview')">
                     Preview
                 </button>
             </div>
@@ -217,13 +217,13 @@
                 </button>
                 @if (!isTemplateConfigMode) {
                 <button class="sc-btn"
-                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || isUpgradingIwa || isDeletingSchema || hasOpenDialog || currentSchemaErrorCount > 0"
+                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || isExporting || isUpgradingIwa || isDeletingSchema || hasOpenDialog || currentSchemaErrorCount > 0"
                     (click)="validateReferences()">
                     <i class="pi pi-check-circle"></i>
                     Validate
                 </button>
                 <button class="sc-btn"
-                    [disabled]="!selectedSchemaId"
+                    [disabled]="!selectedSchemaId || isValidatingReferences || isExporting"
                     (click)="onExport()">
                     <i class="pi pi-download"></i>
                     Export
@@ -515,8 +515,8 @@
              [attr.aria-valuemax]="sidebarResize.maxWidthPercent"
              [attr.aria-valuenow]="sidebarResize.roundedWidth"
              tabindex="0"
-             (keydown)="sidebarResize.key($event)"
-             (pointerdown)="sidebarResize.start($event)"></div>
+             (keydown)="!isValidatingReferences && sidebarResize.key($event)"
+             (pointerdown)="!isValidatingReferences && sidebarResize.start($event)"></div>
 
         <!-- ═══════════════════════════════════════════════════════ CANVAS -->
         <div class="sc-canvas">
@@ -574,6 +574,7 @@
                                             [class.open]="identityMenu.overlayVisible"
                                             pTooltip="Schema details"
                                             tooltipPosition="bottom"
+                                            [disabled]="isValidatingReferences"
                                             (click)="identityMenu.toggle($event)">
                                         <i class="pi pi-info-circle"></i>
                                     </button>

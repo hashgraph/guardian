@@ -53,6 +53,8 @@ describe('Policy configuration schema reference validation', () => {
 
         expect(component.warningsListMap[policyRoot.id]).toEqual([finding.message]);
         expect(component.warningsListMap[moduleRoot.id]).toBeUndefined();
+        expect(component.referenceWarnings.has(finding.message)).toBe(true);
+        expect(component.referenceWarnings.has(block.warnings[0])).toBe(false);
         expect(component.errorsMap.block).toEqual(block.errors);
         expect(component.warningsListMap.block).toEqual(block.warnings);
         expect(component.infosListMap.block).toEqual(block.infos);
@@ -130,6 +132,19 @@ describe('Policy configuration schema reference validation', () => {
             expect(component.onSelect).not.toHaveBeenCalled();
             expect(component.loading).toBe(false);
         });
+
+        it(`separates several warnings with a blank line in the toast when the policy validation fails, warnings ${order}`, () => {
+            const second = { level: 'warning', message: 'The target field is missing.' };
+            const next = new Subject<{ warnings: unknown[] }>();
+            const component = createComponent(() => order === 'before' ? of({ warnings: [finding, second] }) : next,
+                () => throwError(() => ({ status: 500 })));
+
+            component.validationPolicy();
+            next.next({ warnings: [finding, second] });
+
+            expect(component.toastService.warn).toHaveBeenCalledWith(`${finding.message}\n\n${second.message}`,
+                'Validate policy', { sticky: true });
+        });
     }
 
     it('shows nothing extra when the policy validation fails without reference warnings', () => {
@@ -185,6 +200,44 @@ describe('Policy configuration schema reference validation', () => {
         expect(component.warningsListMap[policyRoot.id]).toBeUndefined();
         second.next({ warnings: [finding] });
         expect(component.warningsListMap[policyRoot.id]).toEqual([finding.message]);
+    });
+
+    for (const outcome of ['result', 'failure']) {
+        it(`keeps the newer warning when the earlier policy validation ${outcome} arrives last`, () => {
+            const firstPolicy = new Subject<unknown>();
+            const component = createComponent(() => of({ warnings: [] }), () => firstPolicy);
+            component.validationPolicy();
+            component.schemaService.validateReferences.mockReturnValue(of({ warnings: [finding] }));
+            component.policyEngineService.validate.mockReturnValue(of({ policy: { config: {} }, results: {} }));
+            component.validationPolicy();
+            expect(component.validationLevel).toBe('warning');
+            component.loading = true;
+
+            if (outcome === 'result') {
+                firstPolicy.next({ policy: { config: {} }, results: {} });
+            } else {
+                firstPolicy.error({ status: 500 });
+            }
+
+            expect(component.validationLevel).toBe('warning');
+            expect(component.warningsListMap[policyRoot.id]).toEqual([finding.message]);
+            expect(component.policyTemplate.rebuild).toHaveBeenCalledOnce();
+            expect(component.toastService.warn).not.toHaveBeenCalled();
+            expect(component.loading).toBe(true);
+        });
+    }
+
+    it('clears the loading screen when an earlier Validate answers after the panel was reset', () => {
+        const policy = new Subject<unknown>();
+        const component = createComponent(() => of({ warnings: [] }), () => policy);
+        component.loading = true;
+        component.validationPolicy();
+        component.validationRun++;
+
+        policy.next({ policy: { config: {} }, results: {} });
+
+        expect(component.policyTemplate.rebuild).not.toHaveBeenCalled();
+        expect(component.loading).toBe(false);
     });
 
     it('does not report a failed reference check of an earlier Validate after a newer one', () => {
