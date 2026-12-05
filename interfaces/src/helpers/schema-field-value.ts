@@ -3,6 +3,24 @@ import addFormats from 'ajv-formats';
 import moment from 'moment';
 import type { SchemaField } from '../interface/schema-field.interface.js';
 
+export function coerceConditionValue(value: any, type: string): any {
+    if (type === 'number' || type === 'integer') {
+        const n = Number(value);
+        return isNaN(n) ? value : n;
+    }
+    if (type === 'boolean') {
+        if (typeof value === 'boolean') { return value; }
+        const s = String(value).trim().toLowerCase();
+        if (s === 'true' || s === '1') { return true; }
+        if (s === 'false' || s === '0') { return false; }
+        return value;
+    }
+    if (type === 'string' && value !== null && value !== undefined) {
+        return String(value);
+    }
+    return value;
+}
+
 type FieldValueFormat = Pick<SchemaField, 'type' | 'format' | 'pattern' | 'customType'>;
 
 const numberPatterns = {

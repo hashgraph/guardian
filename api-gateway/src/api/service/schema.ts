@@ -1,9 +1,9 @@
-import { DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
+import { canReadSchema, DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaReferenceFinding, SchemaReferenceValidationRequest, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
 import { SchemaImportExport } from '@guardian/common/import-export/schema';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
-import { ApiAcceptedResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiGatewayTimeoutResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { Body, Controller, Delete, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Query, Req, Response, Version } from '@nestjs/common';
 import { Auth, AuthUser } from '#auth';
 import { Client, ClientProxy, Transport } from '@nestjs/microservices';
@@ -82,13 +82,7 @@ export class SingleSchemaApi {
             const guardians = new Guardians();
             const owner = new EntityOwner(user);
             const schema = await guardians.getSchemaById(user, schemaId);
-            if (!schema) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (schema.system && !schema.active && schema.owner !== user.username && schema.owner !== owner.creator) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (!schema.system && schema.status !== SchemaStatus.PUBLISHED && schema.owner !== owner.owner) {
+            if (!schema || !canReadSchema(schema, owner)) {
                 throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
             }
             SchemaHelper.updatePermission([schema], owner);
@@ -368,6 +362,147 @@ export class SchemaApi {
         }
     })
     client: ClientProxy;
+
+    @Post('/validate-references')
+    @Auth(
+        Permissions.SCHEMAS_SCHEMA_READ,
+        Permissions.SCHEMAS_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SCHEMA_UPDATE,
+        Permissions.SCHEMAS_SCHEMA_REVIEW,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_READ,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE,
+        Permissions.POLICIES_POLICY_UPDATE,
+        Permissions.POLICIES_POLICY_REVIEW,
+        Permissions.TOOLS_TOOL_UPDATE,
+        Permissions.TOOLS_TOOL_REVIEW
+    )
+    @ApiOperation({ summary: 'Check conditions and Repeatable Links for stale schema references.' })
+    @ApiBody({
+        schema: {
+            oneOf: [
+                {
+                    type: 'object', required: ['schemas'],
+                    properties: {
+                        schemas: {
+                            type: 'array', minItems: 1,
+                            items: {
+                                type: 'object', required: ['document'],
+                                description: 'A schema without id needs iri or document.$id.',
+                                properties: {
+                                    id: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' },
+                                    iri: { type: 'string' },
+                                    name: { type: 'string' },
+                                    document: { type: 'object' }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    type: 'object', required: ['schemaId'],
+                    properties: { schemaId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                },
+                {
+                    type: 'object', required: ['policyId'],
+                    properties: { policyId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                },
+                {
+                    type: 'object', required: ['toolId'],
+                    properties: { toolId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                }
+            ]
+        }
+    })
+    @ApiOkResponse({
+        description: 'The check succeeded. Warnings, if any, are returned in the warnings array.',
+        schema: {
+            type: 'object', required: ['warnings'],
+            properties: {
+                warnings: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        required: ['level', 'parentName', 'rule', 'ruleText', 'path', 'reason', 'message', 'identity', 'relatedIris'],
+                        properties: {
+                            level: { type: 'string', enum: ['warning'] },
+                            parentIri: { type: 'string' },
+                            parentName: { type: 'string' },
+                            rule: { type: 'string', enum: ['condition', 'link'] },
+                            ruleText: { type: 'string' },
+                            path: { type: 'array', items: { type: 'string' } },
+                            reason: { type: 'string' },
+                            message: { type: 'string' },
+                            identity: { type: 'string' },
+                            relatedIris: { type: 'array', items: { type: 'string' } }
+                        }
+                    }
+                }
+            }
+        }
+    })
+    @ApiBadRequestResponse({ description: 'The request does not match any of the request shapes.' })
+    @ApiForbiddenResponse({ description: 'The user has no permission for this kind of check.' })
+    @ApiGatewayTimeoutResponse({ description: 'The check did not answer in time. Nothing was checked; the action can continue.' })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { code: 500, message: 'Error message' }
+    })
+    @HttpCode(HttpStatus.OK)
+    async validateReferences(
+        @AuthUser() user: IAuthUser,
+        @Body() request: SchemaReferenceValidationRequest
+    ): Promise<{ warnings: SchemaReferenceFinding[] }> {
+        if (!request || typeof request !== 'object'
+            || ['schemas', 'schemaId', 'policyId', 'toolId'].filter(key => Object.hasOwn(request, key)).length !== 1) {
+            throw new HttpException('Provide a schema batch, schema id, policy id or tool id.', HttpStatus.BAD_REQUEST);
+        }
+        const validId = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id);
+        const valid = 'schemas' in request
+            ? Array.isArray(request.schemas) && request.schemas.length > 0
+                && request.schemas.every(schema => schema && typeof schema.document === 'object'
+                    && schema.document && !Array.isArray(schema.document)
+                    && (schema.id !== undefined ? validId(schema.id)
+                        : !!schema.iri || typeof schema.document.$id === 'string' && !!schema.document.$id)
+                    && (schema.iri === undefined || typeof schema.iri === 'string')
+                    && (schema.name === undefined || typeof schema.name === 'string'))
+            : 'schemaId' in request
+                ? validId(request.schemaId)
+                : 'policyId' in request ? validId(request.policyId) : validId(request.toolId);
+        if (!valid) {
+            throw new HttpException('Invalid reference validation input.', HttpStatus.BAD_REQUEST);
+        }
+        const regular = [Permissions.SCHEMAS_SCHEMA_READ, Permissions.SCHEMAS_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SCHEMA_UPDATE, Permissions.SCHEMAS_SCHEMA_REVIEW]
+            .some(permission => user.permissions.includes(permission));
+        const system = [Permissions.SCHEMAS_SYSTEM_SCHEMA_READ, Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE]
+            .some(permission => user.permissions.includes(permission));
+        const allowed = 'policyId' in request
+            ? [Permissions.POLICIES_POLICY_UPDATE, Permissions.POLICIES_POLICY_REVIEW]
+                .some(permission => user.permissions.includes(permission))
+            : 'toolId' in request
+                ? [Permissions.TOOLS_TOOL_UPDATE, Permissions.TOOLS_TOOL_REVIEW]
+                    .some(permission => user.permissions.includes(permission))
+                : regular || system;
+        if (!allowed) {
+            throw new HttpException('Insufficient permissions to validate references.', HttpStatus.FORBIDDEN);
+        }
+        const category = 'schemaId' in request || 'policyId' in request || 'toolId' in request || regular === system
+            ? undefined : system ? 'system' : 'regular';
+        let findings: SchemaReferenceFinding[];
+        try {
+            findings = await new Guardians().validateSchemaReferences(request, new EntityOwner(user), category);
+        } catch (error) {
+            if (error?.code === 'REQUEST_TIMEOUT') {
+                await this.logger.warn(error.message, ['API_GATEWAY'], user.id);
+                throw new HttpException('The schema reference check did not answer in time.', HttpStatus.GATEWAY_TIMEOUT);
+            }
+            await InternalException(error, this.logger, user.id);
+        }
+        return { warnings: findings };
+    }
 
     /**
      * 'Return a list of all schemas.
