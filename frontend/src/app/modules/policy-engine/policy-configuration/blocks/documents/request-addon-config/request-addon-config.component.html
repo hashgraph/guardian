@@ -111,18 +111,6 @@
         </p-select>
       </td>
     </tr>
-    <tr class="propRow">
-      <td class="propRowCol"></td>
-      <td class="propRowCell cellName">Preset</td>
-      <td class="propRowCell">
-        <p-toggleswitch
-          [(ngModel)]="properties.preset"
-          [disabled]="readonly"
-          (onChange)="onSave()">
-        </p-toggleswitch>
-      </td>
-    </tr>
-    @if (properties.preset) {
     <tr class="propHeader" (click)="onHide(propHidden, 'preset')">
       <td class="propRowCol"></td>
       <td class="propHeaderCell cellName request-addon-section-header" [attr.collapse]="propHidden.preset">
@@ -391,7 +379,6 @@
           }
         </td>
       </tr>
-    }
     }
   </table>
 }

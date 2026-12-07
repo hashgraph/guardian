@@ -63,7 +63,7 @@ describe('RequestDocumentBlockAddonComponent preset conditions', () => {
     };
     const data = (over: any = {}): any => ({
         schema: { iri: '#S', document: { $id: '#S', type: 'object', properties: {} } },
-        preset: true,
+        presetSchema: '#P',
         presetFields: [],
         presetConditions: [{ source: 'q.flag', target: 'rows.fy', value: 'true' }],
         ...over
@@ -77,5 +77,16 @@ describe('RequestDocumentBlockAddonComponent preset conditions', () => {
         expect(component.presetSource).toEqual({ q: { flag: true } });
         component.setData(data({ data: null }));
         expect(component.presetSource).toBeNull();
+    });
+
+    it('presets by the preset schema alone, with no Preset toggle', () => {
+        const component = make();
+        const readonlyMapping = [{ name: 'a', value: 'a', readonly: true }];
+        component.setData(data({ presetFields: readonlyMapping, data: row({ a: 1 }) }));
+        expect(component.needPreset).toBe(true);
+        expect(component.presetReadonlyFields).toHaveLength(1);
+        component.setData(data({ presetSchema: undefined, presetFields: readonlyMapping, data: row({ a: 1 }) }));
+        expect(component.needPreset).toBe(false);
+        expect(component.presetConditions).toBeNull();
     });
 });

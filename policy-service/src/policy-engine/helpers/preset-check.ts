@@ -150,7 +150,7 @@ export function presetConditionPaths(options: any): string[] {
  * @param schema schema of the block: conditions on a field it does not have are left out
  */
 function activeConditions(options: any, schema?: any): IPresetCondition[] {
-    if (!options?.presetSchema || !Array.isArray(options.presetConditions)) {
+    if (!options?.presetSchema || options.editType === 'edit' || !Array.isArray(options.presetConditions)) {
         return [];
     }
     // A condition whose target is gone from the block schema has nothing to hide or require

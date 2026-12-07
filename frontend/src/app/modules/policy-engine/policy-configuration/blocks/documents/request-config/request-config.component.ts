@@ -305,6 +305,10 @@ export class RequestConfigComponent implements OnInit {
 
     // ------------------------------------------------------------ conditions
 
+    public get isEditMode(): boolean {
+        return this.properties?.editType === 'edit';
+    }
+
     /** Visibility conditions: a field of this form is shown by a value of the preset document. */
     public get conditions(): any[] {
         return this.properties?.presetConditions || [];

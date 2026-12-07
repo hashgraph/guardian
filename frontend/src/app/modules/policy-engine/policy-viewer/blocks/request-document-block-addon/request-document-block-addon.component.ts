@@ -31,7 +31,7 @@ interface IRequestDocumentAddonData {
     hideWhenDiscontinued?: boolean;
     uiClass: string;
     dialogTitle: string;
-    preset: boolean;
+    presetSchema?: any;
     presetFields: any[];
     presetConditions?: any[];
     user?: { username?: string, hederaAccountId?: string };
@@ -173,14 +173,14 @@ export class RequestDocumentBlockAddonComponent
             this.isExist = true;
             this.relayerAccount = !!data.relayerAccount && !this.dryRun;
             this.enableAdditionalData = !!data.enableAdditionalData && !this.dryRun;
-            this.needPreset = data.preset;
+            this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
-            this.presetConditions = data.presetConditions || null;
+            this.presetConditions = (this.needPreset && data.presetConditions) || null;
             this.presetUser = data.user;
             this.restoreData = data.restoreData;
-            this.presetReadonlyFields = this.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
+            this.presetReadonlyFields = this.needPreset
+                ? this.presetFields.filter((item: any) => item.readonly && item.value)
+                : [];
             this.presetSource = null;
             if (this.needPreset && row) {
                 this.presetSource = this.getSource(row);

@@ -99,17 +99,6 @@
         </p-select>
       </td>
     </tr>
-    <tr class="propRow">
-      <td class="propRowCol"></td>
-      <td class="propRowCell cellName">Preset</td>
-      <td class="propRowCell">
-        <p-toggleswitch
-          [(ngModel)]="properties.preset"
-          [disabled]="readonly"
-          (onChange)="onSave()">
-        </p-toggleswitch>
-      </td>
-    </tr>
     <tr class="propHeader" (click)="onHide(propHidden, 'main')">
       <td class="propRowCol"></td>
       <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.main">
@@ -375,14 +364,20 @@
         <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.conditions">
           <i class="pi pi-chevron-down chevron-icon"></i>
           <span>Preset conditions</span>
+          @if (isEditMode) {
+            <span class="condition-off-chip">not applied in Edit mode</span>
+          }
         </td>
         <td class="propHeaderCell"></td>
       </tr>
       <tr class="propRow" [attr.collapse]="propHidden.conditions">
         <td class="propRowCol"></td>
         <td class="presetCell" colspan="2">
+          @if (isEditMode) {
+            <div class="condition-issue condition-edit-hint"><i class="pi pi-exclamation-triangle"></i> Conditions do not apply while Edit type is "Edit": the form changes an existing document and has no preset document to read them from. They stay saved and are ignored.</div>
+          }
           <div class="preset-hint">Show a field of this form only while a field of the preset document has the value. Otherwise the field is hidden and not submitted. Turn on Required to make users fill the field while it is shown.</div>
-          <div class="preset-list">
+          <div class="preset-list" [class.conditions-disabled]="isEditMode" [attr.inert]="isEditMode ? '' : null">
             @for (condition of conditions; track $index) {
               <div class="preset-item" [class.stale]="!!conditionIssue(condition)">
                 <div class="condition-line">
@@ -472,7 +467,7 @@
               </div>
             }
           </div>
-          @if (!readonly) {
+          @if (!readonly && !isEditMode) {
             <div class="preset-add">
               <button type="button" class="condition-add" (click)="addCondition()">
                 <i class="pi pi-plus"></i>

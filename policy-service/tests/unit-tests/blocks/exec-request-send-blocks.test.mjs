@@ -627,6 +627,20 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.match(res.error, /oy\) is required/);
         });
 
+        it('ignores the conditions in edit mode', async () => {
+            const ref = source({ q: { flag: false } });
+            const hiddenWithValue = docOf(fy);
+            const withOptions = (extra) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [flag], ...extra },
+                });
+                result._schema = schema;
+                return result;
+            };
+            assert.equal((await check(withOptions({}), hiddenWithValue, ref)).valid, false);
+            assert.equal((await check(withOptions({ editType: 'edit' }), hiddenWithValue, ref)).valid, true);
+        });
+
         it('the required toggle makes a shown optional field mandatory, off leaves it optional', async () => {
             const ref = source({ q: { flag: true } });
             const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy' };

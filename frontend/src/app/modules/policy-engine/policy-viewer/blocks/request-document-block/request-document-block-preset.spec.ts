@@ -79,4 +79,17 @@ describe('RequestDocumentBlockComponent.setData preset source', () => {
         expect(component.presetSource).toBeNull();
         expect(component.presetConditions).toHaveLength(1);
     });
+
+    it('keeps presetting by the preset schema alone, whatever the Preset toggle says', () => {
+        const component = make();
+        component.setData(data({ preset: false, data: row({ a: 1 }) }));
+        expect(component.needPreset).toBe(true);
+        expect(component.presetConditions).toHaveLength(1);
+    });
+
+    it('ignores the conditions in edit mode', () => {
+        const component = make();
+        component.setData(data({ editType: 'edit', data: row({ q: { flag: true } }) }));
+        expect(component.presetConditions).toBeNull();
+    });
 });

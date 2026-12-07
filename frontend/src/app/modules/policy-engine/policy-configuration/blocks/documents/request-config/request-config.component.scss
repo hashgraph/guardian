@@ -346,3 +346,19 @@ p-select.preset-select {
         background: var(--guardian-primary-background);
     }
 }
+
+.conditions-disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.condition-edit-hint {
+    margin-bottom: 8px;
+}
+
+.condition-off-chip {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--guardian-warning-color);
+}

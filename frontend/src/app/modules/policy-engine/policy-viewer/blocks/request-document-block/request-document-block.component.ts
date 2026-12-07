@@ -262,12 +262,13 @@ export class RequestDocumentBlockComponent
             this.isExist = true;
             this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
-            this.presetConditions = data.presetConditions || null;
+            // An edit changes the document itself, so there is no preset document to read conditions from
+            this.presetConditions = (this.needPreset && !this.edit && data.presetConditions) || null;
             this.presetUser = data.user;
             this.restoreData = data.restoreData;
-            this.presetReadonlyFields = this.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
+            this.presetReadonlyFields = this.needPreset
+                ? this.presetFields.filter((item: any) => item.readonly && item.value)
+                : [];
             this.presetSource = null;
             if (this.needPreset && row) {
                 this.presetSource = this.getSource(row);

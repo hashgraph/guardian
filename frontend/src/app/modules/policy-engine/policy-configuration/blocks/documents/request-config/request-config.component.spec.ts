@@ -380,3 +380,17 @@ describe('RequestConfigComponent visibility conditions', () => {
         expect(block.properties.presetConditions).toBeUndefined();
     });
 });
+
+describe('RequestConfigComponent edit mode', () => {
+    const load = (properties: any) => {
+        const component = new RequestConfigComponent(null as any);
+        component.currentBlock = { properties, moduleVariables: { schemas: [] } } as any;
+        component.ngOnInit();
+        return component;
+    };
+
+    it('conditions are off in Edit mode', () => {
+        expect(load({ editType: 'edit' }).isEditMode).toBe(true);
+        expect(load({ editType: 'new' }).isEditMode).toBe(false);
+    });
+});
