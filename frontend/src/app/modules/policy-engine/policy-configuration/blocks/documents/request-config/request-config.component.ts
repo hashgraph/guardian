@@ -19,8 +19,8 @@ export class RequestConfigComponent implements OnInit {
     @Input('readonly') readonly!: boolean;
     @Output() onInit = new EventEmitter();
 
-    private moduleVariables!: IModuleVariables | null;
-    private item!: PolicyBlock;
+    protected moduleVariables!: IModuleVariables | null;
+    protected item!: PolicyBlock;
 
     propHidden: any = {
         main: false,
@@ -35,19 +35,19 @@ export class RequestConfigComponent implements OnInit {
 
     /** One row per root field of the block schema, then nested and stale mappings. */
     public rows: IPresetRow[] = [];
-    private rootRows: IPresetRow[] = [];
-    private sourceNodes = new Map<string, any>();
+    protected rootRows: IPresetRow[] = [];
+    protected sourceNodes = new Map<string, any>();
     public mappedCount = 0;
     /** Nested fields of the block schema that can still be added as preset targets, grouped by sub-schema. */
     public nestedTargetGroups: IPresetGroup[] = [];
     public newNestedTarget: string | null = null;
     public hasBlockSchema = false;
 
-    private sources: IPresetSource[] = [];
-    private targetNodes = new Map<string, any>();
-    private extraNested = new Set<string>();
-    private presetKey = '';
-    private optionsCache = new Map<string, IPresetGroup[]>();
+    protected sources: IPresetSource[] = [];
+    protected targetNodes = new Map<string, any>();
+    protected extraNested = new Set<string>();
+    protected presetKey = '';
+    protected optionsCache = new Map<string, IPresetGroup[]>();
 
     public idTypeOptions = [
         { label: 'None', value: '' },
@@ -72,7 +72,7 @@ export class RequestConfigComponent implements OnInit {
         { label: 'Current user account', value: 'current' },
     ];
 
-    constructor(private dialogService: DialogService) {
+    constructor(protected dialogService: DialogService) {
     }
 
     ngOnInit(): void {
@@ -94,13 +94,8 @@ export class RequestConfigComponent implements OnInit {
         this.moduleVariables = block.moduleVariables;
         this.item = block;
         this.properties = block.properties;
-        this.properties.editType = this.properties.editType || 'new';
-        this.properties.uiMetaData = this.properties.uiMetaData || {};
-        this.properties.uiMetaData.type = this.properties.uiMetaData.type || 'page';
+        this.applyDefaults();
         this.properties.presetFields = this.properties.presetFields || [];
-        if (this.properties.enableAdditionalData === undefined) {
-            this.properties.enableAdditionalData = false;
-        }
 
         this.schemas = this.moduleVariables?.schemas || [];
 
@@ -110,6 +105,16 @@ export class RequestConfigComponent implements OnInit {
             this.properties.presetFields = [];
         }
         this.buildModel();
+    }
+
+    /** Defaults of the properties this block type owns. */
+    protected applyDefaults() {
+        this.properties.editType = this.properties.editType || 'new';
+        this.properties.uiMetaData = this.properties.uiMetaData || {};
+        this.properties.uiMetaData.type = this.properties.uiMetaData.type || 'page';
+        if (this.properties.enableAdditionalData === undefined) {
+            this.properties.enableAdditionalData = false;
+        }
     }
 
     onHide(item: any, prop: any) {
@@ -122,18 +127,18 @@ export class RequestConfigComponent implements OnInit {
 
     // ---------------------------------------------------------------- preset
 
-    private get blockSchema(): any {
+    protected get blockSchema(): any {
         return this.schemas?.find(e => e.value == this.properties?.schema)?.data;
     }
 
-    private get presetSchemaData(): any {
+    protected get presetSchemaData(): any {
         return this.schemas?.find(e => e.value == this.properties?.presetSchema)?.data;
     }
 
     /**
      * Rebuilds the rows and the source lists from the schemas and the stored mappings.
      */
-    private buildModel() {
+    protected buildModel() {
         const target = this.blockSchema;
         const preset = this.presetSchemaData;
         this.hasBlockSchema = !!target;
@@ -203,7 +208,7 @@ export class RequestConfigComponent implements OnInit {
             : [];
     }
 
-    private createRow(name: string): IPresetRow {
+    protected createRow(name: string): IPresetRow {
         const node = this.targetNodes.get(name);
         return {
             name,
@@ -221,7 +226,7 @@ export class RequestConfigComponent implements OnInit {
      * True if the row is mapped to a preset field that is not in the preset schema any more
      * (renamed or removed). The special values of the user are not preset fields.
      */
-    private isSourceMissing(name: string): boolean {
+    protected isSourceMissing(name: string): boolean {
         const value = this.properties.presetFields.find((e: any) => e.name === name)?.value;
         if (!value || value === 'username' || value === 'hederaAccountId') {
             return false;
@@ -233,7 +238,7 @@ export class RequestConfigComponent implements OnInit {
      * Array levels are stored with the mapping, so they go stale when a schema gains or loses
      * an array. Recomputes them for the nested mappings whose two fields still exist.
      */
-    private refreshLevels() {
+    protected refreshLevels() {
         for (const entry of this.properties.presetFields) {
             if (!entry?.value || !PresetPath.isNested(entry)) {
                 continue;
@@ -393,7 +398,7 @@ export class RequestConfigComponent implements OnInit {
      * Groups the fields of a schema the way the schema editor's reference picker does:
      * one group per (sub-)schema, with the field label, its full path and its type.
      */
-    private buildGroups(
+    protected buildGroups(
         schema: any,
         accept: (node: any) => boolean,
         mismatch?: (node: any) => boolean,
@@ -437,7 +442,7 @@ export class RequestConfigComponent implements OnInit {
         return groups;
     }
 
-    private subSchemaName(field: any): string {
+    protected subSchemaName(field: any): string {
         const found = this.schemas?.find((e) => e.value === field?.type)?.data;
         return found?.name || field?.description || field?.name || '';
     }
@@ -509,7 +514,7 @@ export class RequestConfigComponent implements OnInit {
         this.changed();
     }
 
-    private setSourceQuiet(row: IPresetRow, value: string) {
+    protected setSourceQuiet(row: IPresetRow, value: string) {
         const entry = { name: row.name, title: row.title, value, readonly: false };
         this.properties.presetFields.push(entry);
     }
@@ -526,7 +531,7 @@ export class RequestConfigComponent implements OnInit {
      * Keeps the array levels of nested mappings (they decide how a deeper source is
      * flattened). Plain mappings are stored exactly as before.
      */
-    private syncLevels(entry: any) {
+    protected syncLevels(entry: any) {
         if (PresetPath.isNested(entry)) {
             const source = this.sources.find((e) => e.name === entry.value);
             entry.nameLevel = this.targetNodes.get(entry.name)?.arrayLvl;
@@ -540,7 +545,7 @@ export class RequestConfigComponent implements OnInit {
     /**
      * Removes entries without a source (old policies stored one for every field) and saves.
      */
-    private changed() {
+    protected changed() {
         this.properties.presetFields = this.properties.presetFields.filter((e: any) => !!e.value);
         this.buildModel();
         this.onSave();

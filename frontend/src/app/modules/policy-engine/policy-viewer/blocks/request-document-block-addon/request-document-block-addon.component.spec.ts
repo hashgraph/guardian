@@ -52,3 +52,30 @@ describe('RequestDocumentBlockAddonComponent.getJson user mappings', () => {
         expect(json).toEqual({ owner: 'registry', acc: '0.0.1' });
     });
 });
+
+describe('RequestDocumentBlockAddonComponent preset conditions', () => {
+    const make = () => {
+        const component: any = Object.create(RequestDocumentBlockAddonComponent.prototype);
+        component.user = { username: 'alice', hederaAccountId: '0.0.7', location: 'LOCAL' };
+        component.dryRun = false;
+        component.preset = () => { };
+        return component;
+    };
+    const data = (over: any = {}): any => ({
+        schema: { iri: '#S', document: { $id: '#S', type: 'object', properties: {} } },
+        preset: true,
+        presetFields: [],
+        presetConditions: [{ source: 'q.flag', target: 'rows.fy', value: 'true' }],
+        ...over
+    });
+    const row = (subject: any) => ({ document: { credentialSubject: [subject] } });
+
+    it('takes the conditions and the source from the preset row, and drops the source without a row', () => {
+        const component = make();
+        component.setData(data({ data: row({ q: { flag: true } }) }));
+        expect(component.presetConditions).toHaveLength(1);
+        expect(component.presetSource).toEqual({ q: { flag: true } });
+        component.setData(data({ data: null }));
+        expect(component.presetSource).toBeNull();
+    });
+});
