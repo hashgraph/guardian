@@ -144,7 +144,7 @@ function isEmpty(value: any): boolean {
 }
 
 /**
- * Submitted document with the readonly preset values written over it (user values are unknown here).
+ * Submitted document with the readonly preset values and the submitting user's values written over it (other user values are unknown here).
  */
 function withReadonlyValues(
     document: any,

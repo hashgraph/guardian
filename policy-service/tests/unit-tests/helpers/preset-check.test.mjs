@@ -43,4 +43,47 @@ describe('checkReadonlyPreset: user mappings', () => {
         const mapping = { name: 'developer', title: 'Developer', value: 'username', readonly: false };
         assert.deepEqual(run(mapping, { developer: 'Other' }), { valid: true });
     });
+
+    it('checks a nested target against the user value', () => {
+        const nestedSchema = {
+            fields: [{
+                name: 'project', title: 'Project', type: '#Project', isArray: false, isRef: true,
+                fields: [{ name: 'developer', title: 'Developer', type: 'string', isArray: false, isRef: false }],
+            }],
+            conditions: [],
+        };
+        const mapping = { name: 'project.developer', title: 'Developer', value: 'username', readonly: true };
+        const check = (submitted) => checkReadonlyPreset(
+            { presetSchema: '#Preset', presetFields: [mapping] }, nestedSchema, submitted, presetDocument, user
+        );
+        assert.deepEqual(check({ project: { developer: user.username } }), { valid: true });
+        const result = check({ project: { developer: 'Other' } });
+        assert.isFalse(result.valid);
+        assert.equal(result.error, 'Readonly preset field (project.developer) can not be modified.');
+    });
+
+    it('evaluates conditions with the user value of a readonly mapping', () => {
+        const conditional = {
+            fields: [
+                { name: 'developer', title: 'Developer', type: 'string', isArray: false, isRef: false },
+                { name: 'note', title: 'Note', type: 'string', isArray: false, isRef: false },
+            ],
+            conditions: [{
+                ifCondition: { field: { name: 'developer' }, fieldValue: user.username },
+                thenFields: [{ name: 'note' }],
+                elseFields: [],
+            }],
+        };
+        const documentWithNote = { document: { credentialSubject: [{ note: 'Preset note' }] } };
+        const mappings = [
+            { name: 'note', title: 'Note', value: 'note', readonly: true },
+            { name: 'developer', title: 'Developer', value: 'username', readonly: true },
+        ];
+        // The submission omits both. `note` is shown for this user, so its absence is reported first
+        const result = checkReadonlyPreset(
+            { presetSchema: '#Preset', presetFields: mappings }, conditional, {}, documentWithNote, user
+        );
+        assert.isFalse(result.valid);
+        assert.equal(result.error, 'Readonly preset field (note) can not be modified.');
+    });
 });
