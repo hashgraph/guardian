@@ -20,7 +20,7 @@ import { VcDocument } from '@guardian/common/entity/vc-document';
  *  e.g. "document.credentialSubject[0].field3" → "document.credentialSubject.0.field3"
  */
 function normalisePath(field: string): string {
-    return field.replace(/\[(\d+)\]/g, '.$1');
+    return field.replaceAll(/\[(\d+)\]/g, '.$1');
 }
 
 type FilterOperator = PolicyDataFilterOperator;

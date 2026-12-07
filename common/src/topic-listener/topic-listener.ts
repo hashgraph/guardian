@@ -68,7 +68,7 @@ export class TopicListener {
 
     public setStartMessage(sequenceNumber: number): TopicListener {
         if (typeof sequenceNumber === 'number') {
-            if (isFinite(sequenceNumber) && sequenceNumber > -2) {
+            if (Number.isFinite(sequenceNumber) && sequenceNumber > -2) {
                 this._startNumber = sequenceNumber;
             } else {
                 throw new Error('Invalid arguments');
@@ -125,7 +125,7 @@ export class TopicListener {
             await TopicListener.channel.publish(`${ListenerEvents.CONFIRM_LISTENER_MESSAGE}.${this._listenerId}`, index);
 
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     }

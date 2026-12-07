@@ -286,7 +286,7 @@ export class MessagesReport {
                         dryRun: ref.dryRun,
                         mockId: ref.mockId,
                     });
-                } catch (error) {
+                } catch {
                     return;
                 }
             }
@@ -416,7 +416,7 @@ export class MessagesReport {
             try {
                 const { topicId } = HederaDid.parse(did);
                 topics.add(topicId);
-            } catch (error) {
+            } catch {
                 continue;
             }
         }
@@ -439,7 +439,7 @@ export class MessagesReport {
                         this.users.set(document.did, document.toJson());
                     }
                 }
-            } catch (error) {
+            } catch {
                 continue;
             }
         }
@@ -500,7 +500,7 @@ export class MessagesReport {
                 dryRun: ref.dryRun,
                 mockId: ref.mockId,
             });
-        } catch (error) {
+        } catch {
             return null;
         }
     }

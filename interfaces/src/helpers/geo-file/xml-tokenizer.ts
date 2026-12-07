@@ -54,21 +54,21 @@ export class XmlTokenizer {
             if (this.section) {
                 const delimiter = this.section === 'comment' ? '-->' : ']]>';
                 const end = this.buffer.indexOf(delimiter, this.cursor);
-                const contentEnd = end < 0
+                const contentEnd = end === -1
                     ? Math.max(this.cursor, this.buffer.length - (final ? 0 : 2))
                     : end;
                 if (this.section === 'cdata' && contentEnd > this.cursor) {
                     this.emit({ type: 'text', value: this.buffer.slice(this.cursor, contentEnd) });
                 }
                 this.cursor = contentEnd;
-                if (end < 0) { return; }
+                if (end === -1) { return; }
                 this.cursor = end + delimiter.length;
                 this.section = null;
                 continue;
             }
             if (this.buffer[this.cursor] !== '<') {
                 const index = this.buffer.indexOf('<', this.cursor);
-                if (index < 0) {
+                if (index === -1) {
                     this.emitText(this.buffer.slice(this.cursor), final);
                     this.cursor = this.buffer.length;
                     return;
@@ -90,7 +90,7 @@ export class XmlTokenizer {
             }
             if (this.buffer.startsWith('<?', this.cursor)) {
                 const end = this.buffer.indexOf('?>', this.cursor + 2);
-                if (end < 0) { return; }
+                if (end === -1) { return; }
                 this.cursor = end + 2;
                 continue;
             }
@@ -147,7 +147,7 @@ export class XmlTokenizer {
             const quote = rest[0];
             if (quote !== '"' && quote !== '\'') { return false; }
             const end = rest.indexOf(quote, 1);
-            if (end < 0 || rest.slice(1, end).includes('<')) { return false; }
+            if (end === -1 || rest.slice(1, end).includes('<')) { return false; }
             rest = rest.slice(end + 1);
         }
         return true;
@@ -220,7 +220,7 @@ export class XmlTokenizer {
             }
         }
         if (!value) { return; }
-        const decoded = value.replace(
+        const decoded = value.replaceAll(
             /&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g,
             (_match, entity: string) => this.decodeEntity(entity)
         );

@@ -140,7 +140,7 @@ export class GeospatialFileValidator {
             if (located.unchanged) { continue; }
             const check = validateGeoJsonValue(located.value);
             if (!check.valid) {
-                const reason = check.reason?.replace(/\$/g, () => located.path);
+                const reason = check.reason?.replaceAll('$', () => located.path);
                 await this.failValue(located.path, `The geospatial value at ${located.path} is not valid GeoJSON (RFC 7946): ${reason}`, userId);
             }
             const polygonError = polygonValueError(located.value);
@@ -186,12 +186,12 @@ export class GeospatialFileValidator {
         }
         let measured = length;
         const inspection = checkContent ? new ContentInspection() : undefined;
-        const gzip = prefix.length >= 2 && prefix[0] === 0x1f && prefix[1] === 0x8b;
+        const gzip = prefix.length >= 2 && prefix[0] === 0x1F && prefix[1] === 0x8B;
         if (gzip) {
             measured = await this.validateGzip(link, path, fileId, length, userId, inspection);
         }
         const zip = prefix.length >= 4 &&
-            prefix[0] === 0x50 && prefix[1] === 0x4b && prefix[2] === 0x03 && prefix[3] === 0x04;
+            prefix[0] === 0x50 && prefix[1] === 0x4B && prefix[2] === 0x03 && prefix[3] === 0x04;
         if (zip) {
             let buffer: Buffer;
             try {
@@ -302,7 +302,7 @@ export class GeospatialFileValidator {
             await this.fail(link, path, `The geospatial file ${this.fileName(link)} is empty.`, userId, 0);
         }
         const zip = head.length >= 4 &&
-            head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+            head[0] === 0x50 && head[1] === 0x4B && head[2] === 0x03 && head[3] === 0x04;
         if (zip || (link.format !== 'geojson' && link.format !== 'kml')) {
             await this.fail(
                 link,
