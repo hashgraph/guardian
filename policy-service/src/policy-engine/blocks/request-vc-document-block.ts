@@ -392,7 +392,7 @@ export class RequestVcDocumentBlock {
         user?: PolicyUser
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        return checkReadonlyPreset(options, this._schema, document, documentRef, user);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {

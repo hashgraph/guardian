@@ -42,12 +42,14 @@ export function validateReadonlyPresets(
  * @param schema schema of the block (its fields and conditions)
  * @param document submitted document
  * @param documentRef preset document
+ * @param user submitting user: `username` and `hederaAccountId` mappings expect its values
  */
 export function checkReadonlyPreset(
     options: any,
     schema: any,
     document: any,
-    documentRef: VcDocumentCollection
+    documentRef: VcDocumentCollection,
+    user?: { username?: string, hederaAccountId?: string }
 ): CheckResult {
     if (
         !options.presetFields ||
@@ -78,7 +80,7 @@ export function checkReadonlyPreset(
     );
     // Conditions are evaluated on the submitted document with the readonly preset values on top.
     // A readonly value the user can not change must not be dodged by editing the condition input
-    const hiddenCheckDocument = withReadonlyValues(document, readonly, presetDocumentCopy, schema);
+    const hiddenCheckDocument = withReadonlyValues(document, readonly, presetDocumentCopy, schema, user);
     for (const field of readonly) {
         // The form does not fill an incompatible nested mapping, so there is no value to compare.
         // A plain root mapping is always copied as before
@@ -89,9 +91,11 @@ export function checkReadonlyPreset(
         const actualRaw = nested
             ? PresetPath.read(document, field.name)
             : document[field.name];
-        const expectedRaw = nested
-            ? PresetPath.sourceValue(presetDocumentCopy, field)
-            : presetDocumentCopy[field.value];
+        const expectedRaw = isUserMapping(field)
+            ? userMappingValue(field, schema, user)
+            : nested
+                ? PresetPath.sourceValue(presetDocumentCopy, field)
+                : presetDocumentCopy[field.value];
         // The submitted document is already stamped with this schema's `type`/`@context`
         // on sub-schema objects, the preset has the other schema's: compare data only
         const targetField = PresetPath.findField(schema?.fields, field.name);
@@ -113,6 +117,22 @@ export function checkReadonlyPreset(
 }
 
 /**
+ * True for a mapping that takes the value from the user, not from the preset document.
+ */
+function isUserMapping(mapping: { value?: string }): boolean {
+    return mapping.value === 'username' || mapping.value === 'hederaAccountId';
+}
+
+/**
+ * Value the form puts in the target of a user mapping, shaped as `PresetPath.read` of the target path.
+ * It is built by the same `PresetPath.fill` the form uses, so a target the form leaves empty expects nothing.
+ */
+function userMappingValue(mapping: IPresetFieldMapping, schema: any, user?: { username?: string, hederaAccountId?: string }): any {
+    const filled = PresetPath.fill({}, [mapping], schema?.fields, user || {});
+    return PresetPath.read(filled, mapping.name);
+}
+
+/**
  * True for a missing value, or for a list whose entries are all missing (an array path
  * where every entry hides the field).
  */
@@ -126,12 +146,22 @@ function isEmpty(value: any): boolean {
 /**
  * Submitted document with the readonly preset values written over it (user values are unknown here).
  */
-function withReadonlyValues(document: any, readonly: any[], presetDocument: any, schema: any): any {
-    const mappings = readonly.filter(
-        (item: any) => item.value !== 'username' && item.value !== 'hederaAccountId'
-    );
+function withReadonlyValues(
+    document: any,
+    readonly: any[],
+    presetDocument: any,
+    schema: any,
+    user?: { username?: string, hederaAccountId?: string }
+): any {
+    const mappings = readonly.filter((item: any) => !isUserMapping(item));
     const filled = PresetPath.fill(presetDocument, mappings, schema?.fields, {});
     const merged = JSON.parse(JSON.stringify(document));
+    for (const mapping of readonly.filter(isUserMapping)) {
+        const value = userMappingValue(mapping, schema, user);
+        if (value !== undefined) {
+            PresetPath.write(merged, schema?.fields, mapping.name, value);
+        }
+    }
     for (const mapping of mappings) {
         if (!PresetPath.isNested(mapping)) {
             if (filled[mapping.name] !== undefined) {
