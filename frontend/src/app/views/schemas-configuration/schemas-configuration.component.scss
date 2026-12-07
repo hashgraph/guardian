@@ -4,6 +4,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
 
 :host {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -30,6 +31,16 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     overflow: hidden;
     font-family: var(--font-family-inter, 'Inter', sans-serif);
     color: var(--guardian-font-color, #23252E);
+}
+
+.sc-restore-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--guardian-background);
 }
 
 /* ── Top nav ── */

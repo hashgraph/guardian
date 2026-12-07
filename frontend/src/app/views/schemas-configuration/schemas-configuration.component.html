@@ -14,7 +14,12 @@
         </span>
     }
 </ng-template>
-<div class="sc-page">
+@if (restoringPlace) {
+    <div class="sc-restore-overlay" role="status" aria-label="Opening your place in the schema editor">
+        <p-progressSpinner [style]="{ width: '48px', height: '48px' }"></p-progressSpinner>
+    </div>
+}
+<div class="sc-page" [attr.inert]="restoringPlace ? '' : null">
 
     <header class="sc-topnav">
         <nav class="sc-breadcrumb">

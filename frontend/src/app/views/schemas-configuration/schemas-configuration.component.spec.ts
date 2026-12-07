@@ -4740,4 +4740,505 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.router.navigate).toHaveBeenCalledWith(['task', 'system'], expect.anything());
         });
     });
+
+    describe('editor place across a page reload', () => {
+        const key = 'sc-editor-location';
+        const where = '/schema-configuration|root';
+
+        afterEach(() => sessionStorage.removeItem(key));
+
+        function placeComponent(): any {
+            const deep: any = makeSchema({ id: 'deep', iri: '#deep', fields: [makeField({ name: 'leaf' })] });
+            const toDeep = makeField({ name: 'toDeep', type: '#deep', isRef: true, fields: deep.fields });
+            const middle: any = makeSchema({ id: 'middle', iri: '#middle', fields: [toDeep] });
+            const toMiddle = makeField({ name: 'toMiddle', type: '#middle', isRef: true, fields: middle.fields });
+            const root: any = makeSchema({ id: 'root', iri: '#root', fields: [makeField({ name: 'text' }), toMiddle] });
+            const component = createComponent({ schemas: [root, middle, deep], selectedSchema: root });
+            stubDrillPlumbing(component);
+            component.route = { snapshot: { queryParamMap: { get: () => 'root' } } };
+            component.pendingSubSchemaLoads = 0;
+            component.schemaLoading = false;
+            component.templateLoading = false;
+            component.activeTab = 'builder';
+            component.activeDrillTab = 'fields';
+            component.rebuildPreview = () => { };
+            component.loadPreviewFormulas = () => { };
+            component.previewBuiltFor = { schema: null, version: 0, path: '' };
+            component.reloads = 0;
+            component.reloadPage = () => { component.reloads++; };
+            return { component, root, middle, deep, toMiddle, toDeep };
+        }
+
+        function store(place: any): void {
+            sessionStorage.setItem(key, JSON.stringify({ where, path: [], field: '', tab: 'builder', drillTab: 'fields', ...place }));
+        }
+
+        function drillPath(component: any): string[] {
+            return component.drillStack.map((e: any) => e.fieldName);
+        }
+
+        it('saves the screen, schema, drill path, field and tabs when the page unloads', () => {
+            const { component, toMiddle, toDeep } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedField = toDeep;
+            component.activeTab = 'preview';
+            component.activeDrillTab = 'conditions';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '')).toEqual({
+                where, path: ['toMiddle'], field: 'toDeep', tab: 'preview', drillTab: 'conditions'
+            });
+        });
+
+        it('opens the saved path, field and tabs once nothing is loading', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle', 'toDeep'], field: 'leaf', tab: 'preview', drillTab: 'conditions' });
+            component.restorePlace = component.takePlace();
+            component.schemasLoading = true;
+
+            component.ngDoCheck();
+            expect(component.isDrilling).toBe(false);
+            expect(component.restoringPlace).toBe(true);
+
+            component.schemasLoading = false;
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle', 'toDeep']);
+            expect(component.selectedField.name).toBe('leaf');
+            expect(component.activeTab).toBe('preview');
+            expect(component.activeDrillTab).toBe('conditions');
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('waits while the schema, a sub-schema or the template is loading', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            for (const flag of ['schemaLoading', 'templateLoading']) {
+                component[flag] = true;
+                component.ngDoCheck();
+                expect(component.isDrilling).toBe(false);
+                component[flag] = false;
+            }
+            component.pendingSubSchemaLoads = 1;
+            component.ngDoCheck();
+            expect(component.isDrilling).toBe(false);
+
+            component.pendingSubSchemaLoads = 0;
+            component.ngDoCheck();
+            expect(drillPath(component)).toEqual(['toMiddle']);
+        });
+
+        it('waits for a sub-schema whose target is still loading instead of stopping above it', () => {
+            const { component, root, deep } = placeComponent();
+            component.schemas = [root, deep];
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.pendingSubSchemaLoads = 1;
+            component.ngDoCheck();
+            expect(component.restoringPlace).toBe(true);
+
+            component.schemas = [root, makeSchema({ id: 'middle', iri: '#middle', fields: [] }), deep];
+            component.pendingSubSchemaLoads = 0;
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle']);
+        });
+
+        it('stops quietly at the last level that still exists', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle', 'gone'], field: 'toDeep' });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle']);
+            expect(component.selectedField).toBeNull();
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('ignores a place saved for another schema or another screen', () => {
+            const { component } = placeComponent();
+            store({ where: '/schema-configuration|other', path: ['toMiddle'] });
+            expect(component.takePlace()).toBeNull();
+            store({ where: '/schema-template-preview|root', path: ['toMiddle'] });
+            expect(component.takePlace()).toBeNull();
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('ignores a damaged record', () => {
+            const { component } = placeComponent();
+            sessionStorage.setItem(key, '{not json');
+            expect(component.takePlace()).toBeNull();
+            sessionStorage.setItem(key, JSON.stringify({ where, path: 'toMiddle' }));
+            expect(component.takePlace()).toBeNull();
+            expect(component.takePlace()).toBeNull();
+        });
+
+        it('saves the same place again when the page unloads before it was opened', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle', 'toDeep'], field: 'leaf' });
+            component.restorePlace = component.takePlace();
+            component.schemaLoading = true;
+            component.ngDoCheck();
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual(['toMiddle', 'toDeep']);
+        });
+
+        it('does not save a drill left over from another root schema', () => {
+            const { component, toMiddle } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [makeField({ name: 'toMiddle' })] });
+            component.activeTab = 'preview';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '')).toEqual(expect.objectContaining({
+                where: '/schema-configuration|first', path: []
+            }));
+        });
+
+        it('keeps the whole saved path when the page unloads while an entered level is still loading', () => {
+            const { component } = placeComponent();
+            const enter = component.enterSubSchema.bind(component);
+            component.enterSubSchema = (field: any, event: Event) => { enter(field, event); component.pendingSubSchemaLoads = 1; };
+            store({ path: ['toMiddle', 'toDeep'], field: 'leaf' });
+            component.restorePlace = component.takePlace();
+            component.ngDoCheck();
+            expect(drillPath(component)).toEqual(['toMiddle']);
+
+            component.rememberPlace();
+
+            const next = placeComponent().component;
+            next.restorePlace = next.takePlace();
+            expect(next.restorePlace.path).toEqual(['toMiddle', 'toDeep']);
+            next.ngDoCheck();
+            expect(drillPath(next)).toEqual(['toMiddle', 'toDeep']);
+            expect(next.selectedField.name).toBe('leaf');
+        });
+
+        it('drops the saved place when another schema opens before it was restored', () => {
+            const { component, toMiddle } = placeComponent();
+            store({ path: ['toMiddle'], tab: 'preview' });
+            component.restorePlace = component.takePlace();
+            component.schemaLoading = true;
+            component.ngDoCheck();
+
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [makeField({ ...toMiddle })] });
+            component.schemaLoading = false;
+            component.ngDoCheck();
+
+            expect(component.isDrilling).toBe(false);
+            expect(component.activeTab).toBe('builder');
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('keeps Builder and Fields when the saved path stops above a missing level', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle', 'gone'], tab: 'preview', drillTab: 'conditions' });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle']);
+            expect(component.activeTab).toBe('builder');
+            expect(component.activeDrillTab).toBe('fields');
+        });
+
+        it('keeps the path when a new schema gets its id on the first save', () => {
+            const { component, root, toMiddle } = placeComponent();
+            root.id = undefined;
+            root._id = undefined;
+            component.enterSubSchema(toMiddle, new Event('click'));
+            root.id = 'root';
+            root._id = 'root';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual(['toMiddle']);
+        });
+
+        it('does not save a path whose levels were opened under different root schemas', () => {
+            const { component, root, toMiddle, toDeep } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [] });
+            component.enterSubSchema(toDeep, new Event('click'));
+            component.selectedSchema = root;
+            component.activeTab = 'preview';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual([]);
+        });
+
+        it('does not save a drill opened in another version of the same schema', () => {
+            const { component, root, toMiddle } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedSchema = makeSchema({ id: 'second', iri: '#second', uuid: root.uuid, fields: [toMiddle] });
+            component.activeTab = 'preview';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual([]);
+        });
+
+        it('saves nothing at the root when only the hidden drilled tab is Conditions', () => {
+            const { component } = placeComponent();
+            component.activeDrillTab = 'conditions';
+
+            component.rememberPlace();
+
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('waits while the root schema is still loading after a refresh', () => {
+            const { component, root } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.selectedSchema = null;
+            component.schemaLoading = true;
+
+            component.ngDoCheck();
+            expect(component.restoringPlace).toBe(true);
+
+            component.selectedSchema = root;
+            component.schemaLoading = false;
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle']);
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('stops at the root when the saved path names a plain field', () => {
+            const { component } = placeComponent();
+            store({ path: ['text'] });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual([]);
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('selects a saved field that sits inside a condition', () => {
+            const { component, root } = placeComponent();
+            const inside = makeField({ name: 'inside' });
+            root.conditions = [{ thenFields: [inside], elseFields: [] }];
+            store({ field: 'inside', tab: 'preview' });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(component.selectedField).toBe(inside);
+        });
+
+        it('reopens a sub-schema entered from a condition', () => {
+            const { component, root, middle } = placeComponent();
+            const inside = makeField({ name: 'inside', type: '#middle', isRef: true, fields: middle.fields });
+            root.conditions = [{ thenFields: [], elseFields: [inside] }];
+            store({ path: ['inside'] });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['inside']);
+            expect(component.drillStack[0].field).toBe(inside);
+        });
+
+        it('reads the saved place when the editor starts', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+
+            try {
+                component.ngOnInit();
+            } catch {
+            }
+
+            expect(component.restoringPlace).toBe(true);
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('does not show the New schema dialog when Back leads to it during the restore', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.schemasLoading = true;
+            component.ngDoCheck();
+
+            component.route = { snapshot: { queryParamMap: { get: () => null } } };
+            component.showNewSchemaDialog = true;
+            component.ngDoCheck();
+
+            expect(component.showNewSchemaDialog).toBe(false);
+            expect(component.restoringPlace).toBe(true);
+            expect(component.reloads).toBe(1);
+        });
+
+        it('removes a record left in storage when the page is shown again from the browser cache', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+
+            component.forgetPlace();
+
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('saves nothing when the editor is at the root on Builder with no field', () => {
+            const { component } = placeComponent();
+
+            component.rememberPlace();
+
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('still saves a selected root field and an open Preview', () => {
+            const { component, root } = placeComponent();
+            component.selectedField = root.fields[0];
+            component.rememberPlace();
+            expect(JSON.parse(sessionStorage.getItem(key) || '').field).toBe('text');
+
+            sessionStorage.removeItem(key);
+            component.selectedField = null;
+            component.activeTab = 'preview';
+            component.rememberPlace();
+            expect(JSON.parse(sessionStorage.getItem(key) || '').tab).toBe('preview');
+        });
+
+        it('shows the normal error without a reload when the schema fails to load at the same address', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.selectedSchema = null;
+
+            component.ngDoCheck();
+
+            expect(component.restoringPlace).toBe(false);
+            expect(component.reloads).toBe(0);
+        });
+
+        it('reloads the page when Back opens another schema during the restore', () => {
+            const { component } = placeComponent();
+            const enter = component.enterSubSchema.bind(component);
+            component.enterSubSchema = (field: any, event: Event) => { enter(field, event); component.pendingSubSchemaLoads = 1; };
+            store({ path: ['toMiddle', 'toDeep'] });
+            component.restorePlace = component.takePlace();
+            component.ngDoCheck();
+            expect(drillPath(component)).toEqual(['toMiddle']);
+
+            component.route = { snapshot: { queryParamMap: { get: () => 'first' } } };
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [makeField({ name: 'other' })] });
+            component.pendingSubSchemaLoads = 0;
+            component.ngDoCheck();
+
+            expect(component.reloads).toBe(1);
+            expect(component.restoringPlace).toBe(true);
+            expect(drillPath(component)).toEqual(['toMiddle']);
+        });
+
+        it('does not continue the restore when Back asks for another schema that fails to load', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.schemasLoading = true;
+            component.ngDoCheck();
+
+            component.route = { snapshot: { queryParamMap: { get: () => 'first' } } };
+            component.schemasLoading = false;
+            component.ngDoCheck();
+
+            expect(component.reloads).toBe(1);
+            expect(component.restoringPlace).toBe(true);
+            expect(component.isDrilling).toBe(false);
+        });
+
+        it('does not save a drill from another root even when that root has the same field to the same child', () => {
+            const { component, toMiddle } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [makeField({ ...toMiddle })] });
+            component.activeTab = 'preview';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual([]);
+        });
+
+        it('keeps the editor blocked and reloads when Back opens a screen without a schema while loading', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.restorePlace = component.takePlace();
+            component.schemasLoading = true;
+            component.ngDoCheck();
+            expect(component.restoringPlace).toBe(true);
+
+            component.route = { snapshot: { queryParamMap: { get: () => null } } };
+            component.ngDoCheck();
+
+            expect(component.restoringPlace).toBe(true);
+            expect(component.reloads).toBe(1);
+        });
+
+        it('opens the saved one of two fields that point to the same sub-schema', () => {
+            const { component, root, middle } = placeComponent();
+            const first = makeField({ name: 'first', type: '#middle', isRef: true, fields: middle.fields });
+            const second = makeField({ name: 'second', type: '#middle', isRef: true, fields: middle.fields });
+            root.fields = [first, second];
+            store({ path: ['second'] });
+            component.restorePlace = component.takePlace();
+
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['second']);
+            expect(component.drillStack[0].field).toBe(second);
+        });
+
+        it('does not save a field selected in a drill left over from another root schema', () => {
+            const { component, toMiddle, toDeep } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedField = toDeep;
+            component.selectedSchema = makeSchema({ id: 'first', iri: '#first', fields: [makeField({ name: 'toDeep' })] });
+            component.activeTab = 'preview';
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').field).toBe('');
+        });
+
+        it('keeps the drill path when the same root schema is parsed again', () => {
+            const { component, root, toMiddle } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedSchema = makeSchema({ ...root, fields: root.fields.map((f: any) => makeField({ ...f })) });
+
+            component.rememberPlace();
+
+            expect(JSON.parse(sessionStorage.getItem(key) || '').path).toEqual(['toMiddle']);
+        });
+
+        it('restores nothing when the address has no schema', () => {
+            const { component } = placeComponent();
+            component.route = { snapshot: { queryParamMap: { get: () => null } } };
+            sessionStorage.setItem(key, JSON.stringify({ where: '/schema-configuration|', path: [], field: '', tab: 'preview', drillTab: 'fields' }));
+            expect(component.takePlace()).toBeNull();
+        });
+
+        it('ignores a record whose values have the wrong types', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'], field: { name: 'toDeep' } });
+            expect(component.takePlace()).toBeNull();
+            store({ path: ['toMiddle'], tab: 1 });
+            expect(component.takePlace()).toBeNull();
+            store({ path: ['toMiddle', 2] });
+            expect(component.takePlace()).toBeNull();
+        });
+
+        it('forgets the place when the user leaves the editor inside the app', () => {
+            const { component } = placeComponent();
+            store({ path: ['toMiddle'] });
+            component.clearReorder = () => { };
+            component.ngOnDestroy();
+            expect(sessionStorage.getItem(key)).toBeNull();
+        });
+    });
 });
