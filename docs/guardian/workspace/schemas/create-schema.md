@@ -65,12 +65,13 @@ Schema JSON definition contains the following editable fields
    10. **textSize** – size of the text (only for Help Text)
    11. **textColor** – color of the text (only for Help Text)
    12. **textBold** – if the text is bold (only for Help Text)
-   13. **pattern** – regular expression to format the inputted text (only relevant for Strings)
-   14. **expression** – formula for calculating field values (only for ‘Auto Calculate’ fields)
-   15. **unit** – fixed Prefix or Postfix (only for Prefix or Postfix)
-   16. **example** – example values for the field
-   17. **default** – default value for the field
-   18. **suggest** – suggested value for the field
+   13. **textItalic** – if the text is italic (only for Help Text; off by default)
+   14. **pattern** – regular expression to format the inputted text (only relevant for Strings)
+   15. **expression** – formula for calculating field values (only for ‘Auto Calculate’ fields)
+   16. **unit** – fixed Prefix or Postfix (only for Prefix or Postfix)
+   17. **example** – example values for the field
+   18. **default** – default value for the field
+   19. **suggest** – suggested value for the field
 5. **conditions** – schema name
    1. **if** – conditions for displaying the fields (only equality is supported)
       1. **field** – key (name) of the field

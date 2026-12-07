@@ -21,6 +21,8 @@ Roles and permissions allow for precise configuration of user access rights to G
 
 Standard Registry user with the corresponding permission (_PERMISSIONS\_ROLE\_CREATE_) can create new roles and populate them with the needed permissions.
 
+Above the list, the **Roles** page shows the number of roles, the **Default role** and the number of **Permission categories**. Click **New role** to open the role editor. Its left column lists **Role Details** under **General**, where you enter the **Role name** and **Description**, then the permission categories under **Permissions** and **Policy access**, each with the number of permissions granted in it. Click **Create** in the top bar to save the role, or **Cancel** to return to the list.
+
 ![](<../../../.gitbook/assets/0 (15).png>)
 
 ![](<../../../.gitbook/assets/1 (17).png>)
@@ -32,15 +34,21 @@ Roles consist of a set of permissions which allow uses corresponding actions in 
 
 ### **1.2. Edit**
 
+Click a role in the list to open it in the role editor. The top bar shows **Unsaved changes** while the role has changes that are not saved; click **Save** to store them or **Cancel** to return to the list without saving.
+
 <figure><img src="../../../.gitbook/assets/3 (16).png" alt=""><figcaption></figcaption></figure>
 
 ### **1.3 Delete**
+
+Click the **Delete** icon in the **Operations** column of the role, then confirm with **Delete**.
 
 <figure><img src="../../../.gitbook/assets/4 (14).png" alt=""><figcaption></figcaption></figure>
 
 ### **1.4 Default**
 
 Default role would be applied to all new users automatically upon their registration.
+
+To make a role the default, turn on its switch in the **Default** column of the list, or the **Default role** switch in the **Role Details** of an existing role. The change is applied at once, without **Save**.
 
 ![](<../../../.gitbook/assets/5 (17).png>)
 
@@ -66,19 +74,21 @@ Any user with the permission _**DELEGATION\_ROLE\_MANAGE**_ can enable access to
 
 ### **2.1 Roles**
 
-_User Management_ page provides facilities to configure user roles
+_User Management_ page provides facilities to configure user roles.
+
+Above the list, the page shows the number of **Users**, the number of **Roles** and the **Default role**. The list can be filtered by user name, **Role** and **Status**; the **Users with this role** icon in the **Operations** column of the **Roles** page opens it filtered by that role. Click a user to open the user's page, which has two tabs, **Roles** and **Assigned policies**. On the **Roles** tab, **Add role** adds roles to **Selected roles**; roles assigned by another user are locked. The top bar shows **Unsaved changes** while the role selection has changes that are not saved; click **Save** to store them or **Discard** to revert them.
 
 ![](<../../../.gitbook/assets/8 (17).png>)
 
 ![](<../../../.gitbook/assets/9 (15).png>)
 
-Administrator can see summary of the permissions from all roles enabled for the user:
+Administrator can see summary of the permissions from all roles enabled for the user in **Effective permissions**, which shows either the **Granted only** permissions or **All** of them:
 
 ![](<../../../.gitbook/assets/10 (16).png>)
 
 ### **2.2 Policies**
 
-On the policy page administrator can assign specific policies to be accessible for the user. (If _**ACCESS\_POLICY\_ASSIGNED**_ permission is used.)
+On the **Assigned policies** tab administrator can assign specific policies to be accessible for the user. (If _**ACCESS\_POLICY\_ASSIGNED**_ permission is used.) Each policy has a switch, and **Assign all** assigns or unassigns all policies on the current page. These changes are applied at once, without **Save**.
 
 <figure><img src="../../../.gitbook/assets/11 (13).png" alt=""><figcaption></figcaption></figure>
 

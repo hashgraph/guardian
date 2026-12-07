@@ -1113,7 +1113,7 @@
                                     (ngModelChange)="toggleAdvisoryText($event)"></p-toggleswitch>
                                 @if (advisoryTextEnabled) {
                                     <textarea
-                                        class="sc-rp-input sc-rp-textarea"
+                                        class="sc-rp-input sc-rp-textarea sc-rp-advisory"
                                         rows="3"
                                         aria-label="Advisory text"
                                         [(ngModel)]="selectedField.advisoryText"
@@ -1292,6 +1292,14 @@
                                                 [ngModel]="$any(selectedField).textBold"></p-checkbox>
                                     <div class="sc-check-desc">
                                         <strong>Bold</strong>
+                                    </div>
+                                </div>
+                                <div class="sc-check-item" (click)="$any(selectedField).textItalic = !$any(selectedField).textItalic; markDirty()">
+                                    <p-checkbox class="guardian-checkbox checkbox-24" [binary]="true"
+                                                style="pointer-events:none"
+                                                [ngModel]="$any(selectedField).textItalic"></p-checkbox>
+                                    <div class="sc-check-desc">
+                                        <em>Italic</em>
                                     </div>
                                 </div>
                             </div>

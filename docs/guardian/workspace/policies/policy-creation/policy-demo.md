@@ -90,6 +90,8 @@ To get complete information about tools, please refer to [Tools](https://github.
 
 On the Policy page, it is now possible to filter the policies list by policy name and tags. All available tags are presented in the dropdown list, which you can create using "Create Tag" for each policy, which makes it easier using the filter.
 
+On the **Local Policies** and **Remote Policies** tabs, the **Status** filter shows only the policies in the selected statuses. It applies as soon as you change it, while the name and tag filters apply with **Apply**. The browser remembers the selected statuses for each user and tab, so they are still applied when you come back to the page.
+
 ### 4. Select and Delete Multiple Policies
 
 Users can select and delete policies from the Policies table in Guardian UI and also through the API.

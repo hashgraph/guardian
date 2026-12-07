@@ -3,7 +3,8 @@
 A running list of every Guardian release, newest first. Each entry links to its GitHub release notes, and to its Platform Updates post where one exists.
 
 ***
-* **3.8.0** (2026) — Calculation Previews, Formula Display Improvements, Form Input Improvements, Geospatial Limits ([GitHub](https://github.com/hashgraph/guardian/releases/tag/3.8.0))
+
+* **3.8.0** (2026) — Calculation preview in request forms, redesigned request forms, document view and policy viewer, formulas shown in forms and tables, GeoJSON field with geospatial file limits, advisory text & read-only default values, report presets, Schema Rules test panel, on-demand start of discontinued policies ([GitHub](https://github.com/hashgraph/guardian/releases/tag/3.8.0))
 * **3.7.1** (2026) — Multiple schema templates per policy with reorder, preview & conditions lock, rich text & table field types, IWA dMRV v3 versioning ([GitHub](https://github.com/hashgraph/guardian/releases/tag/3.7.1))
 * **3.7.0** — Schema editor with templates, drag-and-drop reordering & preview, organization entities with role-based management, redesigned policy configurator, bulk DID registration performance & new onboarding ([Platform Update](https://guardian.hedera.com/updates#guardian-3.7.0) · [GitHub](https://github.com/hashgraph/guardian/releases/tag/3.7.0))
 * **3.6.0** — Top level api convenience methods, policy integrity tests, multifactor authentication, runtime policy parameter editing & other developer API tooling ([Platform Update](https://guardian.hedera.com/updates#guardian-3.6.0) · [GitHub](https://github.com/hashgraph/guardian/releases/tag/3.6.0))

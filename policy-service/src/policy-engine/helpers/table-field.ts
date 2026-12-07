@@ -162,6 +162,9 @@ export async function hydrateTablesInObject(
         if (Array.isArray(node)) {
             const arrayNode = node as unknown[];
             for (let index = 0; index < arrayNode.length; index++) {
+                if (!Object.hasOwn(arrayNode, index)) {
+                    continue;
+                }
                 const original = arrayNode[index];
                 await processCandidate(original, (v) => { arrayNode[index] = v; },
                     replacements ? () => arrayNode[index] : undefined);

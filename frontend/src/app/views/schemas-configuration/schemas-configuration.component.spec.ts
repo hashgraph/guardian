@@ -934,6 +934,21 @@ describe('SchemasConfigurationComponent', () => {
         });
     });
 
+    describe('help text italic option', () => {
+        it('is off for a new help text and reset turns it off with the other styles', () => {
+            const component = createComponent();
+            component.markDirty = vi.fn();
+            const field = makeField({ type: 'null', textBold: true });
+            component.selectedField = field;
+            expect(field.textItalic).toBeFalsy();
+            field.textItalic = true;
+            component.resetHelpText();
+            expect(field.textItalic).toBe(false);
+            expect(field.textBold).toBe(false);
+            expect(component.markDirty).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('field advisory text', () => {
         it('starts off, opens for typing, and deletes text when turned off', () => {
             const component = createComponent();
@@ -1761,6 +1776,7 @@ describe('SchemasConfigurationComponent', () => {
             ['hidden', true],
             ['isUpdatable', true],
             ['textBold', true],
+            ['textItalic', true],
             ['textColor', '#ff0000'],
             ['default', 'a default'],
             ['suggest', 'a suggestion'],

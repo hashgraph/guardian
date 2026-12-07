@@ -283,8 +283,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
     @Input('hide-downloads') hideDownloads: boolean = false;
     @Input('available-options') availableOptions?: string[] = [];
 
-    type: GeoJsonType = GeoJsonType.POINT;
-    parsedCoordinates: any;
     private summarySource: unknown;
     private bytesSource: any;
     private bytesCache = 0;
@@ -327,9 +325,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
 
     private selectedFeatureIndex: number = 0;
     private selectedRingIndex: number = 0;
-
-    private lastSelectedGeometry: any;
-    private lastSelectedCoordinates: any[] = [];
 
     public geometriesList: {
         id: string,
@@ -912,9 +907,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         }
 
         this.typeOptions = this.typeOptions.filter(o => this.availableOptions!.includes(o.value));
-
-        const first = this.getFirstAvailableType();
-        this.type = first;
     }
 
     private getFirstAvailableType(): GeoJsonType {
@@ -1043,8 +1035,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
                         if (ring.intersectsCoordinate(clickCoord)) {
                             this.selectedRingIndex = i;
 
-                            this.lastSelectedGeometry = feature;
-                            this.lastSelectedCoordinates = clickCoord;
                             break;
                         }
                     }
@@ -1072,58 +1062,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
 
             if (!clickOnFeature && this.dialogTab === 'manual') {
                 this.mapClick(toLonLat(evt.coordinate));
-            }
-        });
-
-        map.getViewport().addEventListener('contextmenu', (evt) => {
-            evt.preventDefault();
-            if (this.dialogTab !== 'manual') {
-                return;
-            }
-
-            const pixel = map.getEventPixel(evt);
-            const coordinate = map.getCoordinateFromPixel(pixel);
-
-            let featureIndex = 0;
-            let ringIndex = 0;
-
-            const clickOnFeature = map.forEachFeatureAtPixel(pixel, (feature) => {
-                const geom = feature.getGeometry();
-                if (geom instanceof Polygon) {
-                    const coords = geom.getCoordinates();
-
-                    for (let i = 0; i < coords.length; i++) {
-                        const ring = new Polygon([coords[i]]);
-                        if (ring.intersectsCoordinate(coordinate)) {
-                            ringIndex = i;
-                            return true;
-                        }
-                    }
-                    return false;
-                } else if (geom instanceof MultiPolygon) {
-                    const polygons = geom.getPolygons();
-
-                    for (let i = 0; i < polygons.length; i++) {
-                        const polygon = polygons[i];
-                        const coords = polygon.getCoordinates();
-
-                        for (let j = 0; j < coords.length; j++) {
-                            const ring = new Polygon([coords[j]]);
-                            if (ring.intersectsCoordinate(coordinate)) {
-                                featureIndex = i;
-                                ringIndex = j;
-                                return true;
-                            }
-                        }
-                    }
-                    return false;
-                }
-
-                return true;
-            })
-
-            if (clickOnFeature) {
-                this.mapRightclick(featureIndex, ringIndex);
             }
         });
 
@@ -1228,21 +1166,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             features: shapeFeatures,
         });
 
-        // todo on feature collection
-        if (this.type == GeoJsonType.POLYGON && this.lastSelectedGeometry) {
-            const coords = this.parsedCoordinates;
-            const clickCoord = this.lastSelectedCoordinates;
-
-            for (let i = 0; i < coords.length; i++) {
-                const ring = new Polygon([coords[i]]);
-                if (ring.intersectsCoordinate(clickCoord)) {
-                    this.selectedRingIndex = i;
-
-                    break;
-                }
-            }
-        }
-
         this.geoShapesSource?.clear(true);
         this.geoShapesSource?.addFeatures(features);
 
@@ -1330,35 +1253,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
         catch { }
     }
 
-    // todo for multiple locations
-    private mapRightclick(featureIndex = 0, ringIndex = 0) {
-        this.clearAutomaticPoint(this.geometriesList[featureIndex]);
-        switch (this.type) {
-            case GeoJsonType.POINT:
-                this.parsedCoordinates = [];
-                break;
-            case GeoJsonType.MULTI_POINT:
-                this.parsedCoordinates.pop();
-                break;
-            case GeoJsonType.POLYGON:
-                this.parsedCoordinates[featureIndex].pop();
-                break;
-            case GeoJsonType.MULTI_POLYGON:
-                this.parsedCoordinates[featureIndex][ringIndex].pop();
-                break;
-            case GeoJsonType.LINE_STRING:
-                this.parsedCoordinates.pop();
-                break;
-            case GeoJsonType.MULTI_LINE_STRING:
-                this.parsedCoordinates[featureIndex].pop();
-                break;
-            default:
-                break;
-        }
-
-        this.updateMap(true);
-    }
-
     public onTypeChange(geometry: any, dirty = true) {
         this.clearAutomaticPoint(geometry);
         this.resetCoordinatesStructure(geometry);
@@ -1428,7 +1322,6 @@ export class GeojsonTypeComponent implements OnChanges, OnDestroy {
             };
             this.geometriesList.push(newGeometry);
             this.resetCoordinatesStructure(newGeometry);
-            this.type = defaultType;
             return newGeometry;
         }
     }

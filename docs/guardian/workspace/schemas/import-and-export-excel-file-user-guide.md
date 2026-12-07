@@ -61,6 +61,7 @@ All schemas created for importing into Guardian must follow the design of the te
   * **Verifiable Credentials (VC)** – linked to the policy and can be used in forms.
   * **Encrypted Verifiable Credential (EVC)** – linked to the policy and can be used in forms. Unlike a simple VC it gets encrypted when saved into IPFS.
   * **Sub-Schema (None)** – schemas without additional system fields which are suitable for embedded data.
+* _**Schema Version**_ _(optional)_ – version of the schema
 * _**Tool**_ _(optional) –_ name of the Tool to which this schema belongs
 * _**Tool Id**_ – message id of the Tool to which this schema belongs (if relevant)
 * _**IWA Version**_ _(optional)_ – which IWA dMRV specification version the schema's field properties (see **IWA Property** below) are authored against: `V1` or `V3`, picked from a dropdown. Workbooks exported before this feature was added have no such row and are treated as `V1` on import.
@@ -72,10 +73,10 @@ All schemas created for importing into Guardian must follow the design of the te
 * Table listing each field which the schema contains.
 
 {% hint style="info" %}
-**Note:** The order of the columns in the spreadsheet is irrelevant when importing. Exported files and the template list the columns in the order of the schema editor.
+**Note:** Exported files and the template list the columns in the order below. When importing, the order of the columns does not matter, as long as column A of the header row holds a known column name and **Type** and **Required Field** are within the first 10 columns. Older workbooks that use the previous column names **Field Type**, **Question**, **Answer**, **Default** or **Suggest** still import.
 {% endhint %}
 
-* _**Key**_ – Optional field key used in policy logic, formulas, JSON-LD context terms. Field keys must be unique within a schema and must not contain spaces or reserved characters (".", ":")
+* _**Key**_ – Optional field key used in policy logic, formulas and JSON-LD context terms. Field keys must be unique within a schema and must not contain spaces or reserved characters (".", ":"). A field with an empty Key is named after its **Test Value** cell (for example `L7`).
 * _**Description**_ – Description of the field. This is the text which users would see when filling out the form in Guardian.
 * _**Type**_ – type of the data matching that of Schema concepts in Guardian
   * Enum
@@ -92,6 +93,9 @@ All schemas created for importing into Guardian must follow the design of the te
   * URI
   * Email
   * Image
+  * File
+  * Table
+  * Rich Text
   * Help Text
   * GeoJSON
   * Prefix
@@ -100,38 +104,45 @@ All schemas created for importing into Guardian must follow the design of the te
   * Continent
   * Country
   * State/Province
-  * Auto-Calculate
+  * Auto-Calculate – an Excel formula in **Test Value**, see [Calculations and math expressions](#id-3.-calculations-and-math-expressions)
   * **Sub-schema name** – the name of the embedded schema (or the name of the tag in the spreadsheet)
-* _**Required Field**_ - this field must be filled our (Yes/No)
+* _**Required Field**_ - this field must be filled in (Yes/No)
 * _**Visibility**_ – determines the visibility of the field for user
-  * No – always hidden
-  * EXACT({FieldName},{Value}) – only shown when the condition is true
-  * NOT(EXACT({FieldName},{Value})) – only shown when the condition is not true
+  * Hidden (or No) – always hidden
+  * Auto – the value is calculated from the expression in **Parameter** (the **Auto Calculate** option of the schema editor)
+  * EXACT(L7,"value") – only shown when the **Test Value** cell of the controlling field (here `L7`) equals the value
+  * NOT(EXACT(L7,"value")) – only shown when it does not
 * _**Parameter**_ – additional field for information relevant for some data types
   * Enum – unique name of the enumeration as listed in the shared **Enums** tab - list of possible options
   * Pattern – regular expression
-  * Help Text – text style
+  * Help Text – text style as a JSON object, for example `{"bold":true,"italic":true,"color":"#1F3864","size":"18px"}`. The style is read from this cell only, not from the cell's own formatting. `italic` is optional and defaults to `false`, so workbooks without it keep working
   * Prefix – symbol
   * Postfix – symbol
-  * Auto-Calculate – math expression
+  * Sub-Schema – name of the embedded schema (defaults to the **Description**)
+  * Auto Calculate (Visibility `Auto`) – expression that uses the **Key** of other fields, for example `fieldA + fieldB`
   * Table – JSON array of columns
   * Country – optional key of its parent Continent field
-  * State/Province – optional key of its parent Country field
+  * State/Province – optional key of its parent Country or Continent field
   * For Country and State/Province the editor shows this value as **Depends on**
 * _**Allow Multiple Answers**_ – Determines if the data is an array or a single item (Yes/No)
-* _**Updatable Field**_ _(optional)_ – Yes/No. Whether the value can be updated after submission (the **Updatable field** property in the schema editor).
-* _**Private Field**_ _(optional)_ – Yes/No. Only for the **Encrypted Verifiable Credential** schema type: flags the individual field as encrypted (the **Private field** property in the schema editor). On other schema types the value is ignored and a warning is reported.
+* _**Updatable Field**_ _(optional)_ – Yes/No. Whether the value can be updated after submission (the **Updatable field** property in the schema editor). Ignored, with a warning, for Help Text, Prefix, Postfix and Sub-Schema fields.
+* _**Private Field**_ _(optional)_ – Yes/No. Only for top-level fields of the **Encrypted Verifiable Credential** schema type: flags the individual field as encrypted (the **Private field** property in the schema editor). On other schema types, and on fields inside a sub-schema, the value is ignored and a warning is reported.
+* _**Default Value**_ _(optional)_ – value the field is pre-filled with, see [How to set predefined schema values](setting-predefined-values.md).
+* _**Suggest Value**_ _(optional)_ – value suggested to the user when the field is empty.
 * _**Test Value**_ – example of the valid data
 * _**IWA Property**_ _(optional)_ – the IWA dMRV specification property path this field maps to (e.g. `ActivityImpactModule.country`). Offered as a dropdown populated from the hidden **IWA Properties** reference sheet, filtered to the schema's **IWA Version**. Leave blank for fields with no IWA equivalent. A path that isn't in the current version's property list still imports. Guardian keeps the value and reports a warning.
+* _**Repeatable Links**_ _(optional)_ – links between repeatable fields, written as references to the **Key** cell of another row. See [Set up Repeatable Field Links](schema-fields-reference/repeatable-field-links/set-up-repeatable-field-links.md).
+* _**Advisory Text**_ _(optional)_ – hint shown under the field label in the form. Ignored for Help Text, Sub-Schema and Auto Calculate fields. See [Advisory Text](schema-fields-reference/advisory-text/README.md).
+* _**Read-only Default**_ _(optional)_ – Yes/No. `Yes` locks the field to its **Default Value**. See [Read-only Default Values](schema-fields-reference/read-only-default-values/README.md).
 
 {% hint style="info" %}
-**Note:** Currently only expression containing simple arithmetic operations are supported for **Auto-Calculate** in the _**Test Value.**_ When specified it would result an the generation of the function template as shown on the example below.
+**Note:** Currently only expressions containing simple arithmetic operations are supported for **Auto-Calculate** in the _**Test Value.**_ When specified, it results in the generation of the function template shown in the example below.
 {% endhint %}
 
 ![](<../../../.gitbook/assets/8 (15).png>)
 
 {% hint style="info" %}
-**Auto Calculate is not available** for fields: Enum, Table, Help Text, Prefix, Postfix, Sub-Schema, Image, File, HederaAccount, a String with a Pattern, Continent, Country and State/Province. It also cannot be combined with **Allow Multiple Answers**.
+**Auto Calculate is not available** for fields: Enum, Table, Help Text, Prefix, Postfix, Sub-Schema, Image, File, HederaAccount, a String with a Pattern, Continent, Country and State/Province. It also cannot be combined with **Allow Multiple Answers**. The schema editor enforces the type restrictions; on import, **Allow Multiple Answers** is ignored with a warning on such rows.
 {% endhint %}
 
 ### 2. Export
@@ -253,27 +264,30 @@ The following rules are enforced by the import engine. When a rule is violated t
 
 | Rule                                     | What triggers it                                                                                      | How to fix                                                                                                                                                                                                                                                  |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Field Type must not be empty             | The `Type` cell for a row is blank                                                                    | Set a valid type: `Number`, `Integer`, `String`, `Boolean`, `Date`, `Time`, `DateTime`, `Duration`, `URL`, `URI`, `Email`, `Image`, `File`, `Pattern`, `Help Text`, `GeoJSON`, `HederaAccount`, `Prefix`, `Postfix`, `Auto-Calculate`, `Enum`, `Sub-Schema` |
+| Type must not be empty                   | The `Type` cell for a row is blank                                                                    | Set a valid type: `Number`, `Integer`, `String`, `Boolean`, `Date`, `Time`, `DateTime`, `Duration`, `URL`, `URI`, `Email`, `Image`, `File`, `Table`, `Pattern`, `Help Text`, `GeoJSON`, `HederaAccount`, `Rich Text`, `Prefix`, `Postfix`, `Auto-Calculate`, `Enum`, `Sub-Schema`, `Country`, `Continent`, `State/Province` |
 | `Help Text` cannot be required           | A `Help Text` field has `Required Field` = Yes                                                        | Set `Required Field` to No for all Help Text fields                                                                                                                                                                                                         |
-| `Auto-Calculate` must have an expression | An `Auto-Calculate` field has an empty `Parameter` cell                                               | Enter a math expression referencing other field cells (e.g. `L6 + L7`, using the **Test Value** column letter of your sheet) in the `Parameter` column                                                                                                      |
+| Auto Calculate must have an expression   | A field with `Visibility` = `Auto` has an empty `Parameter` cell                                      | Enter an expression that uses the **Key** of other fields (e.g. `fieldA + fieldB`) in the `Parameter` column. A field with an empty Key is named after its **Test Value** cell (e.g. `L7`)                                                                   |
 | Field key cannot contain dots            | The `Key` column value contains a `.` character                                                       | Rename the field key. Dots are reserved as path separators and cannot be used in Guardian schema field keys                                                                                                                                                 |
 | Field key cannot contain colons          | The `Key` column value contains a `:` character                                                       | Rename the field key. Colons are reserved by JSON-LD and cannot be used in Guardian schema field keys                                                                                                                                                       |
 | Field keys must be unique per schema     | Two fields on the same sheet share the same key value                                                 | Rename one of the fields in the `Key` column so every key is unique within the sheet                                                                                                                                                                        |
 | Unknown IWA property                     | An `IWA Property` cell contains a path that isn't in the property list for the schema's `IWA Version` | Pick a value from the dropdown, or leave it if the path is intentionally custom. The value is imported either way.                                                                                                                                          |
 | Unrecognized IWA Version                 | The `IWA Version` cell contains a value other than `V1`, `V3`, `1.0.0` or `3.0.0`                     | Set the cell to `V1` or `V3` using the dropdown. An unrecognized value falls back to `V1`.                                                                                                                                                                  |
+| Read-only Default not supported          | `Read-only Default` = Yes and a **Default Value** on a Table, GeoJSON, SentinelHUB or Sub-Schema field, or on a Rich Text field whose Default contains a file | Set `Read-only Default` to No, or remove the Default Value. The import stops with an error that names the field                                                                                                                                             |
+| Read-only Default does not fit the type  | `Read-only Default` = Yes and a **Default Value** that does not fit the field type, such as text in a Number field | Correct the Default Value. The import stops with an error that names the field                                                                                                                                                                              |
+| Read-only Default without a Default      | `Read-only Default` = Yes with an empty **Default Value**, or on a File or Help Text field             | Warning only: the field is imported without the lock                                                                                                                                                                                                        |
 
 ### Visibility column
 
 | Rule                                       | What triggers it                                                                      | How to fix                                                                                                                                                                                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visibility formula must be valid           | The `Visibility` cell contains an unsupported formula                                 | Use one of the supported formats: blank (always visible), `TRUE`, `FALSE`, `Hidden`, `EXACT(Gn,"value")`, `NOT(EXACT(Gn,"value"))`, `OR(EXACT(...), EXACT(...))`, `AND(EXACT(...), EXACT(...))` — where `Gn` is a cell reference in the `Test Value` column |
+| Visibility formula must be valid           | The `Visibility` cell contains an unsupported formula                                 | Use one of the supported formats: blank (always visible), `TRUE`, `FALSE`, `Hidden`, `EXACT(Ln,"value")`, `NOT(EXACT(Ln,"value"))`, `OR(EXACT(...), EXACT(...))`, `AND(EXACT(...), EXACT(...))` — where `Ln` is a cell reference in the `Test Value` column (column L in exported files) |
 | Visibility references a non-existent field | The cell reference inside `EXACT(...)` does not correspond to any field defined above | Make sure the cell reference points to the `Test Value` cell of a field that exists in the same sheet                                                                                                                                                       |
 
 ### Enum fields
 
 | Rule                              | What triggers it                                         | How to fix                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enum must exist in the Enums tab  | An `Enum` field has no matching entry in the `Enums` tab | Add an entry to the `Enums` tab where `Schema name` exactly matches the owner schema name — the top-level schema name (cell A1) for root fields, or the sub-schema name (the `Parameter` value of the parent `Sub-Schema` field, or its `Description` if Parameter is empty) for nested fields — and `Field name` exactly matches the `Description` value of the enum field |
+| Enum must exist in the Enums tab  | An `Enum` field has no matching entry in the `Enums` tab | Add an entry to the `Enums` tab whose `Enum Name` exactly matches the `Parameter` value of the enum field |
 | Enum must have at least one value | An enum entry in the `Enums` tab has no values           | Add at least one value in the `Value` column for the enum group                                                                                                                                                                                                                                                                                                             |
 | Enum values must be unique        | The same value appears more than once in an enum list    | Remove or rename the duplicate entry in the `Enums` tab                                                                                                                                                                                                                                                                                                                     |
 | Enum must upload successfully     | `Loaded to IPFS` is `Yes` but the upload failed          | Check your IPFS configuration, or set `Loaded to IPFS` to `No` to store the enum inline instead                                                                                                                                                                                                                                                                             |
@@ -282,7 +296,7 @@ The following rules are enforced by the import engine. When a rule is violated t
 
 | Rule                              | What triggers it                                                                    | How to fix                                                                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Column headers must match exactly | Any of the four header cells in the `Enums` sheet does not match the expected value | The headers must be exactly: column A — `Schema name`, column B — `Field name`, column C — `Loaded to IPFS`, column D — `Value` |
+| Column headers must match exactly | One of the header cells in the `Enums` sheet is missing or misspelled | The headers must be exactly: `Enum Name`, `Loaded to IPFS`, `Value` |
 
 ### Sub-schemas (inline)
 

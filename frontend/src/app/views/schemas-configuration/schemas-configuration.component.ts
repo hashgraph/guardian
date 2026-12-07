@@ -3505,6 +3505,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         f.textColor = '#000000';
         f.textSize = '18px';
         f.textBold = false;
+        f.textItalic = false;
         this.markDirty();
     }
 

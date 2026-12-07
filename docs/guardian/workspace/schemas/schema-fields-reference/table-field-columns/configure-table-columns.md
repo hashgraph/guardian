@@ -89,6 +89,15 @@ A cell that holds no number is replaced with `0` by a numeric function; the row 
 
 Only the active **By cells** or **By columns** mode is saved. **By cells** allows up to 1 000 rows in one table or across all tables of a repeated output, and up to 100 tables. **By columns** allows up to 10 000 rows and, for a repeated output, up to 100 tables. A legacy Table with **Define columns** off, or a Table below two or more repeated schema levels, keeps the existing single-value Output.
 
+#### Link a formula to a column
+
+1. Open the formula in the Formula Editor and select a variable, formula or text item.
+2. Click **Add link**, choose **Schemas**, select the schema and click **Next**.
+3. Open the Table field and select a column, or **Link to the whole table**, then click **Confirm**.
+4. Click **Save**.
+
+Once the formula is in Dry Run or published, forms and documents show an Fx button next to the column header. A Math Block that writes the Table generates such links itself, and documents show their Fx button next to the column header for **By columns** outputs and next to each cell for **By cells** outputs.
+
 #### Write Custom Logic results into a Table
 
 1. Make sure the Custom Logic block's output schema has a Table field with **Define columns** on.
@@ -135,6 +144,8 @@ Table fields created before this feature have no declared columns and continue t
 **Testing reports `Unknown variable`.** Check every filled cell or column binding and use an exact variable name from **Inputs** or **Formulas**.
 
 **Publishing or Dry Run reports unknown Table columns.** The Table schema changed after the Output was configured. Reopen the Math Block, bind the current columns, and save it again.
+
+**A formula link to a column shows "Linked field not found – it may have been renamed or deleted".** The column key is no longer declared in the schema. Link the formula to a current column in the Formula Editor.
 
 **The XLSX schema cannot be imported.** Check the Table row's `Parameter` cell. When it is not blank, it must contain a non-empty JSON array of unique `name` and `key` pairs. Keys cannot contain whitespace.
 

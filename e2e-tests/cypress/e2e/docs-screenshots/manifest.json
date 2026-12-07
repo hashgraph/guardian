@@ -1,0 +1,474 @@
+[
+  {
+    "id": "advisory-text-settings",
+    "page": "guardian/workspace/schemas/schema-fields-reference/advisory-text/add-advisory-text.md",
+    "after": "It is right after **Description**.",
+    "alt": "The Advisory text switch turned on, with its text box, in the field properties of the schema editor"
+  },
+  {
+    "id": "read-only-default-values",
+    "page": "guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md",
+    "after": "Select **Read-only**.",
+    "alt": "The Values block of the field properties, with a Default value and the Read-only checkbox selected"
+  },
+  {
+    "id": "conditions-if-field-picker",
+    "page": "guardian/workspace/schemas/schema-fields-reference/cross-schema-conditions/configure-nested-and-cross-schema-conditions.md",
+    "after": "Open the IF field picker.",
+    "alt": "The IF field picker listing the fields of This schema, followed by one group per sub-schema"
+  },
+  {
+    "id": "conditions-nested-target",
+    "page": "guardian/workspace/schemas/schema-fields-reference/cross-schema-conditions/configure-nested-and-cross-schema-conditions.md",
+    "after": "The field is added to the branch with its path",
+    "alt": "A THEN branch with a target inside a sub-schema, shown with its path and an open link"
+  },
+  {
+    "id": "schema-editor-formulas-section",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "The section lists the formula items linked to the field",
+    "alt": "The Formulas section of the field properties, listing a linked formula item with the options to assign or create one"
+  },
+  {
+    "id": "policy-more-actions-menu",
+    "page": "developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md",
+    "after": "Open the **More actions** (⋮) menu",
+    "alt": "The More actions menu of the policy editor, with API Documentation highlighted",
+    "replaces": [
+      "image (5) (1).png"
+    ]
+  },
+  {
+    "id": "policy-api-documentation-dialog",
+    "page": "developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md",
+    "after": "If a block that has an alias is removed from a draft policy",
+    "alt": "The Configure API Documentation dialog, with an endpoint whose block no longer exists marked in red"
+  },
+  {
+    "id": "request-block-preset-editor",
+    "page": "guardian/workspace/policies/policy-creation/introduction/request-workflow-block.md",
+    "after": "The form uses the preset whenever a **Preset Schema** is selected.",
+    "alt": "The preset editor of a Request block: mapped fields with their source, the readonly switch, a type mismatch warning and the Add new field list"
+  },
+  {
+    "id": "formula-editor-overview",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "#### **1.3.1 Top bar**",
+    "alt": "The Formula Editor: top bar with the formula name, status, Files and Save; the item list with type chips; the editor of a variable",
+    "replaces": [
+      "3 (23).png",
+      "4 (21).png"
+    ]
+  },
+  {
+    "id": "formula-editor-add-menu",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Add** and choose a type to add an item.",
+    "alt": "The item list of the Formula Editor with the Add menu open: Constant, Variable, Formula and Text",
+    "replaces": [
+      "5 (24).png"
+    ]
+  },
+  {
+    "id": "formula-editor-constant",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Constants are items with a fixed **Value**.",
+    "alt": "The editor of a constant: name, value, source and description",
+    "replaces": [
+      "6 (23).png"
+    ]
+  },
+  {
+    "id": "formula-editor-variable",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Variables represent data from documents.",
+    "alt": "The editor of a variable, with its input link, source and description",
+    "replaces": [
+      "7 (23).png"
+    ]
+  },
+  {
+    "id": "formula-editor-formula",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Formula definitions can be re-used in other formulas.",
+    "alt": "The editor of a formula item: the LaTeX expression, output links, relationships and source",
+    "replaces": [
+      "11 (18).png",
+      "14 (13).png"
+    ]
+  },
+  {
+    "id": "formula-editor-text",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Text describes the calculation algorithm without mathematical notation.",
+    "alt": "The editor of a text item, with its output link, relationships and source",
+    "replaces": [
+      "16 (14).png"
+    ]
+  },
+  {
+    "id": "formula-editor-set-link",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "2. Select the field of the schema, or the variable of the formula, and click **Confirm**.",
+    "alt": "The Set Link dialog, selecting the field of a schema",
+    "replaces": [
+      "10 (21).png"
+    ]
+  },
+  {
+    "id": "formula-editor-links",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Each link is a row that shows the schema and the field and opens with a click.",
+    "alt": "The links of a formula item as collapsed rows, one with the has condition tag",
+    "replaces": [
+      "8 (23).png",
+      "9 (20).png"
+    ]
+  },
+  {
+    "id": "formula-editor-display-condition",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "To add a condition, open the link and click **Add display condition**",
+    "alt": "A link with its display condition: IF the Project type equals Reforestation"
+  },
+  {
+    "id": "formula-editor-relationships",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Edit** to change them:",
+    "alt": "The relationships of a formula in edit mode: ordered rows with move and remove buttons, and Add relationship",
+    "replaces": [
+      "15 (15).png"
+    ]
+  },
+  {
+    "id": "request-form-overview",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "The Overview shows how many required answers are done",
+    "alt": "The Overview of a request form: the sections on the left with the required answers counter, the progress circle and one card per section"
+  },
+  {
+    "id": "request-form-section",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "To change section, click **Next**",
+    "alt": "A section of a request form: the side rail, the advisory text under a label, a locked default value, and the footer with Jump to next missing"
+  },
+  {
+    "id": "request-form-more-actions",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "runs the policy's calculations without creating documents",
+    "alt": "The More actions menu of a request form: Save Draft To File, Restore From Draft File, Show field metadata and Calculation preview"
+  },
+  {
+    "id": "request-form-validation-results",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "do not prevent the document from being created",
+    "alt": "The Validation results screen: the number of errors to fix, one row per field with Go to field, and Fix first error"
+  },
+  {
+    "id": "request-form-submitted",
+    "page": "guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md",
+    "after": "shows the details of the new document",
+    "alt": "The Document submitted screen: the details of the new document and its read-only view, with Duplicate as new draft and Create another"
+  },
+  {
+    "id": "advisory-text-form-hint",
+    "page": "guardian/workspace/schemas/schema-fields-reference/advisory-text/add-advisory-text.md",
+    "after": "the hint is shown under the field label",
+    "alt": "A field of a request form with its hint shown under the label, above the input"
+  },
+  {
+    "id": "read-only-default-form",
+    "page": "guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md",
+    "after": "In the policy form, the field shows its Default",
+    "alt": "A field with a locked default value: the Default badge, a lock icon and the value that cannot be edited"
+  },
+  {
+    "id": "calc-preview-switch",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "Turn on **Calculation preview**",
+    "alt": "The More actions menu of the request form with the Calculation preview switch highlighted"
+  },
+  {
+    "id": "calc-preview-banner",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "The form now shows the banner",
+    "alt": "The request form with Calculation preview on: the banner, the Fill form and Calculation preview steps and the Preview button"
+  },
+  {
+    "id": "calc-preview-missing-values",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "a page opens with the heading",
+    "alt": "The page The calculations need N more values, with the missing fields and Go to field"
+  },
+  {
+    "id": "calc-preview-results",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "Review the document list on the left",
+    "alt": "Preview results: the input document, the intermediate documents collapsed in one row, and the final document open"
+  },
+  {
+    "id": "calc-preview-incomplete",
+    "page": "guardian/workspace/policies/calculation-preview/preview-calculations.md",
+    "after": "If an **Incomplete result** button",
+    "alt": "The page The preview is incomplete, with the message of the block that stopped the chain"
+  },
+  {
+    "id": "geojson-empty-field",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "Click **Add geometry**, or **Edit**",
+    "alt": "An empty GeoJSON field with its Add geometry button"
+  },
+  {
+    "id": "geojson-dialog-upload",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "appear on the preview map as grey candidates",
+    "alt": "The Add geometry dialog after a file was chosen: its shapes are grey candidates on the map, and none is picked yet"
+  },
+  {
+    "id": "geojson-dialog-picked",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "If the field allows only some shape types",
+    "alt": "The dialog with every shape picked and green, and the error that a LineString is not available"
+  },
+  {
+    "id": "geojson-large-file-dialog",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "When the dialog **File too large to preview**",
+    "alt": "The File too large to preview dialog, with Cancel and Upload without preview"
+  },
+  {
+    "id": "geojson-dialog-manual",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "Click **Add geometry**, choose the",
+    "alt": "The Enter manually tab: the card of a Polygon geometry with its type and coordinates"
+  },
+  {
+    "id": "geojson-filled-field",
+    "page": "guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md",
+    "after": "The field shows the map and a short summary",
+    "alt": "A GeoJSON field with its map, the summary of its shapes, Download GeoJSON, Edit and Clear"
+  },
+  {
+    "id": "document-view-details",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "**Document details** to see the ID, issuer, issue date and proof",
+    "alt": "The Document details card: the document ID, the issuer, the issue date, the relayer account and Show proof"
+  },
+  {
+    "id": "document-view-overview",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "The Overview shows how many fields are provided",
+    "alt": "The Overview of a document: the sections in the rail, the number of fields provided and one card per section"
+  },
+  {
+    "id": "document-view-records",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "In a list of records, click a record to open it",
+    "alt": "A section with a list of records: one row per record, with Expand all and Collapse all"
+  },
+  {
+    "id": "document-view-not-provided",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "Click **Fields not provided**.",
+    "alt": "A section with the fields not provided shown as Not provided"
+  },
+  {
+    "id": "document-view-field-metadata",
+    "page": "guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md",
+    "after": "Click **Field metadata**.",
+    "alt": "A section with the key, type and path of each field under its label"
+  },
+  {
+    "id": "formula-card-form",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Request forms**: under a linked field, a card shows the formula expression",
+    "alt": "A field of a request form with its formula card opened: the item name and the Where table of its relationships"
+  },
+  {
+    "id": "formula-fx-table-column",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Tables**: a Table field with declared columns shows an Fx button",
+    "alt": "A Table field with the Fx button next to the header of a column that has a linked formula"
+  },
+  {
+    "id": "formula-view-info",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "* **Info**: where the formula comes from in the methodology",
+    "alt": "The Info tab of the View Formula dialog: methodology, section, equation and page",
+    "replaces": [
+      "18 (13).png",
+      "19 (11).png",
+      "20 (8).png"
+    ]
+  },
+  {
+    "id": "formula-view-diagram",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formulas-graphical-view.md",
+    "after": "3.  The View Formula dialog opens on the **Diagram** tab.",
+    "alt": "The Diagram tab of the View Formula dialog: a formula and the two variables it uses, with the zoom buttons",
+    "replaces": [
+      "unknown (4) (1) (1).png",
+      "unknown (1) (1) (1) (1) (2).png"
+    ]
+  },
+  {
+    "id": "schema-rules-list",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "an active rule cannot be deleted.",
+    "alt": "The Schema Rules list: a rule with its policy, the Active switch and the edit, export and delete icons"
+  },
+  {
+    "id": "schema-rules-create-dialog",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "only published policies are listed",
+    "alt": "The Create New dialog of a schema rule, with a name, a description and the policy"
+  },
+  {
+    "id": "schema-rules-top-bar",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "The **Unsaved changes** marker appears after any edit.",
+    "alt": "The rule page with the Rule details popover open under the rule title in the top bar"
+  },
+  {
+    "id": "schema-rules-schemas-view",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "Schema tree view shows policy schemas in a hierarchical structure, and allows to select the target fields.",
+    "alt": "The Schemas view: the schema tree with the selected fields in each schema box, and the field panel of the selected schema"
+  },
+  {
+    "id": "schema-rules-rules-view",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "To rename a variable, click its value in the **ID** column.",
+    "alt": "The Rules view: the table of input fields with their ID, path, field, type and rule template"
+  },
+  {
+    "id": "schema-rules-rule-dialog",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "**Save** in the dialog applies the change to the page; click **Save** in the top bar to store the rule.",
+    "alt": "The Rule dialog with the Formula template and a formula written with the IDs of the fields"
+  },
+  {
+    "id": "schema-rules-test-panel",
+    "page": "guardian/workspace/defining-schema-rules-using-ui.md",
+    "after": "Hovering a row of the panel highlights the corresponding row of the table.",
+    "alt": "The Test rules panel with sample values, a Fails result for the leakage and a Passes result for the net reductions"
+  },
+  {
+    "id": "formulas-list",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "The **Formulas** page lists the formula documents",
+    "alt": "The Formulas page: the Policy filter, Create New and Import, and a formula row with its status and the edit, export and delete icons",
+    "replaces": [
+      "0 (23).png"
+    ]
+  },
+  {
+    "id": "formulas-create-dialog",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Click **Create New**, enter a **Name**",
+    "alt": "The Create New dialog of a formula, with a name, a description and the policy",
+    "replaces": [
+      "1 (25).png",
+      "2 (27).png"
+    ]
+  },
+  {
+    "id": "formulas-status-menu",
+    "page": "guardian/workspace/policies/formula-linked-definitions/formula-linked-definitions-using-ui.md",
+    "after": "Publishing a policy also publishes its formulas.",
+    "alt": "The status menu of a formula in the Formulas list, opened from the Draft status",
+    "replaces": [
+      "17 (15).png"
+    ]
+  },
+  {
+    "id": "dry-run-top-bar",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "By clicking the refresh icon (tooltip **Restart dry run**) on the right side of the top bar.",
+    "alt": "The top bar of a policy in Dry Run: the policy name and status, the Acting as chip, Edit, Restart dry run, the savepoint and record buttons and the view button, with the restart button marked",
+    "replaces": [
+      "dr9.png"
+    ]
+  },
+  {
+    "id": "dry-run-create-virtual-user",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "clicking **Create virtual user**, as shown below:",
+    "alt": "The Acting as menu of the top bar, with Create virtual user marked",
+    "replaces": [
+      "dr10.png"
+    ]
+  },
+  {
+    "id": "dry-run-acting-as-menu",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "clicking the respective user, as shown below:",
+    "alt": "The Acting as menu listing the Administrator and the virtual users, with a virtual user marked",
+    "replaces": [
+      "dr11.png"
+    ]
+  },
+  {
+    "id": "dry-run-view-menu",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "The view button on the right side of the top bar (tooltip **Switch view**)",
+    "alt": "The view menu: Policy, the Technical views Transactions, Artifacts and IPFS, and the Developer tools Mock config and Mock data",
+    "replaces": [
+      "Screen Shot 2022-08-15 at 12.21.49 PM.png"
+    ]
+  },
+  {
+    "id": "dry-run-transactions-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "All the transactions can be viewed by selecting **Transactions** in the view menu as shown below:",
+    "alt": "The Transactions view: a table of the virtual transactions with date, type, owner and size",
+    "replaces": [
+      "dr13.png"
+    ]
+  },
+  {
+    "id": "dry-run-artifacts-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "All the Artifacts can be viewed by selecting **Artifacts** in the view menu as shown below:",
+    "alt": "The Artifacts view: a table of the documents created by the policy with date, type, owner and size",
+    "replaces": [
+      "dr14.png"
+    ]
+  },
+  {
+    "id": "dry-run-ipfs-view",
+    "page": "guardian/workspace/policies/dry-run/demo-guide-on-dry-run-operations.md",
+    "after": "select **IPFS** in the view menu as shown below:",
+    "alt": "The IPFS view: a table of the files that would be stored in IPFS, with their size and URL",
+    "replaces": [
+      "dr15.png"
+    ]
+  },
+  {
+    "id": "dry-run-savepoint-button",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Click the flag button (tooltip **Create savepoint**) in the top bar.",
+    "alt": "The top bar of a policy in Dry Run with the savepoint flag button and its counter marked",
+    "replaces": [
+      "image (435).png"
+    ]
+  },
+  {
+    "id": "dry-run-add-savepoint",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Enter a name in the dialog box.",
+    "alt": "The Add Savepoint dialog with a name typed in",
+    "replaces": [
+      "image (436).png"
+    ]
+  },
+  {
+    "id": "dry-run-savepoints-dialog",
+    "page": "guardian/workspace/policies/dry-run/savepoints/demo-using-ui.md",
+    "after": "* Click the chevron on the right of the flag button (tooltip **Restore or manage savepoints**)",
+    "alt": "The Restore Savepoint dialog with two savepoints, their rename, restore and delete buttons, and Delete All Savepoints",
+    "replaces": [
+      "image (437).png"
+    ]
+  }
+]
