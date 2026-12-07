@@ -48,6 +48,19 @@ The second location chose _Quantification Approach 1_ — the same card hides th
 * **Conditions work with nested fields.** In the When clause, fields inside a repeatable group are available as a trigger — and the condition is evaluated independently for each entry.
 * **Links are kept in Excel.** Exporting schemas to Excel and importing them back keeps their repeatable field links, in a **Repeatable Links** column on each schema sheet.
 
+#### When a linked field changes
+
+A link keeps pointing to the lists and fields it was built on. If one of them is later removed or changed, the link no longer matches the schema. Guardian then shows a warning when you click **Save all** or **Validate**. The warning never blocks saving.
+
+```
+Schema "Report"
+Repeatable Link "locations to reports"
+The copy source "locations → name" does not exist in schema "Location".
+Update the link or add the field.
+```
+
+To fix it, open the schema named on the first line and update the link, or put the field back. A published schema cannot be edited: fix it in a new version.
+
 #### Related
 
 * Task: [Set up repeatable field links](set-up-repeatable-field-links.md)
