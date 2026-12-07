@@ -794,6 +794,11 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
         color: var(--guardian-font-color, #23252E);
         box-shadow: var(--sc-elevation);
     }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
+    }
 }
 
 .sc-nav-actions {

@@ -158,7 +158,7 @@ async function generateSchemaVersion(schema: SchemaCollection): Promise<SchemaCo
     return schema;
 }
 
-async function getPublishedTopics(topicId: string): Promise<string[]> {
+export async function getPublishedTopics(topicId: string): Promise<string[]> {
     const publishedToolsTopics = await DatabaseServer.getTools({
         status: ModuleStatus.PUBLISHED,
     }, {

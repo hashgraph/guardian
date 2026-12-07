@@ -25996,6 +25996,157 @@ paths:
       summary: Returns a sample payload for the schema by schema Id.
       tags:
         - schema
+  /schemas/validate-references:
+    post:
+      operationId: SchemaApi_validateReferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required:
+                    - schemas
+                  properties:
+                    schemas:
+                      type: array
+                      minItems: 1
+                      items:
+                        type: object
+                        required:
+                          - document
+                        description: A schema without id needs iri or document.$id.
+                        properties:
+                          id:
+                            type: string
+                            pattern: ^[a-fA-F0-9]{24}$
+                          iri:
+                            type: string
+                          name:
+                            type: string
+                          document:
+                            type: object
+                - type: object
+                  required:
+                    - schemaId
+                  properties:
+                    schemaId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+                - type: object
+                  required:
+                    - policyId
+                  properties:
+                    policyId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+                - type: object
+                  required:
+                    - toolId
+                  properties:
+                    toolId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+      responses:
+        '200':
+          description: >-
+            The check succeeded. Warnings, if any, are returned in the warnings
+            array.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - warnings
+                properties:
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - level
+                        - parentName
+                        - rule
+                        - ruleText
+                        - path
+                        - reason
+                        - message
+                        - identity
+                        - relatedIris
+                      properties:
+                        level:
+                          type: string
+                          enum:
+                            - warning
+                        parentIri:
+                          type: string
+                        parentName:
+                          type: string
+                        rule:
+                          type: string
+                          enum:
+                            - condition
+                            - link
+                        ruleText:
+                          type: string
+                        path:
+                          type: array
+                          items:
+                            type: string
+                        reason:
+                          type: string
+                        message:
+                          type: string
+                        identity:
+                          type: string
+                        relatedIris:
+                          type: array
+                          items:
+                            type: string
+        '400':
+          description: The request does not match any of the request shapes.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: |-
+            The user has no permission for this kind of check.
+
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+              example:
+                code: 500
+                message: Error message
+        '504':
+          description: >-
+            The check did not answer in time. Nothing was checked; the action
+            can continue.
+      security:
+        - bearer: []
+      summary: Check conditions and Repeatable Links for stale schema references.
+      tags:
+        - schemas
   /schemas:
     get:
       description: >-

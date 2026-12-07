@@ -2,7 +2,7 @@ import { CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-dro
 import { ChangeDetectorRef, Component, HostListener, Inject, OnInit, ViewChild } from '@angular/core';
 import { CodemirrorComponent } from '@ctrl/ngx-codemirror';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ContractType, IContract, LocationType, getPolicyDocumentationIssues, isPolicyDocumentationEditable, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, TagType, Token, UserPermissions } from '@guardian/interfaces';
+import { ContractType, IContract, LocationType, getPolicyDocumentationIssues, isPolicyDocumentationEditable, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, SchemaReferenceFinding, TagType, Token, UserPermissions } from '@guardian/interfaces';
 import * as yaml from 'js-yaml';
 import { DialogService } from 'primeng/dynamicdialog';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
@@ -99,6 +99,7 @@ export class PolicyConfigurationComponent implements OnInit {
     public warningsMap: Record<string, true> = {};
     public infosMap: Record<string, true> = {};
     public warningsListMap: Record<string, string[]> = {};
+    public referenceWarnings = new Set<string>();
     public infosListMap: Record<string, string[]> = {};
     public validationLevel: 'error' | 'warning' | 'info' | 'success' | 'ok' = 'ok';
 
@@ -166,6 +167,8 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
+    private validationRun = 0;
+    private lastValidationRun = 0;
     private indexedDb: IndexedDbRegistryService;
 
     public openToolBlock: PolicyFolder | undefined;
@@ -417,6 +420,7 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private loadData(): void {
+        this.validationRun++;
         this.errors = [];
         this.errorsCount = -1;
         this.errorsMap = {};
@@ -894,6 +898,7 @@ export class PolicyConfigurationComponent implements OnInit {
         if (root.view === 'blocks') {
             const policy = this.jsonToObject(root.value);
             this.rootTemplate.rebuild(policy);
+            this.validationRun++;
             this.errors = [];
             this.errorsCount = -1;
             this.errorsMap = {};
@@ -1173,6 +1178,23 @@ export class PolicyConfigurationComponent implements OnInit {
         }
     }
 
+    private addReferenceWarnings(findings: SchemaReferenceFinding[]) {
+        const rootId = this.policyTemplate?.root?.id;
+        if (!rootId || !findings.length) {
+            return;
+        }
+        const messages = findings.map(finding => finding.message);
+        this.referenceWarnings = new Set(messages);
+        this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...messages];
+        this.warningsMap = { ...this.warningsMap, [rootId]: true };
+        this.errorsMap = { ...this.errorsMap };
+        this.infosMap = { ...this.infosMap };
+        this.warningsCount = Object.keys(this.warningsMap).length;
+        if (this.validationLevel !== 'error') {
+            this.validationLevel = 'warning';
+        }
+    }
+
     private jsonToObject(json: string): any {
         return JSON.parse(json);
     }
@@ -1335,6 +1357,7 @@ export class PolicyConfigurationComponent implements OnInit {
         this.policyTemplate.setTokens(this.tokens);
         this.policyTemplate.setSchemas(this.schemas);
         this.policyTemplate.setTools(this.tools.items);
+        this.validationRun++;
 
         this.currentView = 'blocks';
         this.errors = [];
@@ -2252,14 +2275,63 @@ export class PolicyConfigurationComponent implements OnInit {
             ignoreRules
         }
 
+        const policyId = this.policyId;
+        const run = ++this.validationRun;
+        this.lastValidationRun = run;
+        const stale = () => {
+            if (run === this.validationRun) {
+                return false;
+            }
+            if (run === this.lastValidationRun) {
+                this.loading = false;
+            }
+            return true;
+        };
+        let references: SchemaReferenceFinding[] | undefined;
+        let validated: boolean | undefined;
+        const showReferences = () => {
+            if (!references?.length || validated === undefined
+                || run !== this.validationRun || policyId !== this.policyId) {
+                return;
+            }
+            if (validated) {
+                this.addReferenceWarnings(references);
+            } else {
+                this.toastService.warn(references.map(finding => finding.message).join('\n\n'),
+                    'Validate policy', { sticky: true });
+            }
+        };
+
+        this.schemaService.validateReferences({ policyId }).pipe(takeUntil(this._destroy$)).subscribe({
+            next: ({ warnings }) => {
+                references = warnings;
+                showReferences();
+            },
+            error: (error) => {
+                if (error?.status !== 401 && run === this.validationRun && policyId === this.policyId) {
+                    this.toastService.warn('Could not check schema references.', 'Validate policy', { sticky: true });
+                }
+            }
+        });
+
         this.policyEngineService.validate(object).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
+            if (stale()) {
+                return;
+            }
             const { policy, results } = data;
             const config = policy.config;
             this.policyTemplate.rebuild(config);
             this.setErrors(results, 'policy');
+            validated = true;
+            showReferences();
             this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
             this.loading = false;
         }, (e) => {
+            if (stale()) {
+                return;
+            }
+            validated = false;
+            showReferences();
             this.loading = false;
         });
     }

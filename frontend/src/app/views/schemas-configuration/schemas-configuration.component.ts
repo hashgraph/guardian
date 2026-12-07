@@ -5,7 +5,7 @@ import { EMPTY, Observable, Subject, Subscription, firstValueFrom, forkJoin, of 
 import { IPFSService } from 'src/app/services/ipfs.service';
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, shareReplay, switchMap, take, takeUntil } from 'rxjs/operators';
-import { DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest } from '@guardian/interfaces';
+import { collectArrayDependencyFieldGroups, collectConditionFields, collectConditionTargetGroups, isArrayDependencyValueField, resolveArrayDependencyItemFields, DefaultFieldDictionary, DocumentGenerator, IFormulaLink, isAncestorType, isGeoCustomType, ISchema, relationAncestors, ModuleStatus, ISchemaTemplate, Schema, SchemaCategory, SchemaCondition, SchemaConditionTarget, SchemaEntity, SchemaField, SchemaHelper, SchemaStatus, ISchemaArrayDependency, ISchemaArrayDependencyMapping, DEFAULT_IWA_VERSION, IwaVersion, resolveIwaVersion, IPropertySuggestionResult, IPropertySuggestionRequest, SchemaReferenceValidationRequest } from '@guardian/interfaces';
 import { SchemaService } from 'src/app/services/schema.service';
 import { TagsService } from 'src/app/services/tag.service';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
@@ -32,6 +32,8 @@ import { ProfileService } from 'src/app/services/profile.service';
 import { FormulasTree } from 'src/app/modules/formulas/models/formula-tree';
 import { IFormulaLinkScope } from 'src/app/modules/formulas/models/form-formulas';
 import { IFieldFormulaRow, IFieldFormulasView, IFieldScope, SchemaFieldFormulas } from './schema-field-formulas';
+import { SchemaListResizeDirective } from './schema-list-layout.directive';
+import { Popover } from 'primeng/popover';
 
 export interface DrillEntry {
     fieldLabel: string;
@@ -195,6 +197,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private previewBuiltFor: { schema: Schema | null; version: number; path: string } = { schema: null, version: -1, path: '' };
     public richTextPresetTarget: 'default' | 'suggest' | 'test' | null = null;
     @ViewChild('richTextPresetEditor') public richTextPresetEditor?: RichTextEditorComponent;
+    @ViewChild('sidebarResize') public sidebarResize?: SchemaListResizeDirective;
+    @ViewChild('identityMenu') public identityMenu?: Popover;
 
     public drillStack: DrillEntry[] = [];
     public drillEntering = false;
@@ -206,6 +210,15 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     // last-saved signature per schema, so a reverted edit can clear the dirty flag
     private savedSignatures = new Map<string, string>();
     public isSaving: boolean = false;
+    public isValidatingReferences = false;
+    public isExporting = false;
+    public isUpgradingIwa = false;
+    public isDeletingSchema = false;
+
+    public get hasOpenDialog(): boolean {
+        return (this.dialogService.dialogComponentRefMap?.size ?? 0) > 0;
+    }
+    private referenceInspection?: Subscription;
     private pendingSubSchemaLoads = 0;
     private _subSchemasByIri = new Map<string, Schema>();
     @ViewChild('arrayLinkEditor')
@@ -271,7 +284,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public get canPublish(): boolean {
-        if (!this.selectedSchemaId) { return false; }
+        if (!this.selectedSchemaId || this.isSaving || this.isValidatingReferences) { return false; }
         if (this.isTemplateMode || this.type === 'system') { return false; }
         const s = this.selectedSchema?.status;
         return s === SchemaStatus.DRAFT || s === SchemaStatus.UNPUBLISHED;
@@ -997,11 +1010,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
      * removed are cleared, so the author confirms before anything is written.
      */
     public onUpgradeToIwaV3(): void {
-        if (this.isTemplatePreviewMode) { return; }
+        if (this.isTemplatePreviewMode || this.isUpgradingIwa) { return; }
         const schema = this.selectedSchema;
         const id = schema?.id || (schema as any)?._id;
         if (!id) { return; }
 
+        this.isUpgradingIwa = true;
         this.schemaService.iwaUpgradePreview(id)
             .pipe(takeUntil(this.destroy$))
             .subscribe({
@@ -1015,18 +1029,27 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             report
                         },
                     });
-                    if (!dialogRef) { return; }
+                    if (!dialogRef) {
+                        this.isUpgradingIwa = false;
+                        return;
+                    }
                     dialogRef.onClose.pipe(takeUntil(this.destroy$)).subscribe((result: string) => {
-                        if (result !== 'Upgrade') { return; }
+                        if (result !== 'Upgrade') {
+                            this.isUpgradingIwa = false;
+                            return;
+                        }
                         this.schemaService.upgradeToIwaV3(id)
-                            .pipe(takeUntil(this.destroy$))
+                            .pipe(takeUntil(this.destroy$), finalize(() => this.isUpgradingIwa = false))
                             .subscribe({
                                 next: () => this.schemaLoad$.next(id),
                                 error: (error) => this.reportError('Upgrade to IWA v3', error)
                             });
                     });
                 },
-                error: (error) => this.reportError('Upgrade preview', error)
+                error: (error) => {
+                    this.isUpgradingIwa = false;
+                    this.reportError('Upgrade preview', error);
+                }
             });
     }
 
@@ -1312,6 +1335,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.route.queryParamMap.pipe(
             takeUntil(this.destroy$)
         ).subscribe(params => {
+            if (params.get('schemaId') !== this.selectedSchemaId) {
+                this.referenceInspection?.unsubscribe();
+            }
             this.type = params.get('type') || (this.router.url.startsWith('/schema-template-configuration') ? 'template' : '');
             this.topic = params.get('topic') || '';
             this.templateId = params.get('templateId') || '';
@@ -1593,16 +1619,21 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         const targetId = schema.id || (schema as any)._id;
         const isSame = !!targetId && targetId === this.selectedSchemaId;
         if (isSame || !this.needsSwitchConfirmation) {
+            if (!isSame) { this.referenceInspection?.unsubscribe(); }
             this.doSwitchSchema(schema);
             return;
         }
         if (this.isSaving) { return; }
         this.askUnsavedAction('switch').subscribe((action) => {
             if (action === 'discard') {
+                this.referenceInspection?.unsubscribe();
                 this.discardUnsavedChanges(true);
                 this.doSwitchSchema(schema);
             } else if (action === 'save') {
-                this.saveAll(() => this.doSwitchSchema(schema));
+                this.saveAll(() => {
+                    this.referenceInspection?.unsubscribe();
+                    this.doSwitchSchema(schema);
+                });
             }
         });
     }
@@ -1614,13 +1645,19 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         return this.askUnsavedAction('leave').pipe(
             switchMap((action) => {
                 if (action === 'discard') {
+                    this.referenceInspection?.unsubscribe();
                     this.discardUnsavedChanges(false);
                     return of(true);
                 }
                 if (action === 'save') {
                     return new Observable<boolean>((subscriber) => {
                         this.saveAll(
-                            () => { subscriber.next(true); subscriber.complete(); },
+                            () => {
+                                if (subscriber.closed) { return; }
+                                this.referenceInspection?.unsubscribe();
+                                subscriber.next(true);
+                                subscriber.complete();
+                            },
                             () => { subscriber.next(false); subscriber.complete(); }
                         );
                     });
@@ -2323,26 +2360,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             onFailed?.();
             return;
         }
-        if (!this.hasUnsavedChanges || this.isSaving || !this.allDirtySchemasValid) { onFailed?.(); return; }
-        // Iterate dirtyIds and prefer selectedSchema over the sidebar copy to avoid
-        // saving a stale object when loadSchemas() ran after the user started editing.
-        const selId = this.selectedSchema?.id || (this.selectedSchema as any)?._id;
-        const toSave: Schema[] = [];
-        const toCreate: Schema[] = [];
-        for (const dirtyId of this.dirtySchemaIds) {
-            if (this.newSchemaKeys.has(dirtyId)) {
-                const uuid = dirtyId.slice(4);
-                const s = this.selectedSchema && (this.selectedSchema as any).uuid === uuid
-                    ? this.selectedSchema
-                    : this.schemas.find(s => s.uuid === uuid);
-                if (s) { toCreate.push(s); }
-            } else if (selId && dirtyId === selId && this.selectedSchema) {
-                toSave.push(this.selectedSchema);
-            } else {
-                const s = this.schemas.find(s => (s.id || (s as any)._id) === dirtyId);
-                if (s) { toSave.push(s); }
-            }
-        }
+        if (!this.hasUnsavedChanges || this.isSaving || (this.isValidatingReferences && !onSaved) || !this.allDirtySchemasValid) { onFailed?.(); return; }
+        const { toSave, toCreate } = this.getSchemasToSave();
         if (onSaved && toSave.some(s => s.status === SchemaStatus.PUBLISHED)) {
             onFailed?.();
             return;
@@ -2367,27 +2386,15 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             return;
         }
         const changedSchemas = [...toCreate, ...toSave];
-        const affectedSchemas = [...changedSchemas, ...this.schemas.filter(schema =>
-            !changedSchemas.some(changed => schema === changed || (schema.iri && schema.iri === changed.iri))
-            && changedSchemas.some(changed => this.arrayDependencySchemaPaths(schema, changed).length > 0))];
-        for (const schema of affectedSchemas) {
-            const missing = this.arrayDependencyMissingSchema(schema);
-            if (missing) {
-                this.reportError('Save all', {
-                    message: `Relationships for schema "${missing.name}" have not loaded. Wait for loading to finish before saving.`
-                });
-                onFailed?.();
-                return;
-            }
-            if (this.arrayDependencyConflict(this.arrayDependencyTree(schema))) {
-                this.reportError('Save all', {
-                    message: `Schema "${schema.name}" has different relationships for the same dependent array. Remove the conflicting relationship before saving.`
-                });
-                onFailed?.();
-                return;
-            }
+        const relationshipError = this.getSaveRelationshipError(changedSchemas);
+        if (relationshipError) {
+            this.reportError('Save all', { message: relationshipError });
+            onFailed?.();
+            return;
         }
         this.isSaving = true;
+        if (this._mouseMoveListener) { this.clearReorder(); }
+        if (this._tableColumnMouseMove) { this.clearTableColumnDrag(); }
         // Sync any in-flight drill edits to the schema object in case this.schemas was refreshed
         // after enterSubSchema stored its fields reference in drillStack.
         if (this.isDrilling && this.currentDrilledSchemaIri) {
@@ -2396,17 +2403,128 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 drillS.fields = this.drillCurrentFields;
             }
         }
-        const allSchemas = [...toCreate, ...toSave];
-        // Phase 1: rebuild document from fields (system fields appended, then stripped back).
-        allSchemas.forEach(s => {
-            this._resetStaleContainsComparators(s.conditions);
-            const userFields = Array.isArray(s.fields) ? s.fields : [];
-            const defaultFields = DefaultFieldDictionary.getDefaultFields(s.entity as SchemaEntity);
-            s.update([...userFields, ...defaultFields], s.conditions, true);
-            s.fields = userFields;
-        });
-        // Phase 2: rebuild $defs via BFS through fields — avoids circular deps from $defs recursion.
-        allSchemas.forEach(s => { if (s.document) { s.document.$defs = this._buildRefs(s); } });
+        this.buildSaveDocuments(changedSchemas, true);
+        this.schemaService.checkReferences(this.referenceBatch(toCreate, toSave), 'Save all')
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => this.saveCheckedSchemas(toCreate, toSave, changedSchemas, hasFormulaChanges, onSaved, onFailed));
+    }
+
+    private getSaveRelationshipError(changedSchemas: Schema[]): string | undefined {
+        const affectedSchemas = [...changedSchemas, ...this.schemas.filter(schema =>
+            !changedSchemas.some(changed => schema === changed || (schema.iri && schema.iri === changed.iri))
+            && changedSchemas.some(changed => this.arrayDependencySchemaPaths(schema, changed).length > 0))];
+        for (const schema of affectedSchemas) {
+            const missing = this.arrayDependencyMissingSchema(schema);
+            if (missing) {
+                return `Relationships for schema "${missing.name}" have not loaded. Wait for loading to finish before saving.`;
+            }
+            if (this.arrayDependencyConflict(this.arrayDependencyTree(schema))) {
+                return `Schema "${schema.name}" has different relationships for the same dependent array. Remove the conflicting relationship before saving.`;
+            }
+        }
+        return undefined;
+    }
+
+    private getSchemasToSave(): { toSave: Schema[]; toCreate: Schema[] } {
+        const selId = this.selectedSchema?.id || (this.selectedSchema as any)?._id;
+        const toSave: Schema[] = [];
+        const toCreate: Schema[] = [];
+        for (const dirtyId of this.dirtySchemaIds) {
+            if (this.newSchemaKeys.has(dirtyId)) {
+                const uuid = dirtyId.slice(4);
+                const s = this.selectedSchema && (this.selectedSchema as any).uuid === uuid
+                    ? this.selectedSchema
+                    : this.schemas.find(s => s.uuid === uuid);
+                if (s) { toCreate.push(s); }
+            } else if (selId && dirtyId === selId && this.selectedSchema) {
+                toSave.push(this.selectedSchema);
+            } else {
+                const s = this.schemas.find(s => (s.id || (s as any)._id) === dirtyId);
+                if (s) { toSave.push(s); }
+            }
+        }
+        return { toSave, toCreate };
+    }
+
+    private buildSaveDocuments(schemas: Schema[], saving: boolean): void {
+        for (const schema of schemas) {
+            if (saving) { this._resetStaleContainsComparators(schema.conditions); }
+            const fields = !saving && this.isDrilling && schema.iri === this.currentDrilledSchemaIri
+                ? this.drillCurrentFields : schema.fields;
+            const userFields = Array.isArray(fields) ? fields : [];
+            const defaultFields = DefaultFieldDictionary.getDefaultFields(schema.entity as SchemaEntity);
+            schema.update([...userFields, ...defaultFields], schema.conditions, true);
+            schema.fields = userFields;
+        }
+        for (const schema of schemas) {
+            if (schema.document) { schema.document.$defs = this._buildRefs(schema); }
+        }
+    }
+
+    private referenceBatch(toCreate: Schema[], toSave: Schema[]): SchemaReferenceValidationRequest {
+        const version = toSave.find(schema => schema.status === SchemaStatus.PUBLISHED);
+        return {
+            schemas: [...toCreate, ...(version ? [version] : toSave)].flatMap(schema => schema.document ? [{
+                id: schema.id || schema._id,
+                iri: schema.iri,
+                name: schema.name,
+                document: schema.document
+            }] : [])
+        };
+    }
+
+    public validateReferences(): void {
+        const selected = this.selectedSchema;
+        if (!selected || this.isValidatingReferences || this.isExporting || this.isSaving || this.isSchemaDataLoading
+            || this.isTemplatePreviewMode || this.isTemplateReadonly || this.isTemplateConfigMode
+            || !this.allDirtySchemasValid) {
+            return;
+        }
+        const { toSave, toCreate } = this.getSchemasToSave();
+        const schemas = [...toCreate, ...toSave];
+        const selectedId = this.selectedSchemaId;
+        let request: SchemaReferenceValidationRequest | undefined = selectedId ? { schemaId: selectedId } : undefined;
+        if (schemas.length) {
+            const relationshipError = this.getSaveRelationshipError(schemas);
+            if (relationshipError) {
+                this.reportError('Validate schema', { message: relationshipError });
+                return;
+            }
+            const current = schemas.map(schema => ({ schema, document: schema.document, fields: schema.fields }));
+            try {
+                this.buildSaveDocuments(schemas, false);
+                request = this.referenceBatch(toCreate, toSave);
+            } finally {
+                for (const { schema, document, fields } of current) {
+                    schema.document = document;
+                    schema.fields = fields;
+                }
+            }
+        }
+        if (!request) { return; }
+        const editVersion = this.schemaEditVersion;
+        this.sidebarResize?.cancel();
+        this.identityMenu?.hide();
+        this.isValidatingReferences = true;
+        this.referenceInspection = this.schemaService.checkReferences(request, 'Validate schema')
+            .pipe(takeUntil(this.destroy$), finalize(() => this.isValidatingReferences = false))
+            .subscribe(result => {
+                if (editVersion !== this.schemaEditVersion) {
+                    this.toastService.warn('The schema changed while Validate was running. Run Validate again.', 'Validate schema');
+                } else if (result && !result.warnings.length) {
+                    this.toastService.success('No stale schema references found.', 'Validate schema');
+                }
+            });
+    }
+
+    private saveCheckedSchemas(
+        toCreate: Schema[],
+        toSave: Schema[],
+        allSchemas: Schema[],
+        hasFormulaChanges: boolean,
+        onSaved?: () => void,
+        onFailed?: () => void
+    ): void {
         const createObs = toCreate.map(s =>
             this.createSchema(s).pipe(
                 map((schemas: ISchema[]) => {
@@ -2796,7 +2914,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
 
     public copyIdentity(field: 'iri' | 'uuid' | 'id', value: string | null | undefined, event?: Event): void {
         event?.stopPropagation();
-        if (!value) { return; }
+        if (!value || this.isValidatingReferences) { return; }
         navigator.clipboard.writeText(value).then(() => {
             this.copiedField = field;
             setTimeout(() => {
@@ -3227,7 +3345,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private onTableColumnMouseUp(): void {
-        this.applyTableColumnDrag();
+        if (!this.isSaving && !this.isValidatingReferences) {
+            this.applyTableColumnDrag();
+        }
         this.clearTableColumnDrag();
     }
 
@@ -3593,66 +3713,30 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         return label === field.name ? field.name : `${label} (${field.name})`;
     }
 
-    private collectArrayDependencyFieldGroups(
-        fields: SchemaField[],
-        prefix: string[],
-        labelPrefix: string,
-        maxDepth: number = 12,
-    ): ArrayDependencyFieldGroup[] {
-        if (prefix.length > maxDepth) { return []; }
-        const groups: ArrayDependencyFieldGroup[] = [];
-        const directItems: ArrayDependencyFieldOption[] = [];
-
-        for (const field of fields) {
-            if (field.readOnly || !field.isRef) { continue; }
-            const nestedFields = this.resolveRefSchema(field.type)?.fields ?? field.fields ?? [];
-            if (!nestedFields.length) { continue; }
-            const path = [...prefix, field.name];
-            if (field.isArray) {
-                directItems.push({
-                    pathStr: path.join('.'),
-                    label: this.arrayDependencyFieldLabel(field),
-                });
-                continue;
-            }
-            groups.push(...this.collectArrayDependencyFieldGroups(
-                nestedFields,
-                path,
-                `${labelPrefix} > ${this.arrayDependencyFieldLabel(field)}`,
-                maxDepth,
-            ));
-        }
-
-        if (directItems.length) {
-            groups.unshift({ label: labelPrefix, items: directItems });
-        }
-        return groups;
-    }
-
     public get arrayDependencyFieldGroups(): ArrayDependencyFieldGroup[] {
         const schema = this.selectedSchema;
         if (!schema?.fields?.length) { return []; }
-        return this.collectArrayDependencyFieldGroups(
+        return collectArrayDependencyFieldGroups(
             schema.fields,
+            iri => this.resolveRefSchema(iri)?.fields,
+            field => this.arrayDependencyFieldLabel(field),
             [],
             schema.name || 'This Schema',
         );
     }
 
     private resolveArrayDependencyItemFields(path: string[]): SchemaField[] {
-        let fields = this.selectedSchema?.fields ?? [];
-        for (const name of path) {
-            const field = fields.find(item => item.name === name);
-            if (!field?.isRef) { return []; }
-            fields = this.resolveRefSchema(field.type)?.fields ?? field.fields ?? [];
-        }
-        return fields;
+        return resolveArrayDependencyItemFields(
+            this.selectedSchema?.fields ?? [],
+            path,
+            iri => this.resolveRefSchema(iri)?.fields
+        ).fields;
     }
 
     private arrayDependencyValueOptions(path: string | null): ArrayDependencyFieldOption[] {
         if (!path) { return []; }
         return this.resolveArrayDependencyItemFields(path.split('.'))
-            .filter(field => !field.isRef && !field.isArray && !field.readOnly)
+            .filter(isArrayDependencyValueField)
             .map(field => ({
                 pathStr: field.name,
                 label: this.arrayDependencyFieldLabel(field),
@@ -4464,7 +4548,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     private onDocMouseUp(event: MouseEvent): void {
-        if (this.reorderField && this.isTemplateFieldLocked(this.reorderField)) {
+        if (this.isSaving || this.isValidatingReferences
+            || (this.reorderField && this.isTemplateFieldLocked(this.reorderField))) {
             this.clearReorder();
             return;
         }
@@ -4734,6 +4819,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public saveNewSchema(): void {
         const name = this.newSchemaName.trim();
         if (!name || this.isSchemaDataLoading) { return; }
+        this.referenceInspection?.unsubscribe();
         const schema = new Schema();
         schema.name = name;
         schema.entity = this.type === 'system' ? SchemaEntity.STANDARD_REGISTRY : SchemaEntity.NONE;
@@ -4841,7 +4927,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                 const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
                 if (refFields.length) {
                     const group = { groupLabel: f.title || f.name, isRoot: false as const, fields: [] as { pathStr: string; label: string; field: SchemaField }[] };
-                    this._collectConditionFields(refFields, [f.name], schemaByIri, group.fields);
+                    group.fields.push(...collectConditionFields(refFields, iri => schemaByIri.get(iri)?.fields, [f.name])
+                        .map(({ path, field }) => ({ pathStr: path.join('.'), label: field.title || field.name, field })));
                     if (group.fields.length) { nested.push(group); }
                 }
             } else {
@@ -4853,32 +4940,6 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         if (rootGroup.fields.length) { result.push(rootGroup); }
         result.push(...nested);
         return result;
-    }
-
-    private _collectConditionFields(
-        fields: SchemaField[],
-        pathParts: string[],
-        schemaByIri: Map<string, Schema>,
-        out: { pathStr: string; label: string; field: SchemaField }[],
-        seen: Set<string> = new Set()
-    ): void {
-        for (const f of fields) {
-            if (f.readOnly) { continue; }
-            const pathStr = [...pathParts, f.name].join('.');
-            if (f.isRef && f.type) {
-                // Leaves only — whole-container selection is handled separately by getCrossTargetPSelectGroups.
-                if (seen.has(f.type)) { continue; } // guards against cyclic schema refs
-                const ref = schemaByIri.get(f.type);
-                const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                if (refFields.length) {
-                    this._collectConditionFields(
-                        refFields, [...pathParts, f.name], schemaByIri, out, new Set(seen).add(f.type)
-                    );
-                }
-            } else {
-                out.push({ pathStr, label: f.title || f.name, field: f });
-            }
-        }
     }
 
     // Reconstructs the dot-path for the field stored in a condition row.
@@ -5279,51 +5340,20 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     private buildCrossTargetPSelectGroups(): { label: string; name: string; parents: string; items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] }[] {
         const schema = this.currentContextSchema;
         if (!schema?.fields) { return []; }
-        const result: { label: string; name: string; parents: string; items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] }[] = [];
-
-
-        const traverse = (fields: SchemaField[], pathParts: string[], trail: string[]) => {
-            const items: { pathStr: string; label: string; fullLabel: string; isBlock?: boolean }[] = [];
-            for (const f of fields) {
-                if (f.readOnly) { continue; }
-                if (f.isRef && f.type) {
-                    const ref = this.resolveRefSchema(f.type);
-                    const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                    if (refFields.length) {
-                        items.push({
-                            pathStr: [...pathParts, f.name].join('.'),
-                            label: this.selectorFieldLabel(f),
-                            fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(f)),
-                            isBlock: true
-                        });
-                    }
-                    continue;
-                }
-                items.push({ pathStr: [...pathParts, f.name].join('.'), label: this.selectorFieldLabel(f), fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(f)) });
-            }
-            if (items.length) {
-                result.push({ label: this.groupPathLabel(trail, ''), name: trail[trail.length - 1], parents: this.groupParentsHint(trail), items });
-            }
-            for (const f of fields) {
-                if (f.readOnly || !f.isRef || !f.type) { continue; }
-                const ref = this.resolveRefSchema(f.type);
-                const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-                if (refFields.length) {
-                    traverse(refFields, [...pathParts, f.name], [...trail, this.refGroupName(ref, f)]);
-                }
-            }
-        };
-
-        for (const f of schema.fields) {
-            if (f.readOnly || !f.isRef || !f.type) { continue; }
-            const ref = this.resolveRefSchema(f.type);
-            const refFields = ref?.fields ?? (Array.isArray((f as any).fields) && (f as any).fields.length ? (f as any).fields : []);
-            if (refFields.length) {
-                traverse(refFields, [f.name], [this.refGroupName(ref, f)]);
-            }
-        }
-
-        return result;
+        return collectConditionTargetGroups(schema.fields, iri => this.resolveRefSchema(iri)?.fields).map(({ hops, items }) => {
+            const trail = hops.map(hop => this.refGroupName(this.resolveRefSchema(hop.type), hop));
+            return {
+                label: this.groupPathLabel(trail, ''),
+                name: trail[trail.length - 1],
+                parents: this.groupParentsHint(trail),
+                items: items.map(({ path, field, isBlock }) => ({
+                    pathStr: path.join('.'),
+                    label: this.selectorFieldLabel(field),
+                    fullLabel: this.fieldPathLabel(trail, this.selectorFieldLabel(field)),
+                    ...(isBlock ? { isBlock } : {})
+                }))
+            };
+        });
     }
 
     // Cached per condition: the template reads the picker several times per change-detection pass.
@@ -5723,6 +5753,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         }
         const dirtyKey = `new:${(schema as any).uuid}`;
         if (this.newSchemaKeys.has(dirtyKey)) {
+            this.referenceInspection?.unsubscribe();
             const wasSelected = this.selectedSchema === schema;
             this.schemas = this.schemas.filter(s => s !== schema);
             this.newSchemaKeys.delete(dirtyKey);
@@ -5746,7 +5777,8 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             return;
         }
         const id = schema.id || (schema as any)._id;
-        if (!id) { return; }
+        if (!id || this.isDeletingSchema) { return; }
+        this.isDeletingSchema = true;
         this.schemaService.getSchemaDeletionPreview([id])
             .pipe(takeUntil(this.destroy$))
             .subscribe(result => {
@@ -5761,9 +5793,14 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                         blockedChildren: result.blockedChildren,
                     },
                 });
-                if (!dialogRef) { return; }
+                if (!dialogRef) {
+                    this.isDeletingSchema = false;
+                    return;
+                }
                 dialogRef.onClose.pipe(takeUntil(this.destroy$)).subscribe((res: any) => {
-                    if (res?.action === 'Delete') {
+                    if (res?.action !== 'Delete') {
+                        this.isDeletingSchema = false;
+                    } else {
                         const wasSelected = this.selectedSchema?.id === id || (this.selectedSchema as any)?._id === id;
                         let returnUrl = location.href;
                         if (wasSelected) {
@@ -5786,7 +5823,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             ? this.schemaService.deleteSystemSchema(id)
                             : this.schemaService.delete(id, res.includeChildren);
                         deletion
-                            .pipe(takeUntil(this.destroy$))
+                            .pipe(takeUntil(this.destroy$), finalize(() => this.isDeletingSchema = false))
                             .subscribe((result: any) => {
                                 void this.router.navigate(['task', result.taskId], {
                                     queryParams: { last: btoa(returnUrl) },
@@ -5794,7 +5831,10 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                             }, (error) => this.reportError('Delete schema', error));
                     }
                 });
-            }, (error) => this.reportError('Delete schema', error));
+            }, (error) => {
+                this.isDeletingSchema = false;
+                this.reportError('Delete schema', error);
+            });
     }
 
     // Build $defs the same way as the old editor (SchemaHelper.findRefs + uniqueRefs),
@@ -5893,6 +5933,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public setActiveTab(tab: 'builder' | 'preview'): void {
+        if (this.isValidatingReferences) { return; }
         this.activeTab = tab;
         if (tab === 'preview') {
             this.previewMounted = true;
@@ -5948,11 +5989,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     }
 
     public onExport(): void {
-        if (this.isTemplatePreviewMode) { return; }
+        if (this.isTemplatePreviewMode || this.isValidatingReferences || this.isExporting) { return; }
         const id = this.selectedSchema?.id || (this.selectedSchema as any)?._id;
         if (!id) { return; }
+        this.isExporting = true;
         this.schemaService.exportInMessage(id)
-            .pipe(takeUntil(this.destroy$))
+            .pipe(takeUntil(this.destroy$), finalize(() => this.isExporting = false))
             .subscribe(schema => {
                 this.dialogService.open(ExportSchemaDialog, {
                     header: 'Export Schema',
