@@ -19,10 +19,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@arnog/colors@npm:^0.7.3":
-  version: 0.7.3
-  resolution: "@arnog/colors@npm:0.7.3"
-  checksum: 10c0/2ceee7b48ed317b0c1d4390e24d20b3f52fb51559925c2b484469ef2230cc185beb2aaed01297dfb90e91b374511c8e7b3a46c0db1da2ca0388188685b939a50
+"@arnog/colors@npm:^0.8.0":
+  version: 0.8.2
+  resolution: "@arnog/colors@npm:0.8.2"
+  checksum: 10c0/e26720a9b91a606eefe6ae05e37db9476cc4b9cbdd21518392b2372c9af87361c859062b2dbb065d8692376b27ff1eb8b4fa1f305f00b546312001d888fdef30
   languageName: node
   linkType: hard
 
@@ -1191,15 +1191,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cortex-js/compute-engine@npm:^0.202.0":
-  version: 0.202.0
-  resolution: "@cortex-js/compute-engine@npm:0.202.0"
+"@cortex-js/compute-engine@npm:^0.210.3":
+  version: 0.210.3
+  resolution: "@cortex-js/compute-engine@npm:0.210.3"
   dependencies:
-    "@arnog/colors": "npm:^0.7.3"
+    "@arnog/colors": "npm:^0.8.0"
     complex.js: "npm:^2.4.3"
   bin:
     epsil: dist/esm-min/cli/epsil.js
-  checksum: 10c0/16e71408bda66472af74357608b935a4205a0601ec9e06b8d5a484a8c4347736419dba46250effc8a4366e666af5b0969af9ec712c4bc6d4d5d0bcd18ce0db6e
+  checksum: 10c0/961688db8a37d205f8360d7f517df57176da72af3ae81b61998fe430fef330cc1f9a27f9eb0aa823f20be1976c0231ebb9d95a2202265362952ca24ea24d2b67
   languageName: node
   linkType: hard
 
@@ -11994,7 +11994,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "policy-service@workspace:policy-service"
   dependencies:
-    "@cortex-js/compute-engine": "npm:^0.202.0"
+    "@cortex-js/compute-engine": "npm:^0.210.3"
     "@formulajs/formulajs": "npm:4.6.1"
     "@guardian/common": "workspace:*"
     "@guardian/hedera": "workspace:*"
