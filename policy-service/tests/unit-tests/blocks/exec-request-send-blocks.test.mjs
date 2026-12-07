@@ -590,6 +590,43 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.match(res.error, /\(rows\[1\]\.parameters\.fy\) is required/);
         });
 
+        it('does not demand a schema-required child while its optional parent object is absent', async () => {
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(block([flag]), { rows: [{ name: 'r0' }] }, ref)).valid, true);
+            const res = await check(block([flag]), { rows: [{ name: 'r0', parameters: {} }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[0\]\.parameters\.fy\) is required/);
+        });
+
+        it('handles deep nesting: any absent optional object above the target skips the demand', async () => {
+            const deep = {
+                iri: '#S',
+                fields: [f('rows', {
+                    isRef: true, isArray: true,
+                    fields: [f('a', { isRef: true, fields: [f('b', { isRef: true, fields: [f('fy', { required: true })] })] })],
+                })],
+                conditions: [],
+            };
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'rows.a.b.fy' }] },
+            });
+            b._schema = deep;
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { rows: [{}, { a: {} }] }, ref)).valid, true);
+            const res = await check(b, { rows: [{}, { a: { b: {} } }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /rows\[1\]\.a\.b\.fy\) is required/);
+            assert.equal((await check(b, { rows: [{ a: { b: { fy: 'x' } } }] }, ref)).valid, true);
+        });
+
+        it('the required toggle still demands the field when its parent is absent', async () => {
+            const ref = source({ q: { flag: true } });
+            const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy', required: true };
+            const res = await check(block([optional]), { rows: [{ name: 'r0' }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /oy\) is required/);
+        });
+
         it('the required toggle makes a shown optional field mandatory, off leaves it optional', async () => {
             const ref = source({ q: { flag: true } });
             const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy' };

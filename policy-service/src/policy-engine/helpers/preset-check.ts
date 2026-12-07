@@ -207,7 +207,8 @@ export function checkPresetConditions(
                 if (hidden && present) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
                 }
-                if (!hidden && !hiddenByAny && !present && enforceRequired && (targetField?.required || condition.required)) {
+                const requiredBySchema = !!targetField?.required && !parentMissing(document, condition.target, indexes);
+                if (!hidden && !hiddenByAny && !present && enforceRequired && (requiredBySchema || condition.required)) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
                 }
                 return null;
@@ -322,6 +323,29 @@ function walkTarget(
         return null;
     }
     return check(value, indexes);
+}
+
+/**
+ * True if an object above the target is absent from the document. The schema requires a field
+ * only inside an object that exists, so nothing is demanded of it otherwise.
+ * @param document submitted document
+ * @param path target path, array levels included
+ * @param indexes entry index of every array on the path
+ */
+function parentMissing(document: any, path: string, indexes: number[]): boolean {
+    const keys = path.split('.');
+    let current = document;
+    let next = 0;
+    for (let i = 0; i < keys.length - 1; i++) {
+        current = current?.[keys[i]];
+        if (Array.isArray(current) && next < indexes.length) {
+            current = current[indexes[next++]];
+        }
+        if (current === undefined || current === null) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function hasValue(value: any): boolean {
