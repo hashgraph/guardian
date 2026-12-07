@@ -256,6 +256,8 @@
         * [Set up Repeatable Field Links](guardian/workspace/schemas/schema-fields-reference/repeatable-field-links/set-up-repeatable-field-links.md)
       * [Rich Text Fields](guardian/workspace/schemas/schema-fields-reference/rich-text-fields/README.md)
         * [Configure Rich Text Fields](guardian/workspace/schemas/schema-fields-reference/rich-text-fields/configure-rich-text-fields.md)
+      * [Sub-Schema Field Reference Validation](guardian/workspace/schemas/schema-fields-reference/child-field-reference-checks/README.md)
+        * [Validate Sub-Schema Field References](guardian/workspace/schemas/schema-fields-reference/child-field-reference-checks/check-child-field-references.md)
       * [Table Field](guardian/workspace/schemas/schema-fields-reference/table-field/README.md)
         * [Table Data Input Field with AutoCalculate](guardian/workspace/schemas/schema-fields-reference/table-field/table-data-input-field-with-autocalculate.md)
         * [Custom Logic Block & Tables](guardian/workspace/schemas/schema-fields-reference/table-field/custom-logic-block-and-tables.md)
