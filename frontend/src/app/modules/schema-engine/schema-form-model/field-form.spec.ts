@@ -1436,6 +1436,66 @@ describe('FieldForm — fields hidden by the preset conditions of the block', ()
         expect(parametersOf(rows[1])).toEqual(['oy']);
     });
 
+    describe('nested lists outer[] > inner[]', () => {
+        const nestedDocument = (): any => ({
+            $id: '#u-1&1.0.0', title: 'Root', description: 'Root', type: 'object', required: [],
+            properties: { outer: arrayOf('#out') },
+            $defs: {
+                '#out': {
+                    ...subSchema('#out', 'name'),
+                    properties: {
+                        name: { type: 'string', title: 'name', description: 'name' },
+                        inner: arrayOf('#in'),
+                    },
+                },
+                '#in': subSchema('#in', 'x'),
+            },
+        });
+        const preset = { outer: [{ name: 'a', inner: [{ x: '1' }] }] };
+        const buildNested = (data: any): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: nestedDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, ...data } as any);
+            result.build();
+            return result;
+        };
+        const innerOf = (model: FieldForm): IFieldControl<any> =>
+            (controlOf(model, 'outer').list![0] as any).model.controls.find((item: IFieldControl<any>) => item.name === 'inner');
+
+        it('a readonly mapping on the inner list locks both lists', () => {
+            form = buildNested({
+                readonlyFields: [{ name: 'outer.inner.x', value: 'src.x', readonly: true, nameLevel: 2, valueLevel: 2 }],
+            });
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(true);
+            expect(form.isManagedArray(innerOf(form))).toBe(true);
+        });
+
+        it('without readonly mappings neither list is locked', () => {
+            form = buildNested({ readonlyFields: [] });
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(false);
+            expect(form.isManagedArray(innerOf(form))).toBe(false);
+        });
+
+        it('a per-entry condition on the inner field locks removing from both lists', () => {
+            form = buildNested({
+                presetSource: { rows: [{ flag: true }] },
+                presetConditions: [{ source: 'rows.flag', target: 'outer.inner.x', comparator: 'equals', value: 'true' }],
+            });
+            expect(form.isRemoveLockedArray(controlOf(form, 'outer'))).toBe(true);
+            expect(form.isRemoveLockedArray(innerOf(form))).toBe(true);
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(false);
+        });
+
+        it('a condition whose preset field is outside any list locks nothing', () => {
+            form = buildNested({
+                presetSource: { q: { flag: true } },
+                presetConditions: [{ source: 'q.flag', target: 'outer.inner.x', comparator: 'equals', value: 'true' }],
+            });
+            expect(form.isRemoveLockedArray(controlOf(form, 'outer'))).toBe(false);
+            expect(form.isRemoveLockedArray(innerOf(form))).toBe(false);
+        });
+    });
+
     describe('a list governed by a per-entry condition', () => {
         const buildWith = (presetSource: any, presetConditions: any[]): FieldForm => {
             const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
