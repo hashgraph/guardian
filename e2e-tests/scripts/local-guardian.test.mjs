@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import net from 'node:net';
 import { afterEach, describe, it } from 'node:test';
 
 import { createSandbox } from './script-sandbox.mjs';
@@ -45,6 +46,41 @@ describe('local-guardian.sh build', () => {
     });
 });
 
+describe('local-guardian.sh build of the frontend', () => {
+    let sandbox;
+    afterEach(() => { sandbox.remove(); });
+
+    it('installs and builds the frontend after the Guardian packages when no package is named', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stderr, commands } = sandbox.run(['build']);
+        assert.equal(status, 0, stderr);
+        assert.deepEqual(commands.slice(-2), ['npm ci', 'npx ng build --configuration production']);
+        assert.ok(commands.some((command) => command.includes('workspaces foreach')), commands.join('\n'));
+    });
+
+    it('builds only the frontend when it is the only package named', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stderr, commands } = sandbox.run(['build', 'frontend']);
+        assert.equal(status, 0, stderr);
+        assert.deepEqual(commands, ['npm ci', 'npx ng build --configuration production']);
+    });
+
+    it('builds the named packages and the frontend when both are named', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stderr, commands } = sandbox.run(['build', '@guardian/interfaces', 'frontend']);
+        assert.equal(status, 0, stderr);
+        assert.equal(commands[1].match(/--include /g).length, 1, commands[1]);
+        assert.deepEqual(commands.slice(-2), ['npm ci', 'npx ng build --configuration production']);
+    });
+
+    it('does not build the frontend when the Guardian build fails', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, commands } = sandbox.run(['build'], { failingCommand: 'run build' });
+        assert.notEqual(status, 0);
+        assert.ok(!commands.includes('npm ci'), commands.join('\n'));
+    });
+});
+
 describe('local-guardian.sh status', () => {
     let sandbox;
     afterEach(() => { sandbox.remove(); });
@@ -66,6 +102,19 @@ describe('local-guardian.sh status', () => {
         assert.notEqual(status, 0);
         assert.match(stdout, new RegExp(`^OK {4}services +logger-service#1 \\(pid ${process.pid}\\) running`, 'm'));
         assert.match(stdout, /^FAIL {2}services +queue-service#1 \(pid 999999\) running; log \.local\/logs\/queue-service-1\.log$/m);
+    });
+});
+
+describe('local-guardian.sh accounts-init', () => {
+    let sandbox;
+    afterEach(() => { sandbox.remove(); });
+
+    it('does not create accounts when the stack is not ready', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stderr, commands } = sandbox.run(['accounts-init']);
+        assert.notEqual(status, 0);
+        assert.match(stderr, /the stack is not ready/);
+        assert.ok(!commands.some((command) => command.includes('accounts-init.mjs')), commands.join('\n'));
     });
 });
 
@@ -113,5 +162,62 @@ describe('local-guardian.sh infra-down', () => {
         const { status, stderr } = sandbox.run(['infra-down'], { failingCommand: 'docker info' });
         assert.notEqual(status, 0);
         assert.match(stderr, /docker is not reachable/);
+    });
+});
+
+describe('local-guardian.sh frontend', () => {
+    let sandbox;
+    afterEach(() => { sandbox.remove(); });
+
+    const addFrontendBuild = () => {
+        const distDir = path.join(sandbox.root, 'frontend', 'dist', 'guardian', 'browser');
+        fs.mkdirSync(distDir, { recursive: true });
+        fs.writeFileSync(path.join(distDir, 'index.html'), '<html></html>');
+    };
+
+    it('up builds the frontend before starting anything when it was never built', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { commands } = sandbox.run(['up'], { failingCommand: 'docker' });
+        assert.deepEqual(commands.slice(0, 2), ['npm ci', 'npx ng build --configuration production']);
+        assert.ok(!commands.some((command) => command.startsWith('docker run')), commands.join('\n'));
+    });
+
+    it('up does not rebuild a frontend that is already built', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        addFrontendBuild();
+        const { commands } = sandbox.run(['up'], { failingCommand: 'docker' });
+        assert.ok(!commands.includes('npm ci'), commands.join('\n'));
+    });
+
+    it('frontend-up refuses to start without a frontend build', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stderr, commands } = sandbox.run(['frontend-up']);
+        assert.notEqual(status, 0);
+        assert.match(stderr, /no frontend build/);
+        assert.deepEqual(commands, []);
+    });
+
+    // The script serves on the fixed port 4200, so a frontend left running there changes the outcome.
+    const isFrontendPortFree = () => new Promise((resolve) => {
+        const probe = net.connect(4200, '127.0.0.1');
+        probe.on('connect', () => { probe.destroy(); resolve(false); });
+        probe.on('error', () => resolve(true));
+    });
+
+    it('frontend-up reports the web server that exits at startup, with its log', async (context) => {
+        sandbox = createSandbox('local-guardian.sh');
+        if (!await isFrontendPortFree()) return context.skip('port 4200 is in use');
+        addFrontendBuild();
+        const { status, stderr, commands } = sandbox.run(['frontend-up']);
+        assert.notEqual(status, 0);
+        assert.match(stderr, /exited at startup, see \.local\/logs\/frontend\.log/);
+        assert.deepEqual(commands, [`node ${path.join(sandbox.root, 'e2e-tests/scripts/serve-frontend.mjs')}`]);
+    });
+
+    it('frontend-down does nothing when no web server was started', () => {
+        sandbox = createSandbox('local-guardian.sh');
+        const { status, stdout } = sandbox.run(['frontend-down']);
+        assert.equal(status, 0);
+        assert.equal(stdout, '');
     });
 });

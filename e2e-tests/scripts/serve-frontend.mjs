@@ -38,7 +38,8 @@ export async function startFrontendServer({ distDir, angularProxy, host = '127.0
     });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node resolves symlinks in the entry point, so a script started through a symlinked path (a symlinked checkout) must be compared by real path.
+if (import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
     const server = await startFrontendServer({
         distDir: path.join(FRONTEND_DIR, 'dist', 'guardian', 'browser'),
         angularProxy: frontendRequire('./proxy.hostdocker.js'),

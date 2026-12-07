@@ -3,17 +3,21 @@
 # the same way .github/workflows/e2e-tests.yml does, and runs the e2e suite against it.
 #
 #   npm run solo:up                          # once, creates the network and .solo/solo.env
-#   scripts/local-guardian.sh build [PKG...] # installs the Guardian workspace and builds the packages the stack runs
+#   scripts/local-guardian.sh build [PKG...] # installs the Guardian workspace and builds the packages the stack runs, then the frontend
+#                                            # (PKG may include `frontend`; named packages build only those)
 #   scripts/local-guardian.sh infra-up       # infra containers only (needs docker: run it where docker is)
 #   scripts/local-guardian.sh services-up    # Guardian services only, waits until ready (can run in a dev container)
-#   scripts/local-guardian.sh up             # infra-up + services-up
-#   scripts/local-guardian.sh status         # checks the network, the infra and the services, one line each
+#   scripts/local-guardian.sh frontend-up    # serves the production build of the frontend on http://127.0.0.1:4200
+#   scripts/local-guardian.sh up             # infra-up + services-up + frontend-up
+#   scripts/local-guardian.sh status         # checks the network, the infra and the services, one line each, then lists the default accounts
 #   scripts/local-guardian.sh test [SPEC...] # Cypress, every test; SPECs limit it to spec files or globs
+#   scripts/local-guardian.sh accounts-init  # creates the default accounts the suite uses, through the API, and prints them with their credentials
 #   scripts/local-guardian.sh smoke          # Cypress, only the tests tagged smoke
 #   scripts/local-guardian.sh stop-policies  # stops the policy processes the services forked (about 280 MB each)
 #   scripts/local-guardian.sh services-down  # stops the services
+#   scripts/local-guardian.sh frontend-down  # stops the frontend web server
 #   scripts/local-guardian.sh infra-down     # removes the infra containers
-#   scripts/local-guardian.sh down           # services-down + infra-down
+#   scripts/local-guardian.sh down           # frontend-down + services-down + infra-down
 #
 # The services reach the infra and the Hedera network at INFRA_HOST: 127.0.0.1 on the machine that runs
 # the containers, host.docker.internal inside a dev container (detected through /.dockerenv, override it
@@ -36,6 +40,9 @@ LOG_DIR="$STATE_DIR/logs"
 # wait-for-guardian.mjs reads the pids from GUARDIAN_LOG_DIR to notice a service that dies at startup.
 PID_FILE="$LOG_DIR/pids"
 GATEWAY_URL=http://127.0.0.1:3002
+FRONTEND_URL=http://127.0.0.1:4200
+FRONTEND_PID_FILE="$STATE_DIR/frontend.pid"
+FRONTEND_DIST="$REPO_ROOT/frontend/dist/guardian/browser"
 SOLO_ENV="$E2E_DIR/.solo/solo.env"
 WORKER_COUNT=5
 if [[ -z "${INFRA_HOST:-}" ]]; then
@@ -102,6 +109,21 @@ build_guardian() {           # build_guardian [package...], every package of the
   run_yarn install --immutable
   NODE_OPTIONS=--openssl-legacy-provider \
     run_yarn workspaces foreach -A --topological-dev --parallel --jobs 4 "${include_flags[@]}" run build
+}
+
+# The frontend is not a Yarn workspace: it has its own npm install, and the web server needs its production build.
+build_frontend() {
+  (cd "$REPO_ROOT/frontend" && npm ci && npx ng build --configuration production)
+}
+
+build_stack() {              # build_stack [package|frontend...], everything by default
+  local packages=() package build_frontend_too=0
+  for package in "$@"; do
+    if [[ $package == frontend ]]; then build_frontend_too=1; else packages+=("$package"); fi
+  done
+  if [[ $# -eq 0 ]]; then build_frontend_too=1; fi
+  if [[ $# -eq 0 || ${#packages[@]} -gt 0 ]]; then build_guardian ${packages[@]+"${packages[@]}"}; fi
+  if [[ $build_frontend_too -eq 1 ]]; then build_frontend; fi
 }
 
 start_infra() {
@@ -237,6 +259,26 @@ start_services() {
   node "$REPO_ROOT/.github/scripts/wait-for-guardian.mjs" ready
 }
 
+require_frontend_build() {
+  [[ -f "$FRONTEND_DIST/index.html" ]] \
+    || fail "no frontend build in $FRONTEND_DIST: run \`npx ng build --configuration production\` in frontend first"
+}
+
+start_frontend() {
+  require_frontend_build
+  ! tcp_open 127.0.0.1 4200 || fail "something already listens on $FRONTEND_URL: run \`npm run guardian:frontend:down\` or stop it"
+  mkdir -p "$LOG_DIR"
+  UI_GATEWAY_ORIGIN="$GATEWAY_URL/" node "$E2E_DIR/scripts/serve-frontend.mjs" > "$LOG_DIR/frontend.log" 2>&1 &
+  local frontend_pid=$!
+  echo "$frontend_pid" > "$FRONTEND_PID_FILE"
+  local deadline=$((SECONDS + 60))
+  until tcp_open 127.0.0.1 4200; do
+    process_alive "$frontend_pid" || fail "the frontend web server exited at startup, see ${LOG_DIR#"$E2E_DIR/"}/frontend.log"
+    [[ $SECONDS -lt $deadline ]] || fail "the frontend web server did not open port 4200, see ${LOG_DIR#"$E2E_DIR/"}/frontend.log"
+    sleep 1
+  done
+}
+
 kill_tree() {
   local pid=$1 child
   for child in $(pgrep -P "$pid" 2>/dev/null || true); do kill_tree "$child"; done
@@ -250,6 +292,13 @@ stop_services() {
     kill_tree "$pid"
   done < "$PID_FILE"
   rm -f "$PID_FILE"
+}
+
+stop_frontend() {
+  [[ -f "$FRONTEND_PID_FILE" ]] || return 0
+  echo "stopping the frontend web server (pid $(cat "$FRONTEND_PID_FILE"))"
+  kill_tree "$(cat "$FRONTEND_PID_FILE")"
+  rm -f "$FRONTEND_PID_FILE"
 }
 
 # A policy process stops on its DELETE_POLICY event; killed by a signal it is respawned by policy-service.
@@ -280,7 +329,7 @@ run_tests() {                # run_tests <tags> [spec...]
 case "${1:-}" in
   build)
     shift
-    build_guardian "$@"
+    build_stack "$@"
     ;;
   infra-up)
     start_infra
@@ -292,12 +341,24 @@ case "${1:-}" in
     start_services
     echo "Guardian is up on http://127.0.0.1:3002; logs in $LOG_DIR"
     ;;
+  frontend-up)
+    start_frontend
+    echo "Frontend is up on $FRONTEND_URL; log in $LOG_DIR/frontend.log"
+    ;;
+  frontend-down)
+    stop_frontend
+    ;;
   up)
+    [[ -f "$FRONTEND_DIST/index.html" ]] || build_frontend
     "$0" infra-up
     "$0" services-up
+    "$0" frontend-up
     ;;
   status)
-    if check_stack; then echo "Everything is up."; else fail "some checks failed, see above"; fi
+    stack_ready=0
+    check_stack || stack_ready=1
+    node "$E2E_DIR/scripts/accounts-status.mjs" "$GATEWAY_URL"
+    if [[ $stack_ready -eq 0 ]]; then echo "Everything is up."; else fail "some checks failed, see above"; fi
     ;;
   test)
     check_stack || fail "the stack is not ready, see the checks above"
@@ -314,6 +375,10 @@ case "${1:-}" in
     run_tests smoke || status=$?
     finish_tests "$status"
     ;;
+  accounts-init)
+    check_stack || fail "the stack is not ready, see the checks above"
+    node "$E2E_DIR/scripts/accounts-init.mjs" "$GATEWAY_URL"
+    ;;
   stop-policies)
     stop_policies
     ;;
@@ -324,10 +389,11 @@ case "${1:-}" in
     stop_infra
     ;;
   down)
+    stop_frontend
     stop_services
     stop_infra
     ;;
   *)
-    fail "usage: local-guardian.sh build [PKG...]|infra-up|services-up|up|status|test [SPEC...]|smoke|stop-policies|services-down|infra-down|down"
+    fail "usage: local-guardian.sh build [PKG...]|infra-up|services-up|frontend-up|up|status|accounts-init|test [SPEC...]|smoke|stop-policies|services-down|frontend-down|infra-down|down"
     ;;
 esac

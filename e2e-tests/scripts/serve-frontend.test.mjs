@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { startFrontendServer } from './serve-frontend.mjs';
 
@@ -66,5 +68,29 @@ describe('serve-frontend.mjs', () => {
         } finally {
             fs.rmSync(emptyDir, { recursive: true });
         }
+    });
+});
+
+describe('serve-frontend.mjs started through a symlink', () => {
+    let linkDir;
+    afterEach(() => { fs.rmSync(linkDir, { recursive: true }); });
+
+    it('runs instead of exiting silently', async () => {
+        linkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'serve-frontend-link-'));
+        const linkedScripts = path.join(linkDir, 'scripts');
+        fs.symlinkSync(path.dirname(fileURLToPath(import.meta.url)), linkedScripts);
+        const child = spawn(process.execPath, [path.join(linkedScripts, 'serve-frontend.mjs')], { stdio: ['ignore', 'pipe', 'pipe'] });
+        const output = await new Promise((resolve) => {
+            let collected = '';
+            const collect = (chunk) => {
+                collected += chunk;
+                if (/frontend production build|no index\.html|already in use/.test(collected)) resolve(collected);
+            };
+            child.stdout.on('data', collect);
+            child.stderr.on('data', collect);
+            child.on('close', () => resolve(collected));
+        });
+        child.kill();
+        assert.match(output, /frontend production build|no index\.html|already in use/);
     });
 });

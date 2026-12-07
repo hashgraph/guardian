@@ -9,14 +9,18 @@ You need Node.js 24, Docker, `kind`, `kubectl` and Chromium (or Chrome, with `CY
 ```bash
 cd e2e-tests
 npm ci                       # the test dependencies
-npm run guardian:build       # installs the Guardian workspace and builds the packages the stack runs
+npm run guardian:build       # installs the Guardian workspace and builds the packages the stack runs, then installs and builds the frontend
 npm run solo:up              # the network, once
-npm run guardian:up          # MongoDB, NATS, Valkey and Kubo containers, then every Guardian service
+npm run guardian:up          # MongoDB, NATS, Valkey and Kubo containers, every Guardian service, then the frontend on http://127.0.0.1:4200
 npm run guardian:status      # checks the network, the infra and every service, one line each
 npm run guardian:test:smoke  # only the tests tagged smoke
 ```
 
-`guardian:status` prints `OK` or `FAIL` for the Solo network, each infra container and each service (process running, connected to NATS, gateway answering), with the log of every service, and exits non-zero when a check fails. `guardian:test` and `guardian:test:smoke` run the same checks first and stop when one fails. `guardian:services:up` stops with the log of a service that exits at startup, and refuses to start while something already listens on the gateway port `3002`.
+`guardian:status` prints `OK` or `FAIL` for the Solo network, each infra container and each service (process running, connected to NATS, gateway answering), with the log of every service, and exits non-zero when a check fails. It then lists the default accounts (`INFO` lines: role, password and whether each can sign in); these never change the exit code, since the accounts do not exist before `guardian:accounts:init` or the first test run. `guardian:test` and `guardian:test:smoke` run the same checks first and stop when one fails. `guardian:services:up` stops with the log of a service that exits at startup, and refuses to start while something already listens on the gateway port `3002`.
+
+`guardian:up` also serves the production build of the frontend (`frontend/dist/guardian/browser`, made by `guardian:build`) on `http://127.0.0.1:4200`, proxied to the gateway; it builds the frontend first (`npm ci` and `ng build` in `frontend`) when that build is missing. `guardian:infra:up` and `guardian:services:up` do not start it: use `npm run guardian:frontend:up` / `guardian:frontend:down` for the web server alone (its log is `.local/logs/frontend.log`). `guardian:down` stops it too.
+
+`npm run guardian:accounts:init` creates the default accounts of the suite through the gateway API, without a browser, the way `000_accounts_creating/create_accounts.cy.js` does (the missing users, and Hedera credentials for all but the Installer), and prints each one with its role, password and Hedera account. It is safe to run again: what exists is left alone. Use it to sign in to the app after `guardian:up`.
 
 The services run the built `dist/` folders: after changing the Guardian sources, run `npm run guardian:build` again and restart them with `npm run guardian:services:down` and `npm run guardian:services:up`.
 
@@ -106,24 +110,6 @@ The linter reports no finding, and CI keeps it that way. Rules worth knowing:
 - `max-len` (360): build a long document as an object and `JSON.stringify` it (as `support/CustomHelpers/systemSchemas.js` does), or split the string.
 
 To check that a change adds no finding, compare with the findings of the last commit. Extract it with `git archive HEAD e2e-tests/cypress/e2e e2e-tests/cypress/support e2e-tests/eslint.config.mjs e2e-tests/package.json | tar -x -C <dir>`, symlink `node_modules` into it and run `npx eslint cypress` there. ESLint pads its columns to the longest message of each file, so squeeze repeated spaces before diffing the two outputs.
-
-## Documentation screenshots
-
-The screenshots of the GitBook documentation (`docs/.gitbook/assets/ui-<id>.png`) are captured by Cypress specs and inserted into the pages by a script, so that they can be refreshed when the UI changes.
-
-```bash
-CYPRESS_baseUrl=http://127.0.0.1:4200 npm run docs:screenshots
-```
-
-It runs the specs in `cypress/e2e/docs-screenshots/**/*.docs.js` with `cypress.docs.config.js` (the normal runs never pick them up), then `scripts/docs-screenshots.mjs`. It needs the services and the frontend up, with `CYPRESS_baseUrl` pointing at it (see "Preparing the app for UI tests"), and the users of `000_accounts_creating`. A full run leaves a policy process for every copy of the demo policy: run `npm run guardian:stop-policies` afterwards. Run a whole folder at a time: `trashAssetsBeforeRuns` empties the screenshots folder at every run, and the script copies what the run produced.
-
-- **Look.** Chromium (Electron ignores the scale factor) with a 1600 × 1100 window at 2×, the Light theme and the default branding. A capture is either one framed element (`target`) or the whole viewport (`fullPage`, for the context of a top bar or a menu). `captureDoc(id, options)` in `cypress/support/docsScreenshots.js` freezes motion, focus and hover, waits for fonts, loading indicators and OpenLayers maps, places the active bar of tab lists again on the settled layout, and draws the orange numbered callout of a task step (`highlight`, `step`). `useDocsLook` also gives the maps a plain tile and serves the fonts from the repository (below), so a capture does not depend on the network. Its options are described in the comment above the function.
-- **Demo policy.** The specs run on a copy of the `Docs 3.8 demo` policy (`cypress/fixtures/docs/docs-demo.policy`), imported by `setUpDocsDemoPolicy` in `cypress/support/docsDemoPolicy.js` with a random suffix, and deleted by `tearDownDocsDemoPolicy`. `node scripts/docs-demo-policy.mjs` rebuilds the fixture on a local stack; commit the new file when the demo has to change. After a failed run, `node scripts/docs-demo-cleanup.mjs "Docs 3.8 demo"` deletes the copies the run left. The Schema Rules page lists published policies only, so its spec publishes its copy; a published policy cannot be deleted, and each run of that spec leaves one behind.
-- **Volatile values.** Anything that differs between runs (dates, ids, DIDs, accounts, the random suffix of the policy name) is replaced before the capture with `replaceText` (`hideCopySuffix` and `documentDetailsMasks` cover the common ones). Mask a text before opening a menu that hangs under it: the menu is placed once, and a masked text that changes the width of the page moves its anchor.
-- **Adding a screenshot.** Write the capture in a spec, then add an entry to `cypress/e2e/docs-screenshots/manifest.json`: `id` (lowercase words joined by hyphens, the name of the capture), `page` (path under `docs/`), `after` (a sentence of the page, which must appear once; the figure goes after its paragraph or list item), `alt`, and optionally `caption` and `replaces` (the old images to remove from the page). Edit the manifest as text: it is not reformatted.
-- **Checking.** Run the folder twice: the second `scripts/docs-screenshots.mjs` must report `Images written: none`. Open the PNGs and check the content, that no volatile value is visible and that no spinner is. A focus ring that appears on a different field from run to run is volatile too: move the focus to something neutral (for example click the title of the dialog) before the capture. `node scripts/docs-screenshots.mjs` is idempotent, lists the images that no page uses any more (delete them with `git rm` if nothing else needs them) and the manifest entries a run did not capture. Run `npx eslint cypress` and `node --test scripts/*.test.mjs` before committing.
-- **Fonts.** The app loads Inter, Poppins, Roboto and Material Icons from Google Fonts, and a stalled answer fails the capture. `useDocsLook` serves them from `cypress/fixtures/docs/fonts/` (`cypress/tasks/docsFonts.js`, task `docsFonts`; the files are named after the hash of their URL). Every run asks the network only for the stylesheets named in `frontend/src/index.html`; when one differs from the cached copy it replaces it, and the font files it names (their URLs are versioned) are downloaded and kept: commit what changes in that folder. Offline, the cached copy is used. A run with nothing cached, or with a new font file to download, needs the network from Node; behind a TLS proxy (the dev container) run it with `NODE_OPTIONS=--use-system-ca`, or it stops saying so. A request for a font that `index.html` does not list fails the capture: add its stylesheet there, or serve it another way.
-- **Not captured yet.** The pages that still show the pre-3.8 UI, the smaller gaps and the final check are in [`pending-issues/documentation-screenshots-still-to-capture.md`](pending-issues/documentation-screenshots-still-to-capture.md).
 
 ## Guardian E2E via Docker
 
@@ -755,14 +741,14 @@ The network is published on `127.0.0.1:35211` (consensus node, account `0.0.3`) 
 
 #### Pointing Guardian at it
 
-To run Guardian natively and the suite against it, the way the workflow does, use the `e2e-tests` scripts. `guardian:build` installs the Guardian workspace with the Yarn release vendored in `.yarn/releases` and runs the workflow's build step; pass package names (`npm run guardian:build -- @guardian/interfaces`) to build only those. Run it before `solo:up`, which uploads the contract bytecode with the workspace's Hedera SDK:
+To run Guardian natively and the suite against it, the way the workflow does, use the `e2e-tests` scripts. `guardian:build` installs the Guardian workspace with the Yarn release vendored in `.yarn/releases` and runs the workflow's build step; pass package names (`npm run guardian:build -- @guardian/interfaces`) to build only those; `frontend` names the frontend, which is otherwise built after the packages. Run it before `solo:up`, which uploads the contract bytecode with the workspace's Hedera SDK:
 
 ```bash
 cd e2e-tests
 npm ci                       # the test dependencies
 npm run guardian:build       # the Guardian workspace and the packages the stack runs
 npm run solo:up              # the network, once
-npm run guardian:up          # MongoDB, NATS, Valkey and Kubo containers, then every Guardian service
+npm run guardian:up          # MongoDB, NATS, Valkey and Kubo containers, every Guardian service, then the frontend on http://127.0.0.1:4200
 npm run guardian:status      # checks the network, the infra and every service
 npm run guardian:test        # the whole suite
 npm run guardian:test:smoke  # only the tests tagged smoke
