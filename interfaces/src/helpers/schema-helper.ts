@@ -474,7 +474,7 @@ export class SchemaHelper {
      * @param orderPosition
      */
     public static buildField(
-        field: SchemaField, name: string, contextURL: string, orderPosition?: number, preserveReadOnlyDefaults = false
+        field: SchemaField, name: string, contextURL: string, orderPosition?: number, preserveReadOnlyDefaults = true
     ): any {
         let item: any;
         const property: any = {};
@@ -489,9 +489,7 @@ export class SchemaHelper {
         if (field.examples) {
             property.examples = field.examples;
         }
-        if (field.default) {
-            property.default = field.default;
-        } else if (preserveReadOnlyDefaults && SchemaHelper.isDefaultReadOnly(field)) {
+        if (field.default || (preserveReadOnlyDefaults && SchemaHelper.isDefaultReadOnly(field))) {
             property.default = field.default;
         }
 
@@ -1513,7 +1511,7 @@ export class SchemaHelper {
      * @param conditions
      */
     public static buildDocument(
-        schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults = false
+        schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults?: boolean
     ): ISchemaDocument {
         const type = SchemaHelper.buildType(schema.uuid, schema.version);
         const ref = SchemaHelper.buildRef(type);
@@ -2574,7 +2572,7 @@ export class SchemaHelper {
      * @private
      */
     private static getFieldsFromObject(
-        fields: SchemaField[], required: string[], properties: any, contextURL: string, preserveReadOnlyDefaults: boolean
+        fields: SchemaField[], required: string[], properties: any, contextURL: string, preserveReadOnlyDefaults?: boolean
     ) {
         const fieldsWithoutSystemFields = fields.filter(item => !item.readOnly);
         for (const field of fields) {
