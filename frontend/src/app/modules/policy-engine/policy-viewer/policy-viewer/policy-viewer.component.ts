@@ -753,6 +753,11 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         return seconds > 0 ? new Date(seconds * 1000) : null;
     }
 
+    // the role pushed by `update-user-info` wins over the one read at page load
+    public get roleLabel(): string {
+        return this.userRole || this.policyInfo?.userRoles?.join(', ');
+    }
+
     public get actingAsLabel(): string {
         const role = this.userRole || this.policyInfo?.userRoles?.[0];
         if (role && role !== 'No role') {
