@@ -61,12 +61,22 @@ export class PolicyComponentsUtils {
     }
 
     /**
+     * Get the dry-run storage id of a policy
+     * @param policy
+     * @returns policy id in dry run mode, otherwise null
+     */
+    public static GetDryRunId(policy: Policy): string | null {
+        return PolicyHelper.isDryRunMode(policy) ? policy.id.toString() : null;
+    }
+
+    /**
      * Get Policy Groups
      * @param policyId
      * @param user
+     * @param dryRun dry-run storage id (see GetDryRunId)
      */
-    public static async GetGroups(policyId: string, user: IPolicyUser): Promise<any[]> {
-        return await new DatabaseServer().getGroupsByUser(policyId, user.did, {
+    public static async GetGroups(policyId: string, user: IPolicyUser, dryRun: string | null = null): Promise<any[]> {
+        return await new DatabaseServer(dryRun).getGroupsByUser(policyId, user.did, {
             fields: ['uuid', 'role', 'groupLabel', 'groupName', 'active']
         });
     }
@@ -107,7 +117,7 @@ export class PolicyComponentsUtils {
                 result.userRole = 'Administrator';
             }
 
-            const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+            const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
             const db = new DatabaseServer(dryRun);
             const groups = await db.getGroupsByUser(policyId, did, {
                 fields: ['uuid', 'role', 'groupLabel', 'groupName', 'active']
@@ -173,7 +183,7 @@ export class PolicyComponentsUtils {
                 result = 'Administrator';
             }
 
-            const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+            const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
             const db = new DatabaseServer(dryRun);
             const groups = await db.getGroupsByUser(policyId, did, {
                 fields: ['uuid', 'role', 'groupLabel', 'groupName', 'active']
