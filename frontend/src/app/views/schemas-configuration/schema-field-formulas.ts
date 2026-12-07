@@ -136,7 +136,8 @@ export class SchemaFieldFormulas {
         private readonly policyEngineService: PolicyEngineService,
         private readonly profileService: ProfileService,
         private readonly reportError: (action: string, error: any) => void,
-        private readonly describeLink: (link: IFormulaLink) => string
+        private readonly describeLink: (link: IFormulaLink) => string,
+        private readonly formulasLoaded: () => void = () => { }
     ) {
     }
 
@@ -197,6 +198,7 @@ export class SchemaFieldFormulas {
                 this.loading.delete(policyId);
                 this.formulas.set(policyId, items);
                 this.version++;
+                this.formulasLoaded();
             },
             error: (error) => {
                 this.loading.delete(policyId);

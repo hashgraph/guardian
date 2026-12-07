@@ -1250,8 +1250,11 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         this.updatableBtnEvent.emit()
     }
 
+    private readonly remoteFileLoads = new WeakSet<IFieldControl<any>>();
+
     private updateRemoteFiles(item: IFieldControl<any>) {
-        if (item.remoteLink && item.fileUploading === true) {
+        if (item.remoteLink && item.fileUploading === true && !this.remoteFileLoads.has(item)) {
+            this.remoteFileLoads.add(item);
             this.ipfs
                 .loadJsonFileByLink(item.remoteLink)
                 .pipe(takeUntil(this.destroy$))

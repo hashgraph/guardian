@@ -1061,7 +1061,8 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             policyEngineService,
             profileService,
             (action, error) => this.reportError(action, error),
-            (link) => this.describeFormulaLink(link)
+            (link) => this.describeFormulaLink(link),
+            () => this.loadPreviewFormulas()
         );
     }
 

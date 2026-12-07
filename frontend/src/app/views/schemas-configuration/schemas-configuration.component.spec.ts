@@ -4901,6 +4901,34 @@ describe('SchemasConfigurationComponent', () => {
             }));
         });
 
+        it('shows the formulas on an open Preview when they arrive after it opened', () => {
+            const response = new Subject<any>();
+            const formulasService: any = {
+                getFormulas: () => response,
+                parsePage: (body: any) => ({ page: body, count: body.length }),
+            };
+            const args: any[] = new Array(17).fill({});
+            args[1] = { url: '/schema-configuration' };
+            args[13] = formulasService;
+            const component: any = Reflect.construct(SchemasConfigurationComponent, args);
+            component.schemas = [];
+            component.activeTab = 'preview';
+            component.fieldFormulas.policy = { id: 'p1' };
+            component.fieldFormulas.loadFormulas('p1', false);
+            component.loadPreviewFormulas();
+            expect(component.previewFormulas).toBeNull();
+
+            response.next([{
+                id: 'd1', name: 'Doc', config: {
+                    formulas: [{ uuid: 'v1', type: 'variable', name: 'V', description: '', link: { type: 'schema', entityId: '#root', item: 'text' } }],
+                    files: []
+                }
+            }]);
+            response.complete();
+
+            expect(component.previewFormulas.getFields('#root')['#root/text']).toBeDefined();
+        });
+
         it('keeps the whole saved path when the page unloads while an entered level is still loading', () => {
             const { component } = placeComponent();
             const enter = component.enterSubSchema.bind(component);

@@ -1,4 +1,4 @@
-import { NEVER, firstValueFrom, of } from 'rxjs';
+import { NEVER, Subject, firstValueFrom, of } from 'rxjs';
 import { EntityStatus, FormulaItemType, IFormula } from '@guardian/interfaces';
 import { IFieldScope, SchemaFieldFormulas } from './schema-field-formulas';
 
@@ -77,6 +77,37 @@ describe('SchemaFieldFormulas', () => {
         const { model } = create();
         model.formulas.clear();
         expect(model.previewTree([])).toBeNull();
+    });
+
+    it('tells the editor when the formulas of the policy arrive', () => {
+        const response = new Subject<any>();
+        const formulasService: any = {
+            getFormulas: () => response,
+            parsePage: (body: any) => ({ page: body, count: body.length }),
+        };
+        const none: any = {};
+        let loaded = 0;
+        const model: any = new SchemaFieldFormulas(formulasService, none, none, () => { }, () => '', () => loaded++);
+        model.policy = { id: 'p1', name: 'Policy' };
+        model.loadFormulas('p1', false);
+        expect(loaded).toBe(0);
+        expect(model.previewTree([])).toBeNull();
+
+        response.next([createDoc()]);
+        response.complete();
+        expect(loaded).toBe(1);
+        expect(model.previewTree([])).not.toBeNull();
+    });
+
+    it('does not tell the editor anything when the formulas fail to load', () => {
+        const response = new Subject<any>();
+        const formulasService: any = { getFormulas: () => response };
+        const none: any = {};
+        let loaded = 0;
+        const model: any = new SchemaFieldFormulas(formulasService, none, none, () => { }, () => '', () => loaded++);
+        model.loadFormulas('p1', false);
+        response.error(new Error('down'));
+        expect(loaded).toBe(0);
     });
 
     it('shows only a hint for a sub-schema opened directly', () => {
