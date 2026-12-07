@@ -745,6 +745,23 @@ export class FieldForm {
         );
     }
 
+    /**
+     * A condition whose preset field sits inside a list decides entry by entry, by the entry index.
+     * Removing an entry would move the indexes of the entries after it, so such a list can only grow:
+     * a new entry gets the next index and keeps its own answer.
+     */
+    public isRemoveLockedArray(item: IFieldControl<any>): boolean {
+        if (!item?.isArray || !item.isRef || !item.path) {
+            return false;
+        }
+        const prefix = `${item.path}.`;
+        return !!this.presetConditions?.some((condition) =>
+            PresetPath.isCondition(condition)
+            && condition.target.startsWith(prefix)
+            && PresetPath.sourceDepth(this.presetSource, condition.source) > 0
+        );
+    }
+
     private alignArrayGroups(): void {
         const groups = this.getArrayGroups();
         if (!groups.size) { return; }

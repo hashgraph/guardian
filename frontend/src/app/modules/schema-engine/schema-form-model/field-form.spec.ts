@@ -1436,6 +1436,37 @@ describe('FieldForm — fields hidden by the preset conditions of the block', ()
         expect(parametersOf(rows[1])).toEqual(['oy']);
     });
 
+    describe('a list governed by a per-entry condition', () => {
+        const buildWith = (presetSource: any, presetConditions: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, presetSource, presetConditions } as any);
+            result.build();
+            return result;
+        };
+
+        it('can not lose entries when the preset field is inside a list, but can still gain them', () => {
+            form = buildWith({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+            expect(form.isRemoveLockedArray(controlOf(form, 'rows'))).toBe(true);
+            expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+        });
+
+        it('an added entry is judged by its own index, like the server does', () => {
+            form = buildWith({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+            const rows = controlOf(form, 'rows');
+            form.addItem(rows);
+            expect(rows.list!.length).toBe(3);
+            expect(rows.list![0].control.get('parameters.fy')).not.toBeNull();
+            expect(rows.list![1].control.get('parameters.fy')).toBeNull();
+            expect(rows.list![2].control.get('parameters.fy')).toBeNull();
+        });
+
+        it('stays removable when the preset field is outside any list', () => {
+            form = buildWith({ q: { flag: true } }, [flag]);
+            expect(form.isRemoveLockedArray(controlOf(form, 'rows'))).toBe(false);
+        });
+    });
+
     describe('required by the condition', () => {
         const optionalDocument = () => {
             const doc = document();

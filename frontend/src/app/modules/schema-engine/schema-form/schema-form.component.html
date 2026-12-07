@@ -884,6 +884,7 @@
                       <!-- array of sub schemas -->
                       @if (ifSubSchemaArray(item)) {
                         @let managed = isManagedArray(item);
+                        @let removeLocked = isRemoveLockedArray(item);
                         @let err = showError(item);
                         <div
                           class="sf-card form-field-group schema-form-field-array-group sub-schemas sub-schema-{{ item.customType }}"
@@ -972,7 +973,7 @@
                                       {{ listItem.open ? 'Close' : 'Edit' }}
                                     </button>
                                     @if (
-                                      canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)
+                                      canEditContainer(item) && !managed && !removeLocked && (!isEditMode || item?.isUpdatable)
                                       ) {
                                       <button
                                         type="button"
