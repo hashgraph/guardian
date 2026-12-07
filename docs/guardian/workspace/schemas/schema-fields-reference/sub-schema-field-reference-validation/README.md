@@ -34,6 +34,6 @@ A rule gets a warning when its field is gone, when the editor would no longer of
 
 #### Related
 
-* Task: [Validate Sub-Schema Field References](check-child-field-references.md) — all warning messages and the API
+* Task: [Validate Sub-Schema Field References](validate-sub-schema-field-references.md) — all warning messages and the API
 * Concept: [Cross-Schema Conditions](../cross-schema-conditions/README.md)
 * Concept: [Repeatable Field Links](../repeatable-field-links/README.md)

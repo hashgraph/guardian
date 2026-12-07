@@ -66,4 +66,4 @@ To fix it, open the schema named on the first line and update the condition, or 
 
 * Task: [Configure Nested and Cross-Schema Conditions](configure-nested-and-cross-schema-conditions.md)
 * Reference: [Conditional and Visibility Logic](../../best-practices-to-implement-schema/conditional-and-visibility-logic.md)
-* Concept: [Sub-Schema Field Reference Validation](../child-field-reference-checks/README.md) — all warnings and the API behind them
+* Concept: [Sub-Schema Field Reference Validation](../sub-schema-field-reference-validation/README.md) — all warnings and the API behind them

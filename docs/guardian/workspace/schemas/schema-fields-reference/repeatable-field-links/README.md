@@ -65,4 +65,4 @@ To fix it, open the schema named on the first line and update the link, or put t
 
 * Task: [Set up repeatable field links](set-up-repeatable-field-links.md)
 * Concept: [Schema Templates](../../../schema-templates/) — a template author can lock repeatable field links so policy developers cannot add, edit, or remove them.
-* Concept: [Sub-Schema Field Reference Validation](../child-field-reference-checks/README.md) — all warnings and the API behind them
+* Concept: [Sub-Schema Field Reference Validation](../sub-schema-field-reference-validation/README.md) — all warnings and the API behind them
