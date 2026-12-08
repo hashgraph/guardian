@@ -194,6 +194,7 @@ export function checkPresetConditions(
         const depth = schema?.fields
             ? arrayDepth(schema.fields, condition.target)
             : PresetPath.sourceDepth(document, condition.target);
+        const schemaHidden = hiddenMask(schema?.conditions, schema?.fields, document, condition.target);
         const error = walkTarget(
             PresetPath.read(document, condition.target),
             depth,
@@ -209,6 +210,7 @@ export function checkPresetConditions(
                 }
                 // An optional object above the target that the document leaves out means nothing is demanded below it
                 const demanded = !parentMissing(document, condition.target, indexes)
+                    && !maskAt(schemaHidden, indexes)
                     && (!!targetField?.required || !!condition.required);
                 if (!hidden && !hiddenByAny && !present && enforceRequired && demanded) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
@@ -539,6 +541,20 @@ function hiddenMask(
         return false;
     }
     return hiddenMask(child.conditions, child.fields, data[head], rest.join('.'));
+}
+
+/**
+ * The mask value of one entry: `indexes` pick the list entries, one per list level.
+ */
+function maskAt(mask: any, indexes: number[]): boolean {
+    let current = mask;
+    for (const index of indexes) {
+        if (!Array.isArray(current)) {
+            break;
+        }
+        current = current[index];
+    }
+    return current === true;
 }
 
 /**

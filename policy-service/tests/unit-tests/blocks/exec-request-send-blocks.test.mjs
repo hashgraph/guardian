@@ -651,6 +651,27 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.equal((await check(b, { has: 'yes', fy: 'x' }, ref)).valid, true);
         });
 
+        it('applies the schema own condition per entry of a repeatable sub-schema', async () => {
+            const item = f('items', {
+                isRef: true, isArray: true,
+                fields: [f('has'), f('fy', { required: true })],
+                conditions: [{
+                    ifCondition: { field: f('has'), fieldValue: 'yes' },
+                    thenFields: [f('fy')],
+                    elseFields: [],
+                }],
+            });
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'items.fy' }] },
+            });
+            b._schema = { iri: '#S', fields: [item], conditions: [] };
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { items: [{ has: 'no' }, { has: 'yes', fy: 'x' }] }, ref)).valid, true);
+            const res = await check(b, { items: [{ has: 'no' }, { has: 'yes' }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /items\[1\]\.fy\) is required/);
+        });
+
         it('ignores the conditions in edit mode', async () => {
             const ref = source({ q: { flag: false } });
             const hiddenWithValue = docOf(fy);
