@@ -32,7 +32,9 @@ function patternMessage(item: IFieldControl<any>): string {
     if (!item.pattern || item.pattern === IPFS_GATEWAY_PATTERN || item.pattern === IPFS_SCHEME_PATTERN) {
         return base;
     }
-    const example = item.examples?.[0];
+    const first = item.examples?.[0];
+    // A list field keeps its whole example list as the first entry: name one item of it.
+    const example = Array.isArray(first) ? first[0] : first;
     if (example !== undefined && example !== null && `${example}` !== '') {
         return `${base}, for example ${example}`;
     }

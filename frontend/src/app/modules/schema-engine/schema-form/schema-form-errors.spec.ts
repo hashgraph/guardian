@@ -48,6 +48,10 @@ describe('schema form errors', () => {
             .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
         expect(getErrorMessage(item({ type: 'string', pattern, examples: [''] }, control)))
             .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
+        expect(getErrorMessage(item({ type: 'string', isArray: true, pattern, examples: [['BCT-001', 'BCT-002']] }, control), item({}, control)))
+            .toBe('Doesn\'t match the required format, for example BCT-001');
+        expect(getErrorMessage(item({ type: 'string', isArray: true, pattern, examples: [[]] }, control), item({}, control)))
+            .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
         const ipfs = '^ipfs:\/\/.+';
         expect(getErrorMessage(item({ type: 'string', pattern: ipfs }, new UntypedFormControl('x', Validators.pattern(new RegExp(ipfs))))))
             .toBe('Doesn\'t match the required format');
