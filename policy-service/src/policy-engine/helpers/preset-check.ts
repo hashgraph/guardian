@@ -36,6 +36,43 @@ export function validateReadonlyPresets(
 }
 
 /**
+ * Policy validation of `presetConditions`: the source must be a field of the preset schema and
+ * the target a field of the block schema. A condition that fails this would hide its target for
+ * everyone (the source never matches) or be dropped silently (the target is gone).
+ * @param validator block validator
+ * @param options block options (`schema`, `presetSchema`, `presetConditions`, `editType`)
+ */
+export function validatePresetConditions(
+    validator: Pick<BlockValidator, 'getSchema' | 'addError'>,
+    options: { schema?: unknown; presetSchema?: unknown; presetConditions?: IPresetCondition[]; editType?: unknown }
+): void {
+    const { schema: iri, presetSchema, presetConditions, editType } = options;
+    if (!presetSchema || typeof presetSchema !== 'string' || typeof iri !== 'string'
+        || editType === 'edit' || !Array.isArray(presetConditions)) {
+        return;
+    }
+    const conditions = presetConditions.filter((item) => PresetPath.isCondition(item));
+    if (!conditions.length) {
+        return;
+    }
+    const fieldsOf = (schemaIri: string): SchemaField[] | null => {
+        const schema = validator.getSchema(schemaIri);
+        return schema ? new Schema(schema).fields : null;
+    };
+    const sourceFields = fieldsOf(presetSchema);
+    const targetFields = fieldsOf(iri);
+    for (const condition of conditions) {
+        // A missing schema is reported by the schema checks of the block
+        if (sourceFields && !PresetPath.findField(sourceFields, condition.source)) {
+            validator.addError(`Preset condition: source "${condition.source}" is not a field of the preset schema.`);
+        }
+        if (targetFields && !PresetPath.findField(targetFields, condition.target)) {
+            validator.addError(`Preset condition: target "${condition.target}" is not a field of the schema.`);
+        }
+    }
+}
+
+/**
  * Checks that the readonly preset fields of a request were not modified.
  * Used by the request block and by its addon.
  * @param options block options (`presetSchema`, `presetFields`)
