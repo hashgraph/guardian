@@ -37,6 +37,28 @@ describe('schema form errors', () => {
         expect(getErrorMessage(item({ isRef: true }, control))).toBe('Fix the fields in this group');
     });
 
+    it('tells which format a custom pattern expects', () => {
+        const pattern = '^BCT-[0-9]{3}$';
+        const control = new UntypedFormControl('x', Validators.pattern(new RegExp(pattern)));
+        expect(getErrorMessage(item({ type: 'string', pattern, examples: ['BCT-001'] }, control)))
+            .toBe('Doesn\'t match the required format, for example BCT-001');
+        expect(getErrorMessage(item({ type: 'string', pattern }, control)))
+            .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
+        expect(getErrorMessage(item({ type: 'string', pattern, examples: [] }, control)))
+            .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
+        expect(getErrorMessage(item({ type: 'string', pattern, examples: [''] }, control)))
+            .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
+        expect(getErrorMessage(item({ type: 'string', isArray: true, pattern, examples: [['BCT-001', 'BCT-002']] }, control), item({}, control)))
+            .toBe('Doesn\'t match the required format, for example BCT-001');
+        expect(getErrorMessage(item({ type: 'string', isArray: true, pattern, examples: [[]] }, control), item({}, control)))
+            .toBe('Doesn\'t match the required format: ^BCT-[0-9]{3}$');
+        const ipfs = '^ipfs:\/\/.+';
+        expect(getErrorMessage(item({ type: 'string', pattern: ipfs }, new UntypedFormControl('x', Validators.pattern(new RegExp(ipfs))))))
+            .toBe('Doesn\'t match the required format');
+        expect(getErrorMessage(item({ type: 'string', format: 'email', pattern, examples: ['a@b.c'] }, control)))
+            .toBe('Enter a valid email address');
+    });
+
     it('shows an error after blur or once revealed', () => {
         const control = required();
         const field = item({}, control);

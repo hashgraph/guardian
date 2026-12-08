@@ -25,6 +25,23 @@ function requiredMessage(item: IFieldControl<any>): string {
 }
 
 /**
+ * A custom pattern names the expected format: the schema's example value when it has one, the pattern itself otherwise.
+ */
+function patternMessage(item: IFieldControl<any>): string {
+    const base = 'Doesn\'t match the required format';
+    if (!item.pattern || item.pattern === IPFS_GATEWAY_PATTERN || item.pattern === IPFS_SCHEME_PATTERN) {
+        return base;
+    }
+    const first = item.examples?.[0];
+    // A list field keeps its whole example list as the first entry: name one item of it.
+    const example = Array.isArray(first) ? first[0] : first;
+    if (example !== undefined && example !== null && `${example}` !== '') {
+        return `${base}, for example ${example}`;
+    }
+    return `${base}: ${item.pattern}`;
+}
+
+/**
  * Message for the first error of the control, keyed on the control's error keys.
  */
 export function getErrorMessage(item: IFieldControl<any>, listItem?: IFieldIndexControl<any>): string {
@@ -51,7 +68,7 @@ export function getErrorMessage(item: IFieldControl<any>, listItem?: IFieldIndex
         return URI_MESSAGE;
     }
     if (errors['pattern']) {
-        return FORMAT_MESSAGES[type] || 'Doesn\'t match the required format';
+        return FORMAT_MESSAGES[type] || patternMessage(item);
     }
     return FORMAT_MESSAGES[type] || (type === 'integer' ? 'Enter a whole number' : 'Enter a valid value');
 }
