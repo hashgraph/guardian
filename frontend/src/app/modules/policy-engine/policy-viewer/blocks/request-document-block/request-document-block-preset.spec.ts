@@ -41,4 +41,14 @@ describe('RequestDocumentBlockComponent.getJson', () => {
         ]);
         expect(json).toEqual({});
     });
+
+    it('fills user mappings from the user sent by the server, not the logged-in profile', () => {
+        const component = create();
+        component.presetUser = { username: 'Virtual User 1', hederaAccountId: '0.0.99' };
+        const json = component.getJson(row({}), [
+            { name: 'owner', value: 'username' },
+            { name: 'acc', value: 'hederaAccountId' }
+        ]);
+        expect(json).toEqual({ owner: 'Virtual User 1', acc: '0.0.99' });
+    });
 });

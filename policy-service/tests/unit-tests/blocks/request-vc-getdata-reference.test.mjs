@@ -112,3 +112,43 @@ describe('RequestVcDocumentBlock runtime — getData draftEnabled', () => {
         assert.isFalse((await requestBlockData([])).draftEnabled);
     });
 });
+
+// The form fills `username` / `hederaAccountId` presets from these values, and the
+// readonly check compares against the same user (a virtual user in dry run).
+describe('Request blocks runtime — getData user', () => {
+    const user = { id: 'u1', location: 'local', username: 'Virtual User 1', hederaAccountId: '0.0.99' };
+
+    it('requestVcDocumentBlock returns the requesting user values', async () => {
+        const block = Object.create(RequestVcDocumentBlock.prototype);
+        block._schema = fullSchema();
+        block._accessMap = new Map();
+        block.state = {};
+        const ref = {
+            uuid: 'blk',
+            blockType: 'requestVcDocumentBlock',
+            actionType: 'local',
+            async getSources() { return []; },
+        };
+        PolicyComponentsUtils.GetBlockRef = () => ref;
+        PolicyComponentsUtils.GetBlockUniqueOptionsObject = () => ({});
+
+        const data = await block.getData(user);
+        assert.deepEqual(data.user, { username: 'Virtual User 1', hederaAccountId: '0.0.99' });
+    });
+
+    it('requestVcDocumentBlockAddon returns the requesting user values', async () => {
+        const block = Object.create(RequestVcDocumentBlockAddon.prototype);
+        block._schema = fullSchema();
+        block._accessMap = new Map();
+        const ref = {
+            uuid: 'blk',
+            blockType: 'requestVcDocumentBlockAddon',
+            actionType: 'local',
+            async getOptions() { return {}; },
+        };
+        PolicyComponentsUtils.GetBlockRef = () => ref;
+
+        const data = await block.getData(user);
+        assert.deepEqual(data.user, { username: 'Virtual User 1', hederaAccountId: '0.0.99' });
+    });
+});
