@@ -28,7 +28,7 @@ As shown in the example below, requestVcDocumentBlockAddon blocks should be plac
 
 A preset fills the form with values from the document the button was pressed on. The addon fills the form and checks readonly fields exactly like the requestVCDocumentBlock, see [Preset fields](request-workflow-block.md#preset-fields).
 
-Its settings panel is simpler: turn on **Preset** and select the **Preset Schema** (root fields with the same title are mapped automatically), then for each field of the form pick a **Preset Field** (root fields only) and set **Readonly**. To map nested fields, edit `presetFields` in the JSON. The form is pre-filled only while **Preset** is on, but readonly mappings are checked whenever `presetSchema` and `presetFields` are set.
+The settings panel works like the one of the requestVCDocumentBlock, see [Configuring in the editor](request-workflow-block.md#configuring-in-the-editor). The preset applies whenever a **Preset Schema** is selected.
 `name` and `value` can be dotted paths (`parent.child.field`) to reach fields of sub-schemas. Plain names work exactly as before, so existing policies need no change.
 
 Arrays on a path are implicit: a path that crosses an array reads and writes one value per entry, and the result is a nested array, the same convention as the Math block. For example, `places.title` with `places` an array gives `["A", "B"]`.

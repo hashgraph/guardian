@@ -401,11 +401,11 @@ export class RequestVcDocumentBlock {
         enforceRequired: boolean = true
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
         if (!readonly.valid) {
             return readonly;
         }
-        return checkPresetConditions(options, this._schema, document, documentRef, user, enforceRequired);
+        return checkPresetConditions(options, this._schema, document, documentRef, enforceRequired);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {
