@@ -387,7 +387,7 @@ export class PresetPath {
                 }
                 result = result[index];
             }
-            const shown = Array.isArray(result) ? result.some(Boolean) : result === true;
+            const shown = Array.isArray(result) ? result.flat(Infinity).some(Boolean) : result === true;
             if (!shown) {
                 return condition;
             }

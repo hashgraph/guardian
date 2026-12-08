@@ -327,6 +327,14 @@ describe('PresetPath conditions', () => {
         assert.notEqual(PresetPath.hiddenBy({}, [cond()], 'rows.0.fy'), null);
     });
 
+    it('a source in more lists than the target hides the field when no nested entry matches', () => {
+        const c = cond({ source: 'a.b.flag', target: 'fy' });
+        const none = { a: [{ b: [{ flag: false }, { flag: false }] }] };
+        const some = { a: [{ b: [{ flag: false }, { flag: true }] }] };
+        assert.notEqual(PresetPath.hiddenBy(none, [c], 'fy'), null);
+        assert.equal(PresetPath.hiddenBy(some, [c], 'fy'), null);
+    });
+
     it('a source inside an array governs the entry with the same index', () => {
         const c = cond({ source: 'rows.flag' });
         const source = { rows: [{ flag: true }, { flag: false }, {}] };
