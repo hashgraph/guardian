@@ -33,7 +33,7 @@ export class RequestVcDocumentBlockAddon {
                 validator.validateSchemaVariable(
                     'presetSchema',
                     ref.options.presetSchema,
-                    ref.options.preset
+                    false
                 )
             );
             validateReadonlyPresets(validator, ref.options);

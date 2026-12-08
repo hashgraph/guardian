@@ -97,10 +97,10 @@ describe('RequestVcDocumentBlockAddon.validate', () => {
         assert.include(v.errors, 'Dialog title is empty');
     });
 
-    it('requires presetSchema when preset is truthy', async () => {
+    it('does not require presetSchema even when the stale preset flag is true', async () => {
         const v = new FakeValidator();
         await RequestVcDocumentBlockAddon.validate(v, ref({ schema: 's1', buttonName: 'Go', dialogTitle: 'Title', preset: true }));
-        assert.include(v.errors, 'presetSchema required');
+        assert.notInclude(v.errors, 'presetSchema required');
     });
 
     it('does not require presetSchema when preset is falsy', async () => {
