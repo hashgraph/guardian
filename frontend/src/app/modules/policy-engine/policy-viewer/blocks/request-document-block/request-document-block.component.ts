@@ -23,6 +23,7 @@ interface IRequestDocumentData {
     active: boolean;
     presetSchema: any;
     presetFields: any[];
+    user?: { username?: string, hederaAccountId?: string };
     restoreData: any;
     data: any;
     relayerAccount: boolean;
@@ -78,6 +79,8 @@ export class RequestDocumentBlockComponent
     public needPreset: any;
     public presetDocument: any;
     public presetFields: any;
+    // The user the server checks readonly user presets against (a virtual user in dry run)
+    public presetUser?: { username?: string, hederaAccountId?: string };
     public presetReadonlyFields: any;
     public dialogTitle: any;
     public dialogClass: any;
@@ -256,6 +259,7 @@ export class RequestDocumentBlockComponent
             this.isExist = true;
             this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
+            this.presetUser = data.user;
             this.restoreData = data.restoreData;
             this.presetReadonlyFields = this.presetFields.filter(
                 (item: any) => item.readonly && item.value
@@ -303,7 +307,7 @@ export class RequestDocumentBlockComponent
                 } else {
                     cs = data.document.credentialSubject;
                 }
-                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.user);
+                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.presetUser ?? this.user);
                 return json;
             }
         } catch (error) {

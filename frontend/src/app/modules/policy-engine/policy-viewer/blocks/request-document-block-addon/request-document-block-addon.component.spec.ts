@@ -30,3 +30,25 @@ describe('RequestDocumentBlockAddonComponent reloaded under its open form', () =
         expect(formTakeover.active$.value).toBe(true);
     });
 });
+
+describe('RequestDocumentBlockAddonComponent.getJson user mappings', () => {
+    const create = (presetUser?: any) => {
+        const block: any = Object.create(RequestDocumentBlockAddonComponent.prototype);
+        block.user = { username: 'registry', hederaAccountId: '0.0.1' };
+        block.presetUser = presetUser;
+        block.schema = { fields: [] };
+        return block;
+    };
+    const row = { document: { credentialSubject: [{}] } };
+    const fields = [{ name: 'owner', value: 'username' }, { name: 'acc', value: 'hederaAccountId' }];
+
+    it('fills from the user sent by the server', () => {
+        const json = create({ username: 'Virtual User 1', hederaAccountId: '0.0.99' }).getJson(row, fields);
+        expect(json).toEqual({ owner: 'Virtual User 1', acc: '0.0.99' });
+    });
+
+    it('falls back to the logged-in profile when the server sends no user', () => {
+        const json = create().getJson(row, fields);
+        expect(json).toEqual({ owner: 'registry', acc: '0.0.1' });
+    });
+});

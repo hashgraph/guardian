@@ -171,6 +171,10 @@ export class RequestVcDocumentBlock {
             },
             presetSchema: options.presetSchema,
             presetFields: options.presetFields,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             editType: options.editType || 'new',
             relayerAccount: !!options.relayerAccount,
             enableAdditionalData: !!options.enableAdditionalData,

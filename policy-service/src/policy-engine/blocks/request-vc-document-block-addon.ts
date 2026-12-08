@@ -154,6 +154,10 @@ export class RequestVcDocumentBlockAddon {
                 user.location === LocationType.REMOTE
             ),
             ...options,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             // Lightweight schema reference; the client resolves the full schema by id.
             schema: {
                 id: this._schema.id,
