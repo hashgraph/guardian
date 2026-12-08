@@ -207,8 +207,10 @@ export function checkPresetConditions(
                 if (hidden && present) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
                 }
-                const requiredBySchema = !!targetField?.required && !parentMissing(document, condition.target, indexes);
-                if (!hidden && !hiddenByAny && !present && enforceRequired && (requiredBySchema || condition.required)) {
+                // An optional object above the target that the document leaves out means nothing is demanded below it
+                const demanded = !parentMissing(document, condition.target, indexes)
+                    && (!!targetField?.required || !!condition.required);
+                if (!hidden && !hiddenByAny && !present && enforceRequired && demanded) {
                     return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
                 }
                 return null;

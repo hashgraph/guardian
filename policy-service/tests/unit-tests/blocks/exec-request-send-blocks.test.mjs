@@ -619,12 +619,36 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             assert.equal((await check(b, { rows: [{ a: { b: { fy: 'x' } } }] }, ref)).valid, true);
         });
 
-        it('the required toggle still demands the field when its parent is absent', async () => {
+        it('the required toggle does not demand the field while its optional parent is absent', async () => {
             const ref = source({ q: { flag: true } });
             const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy', required: true };
-            const res = await check(block([optional]), { rows: [{ name: 'r0' }] }, ref);
+            assert.equal((await check(block([optional]), { rows: [{ name: 'r0' }] }, ref)).valid, true);
+            const res = await check(block([optional]), { rows: [{ name: 'r0', parameters: {} }] }, ref);
             assert.equal(res.valid, false);
             assert.match(res.error, /oy\) is required/);
+        });
+
+        it('does not demand a schema-required field that the schema own condition hides', async () => {
+            // `fy` is required but lives in the then branch of `has == yes`
+            const conditional = {
+                iri: '#S',
+                fields: [f('has'), f('fy', { required: true })],
+                conditions: [{
+                    ifCondition: { field: f('has'), fieldValue: 'yes' },
+                    thenFields: [f('fy')],
+                    elseFields: [],
+                }],
+            };
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'fy' }] },
+            });
+            b._schema = conditional;
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { has: 'no' }, ref)).valid, true);
+            const res = await check(b, { has: 'yes' }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(fy\) is required/);
+            assert.equal((await check(b, { has: 'yes', fy: 'x' }, ref)).valid, true);
         });
 
         it('ignores the conditions in edit mode', async () => {
