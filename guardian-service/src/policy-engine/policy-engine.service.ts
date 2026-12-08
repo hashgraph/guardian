@@ -191,7 +191,7 @@ export class PolicyEngineService {
             return;
         }
 
-        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user);
+        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user, PolicyComponentsUtils.GetDryRunId(policy));
 
         let userGroup = userGroups.find(g => g.active !== false);
         if (!userGroup) {
@@ -4560,7 +4560,7 @@ export class PolicyEngineService {
                         }
                     }
 
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']
@@ -5273,7 +5273,7 @@ export class PolicyEngineService {
                     await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
 
                     const items: any = [];
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']

@@ -248,6 +248,10 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
         this.subscription.add(
             this.wsService.subscribeUserInfo((message) => {
+                // the gateway sends the event to every tab of the user, whatever policy it shows
+                if (message?.policyId !== this.policyId) {
+                    return;
+                }
                 const { userRole, userGroup, userGroups } = message;
                 const group = userGroup?.groupLabel || userGroup?.uuid;
                 const changed = this.userRole !== userRole || this.userGroup !== group;
