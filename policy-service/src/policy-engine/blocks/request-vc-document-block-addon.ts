@@ -361,6 +361,6 @@ export class RequestVcDocumentBlockAddon {
         user?: PolicyUser
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        return checkReadonlyPreset(options, this._schema, document, documentRef, user);
     }
 }
