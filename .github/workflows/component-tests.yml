@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 30
     env:
       YARN_ENABLE_GLOBAL_CACHE: 'false'
-      NODE_VERSION: "24.22.3"
+      NODE_VERSION: "24.23"
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
