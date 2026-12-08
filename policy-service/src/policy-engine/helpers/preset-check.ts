@@ -523,8 +523,23 @@ function hiddenMask(
     data: any,
     path: string
 ): any {
+    return orMask(
+        fieldHiddenMask(conditions, fields, data, path),
+        crossHiddenMask(conditions, fields, data, path)
+    );
+}
+
+/**
+ * Same shape as `hiddenMask`, for the fields a condition reveals (`thenFields`, `elseFields`).
+ */
+function fieldHiddenMask(
+    conditions: any[] | null | undefined,
+    fields: any[] | null | undefined,
+    data: any,
+    path: string
+): any {
     if (Array.isArray(data)) {
-        return data.map((entry) => hiddenMask(conditions, fields, entry, path));
+        return data.map((entry) => fieldHiddenMask(conditions, fields, entry, path));
     }
     if (!data || typeof data !== 'object') {
         return false;
@@ -540,7 +555,132 @@ function hiddenMask(
     if (!child || data[head] === undefined || data[head] === null) {
         return false;
     }
-    return hiddenMask(child.conditions, child.fields, data[head], rest.join('.'));
+    return fieldHiddenMask(child.conditions, child.fields, data[head], rest.join('.'));
+}
+
+/**
+ * Hidden where either mask says so. Both have the shape of `PresetPath.read`.
+ */
+function orMask(first: any, second: any): any {
+    if (first === true || second === true) {
+        return true;
+    }
+    if (Array.isArray(first) || Array.isArray(second)) {
+        const left = Array.isArray(first) ? first : [];
+        const right = Array.isArray(second) ? second : [];
+        return Array.from({ length: Math.max(left.length, right.length) }, (_, index) =>
+            orMask(left[index], right[index])
+        );
+    }
+    return false;
+}
+
+/**
+ * Same shape as `hiddenMask`, for the fields a cross-schema condition reveals
+ * (`thenTargets`, `elseTargets`: a path into a sibling sub-schema, from the level that owns
+ * the condition). The field is hidden where every condition that targets it is not showing it.
+ * A trigger inside a list is paired with the target entry of the same index, as the form does.
+ */
+function crossHiddenMask(
+    conditions: any[] | null | undefined,
+    fields: any[] | null | undefined,
+    data: any,
+    path: string
+): any {
+    if (Array.isArray(data)) {
+        return data.map((entry) => crossHiddenMask(conditions, fields, entry, path));
+    }
+    if (!data || typeof data !== 'object') {
+        return false;
+    }
+    const keys = String(path).split('.');
+    const own = ownCrossMask(conditions, data, keys);
+    if (keys.length < 2) {
+        return own;
+    }
+    const child = (fields || []).find((item: any) => item.name === keys[0]);
+    if (!child || data[keys[0]] === undefined || data[keys[0]] === null) {
+        return own;
+    }
+    return orMask(own, crossHiddenMask(child.conditions, child.fields, data[keys[0]], keys.slice(1).join('.')));
+}
+
+function ownCrossMask(conditions: any[] | null | undefined, data: any, keys: string[]): any {
+    const sameBranch = (targets: any[] | undefined) =>
+        (targets || []).some((target) =>
+            Array.isArray(target?.fieldPath)
+            && target.fieldPath.length === keys.length
+            && target.fieldPath.every((key: string, index: number) => key === keys[index])
+        );
+    const owners = (Array.isArray(conditions) ? conditions : []).filter(
+        (condition) => sameBranch(condition?.thenTargets) || sameBranch(condition?.elseTargets)
+    );
+    if (!owners.length || keys.length < 2) {
+        return false;
+    }
+    const revealMap = SchemaHelper.buildRevealMap(conditions as any[]);
+    const holds = (condition: any) => SchemaHelper.evaluateIfCondition(condition?.ifCondition, data);
+    const showing = (condition: any, indexes: number[]): boolean => {
+        // A trigger that another condition left out was never asked: the condition does not apply
+        if (!SchemaHelper.isConditionReachable(condition, revealMap, holds)) {
+            return false;
+        }
+        const entries = triggerEntries(condition?.ifCondition, data, indexes);
+        if (entries === false) {
+            // The trigger list has no entry for this target entry: the form never governs it
+            return false;
+        }
+        if (!entries) {
+            // The trigger sits in a list the target does not share: not decided here
+            return true;
+        }
+        const matched = SchemaHelper.evaluateIfCondition(condition.ifCondition, data, undefined, { entries });
+        return sameBranch(condition.thenTargets) ? matched : !matched;
+    };
+    const walk = (node: any, position: number, indexes: number[]): any => {
+        if (position === keys.length - 1) {
+            return !owners.some((condition) => showing(condition, indexes));
+        }
+        const next = node?.[keys[position]];
+        if (next === undefined || next === null) {
+            return false;
+        }
+        if (Array.isArray(next)) {
+            return next.map((entry, index) => walk(entry, position + 1, [...indexes, index]));
+        }
+        return walk(next, position + 1, indexes);
+    };
+    return walk(data, 0, []);
+}
+
+/**
+ * The array entries a condition reads for one target entry: the arrays met on each trigger
+ * path take the target indexes in order. Null if the trigger has more lists than the target,
+ * false if a trigger list is shorter than the target entry index.
+ */
+function triggerEntries(ifCondition: any, data: any, indexes: number[]): Record<string, number> | null | false {
+    const predicates: any[] = ifCondition?.AND || ifCondition?.OR || [ifCondition];
+    const entries: Record<string, number> = {};
+    for (const predicate of predicates) {
+        const path: string[] = predicate?.fieldPath?.length > 1 ? predicate.fieldPath : [predicate?.field?.name];
+        let node = data;
+        let used = 0;
+        for (let i = 0; i < path.length - 1 && node !== undefined && node !== null; i++) {
+            node = node[path[i]];
+            if (Array.isArray(node)) {
+                if (used >= indexes.length) {
+                    return null;
+                }
+                const index = indexes[used++];
+                if (index >= node.length) {
+                    return false;
+                }
+                entries[path.slice(0, i + 1).join('.')] = index;
+                node = node[index];
+            }
+        }
+    }
+    return entries;
 }
 
 /**
