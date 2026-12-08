@@ -248,6 +248,10 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
         this.subscription.add(
             this.wsService.subscribeUserInfo((message) => {
+                // the gateway sends the event to every tab of the user, whatever policy it shows
+                if (message?.policyId !== this.policyId) {
+                    return;
+                }
                 const { userRole, userGroup, userGroups } = message;
                 const group = userGroup?.groupLabel || userGroup?.uuid;
                 const changed = this.userRole !== userRole || this.userGroup !== group;
@@ -751,11 +755,6 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     public get messageTimestampDate(): Date | null {
         const seconds = Number(String(this.policyInfo?.messageId || '').split('.')[0]);
         return seconds > 0 ? new Date(seconds * 1000) : null;
-    }
-
-    // the role pushed by `update-user-info` wins over the one read at page load
-    public get roleLabel(): string {
-        return this.userRole || this.policyInfo?.userRoles?.join(', ');
     }
 
     public get actingAsLabel(): string {

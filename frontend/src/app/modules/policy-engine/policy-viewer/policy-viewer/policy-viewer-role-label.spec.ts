@@ -5,7 +5,7 @@ import { FormTakeoverService } from '../form-takeover/form-takeover.service';
 
 // The "Role" chip of a published policy showed the roles read at page load and kept them after
 // the user chose a role: it must follow the `update-user-info` event.
-describe('PolicyViewerComponent role label', () => {
+describe('PolicyViewerComponent role from update-user-info', () => {
     let userInfoHandler: (message: any) => void;
     let component: PolicyViewerComponent;
 
@@ -26,19 +26,22 @@ describe('PolicyViewerComponent role label', () => {
         component = TestBed.runInInjectionContext(() => new PolicyViewerComponent(
             none, wsService, route as any, none, progress as any, none, none, none, none, none, none, none
         ));
-        component.policyInfo = { userRoles: ['No role'] } as any;
+        component.policyId = 'policy-1';
+        component.userRole = 'No role';
         component.ngOnInit();
     });
 
     afterEach(() => component.ngOnDestroy());
 
-    it('shows the roles read at page load before any event arrives', () => {
-        expect(component.roleLabel).toBe('No role');
+    it('takes the role from the update-user-info event', () => {
+        userInfoHandler({ policyId: 'policy-1', userRole: 'Requester', userGroup: { uuid: 'g-1' }, userGroups: [] });
+
+        expect(component.userRole).toBe('Requester');
     });
 
-    it('shows the role from the update-user-info event', () => {
-        userInfoHandler({ userRole: 'Requester', userGroup: { uuid: 'g-1' }, userGroups: [] });
+    it('ignores the event of another policy', () => {
+        userInfoHandler({ policyId: 'policy-2', userRole: 'Requester', userGroup: { uuid: 'g-1' }, userGroups: [] });
 
-        expect(component.roleLabel).toBe('Requester');
+        expect(component.userRole).toBe('No role');
     });
 });
