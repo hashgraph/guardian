@@ -136,24 +136,11 @@ export class QueueService extends NatsService {
                         },
                         exclude: ['data', 'dataFileId'],
                     };
-            const filters: any = { userId, interception: { $ne: null } };
-            if (status) {
-                if (status === 'COMPLETE') {
-                    filters.done = true;
-                }
-                if (status === 'ERROR') {
-                    filters.isError = true;
-                }
-                if (status === 'PROCESSING') {
-                    filters.sent = true;
-                    filters.done = false;
-                }
-                if (status === 'IN QUEUE') {
-                    filters.done = false;
-                    filters.isError = false;
-                    filters.sent = false;
-                }
-            }
+            const filters: any = {
+                userId,
+                interception: { $ne: null },
+                ...this.getTaskStatusFilters(status)
+            };
             const result = await new DatabaseServer().findAndCount(TaskEntity, filters, options);
             for (const task of result[0]) {
                 delete task.data;
@@ -247,6 +234,22 @@ export class QueueService extends NatsService {
             type: task.type,
             data: task.data,
         };
+    }
+
+    private getTaskStatusFilters(status: string): Record<string, unknown> {
+        if (status === 'COMPLETE') {
+            return { done: true };
+        }
+        if (status === 'ERROR') {
+            return { done: { $ne: true }, isError: true };
+        }
+        if (status === 'PROCESSING') {
+            return { done: { $ne: true }, isError: { $ne: true }, sent: true };
+        }
+        if (status === 'IN QUEUE') {
+            return { done: { $ne: true }, isError: { $ne: true }, sent: { $ne: true } };
+        }
+        return {};
     }
 
     private async refreshAndReassignTasks() {
