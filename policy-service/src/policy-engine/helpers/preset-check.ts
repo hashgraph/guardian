@@ -228,8 +228,11 @@ export function checkPresetConditions(
 
     for (const condition of conditions) {
         const targetField = PresetPath.findField(schema?.fields, condition.target);
+        // A list of sub-forms as the target is checked as a whole: the entries are not walked,
+        // as a missing or empty list has none
+        const targetIsList = !!targetField?.isArray && !!targetField?.isRef;
         const depth = schema?.fields
-            ? arrayDepth(schema.fields, condition.target)
+            ? arrayDepth(schema.fields, condition.target) - (targetIsList ? 1 : 0)
             : PresetPath.sourceDepth(document, condition.target);
         const schemaHidden = hiddenMask(schema?.conditions, schema?.fields, document, condition.target);
         const error = walkTarget(
@@ -243,14 +246,15 @@ export function checkPresetConditions(
                 const hiddenByAny = !!PresetPath.hiddenBy(source, conditions, qualified);
                 const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
                 if (hidden && present) {
-                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${condition.source} is not ${condition.value}.`;
+                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${describeCondition(condition, false)}.`;
                 }
                 // An optional object above the target that the document leaves out means nothing is demanded below it
                 const demanded = !parentMissing(document, condition.target, indexes)
                     && !maskAt(schemaHidden, indexes)
                     && (!!targetField?.required || !!condition.required);
-                if (!hidden && !hiddenByAny && !present && enforceRequired && demanded) {
-                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${condition.source} is ${condition.value}.`;
+                const filled = targetIsList ? Array.isArray(value) && value.length > 0 : present;
+                if (!hidden && !hiddenByAny && !filled && enforceRequired && demanded) {
+                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${describeCondition(condition, true)}.`;
                 }
                 return null;
             }
@@ -276,6 +280,20 @@ function isUserMapping(mapping: { value?: string }): boolean {
 function userMappingValue(mapping: IPresetFieldMapping, schema: any, user?: { username?: string, hederaAccountId?: string }): any {
     const filled = PresetPath.fill({}, [mapping], schema?.fields, user || {});
     return PresetPath.read(filled, mapping.name);
+}
+
+/**
+ * The condition as a sentence for an error: `source is value`, `source contains value`, or
+ * their negations. An object or array value is printed as JSON.
+ */
+function describeCondition(condition: IPresetCondition, holds: boolean): string {
+    const value = condition.value !== null && typeof condition.value === 'object'
+        ? JSON.stringify(condition.value)
+        : String(condition.value);
+    if (condition.comparator === 'contains') {
+        return `${condition.source} ${holds ? 'contains' : 'does not contain'} ${value}`;
+    }
+    return `${condition.source} ${holds ? 'is' : 'is not'} ${value}`;
 }
 
 function depthOf(schema: any, field: any): number {

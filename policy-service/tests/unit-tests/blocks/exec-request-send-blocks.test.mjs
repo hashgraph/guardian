@@ -726,6 +726,158 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
             });
         });
 
+        describe('a list of sub-forms as the target of a condition', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const rowsField = (over = {}) => lf('rows', { isRef: true, isArray: true, fields: [lf('name')], ...over });
+            const listBlock = (fields, extra = {}) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'rows', ...extra }] },
+                });
+                result._schema = { iri: '#S', fields, conditions: [] };
+                return result;
+            };
+            const shown = () => source({ q: { flag: true } });
+            const hiddenRef = () => source({ q: { flag: false } });
+
+            it('rejects a shown required list that is missing, empty or sent as an object', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                for (const doc of [{ title: 't' }, { title: 't', rows: [] }, { title: 't', rows: {} }]) {
+                    const res = await check(b, doc, shown());
+                    assert.equal(res.valid, false, JSON.stringify(doc));
+                    assert.match(res.error, /Field \(rows\) is required/);
+                }
+                assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, shown())).valid, true);
+            });
+
+            it('the Required toggle demands a list the schema leaves optional', async () => {
+                const b = listBlock([lf('title'), rowsField()], { required: true });
+                assert.equal((await check(b, { title: 't', rows: [] }, shown())).valid, false);
+                assert.equal((await check(b, { title: 't' }, shown())).valid, false);
+                assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, shown())).valid, true);
+            });
+
+            it('demands nothing from a hidden list, and rejects a list with data', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                assert.equal((await check(b, { title: 't' }, hiddenRef())).valid, true);
+                assert.equal((await check(b, { title: 't', rows: [] }, hiddenRef())).valid, true);
+                const res = await check(b, { title: 't', rows: [{ name: 'a' }] }, hiddenRef());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(rows\) is not allowed/);
+            });
+
+            it('a draft does not demand the list', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                assert.equal((await b.checkPreset(b, { title: 't' }, shown(), makeUser(), false)).valid, true);
+                assert.equal((await b.checkPreset(b, { title: 't' }, shown(), makeUser(), true)).valid, false);
+            });
+
+            it('a list inside an entry of another list is demanded per entry', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'groups.rows' }] },
+                });
+                result._schema = {
+                    iri: '#S',
+                    fields: [lf('groups', { isRef: true, isArray: true, fields: [lf('label'), rowsField({ required: true })] })],
+                    conditions: [],
+                };
+                assert.equal((await check(result, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [{ name: 'y' }] }] }, shown())).valid, true);
+                const res = await check(result, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [] }] }, shown());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(groups\[1\]\.rows\) is required/);
+            });
+        });
+
+        describe('comparators on a list source decide what the submit accepts', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const blockOf = (condition, fields) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ target: 'fy', ...condition }] },
+                });
+                result._schema = { iri: '#S', fields, conditions: [] };
+                return result;
+            };
+            const plain = [lf('fy', { required: true })];
+            const verdict = async (b, preset, doc) => (await check(b, doc, source(preset))).valid;
+
+            it('equals needs every entry, contains needs one entry', async () => {
+                const each = blockOf({ source: 'tags', value: 'a' }, plain);
+                const some = blockOf({ source: 'tags', value: 'a', comparator: 'contains' }, plain);
+                // shown: fy is demanded, hidden: fy is not allowed
+                for (const [tags, eachShown, someShown] of [
+                    [['a', 'a'], true, true],
+                    [['a', 'b'], false, true],
+                    [['b'], false, false],
+                    [[], false, false],
+                ]) {
+                    for (const [name, b, shown] of [['equals', each, eachShown], ['contains', some, someShown]]) {
+                        assert.equal(await verdict(b, { tags }, {}), !shown, `${name} ${JSON.stringify(tags)} without fy`);
+                        assert.equal(await verdict(b, { tags }, { fy: 'x' }), shown, `${name} ${JSON.stringify(tags)} with fy`);
+                    }
+                }
+            });
+
+            it('a source that is absent or null hides the target for both comparators', async () => {
+                for (const comparator of [undefined, 'contains']) {
+                    const b = blockOf({ source: 'tags', value: 'a', ...(comparator ? { comparator } : {}) }, plain);
+                    assert.equal(await verdict(b, {}, { fy: 'x' }), false);
+                    assert.equal(await verdict(b, { tags: null }, { fy: 'x' }), false);
+                    assert.equal(await verdict(b, {}, {}), true);
+                }
+            });
+
+            it('a list source inside a list of sub-forms governs the entry with the same index', async () => {
+                const fields = [lf('rows', { isRef: true, isArray: true, fields: [lf('name'), lf('fy', { required: true })] })];
+                const target = 'rows.fy';
+                const each = blockOf({ source: 'rows.tags', value: 'a', target }, fields);
+                const some = blockOf({ source: 'rows.tags', value: 'a', target, comparator: 'contains' }, fields);
+                const preset = { rows: [{ tags: ['a', 'a'] }, { tags: ['a', 'b'] }, { tags: [] }] };
+                // equals: entry 0 shown only. contains: entries 0 and 1 shown
+                assert.equal(await verdict(each, preset, { rows: [{ fy: 'x' }, {}, {}] }), true);
+                assert.equal(await verdict(each, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, {}] }), false);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, {}] }), true);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, {}, {}] }), false);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, { fy: 'x' }] }), false);
+            });
+        });
+
+        describe('error texts follow the comparator and print any value', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const messageFor = async (condition, preset, doc) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ target: 'fy', source: 'q.flag', ...condition }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('fy', { required: true })], conditions: [] };
+                return (await check(result, doc, source(preset))).error;
+            };
+
+            it('equals keeps "is" and "is not"', async () => {
+                assert.match(await messageFor({ value: 'yes' }, { q: { flag: 'yes' } }, {}), /fy\) is required: q\.flag is yes\./);
+                assert.match(await messageFor({ value: 'yes' }, { q: { flag: 'no' } }, { fy: 'x' }), /fy\) is not allowed: q\.flag is not yes\./);
+            });
+
+            it('contains says "contains" and "does not contain"', async () => {
+                const contains = { comparator: 'contains', value: 'a' };
+                assert.match(await messageFor(contains, { q: { flag: ['a', 'b'] } }, {}), /is required: q\.flag contains a\./);
+                assert.match(await messageFor(contains, { q: { flag: ['b'] } }, { fy: 'x' }), /is not allowed: q\.flag does not contain a\./);
+            });
+
+            it('an object or array value prints as JSON', async () => {
+                assert.match(await messageFor({ value: ['a', 'b'] }, { q: { flag: 'x' } }, { fy: 'v' }), /q\.flag is not \["a","b"\]\./);
+                const objectMessage = await messageFor({ value: { k: 1 } }, { q: { flag: 'x' } }, { fy: 'v' });
+                assert.match(objectMessage, /q\.flag is not \{"k":1\}\./);
+                assert.doesNotMatch(objectMessage, /\[object Object\]/);
+            });
+        });
+
         describe('complex schema condition combinations', () => {
             const sf = (name, over = {}) => ({
                 name, title: name, description: name, type: 'string', required: false,
