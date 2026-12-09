@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, ElementRef, EventEmitter, HostListener, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpResponse } from '@angular/common/http';
 import { EMPTY, Observable, Subject, Subscription, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -89,6 +89,7 @@ const SYSTEM_ENTITY_OPTIONS: EntityOption[] = [
     standalone: false
 })
 export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy {
+    @Output() public sync = new EventEmitter<void>();
     public type: string = '';
     public topic: string = '';
     public templateId: string = '';
@@ -159,6 +160,14 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         if (!place.path.length && !place.field && place.tab === 'builder') { return; }
         try {
             sessionStorage.setItem(PLACE_STORAGE_KEY, JSON.stringify(place));
+        } catch {
+        }
+    }
+
+    public keepPlace(): void {
+        this.rememberPlace();
+        try {
+            sessionStorage.setItem(this.canvasTabStorageKey, this.activeCanvasTab);
         } catch {
         }
     }
@@ -1062,7 +1071,8 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             profileService,
             (action, error) => this.reportError(action, error),
             (link) => this.describeFormulaLink(link),
-            () => this.loadPreviewFormulas()
+            () => this.loadPreviewFormulas(),
+            this.destroy$
         );
     }
 
@@ -2019,6 +2029,7 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         let cached = this.appliedTemplateListByTopic.get(topicId);
         if (!cached) {
             cached = this.schemaTemplatesService.getAppliedByPolicyTopic(topicId).pipe(
+                takeUntil(this.destroy$),
                 shareReplay({ bufferSize: 1, refCount: false }),
                 catchError(() => {
                     this.appliedTemplateListByTopic.delete(topicId);
@@ -4350,7 +4361,12 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
                     if (entry) { entry.fields = subSchema.fields; }
                     if (this.previewSchemaRef === subSchema) { this.rebuildPreview(); }
                 },
-                error: (error) => this.reportError('Failed to load sub-schema fields', error),
+                error: (error) => {
+                    if (this.restorePlace) {
+                        this.restorePlace = { ...this.restorePlace, field: '', tab: 'builder', drillTab: 'fields' };
+                    }
+                    this.reportError('Failed to load sub-schema fields', error);
+                },
             });
     }
 
@@ -5706,6 +5722,7 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             this.schemasLoadingMore = true;
         } else {
             this.schemasLoading = true;
+            this.schemasLoadingMore = false;
         }
         const search = this.schemaSearch.trim() || undefined;
         this._cancelLoadSchemas$.next();

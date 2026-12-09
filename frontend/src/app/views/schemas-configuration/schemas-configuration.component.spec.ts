@@ -1997,6 +1997,19 @@ describe('SchemasConfigurationComponent', () => {
 
             expect(component.schemasLoading).toBe(false);
         });
+
+        it('clears the next-page flag when a full load replaces a running page load', () => {
+            const component = createComponent({ schemas: [], dirtyIds: [] });
+            component.schemaService.getSchemasByPage = () => new Subject<any>();
+
+            component.loadSchemas('topic-1', true);
+            expect(component.schemasLoadingMore).toBe(true);
+
+            component.loadSchemas('topic-1');
+
+            expect(component.schemasLoadingMore).toBe(false);
+            expect(component.schemasLoading).toBe(true);
+        });
     });
 
     describe('saveAll resolving a new unsaved schema', () => {
@@ -5267,6 +5280,101 @@ describe('SchemasConfigurationComponent', () => {
             component.clearReorder = () => { };
             component.ngOnDestroy();
             expect(sessionStorage.getItem(key)).toBeNull();
+        });
+
+        it('keeps the place and canvas tab after the editor is destroyed, so the next editor opens them as after a refresh', () => {
+            const canvasKey = 'sc-active-canvas-tab';
+            const { component, toMiddle, toDeep } = placeComponent();
+            component.canvasTabStorageKey = canvasKey;
+            component.clearReorder = () => { };
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.selectedField = toDeep;
+            component.activeTab = 'preview';
+            component.activeCanvasTab = 'links';
+
+            component.ngOnDestroy();
+            component.keepPlace();
+
+            const next = placeComponent().component;
+            next.canvasTabStorageKey = canvasKey;
+            next.restoreCanvasTab();
+            next.restorePlace = next.takePlace();
+            next.ngDoCheck();
+            sessionStorage.removeItem(canvasKey);
+
+            expect(drillPath(next)).toEqual(['toMiddle']);
+            expect(next.selectedField.name).toBe('toDeep');
+            expect(next.activeTab).toBe('preview');
+            expect(next.activeCanvasTab).toBe('links');
+        });
+
+        it('applies no saved field or tabs to a level whose sub-schema failed to load', () => {
+            const { component, toMiddle, middle } = placeComponent();
+            component.enterSubSchema(toMiddle, new Event('click'));
+            component.restorePlace = { where, path: ['toMiddle'], field: 'toDeep', tab: 'preview', drillTab: 'conditions' };
+            component.schemaService.getSchemaWithSubSchemas = () => throwError(() => ({ error: { message: 'down' } }));
+            component.reportError = () => { };
+
+            component.hydrateSubSchemaFields(middle);
+            component.ngDoCheck();
+
+            expect(drillPath(component)).toEqual(['toMiddle']);
+            expect(component.selectedField).toBeNull();
+            expect(component.activeTab).toBe('builder');
+            expect(component.activeDrillTab).toBe('fields');
+            expect(component.restoringPlace).toBe(false);
+        });
+
+        it('keeps the loading cover and reloads when a sub-schema fails after the address showed another schema', () => {
+            const { component, middle } = placeComponent();
+            component.restorePlace = { where, path: ['toMiddle', 'toDeep'], field: 'leaf', tab: 'preview', drillTab: 'conditions' };
+            component.route = { snapshot: { queryParamMap: { get: () => 'other' } } };
+            component.schemaService.getSchemaWithSubSchemas = () => throwError(() => ({ error: { message: 'down' } }));
+            component.reportError = () => { };
+
+            component.hydrateSubSchemaFields(middle);
+            component.ngDoCheck();
+
+            expect(component.reloads).toBeGreaterThan(0);
+            expect(component.restoringPlace).toBe(true);
+        });
+    });
+
+    describe('reads that end with the editor', () => {
+        it('keeps one applied-template request while searches come and go, and ends it with the editor', () => {
+            const component = createComponent({});
+            component.appliedTemplateListByTopic = new Map();
+            let starts = 0;
+            let ended = 0;
+            component.schemaTemplatesService = {
+                getAppliedByPolicyTopic: () => new Observable<any>(() => { starts++; return () => { ended++; }; })
+            };
+
+            const first = component.getAppliedTemplatesForTopic('topic-1').subscribe();
+            first.unsubscribe();
+            component.getAppliedTemplatesForTopic('topic-1').subscribe();
+            expect(starts).toBe(1);
+            expect(ended).toBe(0);
+
+            component.destroy$.next();
+            expect(ended).toBe(1);
+        });
+
+        it('ends the formula read of its own formula model when the editor is destroyed', () => {
+            let ended = 0;
+            const formulasService: any = {
+                getFormulas: () => new Observable<any>(() => () => { ended++; }),
+            };
+            const args: any[] = new Array(17).fill({});
+            args[1] = { url: '/schema-configuration' };
+            args[13] = formulasService;
+            const component: any = Reflect.construct(SchemasConfigurationComponent, args);
+            component.fieldFormulas.loadFormulas('p1', false);
+            expect(ended).toBe(0);
+
+            component.destroy$.next();
+
+            expect(ended).toBe(1);
         });
     });
 });

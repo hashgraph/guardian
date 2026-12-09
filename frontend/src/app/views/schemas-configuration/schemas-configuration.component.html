@@ -228,6 +228,13 @@
                     Validate
                 </button>
                 <button class="sc-btn"
+                    [disabled]="hasUnsavedChanges || isSaving || templateConfigSaving || isUpgradingIwa || isDeletingSchema"
+                    [pTooltip]="hasUnsavedChanges ? 'Save your changes first, then load the latest saved schemas' : 'Load the latest saved schemas'"
+                    (click)="sync.emit()">
+                    <i class="pi pi-refresh"></i>
+                    Sync
+                </button>
+                <button class="sc-btn"
                     [disabled]="!selectedSchemaId || isValidatingReferences || isExporting"
                     (click)="onExport()">
                     <i class="pi pi-download"></i>
