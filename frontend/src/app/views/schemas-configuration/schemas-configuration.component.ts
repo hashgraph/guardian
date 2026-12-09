@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, ElementRef, EventEmitter, HostListener, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpResponse } from '@angular/common/http';
 import { EMPTY, Observable, Subject, Subscription, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -42,6 +42,17 @@ export interface DrillEntry {
     field?: SchemaField;
     fields: SchemaField[];
     schemaIri: string;
+    rootKey?: string;
+}
+
+const PLACE_STORAGE_KEY = 'sc-editor-location';
+
+interface EditorPlace {
+    where: string;
+    path: string[];
+    field: string;
+    tab: 'builder' | 'preview';
+    drillTab: 'fields' | 'conditions';
 }
 
 interface ArrayDependencyFieldOption {
@@ -77,7 +88,8 @@ const SYSTEM_ENTITY_OPTIONS: EntityOption[] = [
     styleUrls: ['./schemas-configuration.component.scss'],
     standalone: false
 })
-export class SchemasConfigurationComponent implements OnInit, OnDestroy {
+export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy {
+    @Output() public sync = new EventEmitter<void>();
     public type: string = '';
     public topic: string = '';
     public templateId: string = '';
@@ -123,6 +135,108 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             sessionStorage.removeItem(this.canvasTabStorageKey);
         } catch {
         }
+    }
+
+    private restorePlace: EditorPlace | null = null;
+
+    public get restoringPlace(): boolean {
+        return !!this.restorePlace;
+    }
+
+    private placeWhere(schemaId: string | null): string {
+        return `${this.router.url.split('?')[0]}|${schemaId || ''}`;
+    }
+
+    @HostListener('window:pagehide')
+    public rememberPlace(): void {
+        const owned = this.drillStack.every(e => [this.selectedSchemaId, this.selectedSchema?.uuid].includes(e.rootKey));
+        const place: EditorPlace = this.restorePlace ?? {
+            where: this.placeWhere(this.selectedSchemaId),
+            path: owned ? this.drillStack.map(e => e.fieldName) : [],
+            field: owned ? this.selectedField?.name || '' : '',
+            tab: this.activeTab,
+            drillTab: this.activeDrillTab,
+        };
+        if (!place.path.length && !place.field && place.tab === 'builder') { return; }
+        try {
+            sessionStorage.setItem(PLACE_STORAGE_KEY, JSON.stringify(place));
+        } catch {
+        }
+    }
+
+    public keepPlace(): void {
+        this.rememberPlace();
+        try {
+            sessionStorage.setItem(this.canvasTabStorageKey, this.activeCanvasTab);
+        } catch {
+        }
+    }
+
+    private takePlace(): EditorPlace | null {
+        try {
+            const raw = sessionStorage.getItem(PLACE_STORAGE_KEY);
+            sessionStorage.removeItem(PLACE_STORAGE_KEY);
+            const stored = JSON.parse(raw || 'null');
+            const valid = typeof stored.where === 'string' && Array.isArray(stored.path)
+                && stored.path.every((name: unknown) => typeof name === 'string') && typeof stored.field === 'string'
+                && ['builder', 'preview'].includes(stored.tab) && ['fields', 'conditions'].includes(stored.drillTab);
+            const place: EditorPlace = {
+                where: stored.where,
+                path: stored.path,
+                field: stored.field,
+                tab: stored.tab === 'preview' ? 'preview' : 'builder',
+                drillTab: stored.drillTab === 'conditions' ? 'conditions' : 'fields',
+            };
+            const schemaId = this.route.snapshot.queryParamMap.get('schemaId');
+            return valid && !!schemaId && place.where === this.placeWhere(schemaId) ? place : null;
+        } catch {
+            return null;
+        }
+    }
+
+    private reloadPage(): void {
+        window.location.reload();
+    }
+
+    @HostListener('window:pageshow')
+    public forgetPlace(): void {
+        try {
+            sessionStorage.removeItem(PLACE_STORAGE_KEY);
+        } catch {
+        }
+    }
+
+    public ngDoCheck(): void {
+        const place = this.restorePlace;
+        if (!place) { return; }
+        const busy = () => this.isSchemaDataLoading || this.schemasLoading || this.templateLoading;
+        if (place.where !== this.placeWhere(this.route.snapshot.queryParamMap.get('schemaId'))) {
+            this.showNewSchemaDialog = false;
+            this.reloadPage();
+            return;
+        }
+        if (busy()) { return; }
+        if (place.where !== this.placeWhere(this.selectedSchemaId)) {
+            this.restorePlace = null;
+            return;
+        }
+        const scope = () => {
+            const conditions = this.currentContextSchema?.conditions ?? [];
+            return [...this.currentFieldScope, ...conditions.flatMap(c => [...(c.thenFields ?? []), ...(c.elseFields ?? [])])];
+        };
+        const next = () => scope().find(f => f.name === place.path[this.drillStack.length]);
+        let field = next();
+        while (!busy() && field && this.canEnterSubSchema(field)) {
+            this.enterSubSchema(field, new Event('click'));
+            field = next();
+        }
+        if (busy()) { return; }
+        this.restorePlace = null;
+        const reached = this.drillStack.length === place.path.length;
+        this.selectedField = (reached ? scope() : []).find(f => f.name === place.field) ?? null;
+        if (!reached) { return; }
+        this.activeDrillTab = place.drillTab;
+        this.setActiveTab(place.tab);
     }
 
     private restoreCanvasTab(): void {
@@ -956,7 +1070,9 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             policyEngineService,
             profileService,
             (action, error) => this.reportError(action, error),
-            (link) => this.describeFormulaLink(link)
+            (link) => this.describeFormulaLink(link),
+            () => this.loadPreviewFormulas(),
+            this.destroy$
         );
     }
 
@@ -1240,6 +1356,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
 
     public ngOnInit(): void {
         this.restoreCanvasTab();
+        this.restorePlace = this.takePlace();
 
         this.aiSearchService.isGlossaryAiEnabled()
             .pipe(takeUntil(this.destroy$))
@@ -1912,6 +2029,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         let cached = this.appliedTemplateListByTopic.get(topicId);
         if (!cached) {
             cached = this.schemaTemplatesService.getAppliedByPolicyTopic(topicId).pipe(
+                takeUntil(this.destroy$),
                 shareReplay({ bufferSize: 1, refCount: false }),
                 catchError(() => {
                     this.appliedTemplateListByTopic.delete(topicId);
@@ -4243,7 +4361,12 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
                     if (entry) { entry.fields = subSchema.fields; }
                     if (this.previewSchemaRef === subSchema) { this.rebuildPreview(); }
                 },
-                error: (error) => this.reportError('Failed to load sub-schema fields', error),
+                error: (error) => {
+                    if (this.restorePlace) {
+                        this.restorePlace = { ...this.restorePlace, field: '', tab: 'builder', drillTab: 'fields' };
+                    }
+                    this.reportError('Failed to load sub-schema fields', error);
+                },
             });
     }
 
@@ -4279,7 +4402,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
         this.activeDrillTab = 'fields';
         this.drillStack = [
             ...this.drillStack,
-            { fieldLabel: field.title || field.name, fieldName: field.name, field, fields, schemaIri: field.type || '' }
+            { fieldLabel: field.title || field.name, fieldName: field.name, field, fields, schemaIri: field.type || '', rootKey: this.selectedSchemaId || this.selectedSchema?.uuid }
         ];
         this.persistSuggestionsForContext(previousContext);
         this.restoreOrClearSuggestionsForContext();
@@ -5599,6 +5722,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
             this.schemasLoadingMore = true;
         } else {
             this.schemasLoading = true;
+            this.schemasLoadingMore = false;
         }
         const search = this.schemaSearch.trim() || undefined;
         this._cancelLoadSchemas$.next();
@@ -6061,6 +6185,7 @@ export class SchemasConfigurationComponent implements OnInit, OnDestroy {
     public ngOnDestroy(): void {
         this.clearReorder();
         this.forgetCanvasTab();
+        this.forgetPlace();
         this.destroy$.next();
         this.destroy$.complete();
     }

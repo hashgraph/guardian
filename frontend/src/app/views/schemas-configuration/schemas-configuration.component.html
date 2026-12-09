@@ -14,7 +14,12 @@
         </span>
     }
 </ng-template>
-<div class="sc-page">
+@if (restoringPlace) {
+    <div class="sc-restore-overlay" role="status" aria-label="Opening your place in the schema editor">
+        <p-progressSpinner [style]="{ width: '48px', height: '48px' }"></p-progressSpinner>
+    </div>
+}
+<div class="sc-page" [attr.inert]="restoringPlace ? '' : null">
 
     <header class="sc-topnav">
         <nav class="sc-breadcrumb">
@@ -221,6 +226,13 @@
                     (click)="validateReferences()">
                     <i class="pi pi-check-circle"></i>
                     Validate
+                </button>
+                <button class="sc-btn"
+                    [disabled]="hasUnsavedChanges || isSaving || templateConfigSaving || isUpgradingIwa || isDeletingSchema"
+                    [pTooltip]="hasUnsavedChanges ? 'Save your changes first, then load the latest saved schemas' : 'Load the latest saved schemas'"
+                    (click)="sync.emit()">
+                    <i class="pi pi-refresh"></i>
+                    Sync
                 </button>
                 <button class="sc-btn"
                     [disabled]="!selectedSchemaId || isValidatingReferences || isExporting"

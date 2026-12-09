@@ -62,7 +62,7 @@ import { ExternalPolicyComponent } from './modules/policy-engine/external-polici
 import { PolicyRequestsComponent } from './modules/policy-engine/requests/requests.component';
 import { PolicyRepositoryComponent } from './modules/policy-engine/policy-repository/policy-repository.component';
 import { RelayerAccountsComponent } from './views/relayer-accounts/relayer-accounts.component';
-import { SchemasConfigurationComponent } from './views/schemas-configuration/schemas-configuration.component';
+import { SchemasConfigurationShellComponent } from './views/schemas-configuration/schemas-configuration-shell.component';
 import { schemasConfigurationLeaveGuard } from './views/schemas-configuration/schemas-configuration.guard';
 import { SchemaTemplatesComponent } from './views/schema-templates/schema-templates.component';
 
@@ -238,7 +238,7 @@ const routes: Routes = [
     },
     {
         path: 'schema-configuration',
-        component: SchemasConfigurationComponent,
+        component: SchemasConfigurationShellComponent,
         canActivate: [PermissionsGuard],
         canDeactivate: [schemasConfigurationLeaveGuard],
         data: {
@@ -253,7 +253,7 @@ const routes: Routes = [
     },
     {
         path: 'schema-template-configuration',
-        component: SchemasConfigurationComponent,
+        component: SchemasConfigurationShellComponent,
         canActivate: [PermissionsGuard],
         canDeactivate: [schemasConfigurationLeaveGuard],
         data: {
@@ -268,7 +268,7 @@ const routes: Routes = [
     },
     {
         path: 'schema-template-preview',
-        component: SchemasConfigurationComponent,
+        component: SchemasConfigurationShellComponent,
         canActivate: [PermissionsGuard],
         canDeactivate: [schemasConfigurationLeaveGuard],
         data: {

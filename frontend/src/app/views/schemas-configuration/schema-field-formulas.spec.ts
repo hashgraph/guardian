@@ -1,4 +1,4 @@
-import { NEVER, firstValueFrom, of } from 'rxjs';
+import { NEVER, Observable, Subject, firstValueFrom, of } from 'rxjs';
 import { EntityStatus, FormulaItemType, IFormula } from '@guardian/interfaces';
 import { IFieldScope, SchemaFieldFormulas } from './schema-field-formulas';
 
@@ -77,6 +77,67 @@ describe('SchemaFieldFormulas', () => {
         const { model } = create();
         model.formulas.clear();
         expect(model.previewTree([])).toBeNull();
+    });
+
+    it('tells the editor when the formulas of the policy arrive', () => {
+        const response = new Subject<any>();
+        const formulasService: any = {
+            getFormulas: () => response,
+            parsePage: (body: any) => ({ page: body, count: body.length }),
+        };
+        const none: any = {};
+        let loaded = 0;
+        const model: any = new SchemaFieldFormulas(formulasService, none, none, () => { }, () => '', () => loaded++);
+        model.policy = { id: 'p1', name: 'Policy' };
+        model.loadFormulas('p1', false);
+        expect(loaded).toBe(0);
+        expect(model.previewTree([])).toBeNull();
+
+        response.next([createDoc()]);
+        response.complete();
+        expect(loaded).toBe(1);
+        expect(model.previewTree([])).not.toBeNull();
+    });
+
+    it('does not tell the editor anything when the formulas fail to load', () => {
+        const response = new Subject<any>();
+        const formulasService: any = { getFormulas: () => response };
+        const none: any = {};
+        let loaded = 0;
+        const model: any = new SchemaFieldFormulas(formulasService, none, none, () => { }, () => '', () => loaded++);
+        model.loadFormulas('p1', false);
+        response.error(new Error('down'));
+        expect(loaded).toBe(0);
+    });
+
+    it('reports nothing from a formula request that ends after the editor was destroyed', () => {
+        const response = new Subject<any>();
+        const destroyed = new Subject<void>();
+        const formulasService: any = { getFormulas: () => response };
+        const none: any = {};
+        const errors: string[] = [];
+        const model: any = new SchemaFieldFormulas(formulasService, none, none, (action: string) => errors.push(action), () => '', () => { }, destroyed);
+        model.loadFormulas('p1', false);
+
+        destroyed.next();
+        response.error(new Error('down'));
+
+        expect(errors).toEqual([]);
+    });
+
+    it('ends the shared policy and profile read when the editor is destroyed', () => {
+        const destroyed = new Subject<void>();
+        let ended = 0;
+        const pending = () => new Observable<any>(() => () => { ended++; });
+        const none: any = {};
+        const policies: any = { all: pending };
+        const profiles: any = { getProfile: pending };
+        const model: any = new SchemaFieldFormulas(none, policies, profiles, () => { }, () => '', () => { }, destroyed);
+        model.load('topic-1');
+
+        destroyed.next();
+
+        expect(ended).toBe(2);
     });
 
     it('shows only a hint for a sub-schema opened directly', () => {
