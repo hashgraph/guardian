@@ -36,13 +36,13 @@ const presetFields = () => [
     })
 ];
 
-function create(properties: any = {}) {
+function create(properties: any = {}, presetExtra: any[] = []) {
     const component = new RequestConfigComponent(null as any);
     const block: any = {
         moduleVariables: {
             schemas: [
                 { value: '#Block', data: makeSchema('#Block', blockFields()) },
-                { value: '#Preset', data: makeSchema('#Preset', presetFields()) }
+                { value: '#Preset', data: makeSchema('#Preset', [...presetFields(), ...presetExtra]) }
             ]
         },
         properties: { schema: '#Block', presetSchema: '#Preset', ...properties },
@@ -310,6 +310,67 @@ describe('RequestConfigComponent visibility conditions', () => {
         });
         // like a schema condition, an empty value is a value: it compares to an empty string
         expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    describe('comparator', () => {
+        const withTags = () => create({}, [field('tags', { isArray: true })]);
+
+        it('offers only "=" for a source that is not a list of plain values', () => {
+            const { component } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'title');
+            expect(component.conditionComparatorOptions(condition)).toEqual([{ label: '=', value: 'equals' }]);
+            component.setConditionField(condition, 'source', 'places.title');
+            expect(component.conditionComparatorOptions(condition).map((o) => o.value)).toEqual(['equals']);
+        });
+
+        it('offers "each" and "contains" for a list of plain values', () => {
+            const { component } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            expect(component.conditionComparatorOptions(condition)).toEqual([
+                { label: 'each', value: 'equals' },
+                { label: 'contains', value: 'contains' }
+            ]);
+        });
+
+        it('stores the chosen comparator and reads equals when none is stored', () => {
+            const { component, block } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            component.setConditionComparator(condition, 'contains');
+            expect(block.properties.presetConditions[0].comparator).toBe('contains');
+            expect(component.conditionComparator(condition)).toBe('contains');
+            component.setConditionComparator(condition, 'equals');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+            delete condition.comparator;
+            expect(component.conditionComparator(condition)).toBe('equals');
+        });
+
+        it('falls back to equals when the source changes to a field that has no contains', () => {
+            const { component, block } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            component.setConditionComparator(condition, 'contains');
+            component.setConditionField(condition, 'source', 'title');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+            component.setConditionField(condition, 'source', 'tags');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+        });
+
+        it('keeps a contains that is already saved while the source is still a list of values', () => {
+            const { component, block } = create(
+                { presetConditions: [{ source: 'tags', target: 'owner', comparator: 'contains', value: 'a' }] },
+                [field('tags', { isArray: true })]
+            );
+            const [condition] = component.conditions;
+            component.setConditionRequired(condition, true);
+            expect(block.properties.presetConditions[0].comparator).toBe('contains');
+        });
     });
 
     it('warns, without blocking, when the target field is required', () => {

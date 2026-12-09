@@ -115,7 +115,7 @@ export class ConditionIfEditorComponent {
             return [{ label: '=', value: 'equals' }];
         }
         return [
-            { label: '= (each)', value: 'equals' },
+            { label: 'each', value: 'equals' },
             { label: 'contains', value: 'contains' },
         ];
     }

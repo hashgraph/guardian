@@ -287,6 +287,11 @@ p-select.preset-select {
     white-space: nowrap;
 }
 
+.condition-comparator {
+    flex: 0 0 auto;
+    min-width: 96px;
+}
+
 .condition-word {
     flex: 0 0 auto;
     min-width: 40px;

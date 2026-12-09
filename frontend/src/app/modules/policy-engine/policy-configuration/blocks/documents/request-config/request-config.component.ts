@@ -356,6 +356,30 @@ export class RequestConfigComponent implements OnInit {
 
     public setConditionField(condition: any, key: 'source' | 'target', value: string | null | undefined) {
         condition[key] = value || '';
+        if (key === 'source' && !this.conditionComparatorOptions(condition).some((option) => option.value === this.conditionComparator(condition))) {
+            condition.comparator = 'equals';
+        }
+        this.changed();
+    }
+
+    public conditionComparator(condition: any): string {
+        return condition?.comparator || 'equals';
+    }
+
+    /** A list of plain values can be compared as "each entry equals" or "some entry equals"; any other field only as "equals". */
+    public conditionComparatorOptions(condition: any): { label: string, value: string }[] {
+        const field = this.sourceNodes.get(condition?.source)?.field;
+        if (!(field?.isArray && !field?.isRef)) {
+            return [{ label: '=', value: 'equals' }];
+        }
+        return [
+            { label: 'each', value: 'equals' },
+            { label: 'contains', value: 'contains' }
+        ];
+    }
+
+    public setConditionComparator(condition: any, value: string) {
+        condition.comparator = value === 'contains' ? 'contains' : 'equals';
         this.changed();
     }
 

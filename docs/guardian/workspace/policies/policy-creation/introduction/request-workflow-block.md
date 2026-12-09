@@ -136,6 +136,7 @@ The comparison is the one used by the schema conditions of the form: a missing o
 Choose the **Preset Schema** first. The **Preset conditions** section then lists the conditions of the block.
 
 * **Add preset condition** adds one. Choose the field of this form to show, the preset field that decides, and the value.
+* When the preset field is a list of plain values (a field with **Allow multiple answers**), a comparator dropdown appears next to the field and you choose how it is compared: **each** needs every entry to equal the value, **contains** needs at least one. Any other field is compared with **=**.
 * Turn on **Required** to make users fill the field while it is shown. The toggle is already on and locked if the schema marks the field as required.
 * A condition shows a warning when a field is not in its schema any more, when a preset field inside a list needs a field of the form inside as many lists, or when the target is required in its schema.
 * While **Edit type** is Edit, the section is greyed out with a note. The conditions stay saved and are ignored.

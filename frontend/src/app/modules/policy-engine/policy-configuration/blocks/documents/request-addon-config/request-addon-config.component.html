@@ -348,7 +348,21 @@
                   </p-select>
                 </div>
                 <div class="condition-line condition-line-wrap">
-                  <span class="condition-word">equals</span>
+                  @if (conditionComparatorOptions(condition).length > 1) {
+                    <p-select
+                      class="condition-comparator guardian-dropdown"
+                      panelStyleClass="guardian-dropdown-panel"
+                      [ngModel]="conditionComparator(condition)"
+                      (ngModelChange)="setConditionComparator(condition, $event)"
+                      [disabled]="readonly"
+                      [options]="conditionComparatorOptions(condition)"
+                      optionLabel="label"
+                      optionValue="value"
+                      appendTo="body">
+                    </p-select>
+                  } @else {
+                    <span class="condition-word">equals</span>
+                  }
                   <input class="condition-value" [(ngModel)]="condition.value" (ngModelChange)="onSave()" [readonly]="readonly" placeholder="Value, e.g. true" />
                   @if (condition.target) {
                     <label class="preset-readonly condition-required" [pTooltip]="isTargetRequired(condition) ? 'Required by the schema of this form' : 'Users must fill this field while it is shown. Off: it may stay empty, and it is not allowed while hidden.'" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">
