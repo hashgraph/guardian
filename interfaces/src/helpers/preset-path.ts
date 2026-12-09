@@ -332,7 +332,7 @@ export class PresetPath {
             }
             const next = value[keys[index]];
             if (Array.isArray(next)) {
-                return 1 + next.reduce((max: number, item: any) => Math.max(max, levels(item, index + 1)), 0);
+                return next.reduce((max: number, item: any) => Math.max(max, levels(item, index + 1)), 0) + 1;
             }
             return levels(next, index + 1);
         };
@@ -432,14 +432,14 @@ export class PresetPath {
             if (!Array.isArray(parent[key])) {
                 parent[key] = [];
             }
-            let ok = true;
+            let written = true;
             for (let i = 0; i < value.length; i++) {
                 if (!parent[key][i] || typeof parent[key][i] !== 'object') {
                     parent[key][i] = {};
                 }
-                ok = PresetPath._write(parent[key][i], field.fields || [], keys, index + 1, value[i]) && ok;
+                written = PresetPath._write(parent[key][i], field.fields || [], keys, index + 1, value[i]) && written;
             }
-            return ok;
+            return written;
         }
         // An object is attached only when something was written into it: an empty one would be
         // taken by the form as a filled sub-schema, although the source has no value for it
