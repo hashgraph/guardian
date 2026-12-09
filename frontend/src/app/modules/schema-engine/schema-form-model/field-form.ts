@@ -734,7 +734,19 @@ export class FieldForm {
      * mapping writes into them, so the user can neither add nor remove an entry.
      */
     private isPresetLockedArray(item: IFieldControl<any>): boolean {
-        if (!item?.isArray || !item.isRef || !item.path) {
+        return !!item?.isArray && this.hasPresetReadonlyInside(item);
+    }
+
+    /**
+     * A single sub-schema object can not be removed while a readonly mapping writes into it
+     * (at any depth), because the removal would drop the value the preset gave.
+     */
+    public isPresetLockedGroup(item: IFieldControl<any>): boolean {
+        return !item?.isArray && this.hasPresetReadonlyInside(item);
+    }
+
+    private hasPresetReadonlyInside(item: IFieldControl<any>): boolean {
+        if (!item?.isRef || !item.path) {
             return false;
         }
         const prefix = `${item.path}.`;

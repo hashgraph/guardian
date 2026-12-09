@@ -480,6 +480,10 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         return !!this.formModel?.rootForm?.isManagedArray(item);
     }
 
+    public isPresetLockedGroup(item: IFieldControl<any>): boolean {
+        return !!this.formModel?.rootForm?.isPresetLockedGroup(item);
+    }
+
     public isRemoveLockedArray(item: IFieldControl<any>): boolean {
         return !!this.formModel?.rootForm?.isRemoveLockedArray(item);
     }

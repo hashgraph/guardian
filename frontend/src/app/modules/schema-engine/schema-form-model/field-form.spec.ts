@@ -1496,6 +1496,40 @@ describe('FieldForm — fields hidden by the preset conditions of the block', ()
         });
     });
 
+    describe('a single object holding a readonly mapping', () => {
+        const objectDocument = (): any => ({
+            $id: '#u-1&1.0.0', title: 'Root', description: 'Root', type: 'object', required: [],
+            properties: { outer: { $ref: '#out' } },
+            $defs: {
+                '#out': {
+                    ...subSchema('#out', 'name'),
+                    properties: {
+                        name: { type: 'string', title: 'name', description: 'name' },
+                        inner: { $ref: '#in' },
+                    },
+                },
+                '#in': subSchema('#in', 'x'),
+            },
+        });
+        const buildObject = (readonlyFields: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: objectDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, readonlyFields } as any);
+            result.build();
+            return result;
+        };
+
+        it('can not be removed when a deep field is readonly', () => {
+            form = buildObject([{ name: 'outer.inner.x', value: 'src.x', readonly: true, nameLevel: 0, valueLevel: 0 }]);
+            expect(form.isPresetLockedGroup(controlOf(form, 'outer'))).toBe(true);
+        });
+
+        it('can be removed without readonly mappings', () => {
+            form = buildObject([]);
+            expect(form.isPresetLockedGroup(controlOf(form, 'outer'))).toBe(false);
+        });
+    });
+
     describe('a list governed by a per-entry condition', () => {
         const buildWith = (presetSource: any, presetConditions: any[]): FieldForm => {
             const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
