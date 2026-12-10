@@ -765,7 +765,89 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
                 assert.equal((await check(b, { title: 't', rows: [] }, hiddenRef())).valid, true);
                 const res = await check(b, { title: 't', rows: [{ name: 'a' }] }, hiddenRef());
                 assert.equal(res.valid, false);
-                assert.match(res.error, /Field \(rows\) is not allowed/);
+                assert.match(res.error, /Field \(rows\[0\]\) is not allowed/);
+            });
+
+            it('a list governed by a list source hides its entries one by one', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target: 'rows' }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('title'), rowsField()], conditions: [] };
+                const ref = source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+                assert.equal((await check(result, { title: 't', rows: [{ name: 'a' }] }, ref)).valid, true);
+                const res = await check(result, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, ref);
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(rows\[1\]\) is not allowed/);
+            });
+
+            it('a required list governed by a list source is still demanded as a whole', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target: 'rows' }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('title'), rowsField({ required: true })], conditions: [] };
+                const ref = source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+                assert.equal((await check(result, { title: 't', rows: [] }, ref)).valid, false);
+                assert.equal((await check(result, { title: 't', rows: [{ name: 'a' }] }, ref)).valid, true);
+            });
+
+            describe('double check of lists governed by a list source', () => {
+                const withSource = (fields, target = 'rows', required = false) => {
+                    const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                        options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target, required }] },
+                    });
+                    result._schema = { iri: '#S', fields, conditions: [] };
+                    return result;
+                };
+                const allHidden = () => source({ items: [{ flag: 'no' }, { flag: 'no' }] });
+                const allShown = () => source({ items: [{ flag: 'yes' }, { flag: 'yes' }] });
+                const mixed = () => source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+
+                it('demands nothing while every entry hides the list, and rejects data in any entry', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await check(b, { title: 't', rows: [] }, allHidden())).valid, true);
+                    assert.equal((await check(b, { title: 't' }, allHidden())).valid, true);
+                    const res = await check(b, { title: 't', rows: [{ name: 'a' }] }, allHidden());
+                    assert.equal(res.valid, false);
+                    assert.match(res.error, /Field \(rows\[0\]\) is not allowed/);
+                });
+
+                it('accepts every entry when all of them are shown, and demands the list', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, allShown())).valid, true);
+                    assert.equal((await check(b, { title: 't', rows: [] }, allShown())).valid, false);
+                });
+
+                it('the Required toggle demands a list the schema leaves optional while one entry shows it', async () => {
+                    const b = withSource([lf('title'), rowsField()], 'rows', true);
+                    assert.equal((await check(b, { title: 't', rows: [] }, mixed())).valid, false);
+                    assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, mixed())).valid, true);
+                });
+
+                it('a draft accepts an empty list but still rejects data in a hidden entry', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await b.checkPreset(b, { title: 't', rows: [] }, mixed(), makeUser(), false)).valid, true);
+                    assert.equal((await b.checkPreset(b, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, mixed(), makeUser(), false)).valid, false);
+                });
+
+                it('rejects a hidden list sent as an object', async () => {
+                    const b = withSource([lf('title'), rowsField()]);
+                    const res = await check(b, { title: 't', rows: { name: 'a' } }, allHidden());
+                    assert.equal(res.valid, false);
+                    assert.match(res.error, /is not allowed/);
+                });
+
+                it('a list inside a list is judged by its group index', async () => {
+                    const groups = lf('groups', { isRef: true, isArray: true, fields: [lf('label'), rowsField({ required: true })] });
+                    const b = withSource([groups], 'groups.rows');
+                    const ok = { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [] }] };
+                    assert.equal((await check(b, ok, mixed())).valid, true);
+                    const filledHidden = await check(b, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [{ name: 'y' }] }] }, mixed());
+                    assert.equal(filledHidden.valid, false);
+                    assert.match(filledHidden.error, /Field \(groups\[1\]\.rows\[0\]\) is not allowed/);
+                    const emptyShown = await check(b, { groups: [{ label: 'a', rows: [] }, { label: 'b', rows: [] }] }, mixed());
+                    assert.equal(emptyShown.valid, false);
+                    assert.match(emptyShown.error, /Field \(groups\[0\]\.rows\) is required/);
+                });
             });
 
             it('a draft does not demand the list', async () => {

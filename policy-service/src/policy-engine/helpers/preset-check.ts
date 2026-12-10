@@ -228,37 +228,49 @@ export function checkPresetConditions(
 
     for (const condition of conditions) {
         const targetField = PresetPath.findField(schema?.fields, condition.target);
-        // A list of sub-forms as the target is checked as a whole: the entries are not walked,
-        // as a missing or empty list has none
         const targetIsList = !!targetField?.isArray && !!targetField?.isRef;
-        const depth = schema?.fields
-            ? arrayDepth(schema.fields, condition.target) - (targetIsList ? 1 : 0)
+        const fullDepth = schema?.fields
+            ? arrayDepth(schema.fields, condition.target)
             : PresetPath.sourceDepth(document, condition.target);
         const schemaHidden = hiddenMask(schema?.conditions, schema?.fields, document, condition.target);
-        const error = walkTarget(
-            PresetPath.read(document, condition.target),
-            depth,
-            [],
-            (value, indexes) => {
-                const qualified = [...indexes.map(String), condition.target].join('.');
-                const hidden = PresetPath.hiddenBy(source, [condition], qualified);
-                // Another condition on the same field may hide it: then nothing is demanded
-                const hiddenByAny = !!PresetPath.hiddenBy(source, conditions, qualified);
-                const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
-                if (hidden && present) {
-                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${describeCondition(condition, false)}.`;
-                }
-                // An optional object above the target that the document leaves out means nothing is demanded below it
-                const demanded = !parentMissing(document, condition.target, indexes)
-                    && !maskAt(schemaHidden, indexes)
-                    && (!!targetField?.required || !!condition.required);
-                const filled = targetIsList ? Array.isArray(value) && value.length > 0 : present;
-                if (!hidden && !hiddenByAny && !filled && enforceRequired && demanded) {
-                    return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${describeCondition(condition, true)}.`;
-                }
-                return null;
+        const targetValue = PresetPath.read(document, condition.target);
+
+        const notAllowed = (value: any, indexes: number[]): string | null => {
+            const qualified = [...indexes.map(String), condition.target].join('.');
+            const hidden = PresetPath.hiddenBy(source, [condition], qualified);
+            const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
+            if (hidden && present) {
+                return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is not allowed: ${describeCondition(condition, false)}.`;
             }
-        );
+            return null;
+        };
+
+        const missing = (value: any, indexes: number[]): string | null => {
+            const qualified = [...indexes.map(String), condition.target].join('.');
+            const hidden = PresetPath.hiddenBy(source, [condition], qualified);
+            // Another condition on the same field may hide it: then nothing is demanded
+            const hiddenByAny = !!PresetPath.hiddenBy(source, conditions, qualified);
+            const present = hasValue(PresetPath.withoutSystemKeys(value, targetField));
+            // An optional object above the target that the document leaves out means nothing is demanded below it
+            const demanded = !parentMissing(document, condition.target, indexes)
+                && !maskAt(schemaHidden, indexes)
+                && (!!targetField?.required || !!condition.required);
+            const filled = targetIsList ? Array.isArray(value) && value.length > 0 : present;
+            if (!hidden && !hiddenByAny && !filled && enforceRequired && demanded) {
+                return `Field (${displayPath(schema?.fields, condition.target, indexes)}) is required: ${describeCondition(condition, true)}.`;
+            }
+            return null;
+        };
+
+        // The entry walk skips a list sent as a plain object, so a hidden list must be rejected here
+        const wholeList = (value: any, indexes: number[]): string | null =>
+            (!Array.isArray(value) && notAllowed(value, indexes)) || missing(value, indexes);
+
+        const error = targetIsList
+            ? walkTarget(targetValue, fullDepth, [], notAllowed)
+                || walkTarget(targetValue, fullDepth - 1, [], wholeList)
+            : walkTarget(targetValue, fullDepth, [], (value, indexes) =>
+                notAllowed(value, indexes) || missing(value, indexes));
         if (error) {
             return { error, valid: false };
         }
