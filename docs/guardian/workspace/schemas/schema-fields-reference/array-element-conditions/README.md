@@ -20,7 +20,7 @@ Array element conditions replace `=` with two comparators that make sense for a 
 When the selected IF field has **Allow multiple answers** enabled, the condition editor offers two comparators instead of `=`:
 
 * **contains** — true when any entry in the list equals the match value.
-* **= (each)** — true when every entry in the list equals the match value. An empty list never satisfies this.
+* **each** — true when every entry in the list equals the match value. An empty list never satisfies this.
 
 For a field that does not allow multiple answers, the comparator is always `=`, exactly as it works today.
 

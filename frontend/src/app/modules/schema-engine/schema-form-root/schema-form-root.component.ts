@@ -79,6 +79,8 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
 
     @Input('private-fields') hide: { [x: string]: boolean };
     @Input('readonly-fields') readonly: any;
+    @Input('preset-conditions') presetConditions: any[] | null = null;
+    @Input('preset-source') presetSource: any = null;
     @Input('delimiter-hide') delimiterHide: boolean = false;
     @Input('preset') presetDocument: any = null;
     @Input('example') example: boolean = false;
@@ -354,6 +356,8 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
             preset: this.presetDocument,
             privateFields: this.hide,
             readonlyFields: this.readonly,
+            presetConditions: this.presetConditions,
+            presetSource: this.presetSource,
             schema: this.schema,
             fields: this.fields,
             conditions: this.conditions,

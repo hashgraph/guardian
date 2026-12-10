@@ -1,6 +1,6 @@
 import { BlockValidator, IBlockProp } from '../../block-validators/index.js';
 import { CommonBlock } from './common.js';
-import { validateReadonlyPresets } from '../../helpers/preset-check.js';
+import { validatePresetConditions, validateReadonlyPresets } from '../../helpers/preset-check.js';
 
 /**
  * Request VC document block addon
@@ -33,10 +33,11 @@ export class RequestVcDocumentBlockAddon {
                 validator.validateSchemaVariable(
                     'presetSchema',
                     ref.options.presetSchema,
-                    ref.options.preset
+                    false
                 )
             );
             validateReadonlyPresets(validator, ref.options);
+            validatePresetConditions(validator, ref.options);
             if (!ref.options.buttonName) {
                 validator.addError('Button name is empty');
             }

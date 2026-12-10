@@ -40,16 +40,12 @@ describe('RequestVcDocumentBlockAddon.validate', () => {
         assert.include(v.checked, 'schema is required');
     });
 
-    it('flags required presetSchema only when preset=true', async () => {
-        const v = new FakeValidator();
-        await RequestVcDocumentBlockAddon.validate(v, refWith({ preset: true }));
-        assert.include(v.checked, 'presetSchema is required');
-    });
-
-    it('does NOT require presetSchema when preset is falsy', async () => {
-        const v = new FakeValidator();
-        await RequestVcDocumentBlockAddon.validate(v, refWith({ preset: false }));
-        assert.notInclude(v.checked, 'presetSchema is required');
+    it('does NOT require presetSchema whatever the stale preset flag is', async () => {
+        for (const preset of [true, false, undefined]) {
+            const v = new FakeValidator();
+            await RequestVcDocumentBlockAddon.validate(v, refWith({ preset }));
+            assert.notInclude(v.checked, 'presetSchema is required');
+        }
     });
 
     it('rejects missing buttonName', async () => {

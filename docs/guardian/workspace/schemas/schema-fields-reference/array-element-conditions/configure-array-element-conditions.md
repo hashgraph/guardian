@@ -5,7 +5,7 @@ tags:
 
 # Configure an Array Element Condition
 
-Set a condition whose IF trigger is a field with **Allow multiple answers** enabled, using **contains** or **= (each)** to match against the field's individual entries instead of the field's value as a whole.
+Set a condition whose IF trigger is a field with **Allow multiple answers** enabled, using **contains** or **each** to match against the field's individual entries instead of the field's value as a whole.
 
 #### Prerequisites
 
@@ -18,7 +18,7 @@ Set a condition whose IF trigger is a field with **Allow multiple answers** enab
 3. Open the field picker under **When** (placeholder "Select field…") and select a field that has **Allow multiple answers** enabled.
 4. In the comparator dropdown that appears next to the field picker, choose:
    * **contains** — matches if any entry in the field's list equals the value.
-   * **= (each)** — matches if every entry in the field's list equals the value.
+   * **each** — matches if every entry in the field's list equals the value.
 5. Enter the match value in the field to the right of the comparator.
 6. Add **THEN**/**ELSE** fields with the **Select field…** picker of each branch, as normal.
 7. Save the schema.
@@ -32,7 +32,7 @@ If the selected field does not have **Allow multiple answers** enabled, the comp
 When a user fills in the form:
 
 * **contains**: the THEN/ELSE fields tied to this condition appear as soon as any one entry in the list matches the value.
-* **= (each)**: the THEN/ELSE fields appear only once every entry in the list matches the value — an empty list never matches.
+* **each**: the THEN/ELSE fields appear only once every entry in the list matches the value — an empty list never matches.
 
 The same rule is enforced again when the document is submitted, so a field revealed in the form is never rejected for a different reason on submission.
 
