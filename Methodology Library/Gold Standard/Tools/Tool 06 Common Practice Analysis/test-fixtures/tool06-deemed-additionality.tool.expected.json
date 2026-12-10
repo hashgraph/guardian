@@ -1,0 +1,21 @@
+{
+  "analysis_basis": "Deemed additionality: TMC-1 technology at small or micro scale (Section 5.4)",
+  "technology_description": "SYNTHETIC: green-hydrogen cooking pilot.",
+  "applicable_geographical_area": "Host country",
+  "aga_scope": "Host country (default)",
+  "assessment_approach": "Stock-based approach (cumulative installed base at a point in time)",
+  "assessment_date": "2027-09-30",
+  "methodology_analysis_reference": "SYNTHETIC: Section 6.2 of the applied methodology (TMC-1)",
+  "methodology_publication_date": "2026-05-05",
+  "methodology_validity_years": 3,
+  "activity_within_methodology_scope": "Yes",
+  "activity_scale": "Micro scale",
+  "validity_end_date": "2029-05-05",
+  "conclusion": "Deemed additional: TMC-1 technology at small or micro scale (Section 5.4); no stepwise analysis required",
+  "check_common_practice": "Pass",
+  "calculation_errors": [],
+  "calculation_warnings": [],
+  "calculation_notes": [],
+  "calculation_valid": "Yes",
+  "tool_version": "GS4GG Methodology Tool 06 V1.0 (MT400-06) - calculator 1.12.0"
+}
