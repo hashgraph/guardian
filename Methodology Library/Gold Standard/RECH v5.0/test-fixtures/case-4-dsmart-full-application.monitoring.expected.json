@@ -1,0 +1,3199 @@
+{
+  "report_information": {
+    "activity_title": "SYNTHETIC EXAMPLE - Improved cookstoves with Tool 07 D-SMART",
+    "gs_id": "GS-TEST-0004",
+    "monitoring_report_version": "1.0",
+    "monitoring_period_start": "2027-01-01",
+    "monitoring_period_end": "2027-12-31",
+    "host_country": "Cambodia",
+    "host_country_ssa_or_ldc": "Yes",
+    "activity_scale": "Small scale (<= 180 GWhth per year energy savings)",
+    "crediting_period_number": 1
+  },
+  "vintages": [
+    {
+      "year": 2027,
+      "daf_tool05": 0.0345,
+      "daf_applied": 0.0345,
+      "daf_basis": "GS4GG Methodology Tool 05 V1.0 (MT400-05), Table 3: Cambodia, default DAF 3.45% (Country DAF), application period 2026 to 2030",
+      "period_days": 365,
+      "be_unadj_t": 10630.0674,
+      "be_unc_t": 10546.5436,
+      "be_adj_t": 10182.6879,
+      "bau_t": 10546.5436,
+      "be_t": 10182.6879,
+      "delta_t": 363.8558,
+      "ae_unadj_t": 7486.1132,
+      "ae_t": 7486.1132,
+      "he_ind": 1,
+      "le_embodied_t": 47.6,
+      "le_market_t": 53.9315,
+      "le_t": 101.5315,
+      "er_t": 2595.0432,
+      "er_issuable": 2595
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 1 - Default adjustment by vintage phase (Table 9)",
+    "market_leakage_option": "Option 2 - Conservative default (2% of BE - AE)"
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Rural fuelwood / rocket stove (D-SMART)",
+      "baseline": {
+        "baseline_scenario_name": "Rural fuelwood users (three-stone fire)",
+        "baseline_description": "Three-stone fires using mostly fuelwood, with occasional charcoal.",
+        "end_user_type": "Household",
+        "target_population": 60000,
+        "baseline_survey_sample_size": 120,
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 5,
+        "household_size_source": "Baseline scenario survey",
+        "fnrb": 0.3,
+        "fnrb_source": "MoFuSS",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "fuels": [
+          {
+            "fuel_name": "Fuelwood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 4.589469875,
+            "households_using_pct": 100,
+            "observed_households_using_pct": 100,
+            "ncv_tj_per_t": 0.0156,
+            "ef_co2_t_per_tj": 112,
+            "ef_non_co2_t_per_tj": 9.46,
+            "stove_efficiency_pct": 15,
+            "prevalence_deviation": 0,
+            "consistency_factor": 1,
+            "p_stat_kg_day": 4.589469875,
+            "p_adj_kg_day": 4.589469875,
+            "ef_effective_t_per_tj": 43.06
+          },
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 0.057986511,
+            "charcoal_ef_basis": "Including charcoal production, WCCF 6:1 (355.36 tCO2/TJ; 89.68 tCO2e/TJ) - Sub-Saharan Africa and LDCs only",
+            "households_using_pct": 25,
+            "observed_households_using_pct": 23,
+            "ncv_tj_per_t": 0.0295,
+            "ef_co2_t_per_tj": 355.36,
+            "ef_non_co2_t_per_tj": 89.68,
+            "stove_efficiency_pct": 25,
+            "prevalence_deviation": 0.08,
+            "consistency_factor": 0.92,
+            "p_stat_kg_day": 0.05334759,
+            "p_adj_kg_day": 0.05334759,
+            "ef_effective_t_per_tj": 196.288
+          }
+        ],
+        "kpt_sample_size": 64,
+        "kpt_relative_precision": 0.07277,
+        "kpt_precision_met": "Yes",
+        "kpt_bound_factor": 1,
+        "bkpt_status": "Measured - Tool 07 Baseline Field Test",
+        "cap_category_applied": "Mixed baseline (charcoal-equivalent useful energy)",
+        "p_per_capita_t_yr": 0.110196,
+        "threshold_t_per_capita_yr": 0.2,
+        "cap_t_per_capita_yr": 0.4,
+        "threshold_exceeded": "No",
+        "cap_applied": "No",
+        "cap_scaling_factor": 1,
+        "emission_intensity_unadj_t_day": 0.003418682796,
+        "emission_intensity_unc_t_day": 0.003391821143
+      },
+      "activity": {
+        "activity_scenario_name": "Improved wood rocket stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Portable metal rocket stove, single pot (synthetic).",
+        "efficiency_class": "Other wood cookstove (minimum 25%)",
+        "thermal_efficiency_pct": 32,
+        "efficiency_test_reference": "LAB-ISO19867-2026-014",
+        "useful_energy_output_kw": 1.8,
+        "technical_lifetime_years": 6,
+        "technical_lifetime_evidence": "Manufacturer specification and durability test",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Amortized - distributed evenly over 5 years (Eq. 19; technical lifetime >= 5 years only)",
+        "fuels": [
+          {
+            "fuel_name": "Fuelwood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 2.903040556,
+            "ncv_tj_per_t": 0.0156,
+            "ef_co2_t_per_tj": 112,
+            "ef_non_co2_t_per_tj": 9.46,
+            "stove_efficiency_pct": 32,
+            "p_adj_kg_day": 2.903040556,
+            "ef_effective_t_per_tj": 43.06
+          },
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 0.079007838,
+            "charcoal_ef_basis": "Including charcoal production, WCCF 6:1 (355.36 tCO2/TJ; 89.68 tCO2e/TJ) - Sub-Saharan Africa and LDCs only",
+            "stove_efficiency_pct": 25,
+            "ncv_tj_per_t": 0.0295,
+            "ef_co2_t_per_tj": 355.36,
+            "ef_non_co2_t_per_tj": 89.68,
+            "p_adj_kg_day": 0.079007838,
+            "ef_effective_t_per_tj": 196.288
+          }
+        ],
+        "kpt_sample_size": 66,
+        "kpt_relative_precision": 0.051889,
+        "kpt_precision_met": "Yes",
+        "kpt_bound_factor": 1,
+        "emission_intensity_unadj_t_day": 0.002407571421,
+        "emission_intensity_t_day": 0.002407571421,
+        "emef_t_per_unit": 0.017
+      },
+      "dsmart_application": "Full application - comprehensive dMRV system (Types A and C with Baseline Option A)",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "monitoring_years": [
+        {
+          "year": 2027,
+          "units_disseminated": 8000,
+          "units_prior_amortizing": 6000,
+          "technology_days": 3751000,
+          "usage_rate_mean": 0.828953,
+          "usage_rate_applied": 0.828953,
+          "be_unadj_t": 10630.06737,
+          "be_unc_t": 10546.543628,
+          "ae_unadj_t": 7486.113199,
+          "ae_t": 7486.113199,
+          "le_embodied_t": 47.6,
+          "he_ind": 1,
+          "be_t": 10182.687873
+        }
+      ],
+      "dsmart": {
+        "application_mode": "Full application - comprehensive dMRV system (Types A and C with Baseline Option A)",
+        "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "activity_database_reference": "Digital sales platform (synthetic reference)",
+        "baseline_field_test": {
+          "test_start_date": "2027-05-03",
+          "test_end_date": "2027-06-18",
+          "sampling_design": "Independent samples (cross-sectional; BFT households selected per Annex D)",
+          "bft_selection_method": "Method 1 - Low activity saturation (random walk from each PFT household)",
+          "schedule_option": "Option 1 - 7 consecutive days in each household",
+          "scale_specification": "Hanging data-logging scale, 50 kg capacity, 10 g resolution, 1-minute logging (synthetic)",
+          "sampling_audit_trail": "Random directions recorded by the survey tool (synthetic reference SAMPLE-LOG-2027)",
+          "fuels": [
+            {
+              "fuel_name": "Fuelwood",
+              "fuel_type": "Wood (fuelwood)",
+              "moisture_handling": "Normalised - converted to dry mass, then back to the reference moisture content of the wet-basis NCV",
+              "moisture_content_pct": 21,
+              "moisture_basis": "Wet basis",
+              "reference_moisture_content_pct": 15,
+              "ncv_tj_per_t": 0.0156,
+              "ef_t_per_tj": 43.06,
+              "stove_efficiency_pct": 15,
+              "fuel_provided_kg_total": 378.7,
+              "sum_fuel_kg": 1623.150729,
+              "fuel_per_sam_kg": 0.525836053,
+              "p_mean_kg_day": 4.589469875,
+              "p_applied_kg_day": 4.589469875
+            },
+            {
+              "fuel_name": "Charcoal",
+              "fuel_type": "Charcoal",
+              "moisture_handling": "As weighed - wet mass used with the wet-basis NCV",
+              "ncv_tj_per_t": 0.0295,
+              "ef_t_per_tj": 196.288,
+              "stove_efficiency_pct": 25,
+              "fuel_provided_kg_total": 0,
+              "sum_fuel_kg": 20.508,
+              "fuel_per_sam_kg": 0.006643773,
+              "p_mean_kg_day": 0.057986511,
+              "p_applied_kg_day": 0.057986511
+            }
+          ],
+          "households": [
+            {
+              "household_id": "BFT-001",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 30,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 31.96,
+                  "fuel_provided_kg": 15.98
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 40,
+              "socioeconomic_score": 36.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54
+            },
+            {
+              "household_id": "BFT-002",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 24,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 42.48,
+                  "fuel_provided_kg": 21.24
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 53,
+              "socioeconomic_score": 53.5,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.8
+            },
+            {
+              "household_id": "BFT-003",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 42,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 37.17,
+                  "fuel_provided_kg": 18.59
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 69,
+              "socioeconomic_score": 66.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 75.6
+            },
+            {
+              "household_id": "BFT-004",
+              "valid_measurement_days": 4,
+              "child_meals": 36,
+              "female_meals": 24,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 26.15,
+                  "fuel_provided_kg": 13.08
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 68.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 61.2
+            },
+            {
+              "household_id": "BFT-005",
+              "valid_measurement_days": 4,
+              "child_meals": 12,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.29,
+                  "fuel_provided_kg": 10.65
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 48,
+              "socioeconomic_score": 48.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 37.2
+            },
+            {
+              "household_id": "BFT-006",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 18,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 43.62,
+                  "fuel_provided_kg": 21.81
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 45,
+              "socioeconomic_score": 42.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 68.4
+            },
+            {
+              "household_id": "BFT-007",
+              "valid_measurement_days": 7,
+              "child_meals": 21,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 56.95
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 56,
+              "socioeconomic_score": 49.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 69.3
+            },
+            {
+              "household_id": "BFT-008",
+              "valid_measurement_days": 7,
+              "child_meals": 21,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 31.93
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 58,
+              "socioeconomic_score": 61.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 69.3
+            },
+            {
+              "household_id": "BFT-009",
+              "valid_measurement_days": 5,
+              "child_meals": 0,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 7.93
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 47,
+              "socioeconomic_score": 46,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 18
+            },
+            {
+              "household_id": "BFT-010",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 10.69
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 50,
+              "socioeconomic_score": 47.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 21.6
+            },
+            {
+              "household_id": "BFT-011",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 42,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.76
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 50,
+              "socioeconomic_score": 46.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 75.6
+            },
+            {
+              "household_id": "BFT-012",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 28,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 26.98
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 59,
+              "socioeconomic_score": 63.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 57.4
+            },
+            {
+              "household_id": "BFT-013",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 31.78
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 57,
+              "socioeconomic_score": 61.9,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 52.8
+            },
+            {
+              "household_id": "BFT-014",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 15,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.06
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 68,
+              "socioeconomic_score": 64.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 42
+            },
+            {
+              "household_id": "BFT-015",
+              "valid_measurement_days": 6,
+              "child_meals": 12,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 34.76
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.91
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 56,
+              "socioeconomic_score": 58,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 37.2
+            },
+            {
+              "household_id": "BFT-016",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 16,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 25.54,
+                  "fuel_provided_kg": 12.77
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 64,
+              "socioeconomic_score": 65.2,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.2
+            },
+            {
+              "household_id": "BFT-017",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 20,
+              "male_meals": 10,
+              "elder_male_meals": 10,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 24.49,
+                  "fuel_provided_kg": 12.25
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 68,
+              "socioeconomic_score": 68.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39
+            },
+            {
+              "household_id": "BFT-018",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.78,
+                  "fuel_provided_kg": 6.89
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 1.7
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 49,
+              "socioeconomic_score": 52.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33.6
+            },
+            {
+              "household_id": "BFT-019",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.49,
+                  "fuel_provided_kg": 9.74
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 51,
+              "socioeconomic_score": 49.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33.6
+            },
+            {
+              "household_id": "BFT-020",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 8,
+              "male_meals": 8,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 11.35,
+                  "fuel_provided_kg": 5.68
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.68
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 67,
+              "socioeconomic_score": 67.9,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 14.4
+            },
+            {
+              "household_id": "BFT-021",
+              "valid_measurement_days": 5,
+              "child_meals": 20,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.19,
+                  "fuel_provided_kg": 9.1
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 44,
+              "socioeconomic_score": 43.8,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28
+            },
+            {
+              "household_id": "BFT-022",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 16,
+              "male_meals": 8,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 10,
+                  "fuel_provided_kg": 5
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 42,
+              "socioeconomic_score": 45.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 20.8
+            },
+            {
+              "household_id": "BFT-023",
+              "valid_measurement_days": 5,
+              "child_meals": 15,
+              "female_meals": 15,
+              "male_meals": 30,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 42.04
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 63.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 49.5
+            },
+            {
+              "household_id": "BFT-024",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 14,
+              "male_meals": 28,
+              "elder_male_meals": 14,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 49.08
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 1.45
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 43,
+              "socioeconomic_score": 45,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 71.4
+            },
+            {
+              "household_id": "BFT-025",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 18,
+              "male_meals": 36,
+              "elder_male_meals": 18,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 27.99
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 65.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.8
+            },
+            {
+              "household_id": "BFT-026",
+              "valid_measurement_days": 5,
+              "child_meals": 15,
+              "female_meals": 15,
+              "male_meals": 15,
+              "elder_male_meals": 15,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 37.61
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 56.9,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 46.5
+            },
+            {
+              "household_id": "BFT-027",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 8,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 25.43
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 52,
+              "socioeconomic_score": 46.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 34.4
+            },
+            {
+              "household_id": "BFT-028",
+              "valid_measurement_days": 7,
+              "child_meals": 21,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 45.54
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 48,
+              "socioeconomic_score": 46.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 69.3
+            },
+            {
+              "household_id": "BFT-029",
+              "valid_measurement_days": 6,
+              "child_meals": 18,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 23.58
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.48
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 56,
+              "socioeconomic_score": 59.2,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 73.8
+            },
+            {
+              "household_id": "BFT-030",
+              "valid_measurement_days": 4,
+              "child_meals": 36,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 42.95
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.49
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 64.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 49.2
+            },
+            {
+              "household_id": "BFT-031",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 42,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 54.2
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 65,
+              "socioeconomic_score": 61.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 75.6
+            },
+            {
+              "household_id": "BFT-032",
+              "valid_measurement_days": 6,
+              "child_meals": 12,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 42.88,
+                  "fuel_provided_kg": 21.44
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 60,
+              "socioeconomic_score": 55.8,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 49.2
+            },
+            {
+              "household_id": "BFT-033",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 38.54,
+                  "fuel_provided_kg": 19.27
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 48,
+              "socioeconomic_score": 45.8,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 51.6
+            },
+            {
+              "household_id": "BFT-034",
+              "valid_measurement_days": 5,
+              "child_meals": 0,
+              "female_meals": 15,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 14.37,
+                  "fuel_provided_kg": 7.19
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 51,
+              "socioeconomic_score": 56.5,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 27
+            },
+            {
+              "household_id": "BFT-035",
+              "valid_measurement_days": 4,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 23.88,
+                  "fuel_provided_kg": 11.94
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 48,
+              "socioeconomic_score": 43.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.6
+            },
+            {
+              "household_id": "BFT-036",
+              "valid_measurement_days": 5,
+              "child_meals": 45,
+              "female_meals": 15,
+              "male_meals": 30,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 56.25,
+                  "fuel_provided_kg": 28.13
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 57,
+              "socioeconomic_score": 57.5,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.5
+            },
+            {
+              "household_id": "BFT-037",
+              "valid_measurement_days": 4,
+              "child_meals": 16,
+              "female_meals": 16,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.97,
+                  "fuel_provided_kg": 10.99
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 50,
+              "socioeconomic_score": 48.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36.8
+            },
+            {
+              "household_id": "BFT-038",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 36,
+              "male_meals": 18,
+              "elder_male_meals": 18,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 46.03,
+                  "fuel_provided_kg": 23.02
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 44,
+              "socioeconomic_score": 41.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 79.2
+            },
+            {
+              "household_id": "BFT-039",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 18,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 25.7
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 50,
+              "socioeconomic_score": 44.2,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 50.4
+            },
+            {
+              "household_id": "BFT-040",
+              "valid_measurement_days": 6,
+              "child_meals": 54,
+              "female_meals": 36,
+              "male_meals": 18,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.54
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 64,
+              "socioeconomic_score": 57.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 73.8
+            },
+            {
+              "household_id": "BFT-041",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 28.06
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 49,
+              "socioeconomic_score": 53.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33
+            },
+            {
+              "household_id": "BFT-042",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 14.64
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 40,
+              "socioeconomic_score": 42.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 25.2
+            },
+            {
+              "household_id": "BFT-043",
+              "valid_measurement_days": 7,
+              "child_meals": 14,
+              "female_meals": 28,
+              "male_meals": 14,
+              "elder_male_meals": 14,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 35.11
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 4.2
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 59,
+              "socioeconomic_score": 57.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54.6
+            },
+            {
+              "household_id": "BFT-044",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.05
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 61,
+              "socioeconomic_score": 61.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 23
+            },
+            {
+              "household_id": "BFT-045",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 24,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 53.93
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 43,
+              "socioeconomic_score": 43,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 61.2
+            },
+            {
+              "household_id": "BFT-046",
+              "valid_measurement_days": 5,
+              "child_meals": 0,
+              "female_meals": 30,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.39
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 68,
+              "socioeconomic_score": 74.5,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39
+            },
+            {
+              "household_id": "BFT-047",
+              "valid_measurement_days": 6,
+              "child_meals": 12,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 36.67
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 53,
+              "socioeconomic_score": 50.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 49.2
+            },
+            {
+              "household_id": "BFT-048",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 21,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 27.34,
+                  "fuel_provided_kg": 13.67
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 55,
+              "socioeconomic_score": 49.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 37.8
+            },
+            {
+              "household_id": "BFT-049",
+              "valid_measurement_days": 4,
+              "child_meals": 16,
+              "female_meals": 8,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 24.24,
+                  "fuel_provided_kg": 12.12
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 52,
+              "socioeconomic_score": 53.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28.8
+            },
+            {
+              "household_id": "BFT-050",
+              "valid_measurement_days": 4,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 32.13,
+                  "fuel_provided_kg": 16.07
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 57,
+              "socioeconomic_score": 51.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.6
+            },
+            {
+              "household_id": "BFT-051",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 25.96,
+                  "fuel_provided_kg": 12.98
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 44,
+              "socioeconomic_score": 49.2,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 45.6
+            },
+            {
+              "household_id": "BFT-052",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 11.89,
+                  "fuel_provided_kg": 5.95
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.15
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 59,
+              "socioeconomic_score": 55.8,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 43.2
+            },
+            {
+              "household_id": "BFT-053",
+              "valid_measurement_days": 5,
+              "child_meals": 45,
+              "female_meals": 30,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 39.89,
+                  "fuel_provided_kg": 19.95
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 64,
+              "socioeconomic_score": 60.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 61.5
+            },
+            {
+              "household_id": "BFT-054",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 10,
+              "male_meals": 20,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 16.57,
+                  "fuel_provided_kg": 8.29
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.13
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 67,
+              "socioeconomic_score": 71.9,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33
+            },
+            {
+              "household_id": "BFT-055",
+              "valid_measurement_days": 5,
+              "child_meals": 45,
+              "female_meals": 30,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 60
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 48,
+              "socioeconomic_score": 43.9,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 61.5
+            },
+            {
+              "household_id": "BFT-056",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 28,
+              "male_meals": 28,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 28.52
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 49,
+              "socioeconomic_score": 52.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 50.4
+            },
+            {
+              "household_id": "BFT-057",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 38.75
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 58,
+              "socioeconomic_score": 59,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 51.6
+            },
+            {
+              "household_id": "BFT-058",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.81
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 64,
+              "socioeconomic_score": 68.3,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 21.6
+            },
+            {
+              "household_id": "BFT-059",
+              "valid_measurement_days": 5,
+              "child_meals": 20,
+              "female_meals": 20,
+              "male_meals": 20,
+              "elder_male_meals": 10,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 11.72
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 55,
+              "socioeconomic_score": 56,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54
+            },
+            {
+              "household_id": "BFT-060",
+              "valid_measurement_days": 7,
+              "child_meals": 63,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 68.25
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 43,
+              "socioeconomic_score": 39.1,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 90.3
+            },
+            {
+              "household_id": "BFT-061",
+              "valid_measurement_days": 4,
+              "child_meals": 8,
+              "female_meals": 8,
+              "male_meals": 16,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.24
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 56,
+              "socioeconomic_score": 53.5,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 32.8
+            },
+            {
+              "household_id": "BFT-062",
+              "valid_measurement_days": 4,
+              "child_meals": 16,
+              "female_meals": 8,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 23.94
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 62,
+              "socioeconomic_score": 64.7,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28.8
+            },
+            {
+              "household_id": "BFT-063",
+              "valid_measurement_days": 7,
+              "child_meals": 63,
+              "female_meals": 21,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 28.04
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 4.81
+                }
+              ],
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 42,
+              "socioeconomic_score": 41.4,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 69.3
+            },
+            {
+              "household_id": "BFT-064",
+              "valid_measurement_days": 7,
+              "child_meals": 14,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.81,
+                  "fuel_provided_kg": 4.91
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 1.05
+                }
+              ],
+              "fuel_provided": "Yes",
+              "owns_activity_technology": "No",
+              "matched_pft_socioeconomic_score": 43,
+              "socioeconomic_score": 42.6,
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 32.2
+            }
+          ],
+          "fuel_provided": "Yes",
+          "daily_collection_share_pct": 50,
+          "fuel_provided_households": 28,
+          "households_valid": 64,
+          "households_excluded": 0,
+          "sum_standard_adult_meals": 3086.8,
+          "household_days": 343,
+          "sam_per_household_day": 8.999417,
+          "precision_sample_size": 64,
+          "precision_metric_per_sam": 0.001279454,
+          "relative_precision": 0.07277,
+          "precision_met": "Yes",
+          "bound_factor": 1
+        },
+        "project_field_test": {
+          "test_start_date": "2027-05-03",
+          "test_end_date": "2027-06-18",
+          "sampling_design": "Independent samples (cross-sectional; BFT households selected per Annex D)",
+          "bft_selection_method": "Not applicable (paired design)",
+          "schedule_option": "Option 1 - 7 consecutive days in each household",
+          "scale_specification": "Hanging data-logging scale, 50 kg capacity, 10 g resolution, 1-minute logging (synthetic)",
+          "sampling_audit_trail": "Random directions recorded by the survey tool (synthetic reference SAMPLE-LOG-2027)",
+          "fuels": [
+            {
+              "fuel_name": "Fuelwood",
+              "fuel_type": "Wood (fuelwood)",
+              "moisture_handling": "Normalised - converted to dry mass, then back to the reference moisture content of the wet-basis NCV",
+              "moisture_content_pct": 19,
+              "moisture_basis": "Wet basis",
+              "reference_moisture_content_pct": 15,
+              "stove_efficiency_pct": 32,
+              "ncv_tj_per_t": 0.0156,
+              "ef_t_per_tj": 43.06,
+              "sum_fuel_kg": 1063.796824,
+              "fuel_per_sam_kg": 0.332614317,
+              "p_mean_kg_day": 2.903040556,
+              "p_applied_kg_day": 2.903040556
+            },
+            {
+              "fuel_name": "Charcoal",
+              "fuel_type": "Charcoal",
+              "moisture_handling": "As weighed - wet mass used with the wet-basis NCV",
+              "stove_efficiency_pct": 25,
+              "ncv_tj_per_t": 0.0295,
+              "ef_t_per_tj": 196.288,
+              "sum_fuel_kg": 29.05,
+              "fuel_per_sam_kg": 0.009052281,
+              "p_mean_kg_day": 0.079007838,
+              "p_applied_kg_day": 0.079007838
+            }
+          ],
+          "households": [
+            {
+              "household_id": "PFT-001",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 8,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 8.83
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 20.8
+            },
+            {
+              "household_id": "PFT-002",
+              "valid_measurement_days": 5,
+              "child_meals": 0,
+              "female_meals": 20,
+              "male_meals": 20,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.87
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36
+            },
+            {
+              "household_id": "PFT-003",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 16,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.33
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28.8
+            },
+            {
+              "household_id": "PFT-004",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 30,
+              "male_meals": 30,
+              "elder_male_meals": 15,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 29.25
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 81
+            },
+            {
+              "household_id": "PFT-005",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 20,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.72
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 41
+            },
+            {
+              "household_id": "PFT-006",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 24,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 27.77
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 61.2
+            },
+            {
+              "household_id": "PFT-007",
+              "valid_measurement_days": 4,
+              "child_meals": 12,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.22
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.6
+            },
+            {
+              "household_id": "PFT-008",
+              "valid_measurement_days": 7,
+              "child_meals": 28,
+              "female_meals": 28,
+              "male_meals": 28,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 26.83
+                }
+              ],
+              "cooking_events": 15,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.4
+            },
+            {
+              "household_id": "PFT-009",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 42,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 25.38
+                }
+              ],
+              "cooking_events": 14,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 75.6
+            },
+            {
+              "household_id": "PFT-010",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 21,
+              "male_meals": 21,
+              "elder_male_meals": 21,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 28.06
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54.6
+            },
+            {
+              "household_id": "PFT-011",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.44
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 43.2
+            },
+            {
+              "household_id": "PFT-012",
+              "valid_measurement_days": 4,
+              "child_meals": 8,
+              "female_meals": 8,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.87
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 26.4
+            },
+            {
+              "household_id": "PFT-013",
+              "valid_measurement_days": 6,
+              "child_meals": 12,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.88
+                }
+              ],
+              "cooking_events": 13,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 27.6
+            },
+            {
+              "household_id": "PFT-014",
+              "valid_measurement_days": 5,
+              "child_meals": 20,
+              "female_meals": 10,
+              "male_meals": 20,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.85
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.86
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 38
+            },
+            {
+              "household_id": "PFT-015",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.64
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 82.8
+            },
+            {
+              "household_id": "PFT-016",
+              "valid_measurement_days": 5,
+              "child_meals": 0,
+              "female_meals": 10,
+              "male_meals": 20,
+              "elder_male_meals": 10,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.44
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36
+            },
+            {
+              "household_id": "PFT-017",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 20.38
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 1.98
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.6
+            },
+            {
+              "household_id": "PFT-018",
+              "valid_measurement_days": 5,
+              "child_meals": 20,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 4.37
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.85
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28
+            },
+            {
+              "household_id": "PFT-019",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 40.46
+                }
+              ],
+              "cooking_events": 12,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 82.8
+            },
+            {
+              "household_id": "PFT-020",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.13
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.25
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 25.2
+            },
+            {
+              "household_id": "PFT-021",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 30,
+              "male_meals": 30,
+              "elder_male_meals": 15,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 22.17
+                }
+              ],
+              "cooking_events": 12,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 81
+            },
+            {
+              "household_id": "PFT-022",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 36,
+              "male_meals": 18,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.61
+                }
+              ],
+              "cooking_events": 14,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.8
+            },
+            {
+              "household_id": "PFT-023",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.91
+                }
+              ],
+              "cooking_events": 12,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 58.8
+            },
+            {
+              "household_id": "PFT-024",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 24,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.78
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 52.8
+            },
+            {
+              "household_id": "PFT-025",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 8,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.49
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 32.8
+            },
+            {
+              "household_id": "PFT-026",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 20,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.25
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 31
+            },
+            {
+              "household_id": "PFT-027",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.12
+                }
+              ],
+              "cooking_events": 15,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 25.2
+            },
+            {
+              "household_id": "PFT-028",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 18,
+              "male_meals": 36,
+              "elder_male_meals": 18,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 32.33
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.8
+            },
+            {
+              "household_id": "PFT-029",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 8,
+              "male_meals": 16,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.4
+                }
+              ],
+              "cooking_events": 4,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 28.8
+            },
+            {
+              "household_id": "PFT-030",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 16,
+              "male_meals": 16,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.4
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 35.2
+            },
+            {
+              "household_id": "PFT-031",
+              "valid_measurement_days": 7,
+              "child_meals": 63,
+              "female_meals": 42,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 26.76
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 5.73
+                }
+              ],
+              "cooking_events": 20,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 107.1
+            },
+            {
+              "household_id": "PFT-032",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.16
+                }
+              ],
+              "cooking_events": 21,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 51.6
+            },
+            {
+              "household_id": "PFT-033",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 6.71
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.23
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 23
+            },
+            {
+              "household_id": "PFT-034",
+              "valid_measurement_days": 6,
+              "child_meals": 18,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 24.93
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 73.8
+            },
+            {
+              "household_id": "PFT-035",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 16,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 14.84
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.89
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 40.8
+            },
+            {
+              "household_id": "PFT-036",
+              "valid_measurement_days": 4,
+              "child_meals": 16,
+              "female_meals": 16,
+              "male_meals": 8,
+              "elder_male_meals": 8,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 11.69
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 35.2
+            },
+            {
+              "household_id": "PFT-037",
+              "valid_measurement_days": 7,
+              "child_meals": 14,
+              "female_meals": 28,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.43
+                }
+              ],
+              "cooking_events": 13,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 43.4
+            },
+            {
+              "household_id": "PFT-038",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 7.89
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 31.2
+            },
+            {
+              "household_id": "PFT-039",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 20,
+              "male_meals": 20,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.74
+                }
+              ],
+              "cooking_events": 14,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 51
+            },
+            {
+              "household_id": "PFT-040",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 14,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 10.23
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36.4
+            },
+            {
+              "household_id": "PFT-041",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 18,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 15.5
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 50.4
+            },
+            {
+              "household_id": "PFT-042",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 14,
+              "male_meals": 14,
+              "elder_male_meals": 14,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.3
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 1.63
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36.4
+            },
+            {
+              "household_id": "PFT-043",
+              "valid_measurement_days": 6,
+              "child_meals": 24,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 4.54
+                }
+              ],
+              "cooking_events": 10,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33.6
+            },
+            {
+              "household_id": "PFT-044",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 15,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.2
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 3.51
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 42
+            },
+            {
+              "household_id": "PFT-045",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 15,
+              "male_meals": 15,
+              "elder_male_meals": 15,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 18.65
+                }
+              ],
+              "cooking_events": 11,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54
+            },
+            {
+              "household_id": "PFT-046",
+              "valid_measurement_days": 7,
+              "child_meals": 21,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 21,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 37.86
+                }
+              ],
+              "cooking_events": 12,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 86.1
+            },
+            {
+              "household_id": "PFT-047",
+              "valid_measurement_days": 7,
+              "child_meals": 28,
+              "female_meals": 14,
+              "male_meals": 28,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 15.57
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 0.63
+                }
+              ],
+              "cooking_events": 13,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 53.2
+            },
+            {
+              "household_id": "PFT-048",
+              "valid_measurement_days": 4,
+              "child_meals": 36,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 17.27
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.15
+                }
+              ],
+              "cooking_events": 8,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 49.2
+            },
+            {
+              "household_id": "PFT-049",
+              "valid_measurement_days": 5,
+              "child_meals": 20,
+              "female_meals": 10,
+              "male_meals": 10,
+              "elder_male_meals": 10,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.71
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 36
+            },
+            {
+              "household_id": "PFT-050",
+              "valid_measurement_days": 6,
+              "child_meals": 0,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.75
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 64.8
+            },
+            {
+              "household_id": "PFT-051",
+              "valid_measurement_days": 4,
+              "child_meals": 12,
+              "female_meals": 24,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 16.48
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 37.2
+            },
+            {
+              "household_id": "PFT-052",
+              "valid_measurement_days": 7,
+              "child_meals": 28,
+              "female_meals": 28,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 22.26
+                }
+              ],
+              "cooking_events": 18,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 50.4
+            },
+            {
+              "household_id": "PFT-053",
+              "valid_measurement_days": 4,
+              "child_meals": 24,
+              "female_meals": 8,
+              "male_meals": 16,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 13.58
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 34.4
+            },
+            {
+              "household_id": "PFT-054",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 36,
+              "male_meals": 36,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.66
+                }
+              ],
+              "cooking_events": 23,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 82.8
+            },
+            {
+              "household_id": "PFT-055",
+              "valid_measurement_days": 7,
+              "child_meals": 63,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 31.53
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 90.3
+            },
+            {
+              "household_id": "PFT-056",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 10,
+              "male_meals": 20,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 16.84
+                }
+              ],
+              "cooking_events": 14,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33
+            },
+            {
+              "household_id": "PFT-057",
+              "valid_measurement_days": 4,
+              "child_meals": 0,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 12,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 11.06
+                }
+              ],
+              "cooking_events": 9,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 43.2
+            },
+            {
+              "household_id": "PFT-058",
+              "valid_measurement_days": 7,
+              "child_meals": 42,
+              "female_meals": 28,
+              "male_meals": 14,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 19.46
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 2.95
+                }
+              ],
+              "cooking_events": 18,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 57.4
+            },
+            {
+              "household_id": "PFT-059",
+              "valid_measurement_days": 6,
+              "child_meals": 36,
+              "female_meals": 18,
+              "male_meals": 18,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.83
+                }
+              ],
+              "cooking_events": 6,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 50.4
+            },
+            {
+              "household_id": "PFT-060",
+              "valid_measurement_days": 5,
+              "child_meals": 10,
+              "female_meals": 20,
+              "male_meals": 10,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 16.08
+                }
+              ],
+              "cooking_events": 14,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 31
+            },
+            {
+              "household_id": "PFT-061",
+              "valid_measurement_days": 6,
+              "child_meals": 18,
+              "female_meals": 36,
+              "male_meals": 18,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 22.16
+                }
+              ],
+              "cooking_events": 13,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 55.8
+            },
+            {
+              "household_id": "PFT-062",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 21,
+              "male_meals": 42,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 21.09
+                },
+                {
+                  "fuel_name": "Charcoal",
+                  "fuel_mass_kg": 5.39
+                }
+              ],
+              "cooking_events": 7,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 58.8
+            },
+            {
+              "household_id": "PFT-063",
+              "valid_measurement_days": 6,
+              "child_meals": 12,
+              "female_meals": 12,
+              "male_meals": 24,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 9.37
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 39.6
+            },
+            {
+              "household_id": "PFT-064",
+              "valid_measurement_days": 7,
+              "child_meals": 0,
+              "female_meals": 21,
+              "male_meals": 21,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 12.25
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 37.8
+            },
+            {
+              "household_id": "PFT-065",
+              "valid_measurement_days": 6,
+              "child_meals": 24,
+              "female_meals": 12,
+              "male_meals": 12,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 4
+                }
+              ],
+              "cooking_events": 16,
+              "owns_activity_technology": "Yes",
+              "season": "dry",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 33.6
+            },
+            {
+              "household_id": "PFT-066",
+              "valid_measurement_days": 5,
+              "child_meals": 30,
+              "female_meals": 30,
+              "male_meals": 15,
+              "elder_male_meals": 0,
+              "fuel_consumption": [
+                {
+                  "fuel_name": "Fuelwood",
+                  "fuel_mass_kg": 15.77
+                }
+              ],
+              "cooking_events": 12,
+              "owns_activity_technology": "Yes",
+              "season": "wet",
+              "included_in_analysis": "Yes",
+              "exclusion_reason": "",
+              "standard_adult_meals_applied": 54
+            }
+          ],
+          "seasons": "dry; 245\nwet; 120",
+          "fuel_provided_households": 0,
+          "households_valid": 66,
+          "households_excluded": 0,
+          "sum_standard_adult_meals": 3196.7,
+          "household_days": 367,
+          "sam_per_household_day": 8.727948,
+          "precision_sample_size": 66,
+          "precision_metric_per_sam": 0.001727171,
+          "relative_precision": 0.051889,
+          "precision_met": "Yes",
+          "bound_factor": 1,
+          "season_summary": "dry (245 days): Fuelwood 0.34262 kg/SAM, Charcoal 0.011183 kg/SAM, 90/10 precision 6.2%; wet (120 days): Fuelwood 0.312186 kg/SAM, Charcoal 0.004702 kg/SAM, 90/10 precision 9.8%",
+          "season_precision_met": "Yes",
+          "season_f_statistic": 1.026065,
+          "season_p_value": 0.316346,
+          "season_difference_significant": "No",
+          "single_season_next": "Yes"
+        },
+        "ownership_households_visited": 70,
+        "ownership_households_stove_present": 68,
+        "csm_deployment_method": "Method 2 - Sampled continuous deployment",
+        "csm_type_and_placement": "Temperature logger riveted to the back of the combustion chamber (synthetic)",
+        "cooking_event_algorithm": "Threshold-and-slope algorithm v1.2; 50 annotated 72-hour files available (synthetic reference)",
+        "algorithm_error_rate": 0.03,
+        "usage_cohorts": [
+          {
+            "cohort_label": "Disseminated 2026",
+            "fleet_units": 6000,
+            "sensors_deployed": 140,
+            "sensors_valid": 128,
+            "mean_cooking_events_per_day": 1.62,
+            "sd_cooking_events_per_day": 0.78,
+            "fleet_weight": 0.428571
+          },
+          {
+            "cohort_label": "Disseminated 2027",
+            "fleet_units": 8000,
+            "sensors_deployed": 150,
+            "sensors_valid": 139,
+            "mean_cooking_events_per_day": 1.88,
+            "sd_cooking_events_per_day": 0.81,
+            "fleet_weight": 0.571429
+          }
+        ],
+        "activity_database_batches": [
+          {
+            "batch_label": "2026-Q4",
+            "commissioning_date": "2026-12-31",
+            "units": 6000,
+            "technology_days": 2190000
+          },
+          {
+            "batch_label": "2027-Q1",
+            "commissioning_date": "2027-03-31",
+            "units": 3000,
+            "technology_days": 825000
+          },
+          {
+            "batch_label": "2027-Q2",
+            "commissioning_date": "2027-06-30",
+            "units": 3000,
+            "technology_days": 552000
+          },
+          {
+            "batch_label": "2027-Q3",
+            "commissioning_date": "2027-09-30",
+            "units": 2000,
+            "technology_days": 184000
+          }
+        ],
+        "technology_days": 3751000,
+        "sam_avg_p": 8.727948275,
+        "ownership_rate": 0.971428571,
+        "ownership_rate_relative_precision": 0.034175,
+        "ownership_rate_precision_met": "Yes",
+        "ownership_rate_applied": 0.971428571,
+        "ce_kpt_mean": 2.072541956,
+        "ce_kpt_relative_precision": 0.051173,
+        "ce_kpt_precision_met": "Yes",
+        "ce_kpt_applied": 2.072541956,
+        "ce_long_term_mean": 1.768571429,
+        "ce_long_term_relative_precision": 0.045971,
+        "ce_long_term_precision_met": "Yes",
+        "csm_loss_rate": 0.07931,
+        "ce_long_term_applied": 1.768571429,
+        "usage_intensity_ratio": 0.85333444,
+        "usage_rate": 0.828953456,
+        "he_ind": 1,
+        "hawthorne_exemption_applies": "Yes",
+        "er_claim_blocked": "No",
+        "calculation_valid": "Yes",
+        "calculation_errors": [],
+        "calculation_warnings": [],
+        "calculation_notes": [
+          "BFT: 28 of 64 valid households were provided with fuel (RECH Annex 2, A2.3.2); their measured consumption is discounted by 20%.",
+          "PFT: every season meets 90/10 and no statistically significant difference between the seasons is detected (Welch test, p = 0.3163, not below 0.05). The next field test may be conducted in a single season; this field test remains weighted by season."
+        ],
+        "tool_version": "GS4GG Methodology Tool 07 D-SMART v1.0 (MT400-07) - calculator 1.12.0"
+      },
+      "technology_days_source": "Batches - computed from commissioning batches (Tool 07 Eq. 3)",
+      "batches": [
+        {
+          "batch_label": "2026-Q4",
+          "commissioning_date": "2026-12-31",
+          "units": 6000,
+          "technology_days": 2190000
+        },
+        {
+          "batch_label": "2027-Q1",
+          "commissioning_date": "2027-03-31",
+          "units": 3000,
+          "technology_days": 825000
+        },
+        {
+          "batch_label": "2027-Q2",
+          "commissioning_date": "2027-06-30",
+          "units": 3000,
+          "technology_days": 552000
+        },
+        {
+          "batch_label": "2027-Q3",
+          "commissioning_date": "2027-09-30",
+          "units": 2000,
+          "technology_days": 184000
+        }
+      ],
+      "usage_source": "Tool 07 D-SMART digital usage rate (ownership rate x usage intensity ratio)",
+      "usage_monitoring_level": "Best practice level - continuous use monitoring (above 90% claimable)",
+      "observed_household_size": 5.1,
+      "household_size_deviation": 0,
+      "material_discrepancy": "Yes",
+      "household_size_adjustment_factor": 1,
+      "technology_days": 3751000,
+      "be_unadj_t": 10630.06737,
+      "be_unc_t": 10546.543628,
+      "ae_unadj_t": 7486.113199,
+      "ae_t": 7486.113199,
+      "le_embodied_t": 47.6,
+      "be_t": 10182.687873
+    }
+  ],
+  "vintage_years": "2027",
+  "document_title": "SYNTHETIC EXAMPLE - Improved cookstoves with Tool 07 D-SMART - monitoring report, vintage 2027",
+  "monitoring_period_days": 365,
+  "be_unadj_y": 10630.0674,
+  "be_unc_y": 10546.5436,
+  "be_adj_y": 10182.6879,
+  "bau_y": 10546.5436,
+  "be_y": 10182.6879,
+  "delta_y": 363.8558,
+  "ae_unadj_y": 7486.1132,
+  "ae_y": 7486.1132,
+  "le_embodied_y": 47.6,
+  "le_market_y": 53.9315,
+  "le_y": 101.5315,
+  "he_ind": 1,
+  "er_y": 2595.0432,
+  "er_y_issuable": 2595,
+  "calculation_valid": "Yes",
+  "calculation_errors": [],
+  "calculation_warnings": [],
+  "calculation_notes": [
+    "[Rural fuelwood / rocket stove (D-SMART)] Tool 07: BFT: 28 of 64 valid households were provided with fuel (RECH Annex 2, A2.3.2); their measured consumption is discounted by 20%.",
+    "[Rural fuelwood / rocket stove (D-SMART)] Tool 07: PFT: every season meets 90/10 and no statistically significant difference between the seasons is detected (Welch test, p = 0.3163, not below 0.05). The next field test may be conducted in a single season; this field test remains weighted by season.",
+    "[Rural fuelwood / rocket stove (D-SMART)] Consistency check: fuel \"Charcoal\" is used by 8.0% fewer households than in the baseline scenario; its baseline consumption is reduced accordingly (Section 7.3.2.3.b).",
+    "[Rural fuelwood / rocket stove (D-SMART)] Tool 07 full application: the Hawthorne effect index of this pair is 1.0 (Tool 07 Section 9.1.3); the activity-level Hawthorne option is not applied to it."
+  ],
+  "vvb_special_approvals": [],
+  "methodology_version": "GS4GG RECH V5.0 (PAA M400-08) - calculator 1.12.0"
+}

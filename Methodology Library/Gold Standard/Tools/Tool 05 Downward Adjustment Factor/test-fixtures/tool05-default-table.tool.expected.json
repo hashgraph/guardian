@@ -1,0 +1,47 @@
+{
+  "host_country": "Nepal",
+  "activity_type": "Emission reduction activity (Eq. 3)",
+  "floor_sector": "Not one of the sectors below",
+  "determination": "Default value - Table 3, application period 2026 to 2030",
+  "years": [
+    {
+      "year": 2025,
+      "baseline_before_daf_t": 41000,
+      "daf": 0,
+      "baseline_adjusted_t": 41000
+    },
+    {
+      "year": 2026,
+      "baseline_before_daf_t": 52000,
+      "daf": 0.0417,
+      "baseline_adjusted_t": 49831.6
+    },
+    {
+      "year": 2027,
+      "baseline_before_daf_t": 61500.5,
+      "daf": 0.0417,
+      "baseline_adjusted_t": 58935.9292
+    },
+    {
+      "year": 2028,
+      "baseline_before_daf_t": 70250,
+      "daf": 0.0417,
+      "baseline_adjusted_t": 67320.575
+    }
+  ],
+  "table_net_zero_year": 2045,
+  "table_net_zero_status": "In policy document",
+  "table_country_daf": 0.0417,
+  "table_ambition_floor": 0.0276,
+  "table_default_daf": 0.0417,
+  "table_basis": "Country DAF",
+  "daf": 0.0417,
+  "daf_basis": "Table 3: default DAF of Nepal (Country DAF), application period 2026 to 2030",
+  "calculation_errors": [],
+  "calculation_warnings": [],
+  "calculation_notes": [
+    "2025: no Downward Adjustment Factor is applied; the values of this tool are effective from 1 January 2026 (Sections 6.2.1 and 6.2.2)."
+  ],
+  "calculation_valid": "Yes",
+  "tool_version": "GS4GG Methodology Tool 05 V1.0 (MT400-05) - calculator 1.12.0"
+}

@@ -1,0 +1,36 @@
+{
+  "host_country": "Kenya",
+  "activity_type": "Removal activity (Eq. 4)",
+  "floor_sector": "Removals: Land Use and Forestry (LUF)",
+  "methodology_directs_otherwise": "No",
+  "determination": "Default value - Table 3, application period 2026 to 2030",
+  "years": [
+    {
+      "year": 2027,
+      "baseline_before_daf_t": 9600,
+      "daf": 0.0125,
+      "baseline_adjusted_t": 9720
+    },
+    {
+      "year": 2029,
+      "baseline_before_daf_t": 12850.4,
+      "daf": 0.0125,
+      "baseline_adjusted_t": 13011.03
+    }
+  ],
+  "table_net_zero_year": 2050,
+  "table_net_zero_status": "In policy document",
+  "table_country_daf": 0.0345,
+  "table_ambition_floor": 0.0345,
+  "table_default_daf": 0.0345,
+  "table_basis": "Country DAF",
+  "daf": 0.0125,
+  "daf_basis": "Step 7.c: Absolute DAF Floor for the sector \"Removals: Land Use and Forestry (LUF)\"",
+  "calculation_errors": [],
+  "calculation_warnings": [],
+  "calculation_notes": [
+    "Removal activity: the baseline removals are adjusted upward (Eq. 4). Where the baseline removal is zero the methodology defines the approach (Section 6.1.4)."
+  ],
+  "calculation_valid": "Yes",
+  "tool_version": "GS4GG Methodology Tool 05 V1.0 (MT400-05) - calculator 1.12.0"
+}

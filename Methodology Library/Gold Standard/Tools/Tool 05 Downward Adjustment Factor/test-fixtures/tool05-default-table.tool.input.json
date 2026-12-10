@@ -1,0 +1,24 @@
+{
+  "host_country": "Nepal",
+  "activity_type": "Emission reduction activity (Eq. 3)",
+  "floor_sector": "Not one of the sectors below",
+  "determination": "Default value - Table 3, application period 2026 to 2030",
+  "years": [
+    {
+      "year": 2025,
+      "baseline_before_daf_t": 41000
+    },
+    {
+      "year": 2026,
+      "baseline_before_daf_t": 52000
+    },
+    {
+      "year": 2027,
+      "baseline_before_daf_t": 61500.5
+    },
+    {
+      "year": 2028,
+      "baseline_before_daf_t": 70250
+    }
+  ]
+}

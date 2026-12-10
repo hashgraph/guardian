@@ -1,0 +1,41 @@
+{
+  "host_country": "Other country or territory (not in Table 3 of GS4GG Tool 05)",
+  "host_country_other": "Exampleland (synthetic)",
+  "activity_type": "Emission reduction activity (Eq. 3)",
+  "determination": "Calculated - procedure of Section 5 (Steps 4 to 7)",
+  "approach": "National target-based approach (default)",
+  "net_zero_target_year": 2060,
+  "comparison_group": [
+    {
+      "country": "Peer A (synthetic)",
+      "net_zero_target_year": 2050,
+      "ghg_emissions": 120.5
+    },
+    {
+      "country": "Peer B (synthetic)",
+      "net_zero_target_year": 2045,
+      "ghg_emissions": 48
+    },
+    {
+      "country": "Peer C (synthetic)",
+      "net_zero_target_year": 2060,
+      "ghg_emissions": 310
+    },
+    {
+      "country": "Peer D (synthetic)",
+      "net_zero_target_year": 2070,
+      "ghg_emissions": 75.25
+    }
+  ],
+  "comparison_group_justification": "SYNTHETIC: four peers of the same development tier, economic structure and vulnerability band.",
+  "years": [
+    {
+      "year": 2026,
+      "baseline_before_daf_t": 18000
+    },
+    {
+      "year": 2030,
+      "baseline_before_daf_t": 22400
+    }
+  ]
+}

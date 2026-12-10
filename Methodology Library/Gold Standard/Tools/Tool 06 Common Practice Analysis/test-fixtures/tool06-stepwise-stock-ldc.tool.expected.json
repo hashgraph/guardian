@@ -1,0 +1,49 @@
+{
+  "analysis_basis": "Stepwise analysis by the activity developer (Section 6)",
+  "technology_description": "SYNTHETIC: household biogas digesters.",
+  "applicable_geographical_area": "Host country",
+  "aga_scope": "Host country (default)",
+  "assessment_approach": "Stock-based approach (cumulative installed base at a point in time)",
+  "indicator_type": "Count-based (number of units)",
+  "indicator_metric": "households",
+  "target_market_definition": "Rural households with at least two cattle and year-round water access.",
+  "attribute_matrix": [
+    {
+      "attribute": "Technology principle",
+      "description": "Anaerobic digestion of animal manure",
+      "required_for_similarity": "Yes"
+    },
+    {
+      "attribute": "Primary resource",
+      "description": "Cattle or pig manure",
+      "required_for_similarity": "Yes"
+    },
+    {
+      "attribute": "Output scale",
+      "description": "Digester volume (scale is not a differentiator)",
+      "required_for_similarity": "No"
+    }
+  ],
+  "p_all": 1250000,
+  "p_sim": 145000,
+  "carbon_finance_excluded": "Yes",
+  "data_year": 2025,
+  "data_source": "SYNTHETIC: agricultural census 2025.",
+  "assessment_date": "2027-03-15",
+  "technology_maturity_category": "TMC-2 (Early Adopter)",
+  "tmc_justification": "SYNTHETIC: commercially proven, high upfront cost, adoption by early movers.",
+  "geographical_classification": "LDC or SIDS",
+  "threshold_basis": "Table 3 (stock-based), TMC-2, LDCs and SIDS",
+  "common_practice_threshold": 0.15,
+  "common_practice_factor": 0.116,
+  "data_age_years": 2,
+  "check_data_age": "Pass",
+  "common_practice": "No",
+  "conclusion": "Not common practice",
+  "check_common_practice": "Pass",
+  "calculation_errors": [],
+  "calculation_warnings": [],
+  "calculation_notes": [],
+  "calculation_valid": "Yes",
+  "tool_version": "GS4GG Methodology Tool 06 V1.0 (MT400-06) - calculator 1.12.0"
+}
