@@ -51,7 +51,7 @@
     "zone.js": "~0.16.2"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.14",
+    "@angular/build": "^22.3.1",
     "@angular/cli": "^21.2.14",
     "@angular/compiler-cli": "^21.2.16",
     "@types/file-saver": "2.0.7",
