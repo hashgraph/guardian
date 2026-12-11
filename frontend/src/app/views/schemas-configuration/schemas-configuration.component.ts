@@ -5487,12 +5487,12 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         fieldCount: number;
         version: number;
         cross: unknown;
-        result: { label: string; items: { pathStr: string; label: string; isBlock?: boolean; disabled?: boolean }[] }[];
+        result: { label: string; name: string; items: { pathStr: string; label: string; isBlock?: boolean; disabled?: boolean }[] }[];
     }>();
 
     // Combined picker: root-level fields of this schema (selected as plain then/else members)
     // plus the existing nested sub-schema field groups (selected as cross-schema targets).
-    public getCondFieldPickerOptions(cond: SchemaCondition): { label: string; items: { pathStr: string; label: string; isBlock?: boolean; disabled?: boolean }[] }[] {
+    public getCondFieldPickerOptions(cond: SchemaCondition): { label: string; name: string; items: { pathStr: string; label: string; isBlock?: boolean; disabled?: boolean }[] }[] {
         const schema = this.currentContextSchema;
         const cross = this.getCrossTargetPSelectGroups();
         const hit = this.condPickerCache.get(cond);
@@ -5506,7 +5506,7 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             return hit.result;
         }
         const rootItems = this.getSelectableThenElseFields(cond);
-        const groups = rootItems.length ? [{ label: 'This schema', items: rootItems }] : [];
+        const groups = rootItems.length ? [{ label: 'This schema', name: 'This schema', items: rootItems }] : [];
         const result = [...groups, ...cross];
         this.condPickerCache.set(cond, {
             schema, schemas: this.schemas, fields: schema?.fields, fieldCount: schema?.fields?.length ?? 0,
