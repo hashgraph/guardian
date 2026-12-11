@@ -1,0 +1,218 @@
+{
+  "key_information": {
+    "document_type": "PDD (stand-alone activity)",
+    "activity_title": "Rural firewood stoves, India - TEST DATA built from public documents of a real project (names changed)",
+    "gs_id": "TEST-R1",
+    "pdd_version": "1.0",
+    "pdd_date": "2024-02-01",
+    "activity_developer": "Developer A (name changed)",
+    "host_country": "India",
+    "host_country_ssa_or_ldc": "No",
+    "activity_summary": "Subsidised sale of two improved firewood stoves per household to rural households of two sub-districts.",
+    "activity_scale": "Small scale (<= 180 GWhth per year energy savings)",
+    "activity_start_date": "2023-01-20",
+    "design_certification_submission_date": "2023-02-07",
+    "crediting_period_number": 1,
+    "crediting_period_start": "2023-01-20",
+    "crediting_period_end": "2028-01-19",
+    "activity_boundary": "Households of two rural sub-districts; fuelwood collected in the same area."
+  },
+  "applicability": {
+    "technology_tested_to_standard": "Yes",
+    "no_individual_participants": "Yes",
+    "double_counting_measures_in_place": "Yes",
+    "overlap_with_safe_water_supply": "No",
+    "overlap_with_jurisdictional_redd": "No",
+    "iap_not_worsened": "Yes",
+    "gs4gg_requirements_met": "Yes",
+    "regulatory_compliance": "Yes",
+    "monitoring_data_access_established": "Yes",
+    "baseline_displacement_mechanism": "End-user agreement requires removal of the traditional stove; days of parallel use recorded at monitoring visits are taken out of the technology-days.",
+    "distribution_method": "Sale at Rs. 500 per household for a set of two stoves costing Rs. 3,450.",
+    "unique_identification_system": "Unique identifier on each stove; online project database.",
+    "ownership_assertions_reference": "Signed end-user agreement transferring the carbon rights",
+    "end_user_notification_system": "End-user agreement and household receipt.",
+    "overlap_assessment_summary": "Different sub-districts from the developer's earlier project; registries checked by the verifier.",
+    "iap_evidence": "Manufacturer emission test: 394.49 mg/MJd PM2.5 and 4.64 g/MJd CO.",
+    "regulatory_framework_summary": "No regulation requires improved stoves; LPG connections exist under a national programme but refills are little used."
+  },
+  "additionality": {
+    "additionality_approach": "Positive list (deemed additionality, Annex 4)",
+    "positive_list_location": "Lower-Middle-Income Country, activity targets exclusively rural areas or officially recognised Special Underdeveloped Zones",
+    "no_government_subsidy_programme": "Yes",
+    "regulatory_surplus_demonstrated": "Yes",
+    "regulatory_surplus_evidence": "No law or mandate requires improved biomass cookstoves in the project area (PDD B.4).",
+    "not_on_host_country_negative_list": "Yes",
+    "article6_compliance_route": "Confirmation of no exclusion (formal declaration by the activity developer)",
+    "lock_in_basis": "Conditional exemption - decentralized thermal technology with technical lifetime of 10 years or less (6.4.3.2)",
+    "lock_in_aligned_with_host_strategy": "Yes",
+    "lock_in_evidence": "Technical life of 7 years (manufacturer).",
+    "financial_analysis_type": "Not required (positive list)",
+    "common_practice": {
+      "analysis_basis": "Stepwise analysis by the activity developer (Section 6)",
+      "technology_description": "Improved biomass cookstoves that meet the minimum efficiency requirement (Attribute Matrix of RECH Table 7).",
+      "applicable_geographical_area": "Rural areas of the host state",
+      "aga_scope": "Sub-national area (7.2.2.a)",
+      "assessment_approach": "Stock-based approach (cumulative installed base at a point in time)",
+      "indicator_type": "Count-based (number of units)",
+      "indicator_metric": "households",
+      "target_market_definition": "Households that cook with solid biomass in the Applicable Geographical Area.",
+      "attribute_matrix": [
+        {
+          "attribute": "Primary energy source",
+          "description": "Biomass (wood, charcoal or agricultural residues)",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Application",
+          "description": "Primary device for cooking or heating",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Efficiency requirement",
+          "description": "Meets the minimum thermal efficiency requirement",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Exclusion of carbon finance",
+          "description": "Not distributed, subsidized or maintained through a carbon market mechanism",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Specific technology design",
+          "description": "Rocket stove, gasifier, heat retention cooker",
+          "required_for_similarity": "No"
+        }
+      ],
+      "p_all": 9490000,
+      "p_sim": 190000,
+      "carbon_finance_excluded": "Yes",
+      "data_year": 2021,
+      "data_source": "ASSUMPTION for testing: order of magnitude from Census 2011 rural households and NFHS-5; not a project value.",
+      "aga_justification": "ASSUMPTION for testing: rural market conditions and fuel access differ from the national average (RECH 6.7.2.c)."
+    }
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Rural firewood / two improved stoves",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "baseline": {
+        "baseline_scenario_name": "Rural households cooking with firewood on traditional earthen stoves",
+        "baseline_description": "Traditional earthen stoves without chimney; firewood in all households; 21.7% also own LPG, used for 0.08 cylinder per person and month.",
+        "end_user_type": "Household",
+        "target_population": 18000,
+        "baseline_survey_sample_size": 2011,
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 5.54,
+        "household_size_source": "Baseline KPT households (PDD B.4)",
+        "fnrb": 0.849,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "fuels": [
+          {
+            "fuel_name": "Firewood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "households_using_pct": 100
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 31.911346295\nHH-002; 4; 39.070716430\nHH-003; 4; 32.658386937\nHH-004; 3; 24.688358507\nHH-005; 3; 36.108980479\nHH-006; 4; 29.159253651\nHH-007; 4; 35.509410761\nHH-008; 3; 20.698977217\nHH-009; 3; 25.421342303\nHH-010; 3; 21.994892864\nHH-011; 4; 25.821153086\nHH-012; 4; 35.379777405\nHH-013; 4; 38.947031335\nHH-014; 4; 33.760082874\nHH-015; 4; 42.101589302\nHH-016; 3; 21.357024324\nHH-017; 3; 29.485466840\nHH-018; 3; 23.461982455\nHH-019; 4; 38.987865474\nHH-020; 4; 35.655617033\nHH-021; 3; 19.149555584\nHH-022; 3; 21.848064213\nHH-023; 3; 21.728809496\nHH-024; 3; 18.406978657\nHH-025; 4; 42.332908508\nHH-026; 3; 27.987326974\nHH-027; 4; 29.269975819\nHH-028; 4; 29.540288186\nHH-029; 3; 23.534983738\nHH-030; 3; 32.975624739\nHH-031; 3; 22.622298180\nHH-032; 3; 27.790952508\nHH-033; 3; 24.702910634\nHH-034; 4; 32.922740335\nHH-035; 3; 25.869695299\nHH-036; 4; 46.045230356\nHH-037; 4; 32.898623030\nHH-038; 3; 18.899563404\nHH-039; 4; 31.366436282\nHH-040; 3; 25.923989411\nHH-041; 4; 49.275113637\nHH-042; 4; 49.755716086\nHH-043; 3; 22.722793027\nHH-044; 3; 24.778183885\nHH-045; 4; 36.525283480\nHH-046; 3; 24.314914165\nHH-047; 4; 33.969227425\nHH-048; 4; 26.537656660\nHH-049; 3; 33.026411429\nHH-050; 3; 20.188846877"
+      },
+      "activity": {
+        "activity_scenario_name": "Two improved metal firewood stoves per household (one small, one large)",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Two single-burner natural-draft metal stoves per household: 32.098% and 31.17% thermal efficiency (BIS 13152).",
+        "efficiency_class": "Other wood cookstove (minimum 25%)",
+        "thermal_efficiency_pct": 31.634,
+        "efficiency_test_reference": "BIS 13152 test reports of the two models (PDD A.3)",
+        "useful_energy_output_kw": 2.5,
+        "technical_lifetime_years": 7,
+        "technical_lifetime_evidence": "Manufacturer statement (PDD A.3)",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Activity-specific lifecycle assessment (validated by VVB)",
+        "emef_t_per_unit": 0.034,
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Firewood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 2.7
+          }
+        ]
+      },
+      "forecast": [
+        {
+          "year": 2023,
+          "technology_days": 2768000,
+          "usage_rate": 0.9,
+          "units_disseminated": 8000
+        },
+        {
+          "year": 2024,
+          "technology_days": 6588000,
+          "usage_rate": 0.9,
+          "units_disseminated": 10000
+        },
+        {
+          "year": 2025,
+          "technology_days": 6570000,
+          "usage_rate": 0.9,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2026,
+          "technology_days": 6570000,
+          "usage_rate": 0.9,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2027,
+          "technology_days": 6570000,
+          "usage_rate": 0.9,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2028,
+          "technology_days": 342000,
+          "usage_rate": 0.9,
+          "units_disseminated": 0
+        }
+      ]
+    }
+  ],
+  "annual_parameters": [
+    {
+      "year": 2023
+    },
+    {
+      "year": 2024
+    },
+    {
+      "year": 2025
+    },
+    {
+      "year": 2026
+    },
+    {
+      "year": 2027
+    },
+    {
+      "year": 2028
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 1 - Default adjustment by vintage phase (Table 9)",
+    "market_leakage_option": "Option 2 - Conservative default (2% of BE - AE)"
+  },
+  "monitoring_and_other": {
+    "monitoring_plan": "Village-level women monitors visit every household at least quarterly with a mobile application; online project database.",
+    "sampling_plan": "Baseline KPT in 50 households; usage by census; annual sample survey for the other indicators.",
+    "kpt_protocol": "Kitchen test on 3 consecutive days (PDD B.4)",
+    "seasonality_and_space_heating": "Wood is also used for fodder preparation and bath water in winter; no space heating is claimed.",
+    "qa_qc_procedures": "ASSUMPTION: enumerator training, scale checks with certified weights, double data entry and outlier review."
+  }
+}

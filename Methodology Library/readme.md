@@ -55,6 +55,7 @@ This folder contains sub folders for each Methodology and their authors (with ma
 8. Gold Standard Afforestation / Reforestation - Envision
 9. Gold Standard Carbon Sequestration through Accelerated Carbonation of Concrete Aggregate - Envision
 10. GCCM001 - Envision
+11. Gold Standard RECH v5.0 (Reduced Emissions from Cooking and Heating) with Methodology Tools 05, 06 and 07 - Climate Solutions
     
 ### Emission Policies
 

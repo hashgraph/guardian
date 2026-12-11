@@ -1,0 +1,120 @@
+{
+  "report_information": {
+    "activity_title": "Fixed two-pot wood stoves, micro scale, Uganda - TEST DATA built from public documents of a real project (names changed)",
+    "gs_id": "TEST-R5",
+    "monitoring_report_version": "1.0",
+    "monitoring_period_start": "2023-10-01",
+    "monitoring_period_end": "2024-09-30",
+    "host_country": "Uganda",
+    "host_country_ssa_or_ldc": "Yes",
+    "activity_scale": "Micro scale (<= 10,000 tCO2e per year)",
+    "crediting_period_number": 1
+  },
+  "vintages": [
+    {
+      "year": 2023
+    },
+    {
+      "year": 2024
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 1 - Default adjustment by vintage phase (Table 9)",
+    "market_leakage_option": "Option 2 - Conservative default (2% of BE - AE)"
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Three-stone fire / fixed two-pot stove",
+      "baseline": {
+        "baseline_scenario_name": "Rural households cooking on a three-stone fire",
+        "baseline_description": "Three-stone fire or simple brick stove burning firewood, efficiency set at 10%.",
+        "end_user_type": "Household",
+        "target_population": 1900,
+        "baseline_option": "Option B - Default consumption (micro/small scale, woody biomass)",
+        "household_size": 8,
+        "household_size_source": "Derived from the default baseline of 4.0 t per household and year (0.5 t per person)",
+        "fnrb": 0.88,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "fuels": [
+          {
+            "fuel_name": "Firewood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 0,
+            "households_using_pct": 100,
+            "observed_households_using_pct": 100
+          }
+        ]
+      },
+      "activity": {
+        "activity_scenario_name": "In-situ two-pot brick stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type B - Efficiency improvement, default or MSL baseline (Option B or C)",
+        "technology_description": "Fixed two-pot stove built in the kitchen, 28.75% efficiency.",
+        "efficiency_class": "Other wood cookstove (minimum 25%)",
+        "thermal_efficiency_pct": 28.75,
+        "useful_energy_output_kw": 3,
+        "technical_lifetime_years": 5,
+        "technical_lifetime_evidence": "ASSUMPTION: not stated in the monitoring report",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Firewood",
+            "fuel_type": "Wood (fuelwood)",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)"
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 16.367343191\nHH-002; 3; 25.341101307\nHH-003; 3; 17.016992819\nHH-004; 4; 19.438291235\nHH-005; 3; 9.193297571\nHH-006; 3; 11.261365306\nHH-007; 4; 25.458766013\nHH-008; 3; 8.836902932\nHH-009; 4; 34.062178482\nHH-010; 3; 10.159277591\nHH-011; 4; 17.691528568\nHH-012; 4; 19.556925168\nHH-013; 4; 13.337202816\nHH-014; 4; 29.325974085\nHH-015; 3; 9.217166940\nHH-016; 4; 10.944247967\nHH-017; 3; 15.933986450\nHH-018; 3; 12.146429502\nHH-019; 3; 9.624923114\nHH-020; 4; 13.240756622\nHH-021; 4; 28.169238913\nHH-022; 4; 6.993466698\nHH-023; 4; 21.252924375\nHH-024; 3; 14.633718499\nHH-025; 4; 10.907148253\nHH-026; 3; 8.508492709\nHH-027; 3; 11.718241052\nHH-028; 4; 16.654861139\nHH-029; 3; 7.584582562\nHH-030; 4; 10.797914427\nHH-031; 4; 12.554623176\nHH-032; 3; 16.703557019\nHH-033; 4; 15.921596009\nHH-034; 3; 12.049327878\nHH-035; 3; 9.574370309\nHH-036; 4; 18.521535241\nHH-037; 3; 14.043307695\nHH-038; 3; 11.075014539\nHH-039; 4; 18.531020060\nHH-040; 3; 7.919709022\nHH-041; 4; 16.122458466\nHH-042; 4; 17.384630853\nHH-043; 3; 6.945983269\nHH-044; 3; 10.352678869\nHH-045; 3; 9.916618815\nHH-046; 3; 9.141653669\nHH-047; 3; 16.934641237\nHH-048; 3; 7.258334678\nHH-049; 3; 6.044189847\nHH-050; 4; 14.371708254\nHH-051; 4; 12.470196708\nHH-052; 4; 21.914113959\nHH-053; 4; 19.070412962\nHH-054; 3; 18.183916237\nHH-055; 4; 14.836985345\nHH-056; 3; 16.996431506\nHH-057; 3; 13.465183834\nHH-058; 3; 10.912490333\nHH-059; 3; 11.595373002\nHH-060; 3; 9.787203147"
+      },
+      "p_kpt_date": "2024-05-15",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "technology_days_source": "Direct - total technology-days from the activity database",
+      "monitoring_years": [
+        {
+          "year": 2023,
+          "technology_days_direct": 172316,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2024,
+          "technology_days_direct": 513202,
+          "units_disseminated": 137
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Age 0-1 year (built 2023-2024)",
+          "units_operational": 137,
+          "sample_size": 30,
+          "usage_rate": 0.97
+        },
+        {
+          "cohort_label": "Age 1-2 years (built 2022-2023)",
+          "units_operational": 585,
+          "sample_size": 27,
+          "usage_rate": 0.85
+        },
+        {
+          "cohort_label": "Age 2-3 years (built 2021-2022)",
+          "units_operational": 558,
+          "sample_size": 33,
+          "usage_rate": 0.97
+        },
+        {
+          "cohort_label": "Age 3-4 years (built 2019-2021)",
+          "units_operational": 593,
+          "sample_size": 60,
+          "usage_rate": 0.95
+        }
+      ],
+      "stove_stacking_summary": "Use of the baseline stove, or of any other stove, in 1% to 6% of the cooking, by age group.",
+      "observed_household_size": 8
+    }
+  ]
+}

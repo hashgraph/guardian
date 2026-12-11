@@ -1,0 +1,198 @@
+{
+  "report_information": {
+    "activity_title": "SYNTHETIC EXAMPLE - Charcoal to pellet fuel switch",
+    "gs_id": "GS-TEST-0002",
+    "monitoring_report_version": "1.0",
+    "monitoring_period_start": "2028-01-01",
+    "monitoring_period_end": "2029-12-31",
+    "host_country": "Togo",
+    "host_country_ssa_or_ldc": "Yes",
+    "activity_scale": "Small scale (<= 180 GWhth per year energy savings)",
+    "crediting_period_number": 1
+  },
+  "vintages": [
+    {
+      "year": 2028
+    },
+    {
+      "year": 2029
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 2 - SUMs-based adjustment (Eq. 24)",
+    "hawthorne_ptc_normal": 1.74,
+    "hawthorne_ptc_kpt": 1.92,
+    "market_leakage_option": "Option 3 - Detailed assessment (sum of quantified sources)",
+    "market_leakage_sources": [
+      {
+        "source_description": "Reuse of displaced charcoal stoves outside the boundary",
+        "leakage_t": 12.5,
+        "vintage_year": 2028,
+        "evidence": "Leakage survey 2028 (synthetic)"
+      },
+      {
+        "source_description": "Fuel availability market effect",
+        "leakage_t": 4,
+        "vintage_year": 2028
+      },
+      {
+        "source_description": "Reuse of displaced charcoal stoves outside the boundary",
+        "leakage_t": 9,
+        "vintage_year": 2029,
+        "evidence": "Leakage survey 2029 (synthetic)"
+      }
+    ]
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Peri-urban charcoal / pellet gasifier",
+      "baseline": {
+        "baseline_scenario_name": "Peri-urban charcoal users",
+        "baseline_description": "Traditional metal charcoal stoves; charcoal purchased in local markets.",
+        "end_user_type": "Household",
+        "target_population": 800,
+        "baseline_survey_sample_size": 90,
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 4.6,
+        "fnrb": 0.42,
+        "fnrb_source": "A6.4 fNRB tool (default values)",
+        "fnrb_update_frequency": "Updated biennially",
+        "threshold_justification": "Independent national charcoal consumption survey (synthetic reference) supports consumption above the threshold.",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "charcoal_ef_basis": "Including charcoal production, WCCF 6:1 (355.36 tCO2/TJ; 89.68 tCO2e/TJ) - Sub-Saharan Africa and LDCs only",
+            "households_using_pct": 95,
+            "observed_households_using_pct": 92
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 16.171362688\nHH-002; 3; 12.272909755\nHH-003; 4; 24.592058069\nHH-004; 3; 18.512679644\nHH-005; 4; 16.365075308\nHH-006; 3; 13.680862460\nHH-007; 3; 19.022336775\nHH-008; 4; 51.613078794\nHH-009; 4; 25.260665721\nHH-010; 4; 31.267906455\nHH-011; 4; 12.137612666\nHH-012; 4; 9.640471904\nHH-013; 4; 46.095318313\nHH-014; 4; 36.538169475\nHH-015; 4; 25.616374479\nHH-016; 3; 12.773904696\nHH-017; 4; 19.456281452\nHH-018; 3; 22.548442457\nHH-019; 4; 23.189555412\nHH-020; 4; 23.614498094\nHH-021; 4; 23.567406476\nHH-022; 4; 15.065002256\nHH-023; 4; 11.105379177\nHH-024; 4; 19.191212673\nHH-025; 4; 21.177144875\nHH-026; 4; 18.978933290\nHH-027; 3; 44.524351479\nHH-028; 4; 10.884845800\nHH-029; 3; 14.324323518\nHH-030; 4; 32.450837501\nHH-031; 3; 8.420156413\nHH-032; 4; 15.657541494\nHH-033; 4; 26.904588896\nHH-034; 3; 24.856636460\nHH-035; 4; 51.224043289\nHH-036; 4; 9.834542617\nHH-037; 4; 33.101190369\nHH-038; 4; 15.734747168\nHH-039; 4; 10.643792363\nHH-040; 3; 15.376511597\nHH-041; 4; 22.079604905\nHH-042; 4; 15.206443441\nHH-043; 3; 57.493197508\nHH-044; 3; 8.115849959\nHH-045; 3; 30.161782930\nHH-046; 4; 15.239533043\nHH-047; 3; 18.179748094\nHH-048; 4; 27.558258460\nHH-049; 4; 17.605334011\nHH-050; 4; 43.351368883\nHH-051; 3; 22.072479319\nHH-052; 4; 15.031589434"
+      },
+      "activity": {
+        "activity_scenario_name": "Pellet gasifier stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type C - Fuel switch, KPT baseline (Option A)",
+        "technology_description": "Forced-draft gasifier stove using renewable biomass pellets (synthetic).",
+        "efficiency_class": "Other wood cookstove (minimum 25%)",
+        "thermal_efficiency_pct": 42,
+        "useful_energy_output_kw": 2.5,
+        "technical_lifetime_years": 6,
+        "emef_source": "Activity-specific lifecycle assessment (validated by VVB)",
+        "emef_t_per_unit": 0.031,
+        "embodied_pathway": "Amortized - distributed evenly over 5 years (Eq. 19; technical lifetime >= 5 years only)",
+        "fuels": [
+          {
+            "fuel_name": "Biomass pellets",
+            "fuel_type": "Other biomass (e.g. agricultural residues, dung, pellets, briquettes)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0173,
+            "ef_co2_t_per_tj": 100,
+            "ef_non_co2_t_per_tj": 6.1,
+            "parameter_justification": "Synthetic values for testing."
+          },
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "charcoal_ef_basis": "Including charcoal production, WCCF 6:1 (355.36 tCO2/TJ; 89.68 tCO2e/TJ) - Sub-Saharan Africa and LDCs only",
+            "stove_efficiency_pct": 25
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 8.880095341; 3.738987512\nHH-002; 3; 6.160335591; 2.593825512\nHH-003; 4; 4.830796809; 2.034019709\nHH-004; 4; 10.550612008; 4.442362951\nHH-005; 3; 9.258385728; 3.898267675\nHH-006; 4; 5.116074034; 2.154136435\nHH-007; 3; 5.968402197; 2.513011451\nHH-008; 3; 4.807995748; 2.024419262\nHH-009; 4; 9.126662065; 3.842805080\nHH-010; 3; 2.569666551; 1.081964864\nHH-011; 4; 9.780793719; 4.118228934\nHH-012; 4; 7.240413180; 3.048595023\nHH-013; 4; 3.380476608; 1.423358572\nHH-014; 3; 5.881073822; 2.476241609\nHH-015; 3; 8.106202218; 3.413137776\nHH-016; 4; 8.784707210; 3.698824088\nHH-017; 4; 4.210423130; 1.772809739\nHH-018; 3; 5.313697417; 2.237346281\nHH-019; 4; 7.786115462; 3.278364405\nHH-020; 4; 7.519289433; 3.166016603\nHH-021; 4; 5.327675617; 2.243231839\nHH-022; 3; 6.145182444; 2.587445240\nHH-023; 4; 5.784915539; 2.435753911\nHH-024; 4; 6.676981088; 2.811360458\nHH-025; 4; 4.310586859; 1.814983941\nHH-026; 4; 3.729226521; 1.570200640\nHH-027; 4; 13.626101220; 5.737305777\nHH-028; 4; 10.901859643; 4.590256692\nHH-029; 3; 5.372533337; 2.262119300\nHH-030; 3; 3.463154440; 1.458170291\nHH-031; 4; 9.957265781; 4.192532960\nHH-032; 3; 10.916620862; 4.596471942\nHH-033; 4; 6.923695337; 2.915240142\nHH-034; 4; 8.483767688; 3.572112711\nHH-035; 4; 8.461732492; 3.562834734\nHH-036; 3; 2.559900553; 1.077852865\nHH-037; 4; 18.177113911; 7.653521647\nHH-038; 3; 3.969334331; 1.671298665\nHH-039; 4; 15.246305425; 6.419497021\nHH-040; 3; 5.953555760; 2.506760320\nHH-041; 3; 10.577007895; 4.453477008\nHH-042; 4; 6.628557774; 2.790971694\nHH-043; 4; 7.081937994; 2.981868629\nHH-044; 3; 3.833355959; 1.614044614\nHH-045; 4; 4.686938577; 1.973447822\nHH-046; 3; 3.153060220; 1.327604303\nHH-047; 4; 6.066398089; 2.554272879\nHH-048; 4; 5.680138632; 2.391637319\nHH-049; 4; 6.294867474; 2.650470515\nHH-050; 3; 4.534799081; 1.909389087\nHH-051; 3; 6.176069150; 2.600450168\nHH-052; 3; 3.438423857; 1.447757414\nHH-053; 3; 4.737683599; 1.994814147\nHH-054; 4; 7.119615194; 2.997732713\nHH-055; 3; 4.324454353; 1.820822885"
+      },
+      "p_kpt_date": "2028-03-10",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total emissions (fuel x NCV x emission factor)",
+      "technology_days_source": "Batches - computed from commissioning batches (Tool 07 Eq. 3)",
+      "monitoring_years": [
+        {
+          "year": 2028,
+          "units_disseminated": 2000,
+          "units_prior_amortizing": 4000,
+          "ae_non_activity_devices_t": 3.2
+        },
+        {
+          "year": 2029,
+          "units_disseminated": 1500,
+          "units_prior_amortizing": 6000,
+          "ae_non_activity_devices_t": 2.1
+        }
+      ],
+      "batches": [
+        {
+          "batch_label": "2027-H1",
+          "commissioning_date": "2027-06-30",
+          "units": 1500
+        },
+        {
+          "batch_label": "2027-H2",
+          "commissioning_date": "2027-12-31",
+          "units": 2500
+        },
+        {
+          "batch_label": "2028-03",
+          "commissioning_date": "2028-03-31",
+          "units": 1200
+        },
+        {
+          "batch_label": "2028-09",
+          "commissioning_date": "2028-09-30",
+          "units": 800
+        },
+        {
+          "batch_label": "2029-04",
+          "commissioning_date": "2029-04-30",
+          "units": 1500
+        },
+        {
+          "batch_label": "Replaced units",
+          "commissioning_date": "2027-06-30",
+          "units": 40,
+          "end_date": "2028-05-01"
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Mandatory level (claimable usage rate capped at 75%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Age 0-1 year",
+          "vintage_year": 2028,
+          "units_operational": 2000,
+          "sample_size": 60,
+          "usage_rate": 0.9
+        },
+        {
+          "cohort_label": "Age 1-2 years",
+          "vintage_year": 2028,
+          "units_operational": 4000,
+          "sample_size": 60,
+          "usage_rate": 0.7
+        },
+        {
+          "cohort_label": "Age 0-1 year",
+          "vintage_year": 2029,
+          "units_operational": 1500,
+          "sample_size": 60,
+          "usage_rate": 0.88
+        },
+        {
+          "cohort_label": "Age 1-2 years",
+          "vintage_year": 2029,
+          "units_operational": 2000,
+          "sample_size": 60,
+          "usage_rate": 0.78
+        },
+        {
+          "cohort_label": "Age 2-3 years",
+          "vintage_year": 2029,
+          "units_operational": 4000,
+          "sample_size": 60,
+          "usage_rate": 0.66
+        }
+      ],
+      "observed_household_size": 4.3
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+id: gold-standard-rech-v5
+name: Gold Standard RECH v5.0 - Reduced Emissions from Cooking and Heating
+version: "1.0.0"
+description: >
+  Guardian implementation of the Gold Standard for the Global Goals methodology
+  "Reduced Emissions from Cooking and Heating (RECH)" V5.0 (GS4GG PAA M400-08,
+  formerly TPDDTEC), including Methodology Tool 05 (Downward Adjustment Factor),
+  Tool 06 (Common Practice Analysis) and the optional Tool 07 D-SMART for
+  digital kitchen performance tests and continuous stove monitoring. Emission
+  reductions from improved cookstoves and other decentralized thermal energy
+  technologies are quantified from field measurements and issued as GSVERs.
+policy_type: standard-implementation
+status: candidate
+license: Apache-2.0
+category: carbon-credits
+authors:
+  - name: Climate Solutions
+    type: organization
+tags:
+  - gold-standard
+  - cookstoves
+  - clean-energy
+  - mrv
+  - monitoring
+  - additionality
+  - ver
+standard_body: Gold Standard
+methodology_id: GS4GG PAA M400-08
+methodology_version: "5.0"
+token_type: GSVER
+token_standard: fungible
+registry_status: none
+sdg_alignment: [13]
+sector: energy
+guardian_version_min: "3.8.0"
+hedera_timestamp: "1796916038.796129083"
+roles:
+  - Project_Proponent
+  - VVB
+  - Technical Advisory Committee
+  - NGO Supporters
+  - Gold Standard
+resources:
+  - type: methodology
+    label: "Gold Standard - Reduced Emissions from Cooking and Heating (RECH) V5.0, GS4GG PAA M400-08, published 05/05/2026"
+    url: "https://globalgoals.goldstandard.org/"
+  - type: tool
+    label: "GS4GG Methodology Tool 05 - Downward Adjustment Factor Determination V1.0, GS4GG PAA MT400-05"
+    url: "https://globalgoals.goldstandard.org/"
+  - type: tool
+    label: "GS4GG Methodology Tool 06 - Common Practice Analysis V1.0, GS4GG PAA MT400-06"
+    url: "https://globalgoals.goldstandard.org/"
+  - type: tool
+    label: "GS4GG Methodology Tool 07 - Digital Stove Monitoring, Analysis and Reporting Tool (D-SMART) V1.0, GS4GG PAA MT400-07"
+    url: "https://globalgoals.goldstandard.org/"
+  - type: demo-guide
+    label: "Guardian Methodology Digitization Handbook"
+    url: "https://guardian.hedera.com/docs/develop/methodology-digitalization/methodology-digitization-handbook"
