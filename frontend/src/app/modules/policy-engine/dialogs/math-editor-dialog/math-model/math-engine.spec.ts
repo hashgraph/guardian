@@ -67,3 +67,18 @@ describe('MathEngine table output validation', () => {
         expect(engine.validate()).toBeNull();
     });
 });
+
+describe('MathEngine table of one entry', () => {
+    it('accepts a formula with TableAt', () => {
+        const engine = new MathEngine();
+        engine.addVariable('vP', 'entries.P.value').update();
+        const formula = engine.addFormula(
+            'total',
+            '\\sum_{n=1}^{2}\\sum{\\operatorname{TableAt}\\left(\\operatorname{vP},n\\right)}'
+        );
+        formula.update();
+
+        expect(engine.validate()).toBeNull();
+        expect(formula.error).toBeFalsy();
+    });
+});

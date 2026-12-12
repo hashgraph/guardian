@@ -518,3 +518,130 @@ describe('MathContext Table columns', () => {
         ]);
     });
 });
+
+describe('MathContext table of one entry', () => {
+    function link(name: string, path: string): FieldLink {
+        const item = new FieldLink(name, path);
+        item.schema = 'schema';
+        item.update();
+        return item;
+    }
+
+    function formula(name: string, body: string): MathFormula {
+        const item = new MathFormula(name, body);
+        item.update();
+        return item;
+    }
+
+    function documents(document: any): DocumentMap {
+        const result = new DocumentMap();
+        result.addDocument({ schema: 'schema', document });
+        return result;
+    }
+
+    function valueTable(values: string[]): any {
+        return {
+            type: 'table',
+            columnKeys: ['value'],
+            columnNames: ['Value'],
+            rows: values.map((value) => ({ value }))
+        };
+    }
+
+    function tableAt(name: string, ...indices: (number | string)[]): string {
+        return `\\operatorname{TableAt}\\left(\\operatorname{${name}},${indices.join(',')}\\right)`;
+    }
+
+    it('takes the table of one entry the same way as the running policy', () => {
+        const context = new MathContext([
+            link('vP', 'entries.P.value'),
+            formula('second', `\\sum{${tableAt('vP', 2)}}`),
+            formula('perEntry', `\\sum_{n=1}^{2}\\sum{${tableAt('vP', 'n')}}`),
+            formula('joined', '\\sum{\\operatorname{vP}}')
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ P: valueTable(['10', '20', '30']) }, { P: valueTable(['10', '20', '30']) }]
+        }));
+
+        expect(result.scope.second).toBe(60);
+        expect(result.scope.perEntry).toBe(120);
+        expect(result.scope.joined).toBe(120);
+        expect(context.getWarnings()).toEqual([]);
+    });
+
+    it('keeps entry numbers when a table is missing in one entry, and gives NaN for no such entry', () => {
+        const context = new MathContext([
+            link('vQ', 'entries.Q.value'),
+            formula('first', `\\sum{${tableAt('vQ', 1)}}`),
+            formula('second', `\\sum{${tableAt('vQ', 2)}}`),
+            formula('third', `\\sum{${tableAt('vQ', 3)}}`)
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ Q: valueTable(['1', '2', '3']) }, { P: valueTable(['5']) }]
+        }));
+
+        expect(result.scope.first).toBe(6);
+        expect(result.scope.second).toBe(0);
+        expect(Number.isNaN(result.scope.third)).toBe(true);
+    });
+
+    it('reads a table two levels deep, one number per level', () => {
+        const context = new MathContext([
+            link('vP', 'outer.inner.P.value'),
+            formula('joined', '\\sum{\\operatorname{vP}}'),
+            formula('innerTwo', `\\sum{${tableAt('vP', 1, 2)}}`),
+            formula('outerOne', `\\sum{${tableAt('vP', 1)}}`)
+        ]);
+
+        const result = context.setDocument(documents({
+            outer: [
+                { inner: [{ P: valueTable(['1']) }, { P: valueTable(['2', '3']) }] },
+                { inner: [{ P: valueTable(['4']) }] }
+            ]
+        }));
+
+        expect(result.scope.joined).toBe(10);
+        expect(result.scope.innerTwo).toBe(5);
+        expect(result.scope.outerOne).toBe(6);
+    });
+});
+
+describe('MathContext table of one entry when an entry misses the whole object', () => {
+    it('keeps the table of entry A when entry B has no dataParameterQ object', () => {
+        const link = new FieldLink('vQ', 'entries.params.dataParameterQ.valueAppliedFor.value');
+        link.schema = 'schema';
+        link.update();
+        const first = new MathFormula('first', '\\sum{\\operatorname{TableAt}\\left(\\operatorname{vQ},1\\right)}');
+        first.update();
+        const second = new MathFormula('second', '\\sum{\\operatorname{TableAt}\\left(\\operatorname{vQ},2\\right)}');
+        second.update();
+        const documents = new DocumentMap();
+        documents.addDocument({
+            schema: 'schema',
+            document: {
+                entries: [
+                    {
+                        params: {
+                            dataParameterQ: {
+                                valueAppliedFor: {
+                                    type: 'table',
+                                    columnKeys: ['value'],
+                                    columnNames: ['Value'],
+                                    rows: [{ value: '1' }, { value: '2' }, { value: '3' }]
+                                }
+                            }
+                        }
+                    },
+                    { params: {} }
+                ]
+            }
+        });
+
+        const result = new MathContext([link, first, second]).setDocument(documents);
+
+        expect(result.scope.first).toBe(6);
+        expect(result.scope.second).toBe(0);
+    });
+});

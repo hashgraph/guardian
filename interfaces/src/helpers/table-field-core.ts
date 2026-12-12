@@ -10,6 +10,16 @@ export interface ITableFormulaColumn {
     values: unknown[];
 }
 
+export interface ITableFormulaEntry {
+    values: unknown[];
+}
+
+export type TableFormulaEntries = ITableFormulaEntry | TableFormulaEntries[];
+
+export interface ITableFormulaEntryColumn extends ITableFormulaColumn {
+    entries: TableFormulaEntries;
+}
+
 export interface ITableFormulaNumbers {
     values: number[];
     replacements: number;
@@ -91,25 +101,79 @@ function resolveOneTableFormulaColumn(
     };
 }
 
-export function resolveTableFormulaColumn(
+function collectTableFormulaEntries(
+    value: unknown,
+    columnKey: string,
+    tablesPack: TableFormulaPack | undefined,
+    found: ITableFormulaColumn[]
+): TableFormulaEntries {
+    if (Array.isArray(value)) {
+        return value.map((item) => collectTableFormulaEntries(item, columnKey, tablesPack, found));
+    }
+
+    const column = resolveOneTableFormulaColumn(value, columnKey, tablesPack);
+    if (column) {
+        found.push(column);
+    }
+
+    return { values: column ? column.values : [] };
+}
+
+function joinTableFormulaEntries(entries: TableFormulaEntries): unknown[] {
+    if (Array.isArray(entries)) {
+        return entries.flatMap((entry) => joinTableFormulaEntries(entry));
+    }
+
+    return entries.values;
+}
+
+function readTableFormulaPath(value: unknown, keys: string[], index: number): unknown {
+    if (index >= keys.length) {
+        return value;
+    }
+
+    if (value === null || typeof value !== 'object') {
+        return undefined;
+    }
+
+    const result: unknown = Reflect.get(value, keys[index]);
+    if (Array.isArray(result)) {
+        return result.map((item) => readTableFormulaPath(item, keys, index + 1));
+    }
+
+    return readTableFormulaPath(result, keys, index + 1);
+}
+
+export function getTableFormulaValueByPath(document: unknown, path: string): unknown {
+    return readTableFormulaPath(document, path.split('.'), 0);
+}
+
+export function getTableFormulaSources(value: unknown): unknown[] {
+    if (Array.isArray(value)) {
+        return value.flatMap((item) => getTableFormulaSources(item));
+    }
+
+    return [value];
+}
+
+export function resolveTableFormulaEntries(
     value: unknown,
     columnKey: string,
     tablesPack?: TableFormulaPack,
     maxRows: number = TABLE_FORMULA_MAX_ROWS
-): ITableFormulaColumn | null {
-    const sources = Array.isArray(value) ? value : [value];
-    const columns = sources
-        .map((source) => resolveOneTableFormulaColumn(source, columnKey, tablesPack))
-        .filter((column): column is ITableFormulaColumn => column !== null);
+): ITableFormulaEntryColumn | null {
+    const columns: ITableFormulaColumn[] = [];
+    const entries = collectTableFormulaEntries(value, columnKey, tablesPack, columns);
 
     if (columns.length === 0) {
         return null;
     }
 
-    const result: ITableFormulaColumn = {
+    const result: ITableFormulaEntryColumn = {
         key: columnKey,
         name: columns[0].name,
-        values: columns.flatMap((column) => column.values)
+        values: columns.flatMap((column) => column.values),
+        entries
     };
 
     if (result.values.length > maxRows) {
@@ -120,6 +184,46 @@ export function resolveTableFormulaColumn(
     }
 
     return result;
+}
+
+export function resolveTableFormulaColumn(
+    value: unknown,
+    columnKey: string,
+    tablesPack?: TableFormulaPack,
+    maxRows: number = TABLE_FORMULA_MAX_ROWS
+): ITableFormulaColumn | null {
+    const column = resolveTableFormulaEntries(value, columnKey, tablesPack, maxRows);
+    if (!column) {
+        return null;
+    }
+
+    return {
+        key: column.key,
+        name: column.name,
+        values: column.values
+    };
+}
+
+export function pickTableFormulaEntries(
+    entries: TableFormulaEntries,
+    indices: number[]
+): unknown[] | null {
+    let node: TableFormulaEntries = Array.isArray(entries) ? entries : [entries];
+
+    for (const index of indices) {
+        if (!Array.isArray(node) || !Number.isInteger(index) || index === 0) {
+            return null;
+        }
+
+        const position = index > 0 ? index - 1 : node.length + index;
+        if (position < 0 || position >= node.length) {
+            return null;
+        }
+
+        node = node[position];
+    }
+
+    return joinTableFormulaEntries(node);
 }
 
 export function getTableFormulaScalar(value: unknown): number | string {
