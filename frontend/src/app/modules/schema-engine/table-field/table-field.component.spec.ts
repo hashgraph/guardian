@@ -1,6 +1,7 @@
 import { TableFormulaButtonComponent } from '../../common/table-dialog/table-formula-button.component';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FormControl } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Tooltip, TooltipModule } from 'primeng/tooltip';
@@ -209,6 +210,62 @@ describe('TableFieldComponent', () => {
 
         expect(deleted).toEqual([]);
     });
+    describe('browser key of an imported table', () => {
+        const importInto = async (value: string | null): Promise<{ idbKey: string; stored: string[] }> => {
+            const stored: string[] = [];
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                declarations: [TableFieldComponent],
+                providers: [
+                    { provide: DialogService, useValue: {} },
+                    { provide: CsvService, useValue: { parseCsvToTable: () => ({ columnKeys: ['C1'], rows: [{ C1: '1' }] }) } },
+                    { provide: ArtifactService, useValue: {} },
+                    {
+                        provide: IndexedDbRegistryService,
+                        useValue: {
+                            registerStores: () => Promise.resolve(),
+                            put: async (_db: string, _store: string, record: { id: string }) => {
+                                stored.push(record.id);
+                            },
+                        },
+                    },
+                    { provide: GzipService, useValue: { gzip: async (file: File) => file } },
+                    { provide: IPFSService, useValue: {} },
+                ],
+                schemas: [CUSTOM_ELEMENTS_SCHEMA],
+            });
+            const component = TestBed.createComponent(TableFieldComponent).componentInstance;
+            const control = new FormControl<string | null>(value);
+            component.item = { name: 'valueAppliedFor', field: {}, control } as any;
+            component.policyId = 'p1';
+            component.blockId = 'b1';
+
+            await component.onFileChange({ target: { files: [new File(['C1\n1'], 'p.csv')], value: '' } } as any);
+
+            return { idbKey: JSON.parse(String(control.value)).idbKey, stored };
+        };
+
+        it('gives two tables with the same field name different keys under the policy prefix', async () => {
+            const first = await importInto(null);
+            const second = await importInto(null);
+
+            expect(first.idbKey.startsWith('p1__b1__')).toBe(true);
+            expect(second.idbKey.startsWith('p1__b1__')).toBe(true);
+            expect(first.idbKey).not.toBe(second.idbKey);
+            expect(first.idbKey).not.toContain('valueAppliedFor');
+            expect(first.stored).toEqual([first.idbKey]);
+        });
+
+        it('keeps the key a table already has', async () => {
+            const existing = JSON.stringify({ type: 'table', columnKeys: ['C1'], rows: [], idbKey: 'p1__b1__valueAppliedFor__0' });
+
+            const result = await importInto(existing);
+
+            expect(result.idbKey).toBe('p1__b1__valueAppliedFor__0');
+            expect(result.stored).toEqual(['p1__b1__valueAppliedFor__0']);
+        });
+    });
+
     it('exposes declared column actions before data exists and leaves undeclared columns without Fx', () => {
         const component = build();
         component.item = { name: 'table', field: { tableColumns: declared } } as any;

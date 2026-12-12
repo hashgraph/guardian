@@ -12,6 +12,7 @@ import {DB_NAME, STORES_NAME} from "../constants";
 export class TablePersistenceService {
     private draftMode = false;
     private pendingGridFsFiles: { fileId: string; idbKey: string }[] = [];
+    private uploadedByKey = new Map<string, { fileId: string; cid: string | null }>();
 
     constructor(
         private artifactService: ArtifactService,
@@ -23,6 +24,7 @@ export class TablePersistenceService {
     public async persistTablesInDocument(root: unknown, isDryRun: boolean, policyId: string = '', blockId: string = '', draft: boolean = false): Promise<void> {
         this.draftMode = draft;
         this.pendingGridFsFiles = [];
+        this.uploadedByKey.clear();
         await this.visitNode(root, isDryRun);
     }
 
@@ -140,6 +142,11 @@ export class TablePersistenceService {
             return input;
         }
 
+        const uploaded = idbKey ? this.uploadedByKey.get(idbKey) : undefined;
+        if (uploaded) {
+            return this.buildCompactTableJson(uploaded.fileId, uploaded.cid, parsed.columnKeys, parsed.columnNames);
+        }
+
         let fileFromIndexedDb: File | null = null;
         if (idbKey) {
             fileFromIndexedDb = await this.readFileFromIndexedDb(idbKey);
@@ -148,6 +155,7 @@ export class TablePersistenceService {
         if (fileFromIndexedDb) {
             const fileId = await this.uploadToGridFs(fileFromIndexedDb, idbKey ?? "", existingFileId);
             const cid = await this.uploadToIpfs(fileFromIndexedDb, isDryRun);
+            this.uploadedByKey.set(idbKey ?? "", { fileId, cid });
             await this.deleteFromIndexedDb(idbKey);
             return this.buildCompactTableJson(fileId, cid, parsed.columnKeys, parsed.columnNames);
         }

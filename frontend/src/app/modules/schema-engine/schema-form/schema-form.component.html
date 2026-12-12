@@ -131,7 +131,7 @@
                         [item]="item"
                         [formulaActions]="getTableFormulaActions(item)"
                         [required]="item.required"
-                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || item.control?.disabled"
                         [policyId]="policyId"
                         [blockId]="blockId"
                       ></table-field>

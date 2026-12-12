@@ -121,6 +121,92 @@ describe('TablePersistenceService rollback of a failed submit', () => {
     });
 });
 
+describe('TablePersistenceService — one upload per browser key', () => {
+    const blob = new Blob(['zipped'], { type: 'application/gzip' });
+    let service: TablePersistenceService;
+    let upsertFile: Mock;
+    let addFileDirect: Mock;
+    let stored: Set<string>;
+
+    beforeEach(() => {
+        let uploads = 0;
+        upsertFile = vi.fn(() => of({ fileId: `f${++uploads}` }));
+        addFileDirect = vi.fn(() => of(`c${uploads}`));
+        stored = new Set<string>();
+        TestBed.configureTestingModule({
+            providers: [
+                TablePersistenceService,
+                { provide: ArtifactService, useValue: { upsertFile } },
+                { provide: IPFSService, useValue: { addFileDirect } },
+                {
+                    provide: IndexedDbRegistryService,
+                    useValue: {
+                        get: async (_db: string, _store: string, key: string) => stored.has(key) ? { blob, originalName: 'table.csv.gz' } : null,
+                        delete: async (_db: string, _store: string, key: string) => {
+                            stored.delete(key);
+                        },
+                    },
+                },
+                { provide: GzipService, useValue: {} },
+            ],
+        });
+        service = TestBed.inject(TablePersistenceService);
+    });
+
+    const table = (idbKey: string, valueKey: string): string => JSON.stringify({
+        type: 'table',
+        idbKey,
+        columnKeys: ['year', valueKey],
+        columnNames: ['Year', valueKey],
+    });
+
+    it('gives every table its own file when the keys differ', async () => {
+        stored.add('p1__b1__a');
+        stored.add('p1__b1__b');
+        const document: Record<string, unknown> = {
+            entries: [
+                { valueAppliedFor: table('p1__b1__a', 'valP') },
+                { valueAppliedFor: table('p1__b1__b', 'valP') },
+            ],
+        };
+
+        await service.persistTablesInDocument(document, false);
+
+        const entries = document['entries'] as { valueAppliedFor: string }[];
+        expect(JSON.parse(entries[0].valueAppliedFor).fileId).toBe('f1');
+        expect(JSON.parse(entries[1].valueAppliedFor).fileId).toBe('f2');
+        expect(upsertFile).toHaveBeenCalledTimes(2);
+    });
+
+    it('uploads once and gives the same file to two tables that share one key', async () => {
+        stored.add('p1__b1__shared');
+        const document: Record<string, unknown> = {
+            source: table('p1__b1__shared', 'valP'),
+            copy: table('p1__b1__shared', 'valP'),
+        };
+
+        await service.persistTablesInDocument(document, false);
+
+        const expected = { type: 'table', fileId: 'f1', cid: 'c1', columnNames: ['Year', 'valP'], columnKeys: ['year', 'valP'] };
+        expect(JSON.parse(String(document['source']))).toEqual(expected);
+        expect(JSON.parse(String(document['copy']))).toEqual(expected);
+        expect(upsertFile).toHaveBeenCalledTimes(1);
+        expect(addFileDirect).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets the uploads of an earlier submit', async () => {
+        stored.add('p1__b1__a');
+        await service.persistTablesInDocument({ field0: table('p1__b1__a', 'valP') }, false);
+        stored.add('p1__b1__a');
+        const document: Record<string, unknown> = { field0: table('p1__b1__a', 'valP') };
+
+        await service.persistTablesInDocument(document, false);
+
+        expect(JSON.parse(String(document['field0'])).fileId).toBe('f2');
+        expect(upsertFile).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('TablePersistenceService — tables inline for a preview', () => {
     const blob = new Blob(['zipped']);
     let service: TablePersistenceService;

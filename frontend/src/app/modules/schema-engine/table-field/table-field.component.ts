@@ -554,8 +554,7 @@ export class TableFieldComponent implements OnInit, OnDestroy {
     }
 
     private generateFreshIdbKey(): string {
-        const index = (this.item as any)?.index ?? 0;
-        return `${this.policyId}__${this.blockId}__${this.item.name}__${index}`;
+        return `${this.policyId}__${this.blockId}__${crypto.randomUUID()}`;
     }
 
     async onFileChange(event: Event): Promise<void> {
