@@ -6,6 +6,7 @@ import { ArtifactService } from './artifact.service';
 import { IPFSService } from './ipfs.service';
 import { IndexedDbRegistryService } from './indexed-db-registry.service';
 import { GzipService } from './gzip.service';
+import { DB_NAME, STORES_NAME } from '../constants';
 
 describe('TablePersistenceService', () => {
     let service: TablePersistenceService;
@@ -204,6 +205,122 @@ describe('TablePersistenceService — one upload per browser key', () => {
 
         expect(JSON.parse(String(document['field0'])).fileId).toBe('f2');
         expect(upsertFile).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('TablePersistenceService — tables in a draft file', () => {
+    const blob = new Blob(['zipped'], { type: 'application/gzip' });
+    let service: TablePersistenceService;
+    let put: Mock;
+    let gzip: Mock;
+    let registerStores: Mock;
+    let local: Record<string, string>;
+    let draftStore: Record<string, unknown>;
+
+    beforeEach(() => {
+        local = {};
+        draftStore = {};
+        const registered = new Set<string>();
+        const requireRegistered = (db: string) => {
+            if (!registered.has(db)) {
+                throw new Error(`DB "${db}" is not registered`);
+            }
+        };
+        registerStores = vi.fn(async (db: string) => {
+            registered.add(db);
+        });
+        put = vi.fn(async (db: string) => {
+            requireRegistered(db);
+        });
+        gzip = vi.fn(async (file: File) => new File([await file.text()], 'table.csv.gz', { type: 'application/gzip' }));
+        TestBed.configureTestingModule({
+            providers: [
+                TablePersistenceService,
+                { provide: ArtifactService, useValue: {} },
+                { provide: IPFSService, useValue: {} },
+                {
+                    provide: IndexedDbRegistryService,
+                    useValue: {
+                        registerStores,
+                        get: async (db: string, store: string, key: string) => {
+                            if (store === STORES_NAME.DRAFT_STORE) {
+                                requireRegistered(db);
+                                return draftStore[key] ?? null;
+                            }
+                            return key in local ? { blob, originalName: key } : null;
+                        },
+                        put,
+                    },
+                },
+                {
+                    provide: GzipService,
+                    useValue: {
+                        gzip,
+                        gunzipToText: async (file: File) => local[file.name],
+                    },
+                },
+            ],
+        });
+        service = TestBed.inject(TablePersistenceService);
+    });
+
+    it('collects one CSV per browser key and skips stored and missing tables', async () => {
+        local['p1__b1__a'] = 'Year\r\n2020';
+        local['p1__b1__b'] = 'Year\r\n2021';
+        const document = {
+            source: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a' }),
+            entries: [
+                { copy: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a' }) },
+                { other: JSON.stringify({ type: 'table', idbKey: 'p1__b1__b' }) },
+            ],
+            stored: JSON.stringify({ type: 'table', fileId: 'f1' }),
+            missing: JSON.stringify({ type: 'table', idbKey: 'p1__b1__gone' }),
+            text: 'hello',
+        };
+        const before = JSON.stringify(document);
+
+        const tables = await service.collectTablesForDraftFile(document);
+
+        expect(tables).toEqual({ 'p1__b1__a': 'Year\r\n2020', 'p1__b1__b': 'Year\r\n2021' });
+        expect(JSON.stringify(document)).toBe(before);
+    });
+
+    it('puts the CSV of a draft file back into the browser under the key the document uses', async () => {
+        const document = { results: [JSON.stringify({ type: 'table', idbKey: 'p1__b1__a' })] };
+
+        await service.restoreTablesFromDraft(document, { 'p1__b1__a': 'Year\r\n2020', 'p1__b1__unused': 'x' });
+
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(put).toHaveBeenCalledWith(DB_NAME.TABLES, STORES_NAME.FILES_STORE, expect.objectContaining({ id: 'p1__b1__a', delimiter: ',' }));
+        const stored = put.mock.calls[0][2] as { blob: Blob };
+        expect(await stored.blob.text()).toBe('Year\r\n2020');
+    });
+
+    it('creates the browser table stores itself before it puts a restored CSV back', async () => {
+        const document = {
+            first: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a' }),
+            second: JSON.stringify({ type: 'table', idbKey: 'p1__b1__b' }),
+        };
+
+        await service.restoreTablesFromDraft(document, { 'p1__b1__a': 'Year\r\n2020', 'p1__b1__b': 'Year\r\n2021' });
+
+        expect(registerStores).toHaveBeenCalledTimes(1);
+        expect(registerStores).toHaveBeenCalledWith(DB_NAME.TABLES, expect.arrayContaining([
+            expect.objectContaining({ name: STORES_NAME.DRAFT_STORE }),
+            expect.objectContaining({ name: STORES_NAME.FILES_STORE }),
+        ]));
+        expect(registerStores.mock.invocationCallOrder[0]).toBeLessThan(put.mock.invocationCallOrder[0]);
+        expect(put).toHaveBeenCalledTimes(2);
+    });
+
+    it('still restores from the draft store a key the file does not carry', async () => {
+        draftStore['p1__b1__a'] = { id: 'p1__b1__a', blob };
+        const document = { results: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a' }) };
+
+        await service.restoreTablesFromDraft(document);
+
+        expect(gzip).not.toHaveBeenCalled();
+        expect(put).toHaveBeenCalledWith(DB_NAME.TABLES, STORES_NAME.FILES_STORE, expect.objectContaining({ id: 'p1__b1__a', blob }));
     });
 });
 
