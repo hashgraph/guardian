@@ -3091,15 +3091,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scalar/client-side-rendering@npm:0.4.29":
-  version: 0.4.29
-  resolution: "@scalar/client-side-rendering@npm:0.4.29"
+"@scalar/client-side-rendering@npm:0.4.30":
+  version: 0.4.30
+  resolution: "@scalar/client-side-rendering@npm:0.4.30"
   dependencies:
     "@scalar/helpers": "npm:0.21.2"
-    "@scalar/schemas": "npm:0.23.0"
-    "@scalar/types": "npm:0.35.0"
+    "@scalar/schemas": "npm:0.24.0"
+    "@scalar/types": "npm:0.36.0"
     "@scalar/validation": "npm:0.6.9"
-  checksum: 10c0/64471596915e2f317394b50f635a3c98b0b56dc873102ac455848cc31468355d6f26a1222e23df1a71223e86c74f7f6eee6f4766972525f1122354f3de6efeac
+  checksum: 10c0/746e66347132596f8e710f2eb70beba4e85abfdbd034ac2e0f83009a11efa99fb053d91888eef6c3422fcb121a9a4c291eb96e1eca6999e4689f6048ade021e7
   languageName: node
   linkType: hard
 
@@ -3111,34 +3111,34 @@ __metadata:
   linkType: hard
 
 "@scalar/nestjs-api-reference@npm:^1.2.11":
-  version: 1.2.47
-  resolution: "@scalar/nestjs-api-reference@npm:1.2.47"
+  version: 1.2.48
+  resolution: "@scalar/nestjs-api-reference@npm:1.2.48"
   dependencies:
-    "@scalar/client-side-rendering": "npm:0.4.29"
-  checksum: 10c0/0338bb801e85a8d8a1873323f20d9d01a8b4833f8df3bfe74b16db10653246eefa71cf98f2f0eae2c9eb893b7902c144c035a5d2a06734dbfd0ff7d47e2d7122
+    "@scalar/client-side-rendering": "npm:0.4.30"
+  checksum: 10c0/3a9b184097535c97b7eb9406adba7d2928f7b58dd8b2f90cac4f7d2ad17929bf028fe6e90a2b51f7de8cfa7dd50efed2895434ea20b90bbae12420717fb17201
   languageName: node
   linkType: hard
 
-"@scalar/schemas@npm:0.23.0":
-  version: 0.23.0
-  resolution: "@scalar/schemas@npm:0.23.0"
+"@scalar/schemas@npm:0.24.0":
+  version: 0.24.0
+  resolution: "@scalar/schemas@npm:0.24.0"
   dependencies:
     "@scalar/helpers": "npm:0.21.2"
-    "@scalar/types": "npm:0.35.0"
+    "@scalar/types": "npm:0.36.0"
     "@scalar/validation": "npm:0.6.9"
-  checksum: 10c0/117149788bf4c7114a1534001e7a45cb6f5cf747c837f99e482b68b30ef9a7a49e8d77b9e4eadde9b00a66c9470f93c1a3a80fb1420d50a65d92589dfa545f61
+  checksum: 10c0/39e94daf1034755bd913f07c88e46a43956a56c92e0a80c4bd1909ae146696d9333357159f6c9be6674887739e1c84236f8dd6c4601d0b2a60a1b850b726fc27
   languageName: node
   linkType: hard
 
-"@scalar/types@npm:0.35.0":
-  version: 0.35.0
-  resolution: "@scalar/types@npm:0.35.0"
+"@scalar/types@npm:0.36.0":
+  version: 0.36.0
+  resolution: "@scalar/types@npm:0.36.0"
   dependencies:
     "@scalar/helpers": "npm:0.21.2"
     nanoid: "npm:^6.0.2"
     type-fest: "npm:^5.10.0"
     zod: "npm:^4.6.7"
-  checksum: 10c0/0858eb3628ae01f7b0180e3eb80d86730f1acbd52dba19a4d2db9e5154355c71e27dc835ec75a6408d1b17b12093a11708406ce05ae94f193e854287e79cfc2f
+  checksum: 10c0/b83a2dc3b820da03ebee2b2a2f976235a8f560aa8b9ad50a94ca767a10b4c9eb75cf8be07d841b6f13cbe68fda5b3a9c4a0130b3c7ab6b548845485fb8d5cca8
   languageName: node
   linkType: hard
 
