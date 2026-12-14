@@ -47,11 +47,11 @@
   <text class="area" x="20" y="281">disclosure</text>
   <rect class="today" x="150" y="235" width="300" height="70" rx="8"/>
   <text class="mono" x="300" y="262" text-anchor="middle">BbsBlsSignature2020</text>
-  <text class="text" x="300" y="284" text-anchor="middle">derived proofs are unlinkable</text>
+  <text class="text" x="300" y="284" text-anchor="middle">private fields removed from VPs</text>
   <line class="line" x1="450" y1="270" x2="548" y2="270" marker-end="url(#arrow)"/>
   <rect class="target" x="550" y="235" width="420" height="70" rx="8"/>
   <text class="mono" x="760" y="262" text-anchor="middle">mldsa44-sd-2024 (salted hashes + Merkle tree)</text>
-  <text class="text" x="760" y="284" text-anchor="middle">selective, but derived proofs are linkable</text>
+  <text class="text" x="760" y="284" text-anchor="middle">private fields removed from VPs, as today</text>
 
   <!-- Unchanged -->
   <text class="area" x="20" y="353">Already</text>
