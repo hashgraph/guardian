@@ -1102,6 +1102,32 @@ describe('SchemasConfigurationComponent', () => {
         });
     });
 
+    describe('THEN and ELSE field picker groups', () => {
+        function createPickerComponent(rootItems: any[]): any {
+            const schema = makeSchema({ id: 'root', fields: [makeField({ name: 'note' })] });
+            const component = createComponent({ selectedSchema: schema });
+            component.condPickerCache = new WeakMap();
+            component.getSelectableThenElseFields = () => rootItems;
+            component.getCrossTargetPSelectGroups = () => [
+                { label: 'Project Details', name: 'Project Details', parents: '', items: [{ pathStr: 'details.code', label: 'Code', fullLabel: 'Project Details › Code' }] },
+            ];
+            return component;
+        }
+
+        it('names the group of this schema\'s own fields This schema', () => {
+            const component = createPickerComponent([{ pathStr: 'note', label: 'Note', disabled: false }]);
+            const groups = component.getCondFieldPickerOptions({ thenFields: [], elseFields: [] });
+            expect(groups.map((group: any) => group.name)).toEqual(['This schema', 'Project Details']);
+            expect(groups[0].label).toBe('This schema');
+        });
+
+        it('shows no This schema group when none of this schema\'s fields can be picked', () => {
+            const component = createPickerComponent([]);
+            const groups = component.getCondFieldPickerOptions({ thenFields: [], elseFields: [] });
+            expect(groups.map((group: any) => group.name)).toEqual(['Project Details']);
+        });
+    });
+
     describe('Rich Text preset dialog', () => {
         it('opens the requested preset and routes its value back to the selected field', () => {
             const component = createComponent();
