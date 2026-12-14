@@ -20,7 +20,7 @@ ML-DSA comes in three parameter sets of the same algorithm:
 | ML-DSA-65 | 3 | 1,952 bytes | 4,032 bytes | 3,309 bytes |
 | ML-DSA-87 | 5 | 2,592 bytes | 4,896 bytes | 4,627 bytes |
 
-An Ed25519 signature is 64 bytes and its public key 32 bytes, so every signature and public key Guardian stores, publishes or sends grows by roughly two orders of magnitude.
+An Ed25519 signature is 64 bytes and its public key 32 bytes, so every signature Guardian stores, publishes or sends grows 38 to 72 times, and every public key 41 to 81 times.
 
 ## One master secret, separate keys
 

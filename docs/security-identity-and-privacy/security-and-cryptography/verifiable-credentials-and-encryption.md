@@ -29,7 +29,7 @@ The encryption is AES-256-GCM with a 12-byte random IV and a 128-bit tag. The ke
 * the encrypted copy of an EVC stored with the policy documents: the policy message key or, when there is none, the user's Hedera account key;
 * comments, discussions and attachments: a discussion key generated at random for each discussion.
 
-The public key of an account key is on Hedera, while the public keys of message and discussion keys are never published: [Data Already on the Network](post-quantum-cryptography/existing-data.md) explains why this matters against a quantum attacker.
+The public key of an account key is on Hedera, while the public keys of message and discussion keys are never published, unless a user supplies a published key as policy message key: [Data Already on the Network](post-quantum-cryptography/existing-data.md) explains why this matters against a quantum attacker.
 
 ## Further reading
 

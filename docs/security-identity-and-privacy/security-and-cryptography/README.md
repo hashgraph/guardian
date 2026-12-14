@@ -24,7 +24,7 @@ The pages describe the code as it is. Each one points to the source files that i
 | Hedera account keys created by Guardian | Ed25519 | `@hiero-ledger/sdk` | `worker-service/src/api/helpers/hedera-sdk-helper.ts` |
 | Hedera account keys brought by users | Ed25519 or ECDSA secp256k1 | `@hiero-ledger/sdk` | `guardian-service/src/api/helpers/hedera-key-validator.ts` |
 | Token keys | Ed25519 | `@hiero-ledger/sdk` | `worker-service/src/api/worker.ts` |
-| Policy message and discussion keys | Random Ed25519 private keys, used only as encryption passphrases | `@hiero-ledger/sdk` | `guardian-service/src/api/profile.service.ts`, `guardian-service/src/policy-engine/policy-comments-utils.ts` |
+| Policy message and discussion keys | Ed25519 private keys generated at random (a user may supply their own policy message key instead), used only as encryption passphrases | `@hiero-ledger/sdk` | `guardian-service/src/api/profile.service.ts`, `guardian-service/src/policy-engine/policy-comments-utils.ts` |
 | DID identifier | SHA-256 of the public key, base58 | Node.js `crypto`, `bs58` | `hedera/src/vcjs/did/hedera-did.ts` |
 | VC and VP proofs | `Ed25519Signature2018` (JWS, EdDSA) over URDNA2015 canonical N-Quads | `@digitalbazaar/vc`, `@digitalbazaar/ed25519-signature-2018` | `hedera/src/vcjs/vcjs.ts` |
 | EVC proofs and selective disclosure | `BbsBlsSignature2020` and `BbsBlsSignatureProof2020` (BBS+ on BLS12-381) | `@mattrglobal/jsonld-signatures-bbs` | `hedera/src/vc-helper.ts` |
