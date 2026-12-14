@@ -203,9 +203,13 @@ export class RequestDraftFileService {
      * document itself is still usable, but the user must be told restoration was
      * incomplete rather than seeing an unqualified success message.
      */
-    public async applyImportedDraft(doc: IRequestDraftDocument, tables: Record<string, string> = {}): Promise<void> {
+    public async applyImportedDraft(
+        doc: IRequestDraftDocument,
+        tables: Record<string, string> = {},
+        context: IDraftFileContext = {}
+    ): Promise<void> {
         try {
-            await this.tablePersist.restoreTablesFromDraft(doc, tables);
+            await this.tablePersist.restoreTablesFromDraft(doc, tables, `${context.policyId}__${context.blockId}`);
             this.toastService.success('Draft loaded from file.', 'Import complete');
         } catch (e) {
             console.error(e);

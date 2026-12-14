@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {
+    getTableFormulaEntryLeaves,
     getTableFormulaNumbers,
     getTableFormulaScalar,
     getTableFormulaSources,
     getTableFormulaValueByPath,
     pickTableFormulaEntries,
+    pickTableFormulaEntryLeaves,
     resolveTableFormulaColumn,
     resolveTableFormulaEntries,
     TABLE_FORMULA_MAX_ROWS
@@ -160,6 +162,19 @@ describe('Table columns in General formulas', () => {
             assert.equal(pickTableFormulaEntries(column.entries, [1.5]), null);
             assert.equal(pickTableFormulaEntries(column.entries, [Number.NaN]), null);
             assert.equal(pickTableFormulaEntries(column.entries, [1, 1]), null);
+        });
+
+        it('names the tables an entry pick takes, in form order, as the leaves of the entry tree', () => {
+            const column = resolveTableFormulaEntries([
+                [valueTable(['1']), valueTable(['2', '3'])],
+                [valueTable(['4'])]
+            ], 'value');
+            const leaves = getTableFormulaEntryLeaves(column.entries);
+
+            assert.deepEqual(leaves.map((leaf) => leaf.values), [['1'], ['2', '3'], ['4']]);
+            assert.deepEqual(pickTableFormulaEntryLeaves(column.entries, [1]), [leaves[0], leaves[1]]);
+            assert.equal(pickTableFormulaEntryLeaves(column.entries, [1, 2])[0], leaves[1]);
+            assert.equal(pickTableFormulaEntryLeaves(column.entries, [3]), null);
         });
 
         it('keeps the place of an entry without a table, so later entries do not shift', () => {

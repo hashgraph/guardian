@@ -1,4 +1,5 @@
 import { ITableField } from '../interface/table-field.interface.js';
+import { SchemaField } from '../interface/schema-field.interface.js';
 
 export const TABLE_FORMULA_MAX_ROWS = 10000;
 
@@ -119,12 +120,12 @@ function collectTableFormulaEntries(
     return { values: column ? column.values : [] };
 }
 
-function joinTableFormulaEntries(entries: TableFormulaEntries): unknown[] {
+export function getTableFormulaEntryLeaves(entries: TableFormulaEntries): ITableFormulaEntry[] {
     if (Array.isArray(entries)) {
-        return entries.flatMap((entry) => joinTableFormulaEntries(entry));
+        return entries.flatMap((entry) => getTableFormulaEntryLeaves(entry));
     }
 
-    return entries.values;
+    return [entries];
 }
 
 function readTableFormulaPath(value: unknown, keys: string[], index: number): unknown {
@@ -208,6 +209,14 @@ export function pickTableFormulaEntries(
     entries: TableFormulaEntries,
     indices: number[]
 ): unknown[] | null {
+    const leaves = pickTableFormulaEntryLeaves(entries, indices);
+    return leaves ? leaves.flatMap((leaf) => leaf.values) : null;
+}
+
+export function pickTableFormulaEntryLeaves(
+    entries: TableFormulaEntries,
+    indices: number[]
+): ITableFormulaEntry[] | null {
     let node: TableFormulaEntries = Array.isArray(entries) ? entries : [entries];
 
     for (const index of indices) {
@@ -223,7 +232,7 @@ export function pickTableFormulaEntries(
         node = node[position];
     }
 
-    return joinTableFormulaEntries(node);
+    return getTableFormulaEntryLeaves(node);
 }
 
 export function getTableFormulaScalar(value: unknown): number | string {
@@ -411,4 +420,44 @@ export function buildTableHelper(
         col: getColumnValues,
         num: toNumber
     };
+}
+
+export function withoutSchemaTableValues(field: SchemaField, value: unknown): unknown {
+    if (field.customType === 'table') {
+        return undefined;
+    }
+    const fields = field.isRef ? [
+        ...(field.fields || []),
+        ...(field.conditions || []).flatMap((condition) => [...(condition.thenFields || []), ...(condition.elseFields || [])])
+    ] : [];
+    if (!fields.length) {
+        return value;
+    }
+    const clean = (item: unknown): unknown => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            return item;
+        }
+        const result: Record<string, unknown> = { ...item };
+        let changed = false;
+        for (const child of fields) {
+            if (Object.prototype.hasOwnProperty.call(result, child.name)) {
+                const cleaned = withoutSchemaTableValues(child, result[child.name]);
+                if (cleaned === result[child.name]) {
+                    continue;
+                }
+                changed = true;
+                if (cleaned === undefined) {
+                    delete result[child.name];
+                } else {
+                    result[child.name] = cleaned;
+                }
+            }
+        }
+        return changed ? result : item;
+    };
+    if (!Array.isArray(value)) {
+        return clean(value);
+    }
+    const items = value.map(clean);
+    return items.some((item, index) => item !== value[index]) ? items : value;
 }

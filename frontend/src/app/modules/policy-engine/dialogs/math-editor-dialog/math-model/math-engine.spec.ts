@@ -81,4 +81,18 @@ describe('MathEngine table of one entry', () => {
         expect(engine.validate()).toBeNull();
         expect(formula.error).toBeFalsy();
     });
+
+    it('refuses a variable or a formula named TableAt like any other built-in name', () => {
+        const withVariable = new MathEngine();
+        const variable = withVariable.addVariable('TableAt', 'entries.P.value');
+        variable.update();
+        expect(withVariable.validate()).not.toBeNull();
+        expect(variable.error).toBe('Duplicate name');
+
+        const withFormula = new MathEngine();
+        const formula = withFormula.addFormula('TableAt', '1');
+        formula.update();
+        expect(withFormula.validate()).not.toBeNull();
+        expect(formula.error).toBe('Duplicate name');
+    });
 });

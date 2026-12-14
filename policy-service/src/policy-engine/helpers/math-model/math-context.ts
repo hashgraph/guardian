@@ -12,8 +12,10 @@ import {
     getTableFormulaSources,
     isTableValue,
     ITableFormulaColumn,
+    getTableFormulaEntryLeaves,
+    ITableFormulaEntry,
     ITableFormulaEntryColumn,
-    pickTableFormulaEntries,
+    pickTableFormulaEntryLeaves,
     resolveTableFormulaEntries
 } from '@guardian/interfaces';
 
@@ -131,6 +133,11 @@ function boxedScalar(value: unknown, ce: ComputeEngine): BoxedExpression {
 
 const TABLE_LOOKUP_FUNCTIONS = ['LookupTwo', 'LookupMin', 'LookupMax', 'EqualString'];
 
+function isTableAtFormula(expression: any, tableColumns: Map<string, ITableFormulaColumn>): boolean {
+    return Array.isArray(expression) && expression[0] === 'TableAt' &&
+        typeof expression[1] === 'string' && tableColumns.has(expression[1]);
+}
+
 function rewriteTableFormula(
     expression: any,
     tableColumns: Map<string, ITableFormulaColumn>,
@@ -151,7 +158,8 @@ function rewriteTableFormula(
             tableColumns,
             getNumericAlias,
             getLookupAlias,
-            inLookup || TABLE_LOOKUP_FUNCTIONS.includes(operator) || (operator === 'Lookup' && index === 2)
+            inLookup || TABLE_LOOKUP_FUNCTIONS.includes(operator) ||
+                (operator === 'Lookup' && (index === 2 || isTableAtFormula(operand, tableColumns)))
         )
     );
     if (operator === 'Sum' && expression.length === 2 &&
@@ -184,7 +192,7 @@ function rewriteTableFormula(
         };
     }
     if (operator === 'Lookup' && [expression[1], expression[2]].some((operand) =>
-        typeof operand === 'string' && tableColumns.has(operand)
+        (typeof operand === 'string' && tableColumns.has(operand)) || isTableAtFormula(operand, tableColumns)
     )) {
         return {
             expression: [
@@ -206,7 +214,7 @@ function rewriteTableFormula(
 export function registerCEFunctions(
     ce: ComputeEngine,
     tableColumns: Map<string, ITableFormulaEntryColumn> = new Map(),
-    onNonnumericTableCells?: (name: string) => void
+    onNonnumericTableCells?: (name: string, leaves: ITableFormulaEntry[]) => void
 ): void {
     const directTableName = (expression: BoxedExpression): string | null => {
         const name = (expression as any)?.symbol;
@@ -216,15 +224,17 @@ export function registerCEFunctions(
         const values = tableColumns.get(name)?.values || [];
         return ce.box(['List', ...values.map((value) => boxedScalar(value, ce))]);
     };
-    const tableAt = (ops: ReadonlyArray<BoxedExpression>): { name: string; values: unknown[] } | null => {
+    const tableAt = (
+        ops: ReadonlyArray<BoxedExpression>
+    ): { name: string; leaves: ITableFormulaEntry[]; values: unknown[] } | null => {
         const name = getString(ops[0]);
         const column = name === null ? undefined : tableColumns.get(name);
         if (name === null || !column) {
             return null;
         }
         const indices = ops.slice(1).map((operand) => getNumberLiteral(operand) ?? Number.NaN);
-        const values = pickTableFormulaEntries(column.entries, indices);
-        return values ? { name, values } : null;
+        const leaves = pickTableFormulaEntryLeaves(column.entries, indices);
+        return leaves ? { name, leaves, values: leaves.flatMap((leaf) => leaf.values) } : null;
     };
     ce.declare('Lookup', {
         signature: '(value: list, keys: list, id: any) -> number',
@@ -272,6 +282,9 @@ export function registerCEFunctions(
                         if (valueName) {
                             return boxedScalar(tableColumns.get(valueName)?.values[n], ce);
                         }
+                        if (ops[0].operator === 'TableFormulaAtLookup') {
+                            return valueList[n];
+                        }
                         const value = valueList[n];
                         return ce.number(getNumber(value));
                     }
@@ -286,7 +299,7 @@ export function registerCEFunctions(
                 if (!picked) { return ce.number(Number.NaN); }
                 const converted = getTableFormulaNumbers(picked.values);
                 if (converted.replacements > 0) {
-                    onNonnumericTableCells?.(picked.name);
+                    onNonnumericTableCells?.(picked.name, picked.leaves);
                 }
                 return ce.box(['List', ...converted.values.map((value) => ce.number(value))]);
             }
@@ -368,6 +381,8 @@ export class MathContext {
     private readonly numericTableAliases: Map<string, string> = new Map();
     private readonly lookupTableAliases: Map<string, string> = new Map();
     private readonly tableWarnings: Map<string, string> = new Map();
+    private readonly tableWarningLeaves: Map<string, { used: Set<number>; replacements: number }> = new Map();
+    private readonly tableLeafPositions: Map<string, Map<ITableFormulaEntry, number>> = new Map();
 
     constructor(list: (MathFormula | FieldLink)[]) {
         this.list = list;
@@ -498,23 +513,39 @@ export class MathContext {
         this.numericTableAliases.clear();
         this.lookupTableAliases.clear();
         this.tableWarnings.clear();
+        this.tableWarningLeaves.clear();
+        this.tableLeafPositions.clear();
         try {
             const ce = createComputeEngine();
 
-            const warnNonnumericCells = (name: string, replacements: number): void => {
+            const warnNonnumericCells = (name: string, leaves?: ITableFormulaEntry[]): void => {
                 const column = this.tableColumns.get(name);
-                if (column && replacements > 0) {
-                    const key = this.tableColumnSources.get(name) || `${column.key}\u0000${column.name}`;
+                if (!column) {
+                    return;
+                }
+                const positions = this.tableLeafPositions.get(name) ||
+                    new Map(getTableFormulaEntryLeaves(column.entries).map((leaf, index) => [leaf, index]));
+                this.tableLeafPositions.set(name, positions);
+                const key = this.tableColumnSources.get(name) || `${column.key}\u0000${column.name}`;
+                const state = this.tableWarningLeaves.get(key) || { used: new Set<number>(), replacements: 0 };
+                this.tableWarningLeaves.set(key, state);
+                for (const leaf of leaves || positions.keys()) {
+                    const index = positions.get(leaf);
+                    if (index === undefined || state.used.has(index)) {
+                        continue;
+                    }
+                    state.used.add(index);
+                    state.replacements += getTableFormulaNumbers(leaf.values).replacements;
+                }
+                const replacements = state.replacements;
+                if (replacements > 0) {
                     this.tableWarnings.set(
                         key,
                         `Table column "${column.name}" replaced ${replacements} nonnumeric cells with 0.`
                     );
                 }
             };
-            registerCEFunctions(ce, this.tableColumns, (name: string) => {
-                const column = this.tableColumns.get(name);
-                warnNonnumericCells(name, getTableFormulaNumbers(column?.values || []).replacements);
-            });
+            registerCEFunctions(ce, this.tableColumns, warnNonnumericCells);
             const getNumericAlias = (name: string): string => {
                 const cached = this.numericTableAliases.get(name);
                 if (cached) { return cached; }
@@ -523,7 +554,9 @@ export class MathContext {
                 const converted = getTableFormulaNumbers(column?.values || []);
                 this.numericTableAliases.set(name, alias);
                 ce.assign(alias, ce.box(['List', ...converted.values] as any));
-                warnNonnumericCells(name, converted.replacements);
+                if (converted.replacements > 0) {
+                    warnNonnumericCells(name);
+                }
                 return alias;
             };
             const getLookupAlias = (name: string): string => {

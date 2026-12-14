@@ -53,7 +53,7 @@ export class DraftFileActionsComponent {
     }
 
     private async applyImportedDraft(doc: IRequestDraftDocument, tables: Record<string, string>): Promise<void> {
-        await this.draftFileService.applyImportedDraft(doc, tables);
+        await this.draftFileService.applyImportedDraft(doc, tables, this.context);
         this.dataForm.markAsDirty();
         this.draftImported.emit(doc);
     }

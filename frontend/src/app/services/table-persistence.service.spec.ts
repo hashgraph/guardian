@@ -137,18 +137,26 @@ describe('TablePersistenceService — one upload per browser key', () => {
         TestBed.configureTestingModule({
             providers: [
                 TablePersistenceService,
-                { provide: ArtifactService, useValue: { upsertFile } },
+                {
+                    provide: ArtifactService,
+                    useValue: { upsertFile, getFileBlob: () => of(blob), deleteFile: () => of(true) },
+                },
                 { provide: IPFSService, useValue: { addFileDirect } },
                 {
                     provide: IndexedDbRegistryService,
                     useValue: {
-                        get: async (_db: string, _store: string, key: string) => stored.has(key) ? { blob, originalName: 'table.csv.gz' } : null,
+                        get: async (_db: string, _store: string, key: string) => stored.has(key)
+                            ? { blob: new Blob([`rows of ${key}`], { type: 'application/gzip' }), originalName: 'table.csv.gz' }
+                            : null,
+                        put: async (_db: string, _store: string, record: { id: string }) => {
+                            stored.add(record.id);
+                        },
                         delete: async (_db: string, _store: string, key: string) => {
                             stored.delete(key);
                         },
                     },
                 },
-                { provide: GzipService, useValue: {} },
+                { provide: GzipService, useValue: { gunzipToText: async () => 'Year\r\n2020' } },
             ],
         });
         service = TestBed.inject(TablePersistenceService);
@@ -177,6 +185,8 @@ describe('TablePersistenceService — one upload per browser key', () => {
         expect(JSON.parse(entries[0].valueAppliedFor).fileId).toBe('f1');
         expect(JSON.parse(entries[1].valueAppliedFor).fileId).toBe('f2');
         expect(upsertFile).toHaveBeenCalledTimes(2);
+        expect(await (upsertFile.mock.calls[0][0] as File).text()).toBe('rows of p1__b1__a');
+        expect(await (upsertFile.mock.calls[1][0] as File).text()).toBe('rows of p1__b1__b');
     });
 
     it('uploads once and gives the same file to two tables that share one key', async () => {
@@ -195,6 +205,24 @@ describe('TablePersistenceService — one upload per browser key', () => {
         expect(addFileDirect).toHaveBeenCalledTimes(1);
     });
 
+    it('lets a table and its copy find their file again when a submit fails after the upload', async () => {
+        stored.add('p1__b1__shared');
+        const source = table('p1__b1__shared', 'valP');
+        const failed: Record<string, unknown> = { source, copy: source };
+
+        await service.persistTablesInDocument(failed, false);
+        expect(stored.has('p1__b1__shared')).toBe(false);
+        await service.rollbackIpfsUploads();
+        expect(stored.has('p1__b1__shared')).toBe(true);
+
+        const retry: Record<string, unknown> = { source, copy: source };
+        await service.persistTablesInDocument(retry, false);
+
+        expect(JSON.parse(String(retry['source'])).fileId).toBe('f2');
+        expect(JSON.parse(String(retry['copy'])).fileId).toBe('f2');
+        expect(upsertFile).toHaveBeenCalledTimes(2);
+    });
+
     it('forgets the uploads of an earlier submit', async () => {
         stored.add('p1__b1__a');
         await service.persistTablesInDocument({ field0: table('p1__b1__a', 'valP') }, false);
@@ -205,6 +233,94 @@ describe('TablePersistenceService — one upload per browser key', () => {
 
         expect(JSON.parse(String(document['field0'])).fileId).toBe('f2');
         expect(upsertFile).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('TablePersistenceService — retry after a failed submit uploads the same rows', () => {
+    it('puts back and uploads again the rows of each key, for independent tables and a linked pair', async () => {
+        const browser = new Map<string, Blob>();
+        const server = new Map<string, Blob>();
+        let next = 0;
+        TestBed.configureTestingModule({
+            providers: [
+                TablePersistenceService,
+                {
+                    provide: ArtifactService,
+                    useValue: {
+                        upsertFile: (file: File) => {
+                            const fileId = `f${++next}`;
+                            server.set(fileId, file);
+                            return of({ fileId });
+                        },
+                        getFileBlob: (fileId: string) => of(server.get(fileId)),
+                        deleteFile: (fileId: string) => {
+                            server.delete(fileId);
+                            return of(true);
+                        },
+                    },
+                },
+                { provide: IPFSService, useValue: { addFileDirect: () => of('c') } },
+                {
+                    provide: IndexedDbRegistryService,
+                    useValue: {
+                        get: async (_db: string, store: string, key: string) =>
+                            store === STORES_NAME.FILES_STORE && browser.has(key)
+                                ? { blob: browser.get(key), originalName: 'table.csv.gz' }
+                                : null,
+                        put: async (_db: string, store: string, record: { id: string; blob: Blob }) => {
+                            if (store === STORES_NAME.FILES_STORE) {
+                                browser.set(record.id, record.blob);
+                            }
+                        },
+                        delete: async (_db: string, store: string, key: string) => {
+                            if (store === STORES_NAME.FILES_STORE) {
+                                browser.delete(key);
+                            }
+                        },
+                    },
+                },
+                { provide: GzipService, useValue: { gunzipToText: async (blob: Blob) => blob.text() } },
+            ],
+        });
+        const service = TestBed.inject(TablePersistenceService);
+        browser.set('p1__b1__a', new Blob(['rows of a']));
+        browser.set('p1__b1__b', new Blob(['rows of b']));
+        browser.set('p1__b1__linked', new Blob(['rows of linked']));
+        const table = (idbKey: string) => JSON.stringify({ type: 'table', idbKey, columnKeys: ['v'], columnNames: ['V'] });
+        const form = () => ({
+            first: table('p1__b1__a'),
+            second: table('p1__b1__b'),
+            source: table('p1__b1__linked'),
+            copy: table('p1__b1__linked'),
+        });
+        const bytesOf = async (document: Record<string, string>) => {
+            const result: Record<string, string> = {};
+            for (const name of Object.keys(document)) {
+                result[name] = await (server.get(JSON.parse(document[name]).fileId) as Blob).text();
+            }
+            return result;
+        };
+
+        const failed: Record<string, string> = form();
+        await service.persistTablesInDocument(failed, false);
+        await service.rollbackIpfsUploads();
+
+        expect(server.size).toBe(0);
+        expect(await browser.get('p1__b1__a')?.text()).toBe('rows of a');
+        expect(await browser.get('p1__b1__b')?.text()).toBe('rows of b');
+        expect(await browser.get('p1__b1__linked')?.text()).toBe('rows of linked');
+
+        const retry: Record<string, string> = form();
+        await service.persistTablesInDocument(retry, false);
+
+        expect(await bytesOf(retry)).toEqual({
+            first: 'rows of a',
+            second: 'rows of b',
+            source: 'rows of linked',
+            copy: 'rows of linked',
+        });
+        expect(JSON.parse(retry['source']).fileId).toBe(JSON.parse(retry['copy']).fileId);
+        expect(next).toBe(6);
     });
 });
 
@@ -311,6 +427,51 @@ describe('TablePersistenceService — tables in a draft file', () => {
         ]));
         expect(registerStores.mock.invocationCallOrder[0]).toBeLessThan(put.mock.invocationCallOrder[0]);
         expect(put).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives every table its own fresh key of the current form, also a table and its copy', async () => {
+        const document: Record<string, any> = {
+            source: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a', columnKeys: ['year'] }),
+            entries: [
+                { copy: JSON.stringify({ type: 'table', idbKey: 'p1__b1__a', columnKeys: ['year'] }) },
+                { other: JSON.stringify({ type: 'table', idbKey: 'p1__b1__b' }) },
+            ],
+            list: [JSON.stringify({ type: 'table', idbKey: 'p1__b1__b' })],
+            text: 'hello',
+        };
+
+        await service.restoreTablesFromDraft(document, { 'p1__b1__a': 'Year\r\n2020', 'p1__b1__b': 'Year\r\n2021' }, 'p2__b2');
+
+        const source = JSON.parse(document.source);
+        const copy = JSON.parse(document.entries[0].copy);
+        const other = JSON.parse(document.entries[1].other);
+        const listed = JSON.parse(document.list[0]);
+        const keys = [source.idbKey, copy.idbKey, other.idbKey, listed.idbKey];
+        for (const key of keys) {
+            expect(key).toMatch(/^p2__b2__[0-9a-f-]{36}$/);
+        }
+        expect(new Set(keys).size).toBe(4);
+        expect(copy.columnKeys).toEqual(['year']);
+        expect(document.text).toBe('hello');
+        expect(gzip).toHaveBeenCalledTimes(4);
+        expect(put).toHaveBeenCalledTimes(4);
+        expect(put.mock.calls.map((call) => (call[2] as { id: string }).id)).toEqual(keys);
+        const stored = put.mock.calls.map((call) => call[2] as { blob: Blob });
+        expect(await Promise.all(stored.map((record) => record.blob.text())))
+            .toEqual(['Year\r\n2020', 'Year\r\n2020', 'Year\r\n2021', 'Year\r\n2021']);
+    });
+
+    it('opens an old draft file without CSV: a legacy key keeps its name and its browser record', async () => {
+        draftStore['p1__b1__P__0'] = { id: 'p1__b1__P__0', blob };
+        const value = JSON.stringify({ type: 'table', columnKeys: ['value'], rows: [{ value: '1' }], idbKey: 'p1__b1__P__0' });
+        const document = { entries: [{ P: value }, { P: value }] };
+
+        await service.restoreTablesFromDraft(document, {}, 'p1__b1');
+
+        expect(document.entries[0].P).toBe(value);
+        expect(document.entries[1].P).toBe(value);
+        expect(gzip).not.toHaveBeenCalled();
+        expect(put).toHaveBeenCalledWith(DB_NAME.TABLES, STORES_NAME.FILES_STORE, expect.objectContaining({ id: 'p1__b1__P__0', blob }));
     });
 
     it('still restores from the draft store a key the file does not carry', async () => {

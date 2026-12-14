@@ -478,8 +478,59 @@ describe('MathContext table of one entry', () => {
         assert.equal(result.scope.wrong, 0);
         assert.equal(result.scope.isSecond, 1);
         assert.deepEqual(context.getWarnings(), [
-            'Table column "Label" replaced 3 nonnumeric cells with 0.'
+            'Table column "Label" replaced 2 nonnumeric cells with 0.'
         ]);
+    });
+
+    describe('counts in the warning only the cells of the tables the formulas took, each table once', () => {
+        const warningFor = (...bodies) => {
+            const context = new MathContext([
+                link('vL', 'entries.P.label'),
+                link('vL2', 'entries.P.label'),
+                ...bodies.map((body, index) => formula(`f${index}`, body))
+            ]);
+            context.setDocument(documentMap({
+                entries: [{ P: valueTable(['1', '2']) }, { P: valueTable(['3', '4', '5']) }]
+            }), {});
+            return context.getWarnings();
+        };
+        const sumAt = (name, index) => `\\sum{${tableAt(name, index)}}`;
+        const warning = (count) => [`Table column "Label" replaced ${count} nonnumeric cells with 0.`];
+        const cases = [
+            ['the first entry', [sumAt('vL', 1)], 2],
+            ['the second entry', [sumAt('vL', 2)], 3],
+            ['both entries in one formula', [`${sumAt('vL', 1)}+${sumAt('vL', 2)}`], 5],
+            ['the same entry in two formulas', [sumAt('vL', 1), sumAt('vL', 1)], 2],
+            ['the same entry through two variables', [sumAt('vL', 1), sumAt('vL2', 1)], 2],
+            ['different entries through two variables', [sumAt('vL', 1), sumAt('vL2', 2)], 5],
+            ['one entry and the joined column', [sumAt('vL', 1), '\\sum{\\operatorname{vL}}'], 5],
+            ['the joined column', ['\\sum{\\operatorname{vL}}'], 5]
+        ];
+
+        for (const [name, bodies, count] of cases) {
+            it(name, () => {
+                assert.deepEqual(warningFor(...bodies), warning(count));
+            });
+        }
+    });
+
+    it('finds a text key with Lookup over the tables of one entry, and returns a text value as text', () => {
+        const context = new MathContext([
+            link('vL', 'entries.P.label'),
+            link('vP', 'entries.P.value'),
+            formula('value', `\\mathrm{Lookup}\\left(${tableAt('vP', 2)},${tableAt('vL', 2)},\\text{L20}\\right)`),
+            formula('label', `\\mathrm{Lookup}\\left(${tableAt('vL', 2)},${tableAt('vP', 2)},\\text{10}\\right)`),
+            formula('otherEntry', `\\mathrm{Lookup}\\left(${tableAt('vP', 1)},${tableAt('vL', 1)},\\text{L20}\\right)`)
+        ]);
+
+        const result = context.setDocument(documentMap({
+            entries: [{ P: valueTable(['1', '2']) }, { P: valueTable(['10', '20']) }]
+        }), {});
+
+        assert.equal(result.scope.value, 20);
+        assert.equal(result.scope.label, 'L10');
+        assert.equal(result.scope.otherEntry, 0);
+        assert.deepEqual(context.getWarnings(), []);
     });
 
     it('still rejects a table without rows inside a nested repeat', () => {
@@ -524,6 +575,20 @@ describe('MathEngine table of one entry', () => {
         }), {});
 
         assert.equal(result.scope.total, 120);
+    });
+
+    it('refuses a variable or a formula named TableAt like any other built-in name', () => {
+        const withVariable = new MathEngine();
+        const variable = withVariable.addVariable('TableAt', 'entries.P.value');
+        variable.update();
+        assert.notEqual(withVariable.validate(), null);
+        assert.equal(variable.error, 'Duplicate name');
+
+        const withFormula = new MathEngine();
+        const formula = withFormula.addFormula('TableAt', '1');
+        formula.update();
+        assert.notEqual(withFormula.validate(), null);
+        assert.equal(formula.error, 'Duplicate name');
     });
 });
 

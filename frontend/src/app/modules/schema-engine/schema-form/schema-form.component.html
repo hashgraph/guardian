@@ -9,7 +9,7 @@
     class="sf-grid"
     >
     @for (item of renderedControls; track item; let i = $index) {
-      @if (item.visibility && i < previewRenderLimit) {
+      @if (item.visibility && !item.valuesHidden && i < previewRenderLimit) {
         <div
           [attr.inert]="previewBusy ? '' : null"
           class="form-field-container"
@@ -481,7 +481,7 @@
                                   [ownerField]="item.field"
                                   [formulaActions]="getTableFormulaActions(item)"
                                   [required]="item.required"
-                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || listItem.control?.disabled"
                                   [policyId]="policyId"
                                   [blockId]="blockId"
                                 ></table-field>

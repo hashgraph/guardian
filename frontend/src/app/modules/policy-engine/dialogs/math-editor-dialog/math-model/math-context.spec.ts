@@ -606,6 +606,57 @@ describe('MathContext table of one entry', () => {
         expect(result.scope.innerTwo).toBe(5);
         expect(result.scope.outerOne).toBe(6);
     });
+
+    it('finds a text key with Lookup over the tables of one entry the same way as the running policy', () => {
+        const labelTable = (values: string[]): any => ({
+            type: 'table',
+            columnKeys: ['value', 'label'],
+            columnNames: ['Value', 'Label'],
+            rows: values.map((value) => ({ value, label: `L${value}` }))
+        });
+        const context = new MathContext([
+            link('vL', 'entries.P.label'),
+            link('vP', 'entries.P.value'),
+            formula('value', `\\mathrm{Lookup}\\left(${tableAt('vP', 2)},${tableAt('vL', 2)},\\text{L20}\\right)`),
+            formula('label', `\\mathrm{Lookup}\\left(${tableAt('vL', 2)},${tableAt('vP', 2)},\\text{10}\\right)`),
+            formula('otherEntry', `\\mathrm{Lookup}\\left(${tableAt('vP', 1)},${tableAt('vL', 1)},\\text{L20}\\right)`)
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ P: labelTable(['1', '2']) }, { P: labelTable(['10', '20']) }]
+        }));
+
+        expect(result.scope.value).toBe(20);
+        expect(result.scope.label).toBe('L10');
+        expect(result.scope.otherEntry).toBe(0);
+        expect(context.getWarnings()).toEqual([]);
+    });
+
+    it('counts in the warning only the cells of the tables the formulas took, the same way as the running policy', () => {
+        const textTable = (values: string[]): any => ({
+            type: 'table',
+            columnKeys: ['label'],
+            columnNames: ['Label'],
+            rows: values.map((value) => ({ label: `L${value}` }))
+        });
+        const warningFor = (...bodies: string[]): string[] => {
+            const context = new MathContext([
+                link('vL', 'entries.P.label'),
+                ...bodies.map((body, index) => formula(`f${index}`, body))
+            ]);
+            context.setDocument(documents({
+                entries: [{ P: textTable(['1', '2']) }, { P: textTable(['3', '4', '5']) }]
+            }));
+            return context.getWarnings();
+        };
+        const sumAt = (index: number): string => `\\sum{${tableAt('vL', index)}}`;
+        const warning = (count: number): string[] => [`Table column "Label" replaced ${count} nonnumeric cells with 0.`];
+
+        expect(warningFor(sumAt(1))).toEqual(warning(2));
+        expect(warningFor(`${sumAt(1)}+${sumAt(2)}`)).toEqual(warning(5));
+        expect(warningFor(sumAt(1), sumAt(1))).toEqual(warning(2));
+        expect(warningFor('\\sum{\\operatorname{vL}}')).toEqual(warning(5));
+    });
 });
 
 describe('MathContext table of one entry when an entry misses the whole object', () => {

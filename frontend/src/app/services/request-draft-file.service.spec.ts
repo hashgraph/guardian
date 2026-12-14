@@ -3,6 +3,11 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { RequestDraftFileService } from './request-draft-file.service';
 import { TablePersistenceService } from './table-persistence.service';
 import { ToastService } from './toast.service';
+import { ArtifactService } from './artifact.service';
+import { IPFSService } from './ipfs.service';
+import { IndexedDbRegistryService } from './indexed-db-registry.service';
+import { GzipService } from './gzip.service';
+import { DB_NAME, STORES_NAME } from '../constants';
 
 describe('RequestDraftFileService — tables in the draft file', () => {
     const context = { schema: { iri: '#s&1.0.0' }, policyId: 'p1', blockId: 'b1' };
@@ -92,9 +97,10 @@ describe('RequestDraftFileService — tables in the draft file', () => {
     });
 
     it('loads a draft file saved without a tables section as before', async () => {
-        const result = await importFile({ type: 'request-vc-draft', document: { name: 'A' } });
+        const legacyTable = JSON.stringify({ type: 'table', columnKeys: ['value'], idbKey: 'p1__b1__P__0' });
+        const result = await importFile({ type: 'request-vc-draft', document: { name: 'A', entries: [{ P: legacyTable }] } });
 
-        expect(result?.document).toEqual({ name: 'A' });
+        expect(result?.document).toEqual({ name: 'A', entries: [{ P: legacyTable }] });
         expect(result?.tables).toEqual({});
         expect(result?.mismatch).toBe(false);
     });
@@ -102,9 +108,55 @@ describe('RequestDraftFileService — tables in the draft file', () => {
     it('hands the tables of the file to the table restore', async () => {
         const document = { name: 'A' };
 
-        await service.applyImportedDraft(document, { 'p1__b1__k': 'C1\r\n1' });
+        await service.applyImportedDraft(document, { 'p1__b1__k': 'C1\r\n1' }, { policyId: 'p2', blockId: 'b2' });
 
-        expect(restoreTablesFromDraft).toHaveBeenCalledWith(document, { 'p1__b1__k': 'C1\r\n1' });
+        expect(restoreTablesFromDraft).toHaveBeenCalledWith(document, { 'p1__b1__k': 'C1\r\n1' }, 'p2__b2');
+        expect(toast.success).toHaveBeenCalled();
+    });
+});
+
+describe('RequestDraftFileService — an old draft file opened through the import', () => {
+    it('opens a draft saved before the tables section with its legacy browser record and rows', async () => {
+        const blob = new Blob(['zipped'], { type: 'application/gzip' });
+        const draftStore: Record<string, unknown> = { 'p1__b1__P__0': { id: 'p1__b1__P__0', blob } };
+        const put = vi.fn().mockResolvedValue(undefined);
+        const gzip = vi.fn();
+        const toast = { error: vi.fn(), success: vi.fn(), warn: vi.fn() };
+        TestBed.configureTestingModule({
+            providers: [
+                RequestDraftFileService,
+                TablePersistenceService,
+                { provide: ToastService, useValue: toast },
+                { provide: DialogService, useValue: {} },
+                { provide: ArtifactService, useValue: {} },
+                { provide: IPFSService, useValue: {} },
+                {
+                    provide: IndexedDbRegistryService,
+                    useValue: {
+                        registerStores: vi.fn().mockResolvedValue(undefined),
+                        get: async (_db: string, store: string, key: string) =>
+                            store === STORES_NAME.DRAFT_STORE ? draftStore[key] ?? null : null,
+                        put,
+                    },
+                },
+                { provide: GzipService, useValue: { gzip } },
+            ],
+        });
+        const service = TestBed.inject(RequestDraftFileService);
+        const legacyTable = JSON.stringify({
+            type: 'table', columnKeys: ['value'], columnNames: ['Value'], rows: [{ value: '10' }], idbKey: 'p1__b1__P__0'
+        });
+        const envelope = { type: 'request-vc-draft', policyId: 'p1', blockId: 'b1', document: { entries: [{ P: legacyTable }] } };
+        const file = new File([JSON.stringify(envelope)], 'draft.json', { type: 'application/json' });
+        const context = { policyId: 'p1', blockId: 'b1' };
+
+        const result = await service.importDraftFromFile(file, context, false);
+        await service.applyImportedDraft(result!.document, result!.tables, context);
+
+        expect(result!.tables).toEqual({});
+        expect(result!.document).toEqual({ entries: [{ P: legacyTable }] });
+        expect(gzip).not.toHaveBeenCalled();
+        expect(put).toHaveBeenCalledWith(DB_NAME.TABLES, STORES_NAME.FILES_STORE, expect.objectContaining({ id: 'p1__b1__P__0', blob }));
         expect(toast.success).toHaveBeenCalled();
     });
 });

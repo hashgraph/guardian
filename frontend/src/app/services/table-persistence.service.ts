@@ -340,7 +340,19 @@ export class TablePersistenceService {
         return JSON.stringify(compact);
     }
 
-    public async restoreTablesFromDraft(node: unknown, tables: Record<string, string> = {}): Promise<void> {
+    public async restoreTablesFromDraft(
+        node: unknown,
+        tables: Record<string, string> = {},
+        keyPrefix?: string
+    ): Promise<void> {
+        await this.restoreTablesIn(node, tables, keyPrefix);
+    }
+
+    private async restoreTablesIn(
+        node: unknown,
+        tables: Record<string, string>,
+        keyPrefix: string | undefined
+    ): Promise<void> {
         if (Array.isArray(node)) {
             for (let index = 0; index < node.length; index += 1) {
                 const element = node[index];
@@ -349,10 +361,13 @@ export class TablePersistenceService {
                     const tableField = this.tryParseTable(element);
 
                     if (tableField?.idbKey) {
-                        await this.restoreOneFromDraft(tableField.idbKey, tables);
+                        const idbKey = await this.restoreTableKey(tableField.idbKey, tables, keyPrefix);
+                        if (idbKey !== tableField.idbKey) {
+                            node[index] = JSON.stringify({ ...tableField, idbKey });
+                        }
                     }
                 } else {
-                    await this.restoreTablesFromDraft(element, tables);
+                    await this.restoreTablesIn(element, tables, keyPrefix);
                 }
             }
 
@@ -370,13 +385,31 @@ export class TablePersistenceService {
                     const tableField = this.tryParseTable(objectValue);
 
                     if (tableField?.idbKey) {
-                        await this.restoreOneFromDraft(tableField.idbKey, tables);
+                        const idbKey = await this.restoreTableKey(tableField.idbKey, tables, keyPrefix);
+                        if (idbKey !== tableField.idbKey) {
+                            objectNode[objectKey] = JSON.stringify({ ...tableField, idbKey });
+                        }
                     }
                 } else {
-                    await this.restoreTablesFromDraft(objectValue, tables);
+                    await this.restoreTablesIn(objectValue, tables, keyPrefix);
                 }
             }
         }
+    }
+
+    private async restoreTableKey(
+        idbKey: string,
+        tables: Record<string, string>,
+        keyPrefix: string | undefined
+    ): Promise<string> {
+        const fileKey = idbKey.trim();
+        if (keyPrefix === undefined || !Object.prototype.hasOwnProperty.call(tables, fileKey)) {
+            await this.restoreOneFromDraft(idbKey, tables);
+            return idbKey;
+        }
+        const freshKey = `${keyPrefix}__${crypto.randomUUID()}`;
+        await this.restoreOneFromDraft(freshKey, { [freshKey]: tables[fileKey] });
+        return freshKey;
     }
 
     private async restoreOneFromDraft(idbKey: string, tables: Record<string, string>): Promise<boolean> {
