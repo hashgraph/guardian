@@ -96,6 +96,8 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     public get hideFields() { return this.parent?.hideFields; }
     public get presetDocument() { return this.parent?.presetDocument; }
     public get presetReadonlyFields() { return this.parent?.presetReadonlyFields; }
+    public get presetConditions() { return this.parent?.presetConditions; }
+    public get presetSource() { return this.parent?.presetSource; }
     public get policyId() { return this.parent?.policyId; }
     public get disabled() { return this.parent?.disabled; }
     public get docRef() { return this.parent?.getRef(); }

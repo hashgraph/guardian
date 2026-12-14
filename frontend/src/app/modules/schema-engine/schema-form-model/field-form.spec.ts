@@ -1308,3 +1308,316 @@ describe('FieldForm — a plain field governing nested repeatable sub-schemas', 
         }
     });
 });
+
+describe('FieldForm — a list filled by readonly preset mappings', () => {
+    let form: FieldForm;
+
+    const document = (): any => ({
+        $id: '#u-1&1.0.0',
+        $comment: JSON.stringify({ '@id': 'ctx:#u-1&1.0.0', term: 'u-1&1.0.0' }),
+        title: 'Root',
+        description: 'Root',
+        type: 'object',
+        properties: {
+            rows: arrayOf('#row'),
+            free: arrayOf('#row'),
+            tags: { type: 'array', items: { type: 'string' }, title: 'tags', description: 'tags' },
+        },
+        required: [],
+        $defs: { '#row': subSchema('#row', 'name') },
+    });
+
+    const build = (readonlyFields: any[]): FieldForm => {
+        const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+        const result = new FieldForm(new UntypedFormGroup({}));
+        result.setData({ schema, readonlyFields } as any);
+        result.build();
+        return result;
+    };
+
+    const mapping = (over: any = {}) => ({ name: 'rows.name', value: 'src.name', readonly: true, nameLevel: 1, valueLevel: 1, ...over });
+
+    afterEach(() => form?.destroy());
+
+    it('can not get or lose entries', () => {
+        form = build([mapping()]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(true);
+    });
+
+    it('leaves the other lists alone', () => {
+        form = build([mapping()]);
+        expect(form.isManagedArray(controlOf(form, 'free'))).toBe(false);
+        expect(form.isManagedArray(controlOf(form, 'tags'))).toBe(false);
+    });
+
+    it('is not locked without a readonly mapping into its entries', () => {
+        form = build([]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+    });
+
+    it('is not locked by a mapping the form does not fill', () => {
+        form = build([mapping({ nameLevel: 1, valueLevel: 0 })]);
+        expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+    });
+});
+
+describe('FieldForm — fields hidden by the preset conditions of the block', () => {
+    let form: FieldForm;
+
+    const document = (): any => ({
+        $id: '#u-1&1.0.0',
+        $comment: JSON.stringify({ '@id': 'ctx:#u-1&1.0.0', term: 'u-1&1.0.0' }),
+        title: 'Root',
+        description: 'Root',
+        type: 'object',
+        properties: { rows: arrayOf('#row') },
+        required: [],
+        $defs: {
+            '#row': {
+                $id: '#row', title: 'row', description: 'row', type: 'object',
+                properties: {
+                    name: { type: 'string', title: 'name', description: 'name' },
+                    parameters: { $ref: '#params', title: 'parameters', description: 'parameters' },
+                },
+                required: ['parameters'],
+            },
+            '#params': {
+                $id: '#params', title: 'params', description: 'params', type: 'object',
+                properties: {
+                    oy: { type: 'string', title: 'oy', description: 'oy' },
+                    fy: { type: 'string', title: 'fy', description: 'fy' },
+                },
+                required: ['fy'],
+            },
+        },
+    });
+
+    const preset = { rows: [{ name: 'A', parameters: { oy: 'a' } }, { name: 'B', parameters: { oy: 'b' } }] };
+
+    const build = (presetSource: any, presetConditions: any[]): FieldForm => {
+        const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+        const result = new FieldForm(new UntypedFormGroup({}));
+        result.setData({ schema, preset, presetSource, presetConditions } as any);
+        result.build();
+        return result;
+    };
+
+    const parametersOf = (entry: IFieldIndexControl<any>): string[] => {
+        const parameters = (entry.model!.controls as IFieldControl<any>[]).find((item) => item.name === 'parameters')!;
+        return (parameters.model!.controls as IFieldControl<any>[]).map((item) => item.name);
+    };
+
+    const flag = { source: 'q.flag', value: 'true', target: 'rows.parameters.fy' };
+    const perRow = { source: 'rows.flag', value: 'true', target: 'rows.parameters.fy' };
+
+    afterEach(() => form?.destroy());
+
+    it('does not build a required field the condition hides, in any entry', () => {
+        form = build({ q: { flag: false } }, [flag]);
+        const rows = controlOf(form, 'rows');
+        expect(rows.list!.length).toBe(2);
+        for (const entry of rows.list!) {
+            expect(parametersOf(entry)).toEqual(['oy']);
+            expect(entry.control.get('parameters.fy')).toBeNull();
+        }
+    });
+
+    it('builds the field where the condition shows it', () => {
+        form = build({ q: { flag: true } }, [flag]);
+        for (const entry of controlOf(form, 'rows').list!) {
+            expect(parametersOf(entry)).toEqual(['oy', 'fy']);
+        }
+    });
+
+    it('decides entry by entry when the source is inside an array', () => {
+        form = build({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+        const rows = controlOf(form, 'rows').list!;
+        expect(parametersOf(rows[0])).toEqual(['oy', 'fy']);
+        expect(parametersOf(rows[1])).toEqual(['oy']);
+    });
+
+    describe('nested lists outer[] > inner[]', () => {
+        const nestedDocument = (): any => ({
+            $id: '#u-1&1.0.0', title: 'Root', description: 'Root', type: 'object', required: [],
+            properties: { outer: arrayOf('#out') },
+            $defs: {
+                '#out': {
+                    ...subSchema('#out', 'name'),
+                    properties: {
+                        name: { type: 'string', title: 'name', description: 'name' },
+                        inner: arrayOf('#in'),
+                    },
+                },
+                '#in': subSchema('#in', 'x'),
+            },
+        });
+        const preset = { outer: [{ name: 'a', inner: [{ x: '1' }] }] };
+        const buildNested = (data: any): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: nestedDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, ...data } as any);
+            result.build();
+            return result;
+        };
+        const innerOf = (model: FieldForm): IFieldControl<any> =>
+            (controlOf(model, 'outer').list![0] as any).model.controls.find((item: IFieldControl<any>) => item.name === 'inner');
+
+        it('a readonly mapping on the inner list locks both lists', () => {
+            form = buildNested({
+                readonlyFields: [{ name: 'outer.inner.x', value: 'src.x', readonly: true, nameLevel: 2, valueLevel: 2 }],
+            });
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(true);
+            expect(form.isManagedArray(innerOf(form))).toBe(true);
+        });
+
+        it('without readonly mappings neither list is locked', () => {
+            form = buildNested({ readonlyFields: [] });
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(false);
+            expect(form.isManagedArray(innerOf(form))).toBe(false);
+        });
+
+        it('a per-entry condition on the inner field locks removing from both lists', () => {
+            form = buildNested({
+                presetSource: { rows: [{ flag: true }] },
+                presetConditions: [{ source: 'rows.flag', target: 'outer.inner.x', comparator: 'equals', value: 'true' }],
+            });
+            expect(form.isRemoveLockedArray(controlOf(form, 'outer'))).toBe(true);
+            expect(form.isRemoveLockedArray(innerOf(form))).toBe(true);
+            expect(form.isManagedArray(controlOf(form, 'outer'))).toBe(false);
+        });
+
+        it('a condition whose preset field is outside any list locks nothing', () => {
+            form = buildNested({
+                presetSource: { q: { flag: true } },
+                presetConditions: [{ source: 'q.flag', target: 'outer.inner.x', comparator: 'equals', value: 'true' }],
+            });
+            expect(form.isRemoveLockedArray(controlOf(form, 'outer'))).toBe(false);
+            expect(form.isRemoveLockedArray(innerOf(form))).toBe(false);
+        });
+    });
+
+    describe('a single object holding a readonly mapping', () => {
+        const objectDocument = (): any => ({
+            $id: '#u-1&1.0.0', title: 'Root', description: 'Root', type: 'object', required: [],
+            properties: { outer: { $ref: '#out' } },
+            $defs: {
+                '#out': {
+                    ...subSchema('#out', 'name'),
+                    properties: {
+                        name: { type: 'string', title: 'name', description: 'name' },
+                        inner: { $ref: '#in' },
+                    },
+                },
+                '#in': subSchema('#in', 'x'),
+            },
+        });
+        const buildObject = (readonlyFields: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: objectDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, readonlyFields } as any);
+            result.build();
+            return result;
+        };
+
+        it('can not be removed when a deep field is readonly', () => {
+            form = buildObject([{ name: 'outer.inner.x', value: 'src.x', readonly: true, nameLevel: 0, valueLevel: 0 }]);
+            expect(form.isPresetLockedGroup(controlOf(form, 'outer'))).toBe(true);
+        });
+
+        it('can be removed without readonly mappings', () => {
+            form = buildObject([]);
+            expect(form.isPresetLockedGroup(controlOf(form, 'outer'))).toBe(false);
+        });
+    });
+
+    describe('a list governed by a per-entry condition', () => {
+        const buildWith = (presetSource: any, presetConditions: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: document() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, presetSource, presetConditions } as any);
+            result.build();
+            return result;
+        };
+
+        it('can not lose entries when the preset field is inside a list, but can still gain them', () => {
+            form = buildWith({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+            expect(form.isRemoveLockedArray(controlOf(form, 'rows'))).toBe(true);
+            expect(form.isManagedArray(controlOf(form, 'rows'))).toBe(false);
+        });
+
+        it('an added entry is judged by its own index, like the server does', () => {
+            form = buildWith({ rows: [{ flag: true }, { flag: false }] }, [perRow]);
+            const rows = controlOf(form, 'rows');
+            form.addItem(rows);
+            expect(rows.list!.length).toBe(3);
+            expect(rows.list![0].control.get('parameters.fy')).not.toBeNull();
+            expect(rows.list![1].control.get('parameters.fy')).toBeNull();
+            expect(rows.list![2].control.get('parameters.fy')).toBeNull();
+        });
+
+        it('stays removable when the preset field is outside any list', () => {
+            form = buildWith({ q: { flag: true } }, [flag]);
+            expect(form.isRemoveLockedArray(controlOf(form, 'rows'))).toBe(false);
+        });
+    });
+
+    describe('required by the condition', () => {
+        const optionalDocument = () => {
+            const doc = document();
+            doc.$defs['#params'].required = [];
+            return doc;
+        };
+
+        const buildOptional = (presetSource: any, presetConditions: any[]): FieldForm => {
+            const schema = new Schema({ iri: '#u-1&1.0.0', document: optionalDocument() });
+            const result = new FieldForm(new UntypedFormGroup({}));
+            result.setData({ schema, preset, presetSource, presetConditions } as any);
+            result.build();
+            return result;
+        };
+
+        const fyOf = (entry: IFieldIndexControl<any>) => entry.control.get('parameters.fy');
+
+        it('makes a shown optional field required', () => {
+            form = buildOptional({ q: { flag: true } }, [{ ...flag, required: true }]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                const fy = fyOf(entry)!;
+                fy.setValue('');
+                expect(fy.valid).toBe(false);
+                fy.setValue('x');
+                expect(fy.valid).toBe(true);
+            }
+        });
+
+        it('leaves a shown optional field optional without the flag', () => {
+            form = buildOptional({ q: { flag: true } }, [flag]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                const fy = fyOf(entry)!;
+                fy.setValue('');
+                expect(fy.valid).toBe(true);
+            }
+        });
+
+        it('requires the field only in the entries where it is shown', () => {
+            form = buildOptional({ rows: [{ flag: true }, { flag: false }] }, [{ ...perRow, required: true }]);
+            const rows = controlOf(form, 'rows').list!;
+            fyOf(rows[0])!.setValue('');
+            expect(fyOf(rows[0])!.valid).toBe(false);
+            expect(fyOf(rows[1])).toBeNull();
+        });
+
+        it('does not build a hidden field, required or not', () => {
+            form = buildOptional({ q: { flag: false } }, [{ ...flag, required: true }]);
+            for (const entry of controlOf(form, 'rows').list!) {
+                expect(fyOf(entry)).toBeNull();
+            }
+        });
+    });
+
+    it('leaves the form alone without conditions', () => {
+        form = build({ q: { flag: false } }, []);
+        for (const entry of controlOf(form, 'rows').list!) {
+            expect(parametersOf(entry)).toEqual(['oy', 'fy']);
+        }
+    });
+});

@@ -49,7 +49,21 @@ Guardian compiles this by placing the rule under the list's `items`, so that it 
 A trigger that lives inside a repeatable sub-schema and controls a field outside any list is not supported, because it is unclear whether one entry or all of them should decide. When the target is in another repeatable sub-schema linked to the trigger's list by a [Repeatable Field Link](../repeatable-field-links/README.md), the condition is evaluated entry by entry. See [Array Element Conditions](../array-element-conditions/README.md) for conditions on list values.
 {% endhint %}
 
+### When a sub-schema field changes
+
+A condition keeps pointing to the sub-schema fields it was built on. If one of those fields is later removed or changed, the condition no longer matches the sub-schema. Guardian then shows a warning when you click **Save all** or **Validate**. The warning never blocks saving.
+
+```
+Schema "Project"
+Condition "choice = 'Forest'"
+The condition checks "address → country", but this path does not resolve to a field in schema "Address".
+Update the condition or add the field.
+```
+
+To fix it, open the schema named on the first line and update the condition, or put the field back in the sub-schema. A published schema cannot be edited: fix it in a new version.
+
 ### Related
 
 * Task: [Configure Nested and Cross-Schema Conditions](configure-nested-and-cross-schema-conditions.md)
 * Reference: [Conditional and Visibility Logic](../../best-practices-to-implement-schema/conditional-and-visibility-logic.md)
+* Concept: [Sub-Schema Field Reference Validation](../sub-schema-field-reference-validation/README.md) — all warnings and the API behind them

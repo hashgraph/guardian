@@ -1,3 +1,5 @@
+import { SchemaHelper } from './schema-helper.js';
+
 /**
  * One preset mapping of a request block (`presetFields` item).
  *
@@ -15,6 +17,25 @@ export interface IPresetFieldMapping {
     nameLevel?: number;
     /** Number of arrays on the `value` path. Stored only for nested mappings. */
     valueLevel?: number;
+}
+
+/**
+ * One visibility condition of a request block (`presetConditions` item): the field `target`
+ * of the block schema is shown only while the field `source` of the preset document matches
+ * `value`. A value that does not match, or is empty, hides the target.
+ *
+ * Arrays follow the same convention as the mappings: a source without arrays governs every
+ * entry of the target, a source inside an array governs the entry with the same index. How
+ * many arrays a path crosses is read from the document, nothing about it is stored.
+ */
+export interface IPresetCondition {
+    source: string;
+    target: string;
+    value: any;
+    comparator?: 'equals' | 'contains';
+    title?: string;
+    /** The target must be filled while it is shown. Without it a shown target keeps the schema's own rule. */
+    required?: boolean;
 }
 
 /**
@@ -254,8 +275,130 @@ export class PresetPath {
     }
 
     /**
+     * A condition is in force once it has a source, a target and a value. Like a schema
+     * condition, it may compare to an empty string. One that lacks a field (as the config
+     * editor stores it while it is being edited) is ignored everywhere.
+     * @param condition
+     */
+    public static isCondition(condition: IPresetCondition | null | undefined): boolean {
+        return !!condition?.source && !!condition?.target
+            && condition.value !== undefined && condition.value !== null;
+    }
+
+    /**
+     * Splits a path that carries entry indexes (`rows.0.parameters.fy`) into the schema path
+     * (`rows.parameters.fy`) and the indexes, outermost array first.
+     * @param path
+     */
+    public static splitIndexes(path: string): { name: string, indexes: number[] } {
+        const names: string[] = [];
+        const indexes: number[] = [];
+        for (const key of String(path || '').split('.')) {
+            if (/^\d+$/.test(key)) {
+                indexes.push(Number(key));
+            } else {
+                names.push(key);
+            }
+        }
+        return { name: names.join('.'), indexes };
+    }
+
+    /**
+     * True if the value read from the preset document meets the condition. The comparison is
+     * the one of the schema conditions: a field that is absent or null never matches, `''`
+     * matches only a field that is present and empty, an array meets `equals` when every
+     * entry equals and `contains` when some entry does.
+     * @param condition
+     * @param actual
+     */
+    public static conditionMatches(condition: IPresetCondition, actual: any): boolean {
+        if (actual === undefined || actual === null) {
+            return false;
+        }
+        return SchemaHelper.testPredicateValue(condition.comparator, actual, condition.value);
+    }
+
+    /**
+     * Number of arrays the path crosses in a document. The last segment is the value itself,
+     * so an array there is a list of values, not a level.
+     * @param source
+     * @param path
+     */
+    public static sourceDepth(source: any, path: string): number {
+        const keys = String(path || '').split('.');
+        const levels = (value: any, index: number): number => {
+            if (value === null || value === undefined || typeof value !== 'object' || index >= keys.length - 1) {
+                return 0;
+            }
+            const next = value[keys[index]];
+            if (Array.isArray(next)) {
+                return next.reduce((max: number, item: any) => Math.max(max, levels(item, index + 1)), 0) + 1;
+            }
+            return levels(next, index + 1);
+        };
+        return levels(source, 0);
+    }
+
+    /**
+     * Result of a condition for the whole preset document: one boolean, or nested arrays
+     * of booleans (one level per array on the source path) when the source is inside arrays.
+     * The levels are read from the document: a stored level would go stale when the preset
+     * schema changes (an object that became a list of entries) and compare a whole list as
+     * one value.
+     * @param source preset credential subject
+     * @param condition
+     */
+    public static conditionResult(source: any, condition: IPresetCondition): any {
+        const shape = (value: any, depth: number): any => {
+            if (depth <= 0) {
+                return PresetPath.conditionMatches(condition, value);
+            }
+            return Array.isArray(value) ? value.map((item) => shape(item, depth - 1)) : [];
+        };
+        return shape(PresetPath.read(source, condition.source), PresetPath.sourceDepth(source, condition.source));
+    }
+
+    /**
+     * The condition that hides a field, or null when the field is shown. A field inside a
+     * hidden object is hidden too.
+     * @param source preset credential subject
+     * @param conditions `presetConditions` of the block
+     * @param path path of the field, entry indexes included (`rows.0.parameters.fy`)
+     */
+    public static hiddenBy(
+        source: any,
+        conditions: IPresetCondition[] | null | undefined,
+        path: string
+    ): IPresetCondition | null {
+        if (!conditions?.length || !source) {
+            return null;
+        }
+        const { name, indexes } = PresetPath.splitIndexes(path);
+        for (const condition of conditions) {
+            // A hidden object hides everything inside it
+            const covers = condition.target === name || name.startsWith(`${condition.target}.`);
+            if (!covers || !PresetPath.isCondition(condition)) {
+                continue;
+            }
+            let result = PresetPath.conditionResult(source, condition);
+            for (const index of indexes) {
+                if (!Array.isArray(result)) {
+                    break;
+                }
+                result = result[index];
+            }
+            const shown = Array.isArray(result) ? result.flat(Infinity).some(Boolean) : result === true;
+            if (!shown) {
+                return condition;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Write a value to a nested path of a target document, creating objects and array
-     * entries on the way. Array entries are created from the shape of the value.
+     * entries on the way. Array entries are created from the shape of the value. An object
+     * the value does not reach (the source has nothing for it) is not created.
      * @param target document to fill
      * @param fields fields of the target schema (they say which segments are arrays)
      * @param path dotted path
@@ -272,7 +415,10 @@ export class PresetPath {
     private static _write(parent: any, fields: any[], keys: string[], index: number, value: any): boolean {
         const key = keys[index];
         if (index === keys.length - 1) {
-            parent[key] = value;
+            // A missing value leaves no key behind, so it does not make its object look filled
+            if (value !== undefined && value !== null) {
+                parent[key] = value;
+            }
             return true;
         }
         const field = fields.find((item) => item.name === key);
@@ -286,18 +432,23 @@ export class PresetPath {
             if (!Array.isArray(parent[key])) {
                 parent[key] = [];
             }
-            let ok = true;
+            let written = true;
             for (let i = 0; i < value.length; i++) {
                 if (!parent[key][i] || typeof parent[key][i] !== 'object') {
                     parent[key][i] = {};
                 }
-                ok = PresetPath._write(parent[key][i], field.fields || [], keys, index + 1, value[i]) && ok;
+                written = PresetPath._write(parent[key][i], field.fields || [], keys, index + 1, value[i]) && written;
             }
-            return ok;
+            return written;
         }
-        if (!parent[key] || typeof parent[key] !== 'object' || Array.isArray(parent[key])) {
-            parent[key] = {};
+        // An object is attached only when something was written into it: an empty one would be
+        // taken by the form as a filled sub-schema, although the source has no value for it
+        const existing = parent[key] && typeof parent[key] === 'object' && !Array.isArray(parent[key]);
+        const child = existing ? parent[key] : {};
+        const ok = PresetPath._write(child, field.fields || [], keys, index + 1, value);
+        if (!existing && Object.keys(child).length) {
+            parent[key] = child;
         }
-        return PresetPath._write(parent[key], field.fields || [], keys, index + 1, value);
+        return ok;
     }
 }

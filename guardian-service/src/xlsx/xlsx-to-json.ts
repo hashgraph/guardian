@@ -1296,7 +1296,7 @@ export class XlsxToJson {
                     type: 'error',
                     text: `Auto-Calculate field is missing an expression.`,
                     message: `Row ${row}: Auto-Calculate field "${field.description}" has no expression in the Parameter column. `
-                        + `Enter a math expression referencing other field cells, e.g. "G6 + G7".`,
+                        + `Enter an expression that uses the keys of other fields, e.g. "fieldA + fieldB".`,
                     worksheet: worksheet.name,
                     cell: worksheet.getPath(table.getCol(Dictionary.PARAMETER), row),
                     row,

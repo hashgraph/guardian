@@ -11,8 +11,9 @@
 | schema           | Pre-configured schemas for the document relevant for policy action requests. Technically, it's the uuid of the schema, which will be used to build the form. | IRec-Application-Details (to be selected from the drop down of available schemas in your Guardian instance).                 |        |
 | ID Type          | Select the type of ID that is populated in the ID field of the Verifiable Credential document.                                                               | Current Options are: DID (creates a new DID), UUID (creates a new UUID), and Owner (which uses the DID of the current user). |        |
 | stop propagation | End processing here, don't pass control to the next block.                                                                                                   | Checked or Unchecked.                                                                                                        |        |
-| presetSchema     | Schema of the preset document. Technically, it's the uuid of the schema.                                                                                    | #de62118a-d746-4c9f-ba1a-2278b13a2137                                           |        |
-| presetFields     | Mappings from fields of the preset schema to fields of the form, see "Preset fields" below.                                                                  | `[{"name": "field0", "title": "Project Details", "value": "field0", "readonly": false}]` |        |
+| presetSchema     | Schema of the preset document. Technically, it's the uuid of the schema. The preset applies when it is set.                                                  | #de62118a-d746-4c9f-ba1a-2278b13a2137                                                                                        |        |
+| presetFields     | Mappings from fields of the preset schema to fields of the form, see "Preset fields" below.                                                                  | `[{"name": "field0", "title": "Project Details", "value": "field0", "readonly": false}]`                                     |        |
+| presetConditions | Conditions that show a field of the form only while a field of the preset document has a value, see "Preset conditions" below.                               | `[{"source": "flag", "target": "details", "value": "true"}]`                                                                 |        |
 
 {% hint style="info" %}
 RefreshEvents are used to refreshing the UI, instead of "dependencies" property.
@@ -70,6 +71,7 @@ A readonly mapping is checked on the server when the document is submitted. The 
 * Only the data is compared. The `type` and `@context` that the platform adds to sub-schema objects are ignored.
 * If the preset document has no credential subject, the submission is rejected with `Readonly preset fields can not be verified.`
 * A readonly mapping into a field locked with [Read-only Default](../../../schemas/schema-fields-reference/read-only-default-values/README.md) fails policy validation with `Field "<path>": remove preset readonly or Read-only Default.`
+* A list of sub-schemas that a readonly mapping fills can not get or lose entries. This applies to every list on the path of the mapping.
 
 #### Configuring in the editor
 
@@ -83,6 +85,65 @@ In the block settings, select the **Preset Schema**. Root fields of this form ar
 * The cross button removes the field from the preset.
 * A row marked **missing** points to a field that is no longer in this form's schema; **preset field missing** means its source was removed from the preset schema. Remove or remap them.
 * If the type of the source does not fit the field (for example an object into a text field), the row shows a **type mismatch** warning and the source is marked in the dropdown. The mapping can still be saved, but the value will not be filled in correctly, so use fields of the same type. A readonly mapping with a type mismatch can block the user from submitting the form.
+
+### Preset conditions
+
+A condition shows a field of the form only while a field of the preset document has a given value. This is how a report created from another report can follow it: for example, the verification report shows the parameters of a data source only if the monitoring report says the source applies. The block option is _presetConditions_. It works the same way in the requestVcDocumentBlock and in the requestVcDocumentBlockAddon, and it needs a preset schema.
+
+Each item of _presetConditions_ shows one field of the form:
+
+| Key        | Description                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| source     | Path of the field of the preset document that decides, for example `quantification.hasDataParameterOY`.                                  |
+| target     | Path of the field of the form that is shown or hidden. It can be a sub-schema: then everything inside it is hidden too.                  |
+| value      | The value the source must have, written as text (`true`, `Applicable`, `12`).                                                            |
+| comparator | `equals` (default) or `contains`. For a list source, `equals` needs every entry to match and `contains` needs at least one.              |
+| required   | If true, the user must fill the field while it is shown. Optional.                                                                       |
+
+```json
+"presetConditions": [
+  {
+    "source": "quantification.hasDataParameterOY",
+    "target": "dataParameters.parameters.dataParameterOY",
+    "comparator": "equals",
+    "value": "true"
+  }
+]
+```
+
+#### What a condition does
+
+* **Shown:** the field works as usual.
+* **Hidden:** the field is not built in the form, so it is not validated and not submitted. The server rejects a document that has a value in a hidden field: `Field (path) is not allowed: source is not value.`
+* **Required:** with _required_ on, a shown field that is empty is rejected: `Field (path) is required: source is value.` A field that the schema itself marks as required is demanded the same way, but only while it is shown. Nothing is demanded of a required field inside an optional object that is absent. Drafts and previews do not demand it.
+* **Several conditions on one field:** the field is hidden if any of them hides it.
+* **A target that is not in the form schema:** the condition is ignored.
+* **Edit type "Edit":** conditions are ignored. The form changes an existing document and has no preset document to read them from.
+
+#### Conditions inside lists
+
+* If the source is **outside any list**, the condition applies to every entry of the target list in the same way.
+* If the source is **inside a list**, each entry of the target list follows the entry of the same position in the source list: the first entry of the form follows the first entry of the preset document, and so on. The target must be inside as many lists as the source.
+* An entry that has no matching entry in the source list is judged as not matching, so the conditional field is hidden in it.
+* Because of the position pairing, the user can not remove an entry of such a list. Adding one is allowed. The new entry is judged by its own position.
+
+#### How values are compared
+
+The comparison is the one used by the schema conditions of the form: a missing or null source never matches; numeric text and numbers compare as numbers (`5` and `5.0`); other values compare as trimmed text, with letters in the same case; `true` matches `"true"`. Dates are compared as text, not as moments in time.
+
+#### Configuring conditions in the editor
+
+Choose the **Preset Schema** first. The **Preset conditions** section then lists the conditions of the block.
+
+* **Add preset condition** adds one. Choose the field of this form to show, the preset field that decides, and the value.
+* When the preset field is a list of plain values (a field with **Allow multiple answers**), a comparator dropdown appears next to the field and you choose how it is compared: **each** needs every entry to equal the value, **contains** needs at least one. Any other field is compared with **=**.
+* Turn on **Required** to make users fill the field while it is shown. The toggle is already on and locked if the schema marks the field as required.
+* A condition shows a warning when a field is not in its schema any more, when a preset field inside a list needs a field of the form inside as many lists, or when the target is required in its schema.
+* While **Edit type** is Edit, the section is greyed out with a note. The conditions stay saved and are ignored.
+
+{% hint style="info" %}
+Make a field that a condition can hide optional in its schema, and use **Required** to demand it while it is shown. A required field is also required by any other check of the stored document, such as a plain schema validation outside the request block, and a document that hides it would fail there.
+{% endhint %}
 
 ### Events
 
