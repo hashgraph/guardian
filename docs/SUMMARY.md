@@ -506,6 +506,16 @@
 
 ## Security, Identity, and Privacy
 
+* [Security and Cryptography](security-identity-and-privacy/security-and-cryptography/README.md)
+  * [Hedera Keys and DIDs](security-identity-and-privacy/security-and-cryptography/hedera-keys-and-dids.md)
+  * [Verifiable Credentials and Encryption](security-identity-and-privacy/security-and-cryptography/verifiable-credentials-and-encryption.md)
+  * [Secret Storage](security-identity-and-privacy/security-and-cryptography/secret-storage.md)
+  * [Authentication and Service Communication](security-identity-and-privacy/security-and-cryptography/authentication-and-service-communication.md)
+  * [Production Hardening](security-identity-and-privacy/security-and-cryptography/production-hardening.md)
+  * [Post-Quantum Cryptography](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/README.md)
+    * [Hedera: ML-DSA-87](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/hedera-ml-dsa-87.md)
+    * [Verifiable Credentials: ML-DSA-44](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/verifiable-credentials-ml-dsa.md)
+    * [Data Already on the Network](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/existing-data.md)
 * [Password Management & Multifactor Authentication (MFA)](security-identity-and-privacy/password-management/README.md)
   * [Password Change and Security Hardening](security-identity-and-privacy/password-management/password-change-hardening.md)
   * [Password Policy](security-identity-and-privacy/password-management/password-policy.md)
