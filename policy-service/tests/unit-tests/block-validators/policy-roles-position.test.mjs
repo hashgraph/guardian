@@ -375,4 +375,75 @@ describe('@unit Roles block position', () => {
 
         assert.equal(errorsOf(result, 'choose_role').includes(POSITION_ERROR), true);
     });
+
+    it('reads a published tool inside a published tool once', async () => {
+        storeTool('plain_tool', [block('tool_area', 'interfaceContainerBlock', [])]);
+        storeTool('outer_tool', [toolBlock('inner_tool', 'plain_tool')]);
+
+        const result = await validatePolicy(policy([rolesBlock(), toolBlock('tool_block', 'outer_tool')]));
+
+        assert.equal(result.isValid, true);
+        assert.equal(toolLookups, 2);
+    });
+
+    it('reads a published tool inside a module once', async () => {
+        storeTool('plain_tool', [block('tool_area', 'interfaceContainerBlock', [])]);
+
+        const result = await validatePolicy(policy([
+            rolesBlock(),
+            block('module_block', 'module', [], [toolBlock('inner_tool', 'plain_tool')])
+        ]));
+
+        assert.equal(result.isValid, true);
+        assert.equal(toolLookups, 1);
+    });
+
+    it('reads a published tool used in two modules once', async () => {
+        storeTool('plain_tool', [block('tool_area', 'interfaceContainerBlock', [])]);
+
+        await validatePolicy(policy([
+            rolesBlock(),
+            block('module_a', 'module', [], [toolBlock('tool_a', 'plain_tool')]),
+            block('module_b', 'module', [], [toolBlock('tool_b', 'plain_tool')])
+        ]));
+
+        assert.equal(toolLookups, 1);
+    });
+
+    it('reads a published tool used at the root and in a module once in either order', async () => {
+        storeTool('plain_tool', [block('tool_area', 'interfaceContainerBlock', [])]);
+        const rootTool = toolBlock('root_tool', 'plain_tool');
+        const moduleBlock = block('module_block', 'module', [], [toolBlock('inner_tool', 'plain_tool')]);
+
+        await validatePolicy(policy([rolesBlock(), rootTool, moduleBlock]));
+        assert.equal(toolLookups, 1);
+
+        toolLookups = 0;
+        await validatePolicy(policy([rolesBlock(), moduleBlock, rootTool]));
+        assert.equal(toolLookups, 1);
+    });
+
+    it('reads each tool of a published, Dry Run, Dry Run chain once and finds the roles block', async () => {
+        storeTool('tool_b', [rolesBlock()], 'DRY-RUN');
+        storeTool('tool_a', [toolBlock('ref_b', 'tool_b')], 'DRY-RUN');
+        storeTool('outer_tool', [toolBlock('ref_a', 'tool_a')]);
+
+        const result = await validatePolicy(policy([toolBlock('tool_block', 'outer_tool')]));
+
+        assert.equal(hasContainerError(result, 'tool_block'), true);
+        assert.equal(toolLookups, 4);
+    });
+
+    it('reads a nested tool again for a new validation', async () => {
+        storeTool('plain_tool', [block('tool_area', 'interfaceContainerBlock', [])]);
+        const config = policy([
+            rolesBlock(),
+            block('module_block', 'module', [], [toolBlock('inner_tool', 'plain_tool')])
+        ]);
+
+        await validatePolicy(config);
+        await validatePolicy(config);
+
+        assert.equal(toolLookups, 2);
+    });
 });

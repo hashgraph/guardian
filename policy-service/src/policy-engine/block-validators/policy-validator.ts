@@ -1,5 +1,6 @@
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { Policy } from '@guardian/common/entity/policy';
+import { PolicyTool } from '@guardian/common/entity/tool';
 import { ISchema, ModuleStatus, SchemaEntity, IgnoreRule, computeReachability, buildMessagesForValidator, getPolicyDocumentationIssues } from '@guardian/interfaces';
 import { BlockValidator } from './block-validator.js';
 import { ModuleValidator } from './module-validator.js';
@@ -102,6 +103,11 @@ export class PolicyValidator {
      * @private
      */
     private readonly rolesBlockContainers: BlockValidator[] = [];
+    /**
+     * Published tools read during this validation
+     * @private
+     */
+    private readonly publishedTools: Map<string, Promise<PolicyTool | null>> = new Map();
 
     constructor(
         policy: Policy,
@@ -249,19 +255,15 @@ export class PolicyValidator {
             }
         }
         if (block.blockType === 'module') {
-            const module = new ModuleValidator(block);
+            const module = new ModuleValidator(block, this.publishedTools);
             await module.build(block);
             this.modules.set(block.id, module);
             if (await this.hasRolesBlock(block.children, new Set())) {
                 this.rolesBlockContainers.push(validator);
             }
         } else if (block.blockType === 'tool') {
-            const tool = new ToolValidator(block);
-            const policyTool = await DatabaseServer.getTool({
-                status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
-                messageId: block.messageId,
-                hash: block.hash
-            });
+            const tool = new ToolValidator(block, this.publishedTools);
+            const policyTool = await this.getRuntimeTool(block.messageId, block.hash);
             await tool.build(policyTool);
             this.tools.set(block.id, tool);
             const toolPath = new Set([`${block.messageId}#${block.hash}`]);
@@ -277,6 +279,28 @@ export class PolicyValidator {
             }
         }
         return validator;
+    }
+
+    /**
+     * Get a published or Dry Run tool, reusing published tools read during this validation
+     * @param messageId
+     * @param hash
+     */
+    private async getRuntimeTool(messageId: string, hash: string): Promise<PolicyTool | null> {
+        const key = `${messageId}#${hash}`;
+        if (this.publishedTools.has(key)) {
+            return await this.publishedTools.get(key)
+                ?? await DatabaseServer.getTool({ status: ModuleStatus.DRY_RUN, messageId, hash });
+        }
+        const tool = await DatabaseServer.getTool({
+            status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
+            messageId,
+            hash
+        });
+        if (tool?.status === ModuleStatus.PUBLISHED) {
+            this.publishedTools.set(key, Promise.resolve(tool));
+        }
+        return tool;
     }
 
     /**
@@ -297,11 +321,7 @@ export class PolicyValidator {
                 if (toolPath.has(key)) {
                     continue;
                 }
-                const tool = await DatabaseServer.getTool({
-                    status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
-                    messageId: child.messageId,
-                    hash: child.hash
-                });
+                const tool = await this.getRuntimeTool(child.messageId, child.hash);
                 if (await this.hasRolesBlock(tool?.config?.children, new Set([...toolPath, key]))) {
                     return true;
                 }
