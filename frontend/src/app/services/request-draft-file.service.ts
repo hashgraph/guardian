@@ -14,6 +14,7 @@ export type IRequestDraftDocument = Record<string, unknown>;
 
 export interface IDraftImportResult {
     document: IRequestDraftDocument;
+    tables: Record<string, string>;
     replacesData: boolean;
     mismatch: boolean;
 }
@@ -25,6 +26,7 @@ export interface IRequestVcDraftEnvelope {
     policyId?: string | null;
     blockId?: string | null;
     document?: IRequestDraftDocument;
+    tables?: unknown;
 }
 
 /**
@@ -43,7 +45,14 @@ export class RequestDraftFileService {
         private tablePersist: TablePersistenceService,
     ) {}
 
-    public exportDraft(context: IDraftFileContext, formValue: IRequestDraftDocument): void {
+    public async exportDraft(context: IDraftFileContext, formValue: IRequestDraftDocument): Promise<void> {
+        let tables: Record<string, string>;
+        try {
+            tables = await this.tablePersist.collectTablesForDraftFile(formValue);
+        } catch {
+            this.toastService.error('Could not read the table data for the draft file.', 'Export failed');
+            return;
+        }
         const envelope = {
             type: RequestDraftFileService.DRAFT_TYPE,
             version: RequestDraftFileService.DRAFT_VERSION,
@@ -51,6 +60,7 @@ export class RequestDraftFileService {
             policyId: context.policyId,
             blockId: context.blockId,
             document: formValue,
+            ...(Object.keys(tables).length ? { tables } : {}),
         };
         const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -89,9 +99,23 @@ export class RequestDraftFileService {
         }
         return {
             document,
+            tables: this.readDraftTables(parsed?.tables),
             replacesData: formHasData,
             mismatch: this.hasDraftMismatch(parsed, context)
         };
+    }
+
+    private readDraftTables(tables: unknown): Record<string, string> {
+        const result: Record<string, string> = {};
+        if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+            return result;
+        }
+        for (const [idbKey, csv] of Object.entries(tables)) {
+            if (typeof csv === 'string') {
+                result[idbKey] = csv;
+            }
+        }
+        return result;
     }
 
     private readFileAsJson(file: File): Promise<IRequestVcDraftEnvelope> {
@@ -179,9 +203,13 @@ export class RequestDraftFileService {
      * document itself is still usable, but the user must be told restoration was
      * incomplete rather than seeing an unqualified success message.
      */
-    public async applyImportedDraft(doc: IRequestDraftDocument): Promise<void> {
+    public async applyImportedDraft(
+        doc: IRequestDraftDocument,
+        tables: Record<string, string> = {},
+        context: IDraftFileContext = {}
+    ): Promise<void> {
         try {
-            await this.tablePersist.restoreTablesFromDraft(doc);
+            await this.tablePersist.restoreTablesFromDraft(doc, tables, `${context.policyId}__${context.blockId}`);
             this.toastService.success('Draft loaded from file.', 'Import complete');
         } catch (e) {
             console.error(e);

@@ -518,3 +518,181 @@ describe('MathContext Table columns', () => {
         ]);
     });
 });
+
+describe('MathContext table of one entry', () => {
+    function link(name: string, path: string): FieldLink {
+        const item = new FieldLink(name, path);
+        item.schema = 'schema';
+        item.update();
+        return item;
+    }
+
+    function formula(name: string, body: string): MathFormula {
+        const item = new MathFormula(name, body);
+        item.update();
+        return item;
+    }
+
+    function documents(document: any): DocumentMap {
+        const result = new DocumentMap();
+        result.addDocument({ schema: 'schema', document });
+        return result;
+    }
+
+    function valueTable(values: string[]): any {
+        return {
+            type: 'table',
+            columnKeys: ['value'],
+            columnNames: ['Value'],
+            rows: values.map((value) => ({ value }))
+        };
+    }
+
+    function tableAt(name: string, ...indices: (number | string)[]): string {
+        return `\\operatorname{TableAt}\\left(\\operatorname{${name}},${indices.join(',')}\\right)`;
+    }
+
+    it('takes the table of one entry the same way as the running policy', () => {
+        const context = new MathContext([
+            link('vP', 'entries.P.value'),
+            formula('second', `\\sum{${tableAt('vP', 2)}}`),
+            formula('perEntry', `\\sum_{n=1}^{2}\\sum{${tableAt('vP', 'n')}}`),
+            formula('joined', '\\sum{\\operatorname{vP}}')
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ P: valueTable(['10', '20', '30']) }, { P: valueTable(['10', '20', '30']) }]
+        }));
+
+        expect(result.scope.second).toBe(60);
+        expect(result.scope.perEntry).toBe(120);
+        expect(result.scope.joined).toBe(120);
+        expect(context.getWarnings()).toEqual([]);
+    });
+
+    it('keeps entry numbers when a table is missing in one entry, and gives NaN for no such entry', () => {
+        const context = new MathContext([
+            link('vQ', 'entries.Q.value'),
+            formula('first', `\\sum{${tableAt('vQ', 1)}}`),
+            formula('second', `\\sum{${tableAt('vQ', 2)}}`),
+            formula('third', `\\sum{${tableAt('vQ', 3)}}`)
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ Q: valueTable(['1', '2', '3']) }, { P: valueTable(['5']) }]
+        }));
+
+        expect(result.scope.first).toBe(6);
+        expect(result.scope.second).toBe(0);
+        expect(Number.isNaN(result.scope.third)).toBe(true);
+    });
+
+    it('reads a table two levels deep, one number per level', () => {
+        const context = new MathContext([
+            link('vP', 'outer.inner.P.value'),
+            formula('joined', '\\sum{\\operatorname{vP}}'),
+            formula('innerTwo', `\\sum{${tableAt('vP', 1, 2)}}`),
+            formula('outerOne', `\\sum{${tableAt('vP', 1)}}`)
+        ]);
+
+        const result = context.setDocument(documents({
+            outer: [
+                { inner: [{ P: valueTable(['1']) }, { P: valueTable(['2', '3']) }] },
+                { inner: [{ P: valueTable(['4']) }] }
+            ]
+        }));
+
+        expect(result.scope.joined).toBe(10);
+        expect(result.scope.innerTwo).toBe(5);
+        expect(result.scope.outerOne).toBe(6);
+    });
+
+    it('finds a text key with Lookup over the tables of one entry the same way as the running policy', () => {
+        const labelTable = (values: string[]): any => ({
+            type: 'table',
+            columnKeys: ['value', 'label'],
+            columnNames: ['Value', 'Label'],
+            rows: values.map((value) => ({ value, label: `L${value}` }))
+        });
+        const context = new MathContext([
+            link('vL', 'entries.P.label'),
+            link('vP', 'entries.P.value'),
+            formula('value', `\\mathrm{Lookup}\\left(${tableAt('vP', 2)},${tableAt('vL', 2)},\\text{L20}\\right)`),
+            formula('label', `\\mathrm{Lookup}\\left(${tableAt('vL', 2)},${tableAt('vP', 2)},\\text{10}\\right)`),
+            formula('otherEntry', `\\mathrm{Lookup}\\left(${tableAt('vP', 1)},${tableAt('vL', 1)},\\text{L20}\\right)`)
+        ]);
+
+        const result = context.setDocument(documents({
+            entries: [{ P: labelTable(['1', '2']) }, { P: labelTable(['10', '20']) }]
+        }));
+
+        expect(result.scope.value).toBe(20);
+        expect(result.scope.label).toBe('L10');
+        expect(result.scope.otherEntry).toBe(0);
+        expect(context.getWarnings()).toEqual([]);
+    });
+
+    it('counts in the warning only the cells of the tables the formulas took, the same way as the running policy', () => {
+        const textTable = (values: string[]): any => ({
+            type: 'table',
+            columnKeys: ['label'],
+            columnNames: ['Label'],
+            rows: values.map((value) => ({ label: `L${value}` }))
+        });
+        const warningFor = (...bodies: string[]): string[] => {
+            const context = new MathContext([
+                link('vL', 'entries.P.label'),
+                ...bodies.map((body, index) => formula(`f${index}`, body))
+            ]);
+            context.setDocument(documents({
+                entries: [{ P: textTable(['1', '2']) }, { P: textTable(['3', '4', '5']) }]
+            }));
+            return context.getWarnings();
+        };
+        const sumAt = (index: number): string => `\\sum{${tableAt('vL', index)}}`;
+        const warning = (count: number): string[] => [`Table column "Label" replaced ${count} nonnumeric cells with 0.`];
+
+        expect(warningFor(sumAt(1))).toEqual(warning(2));
+        expect(warningFor(`${sumAt(1)}+${sumAt(2)}`)).toEqual(warning(5));
+        expect(warningFor(sumAt(1), sumAt(1))).toEqual(warning(2));
+        expect(warningFor('\\sum{\\operatorname{vL}}')).toEqual(warning(5));
+    });
+});
+
+describe('MathContext table of one entry when an entry misses the whole object', () => {
+    it('keeps the table of entry A when entry B has no dataParameterQ object', () => {
+        const link = new FieldLink('vQ', 'entries.params.dataParameterQ.valueAppliedFor.value');
+        link.schema = 'schema';
+        link.update();
+        const first = new MathFormula('first', '\\sum{\\operatorname{TableAt}\\left(\\operatorname{vQ},1\\right)}');
+        first.update();
+        const second = new MathFormula('second', '\\sum{\\operatorname{TableAt}\\left(\\operatorname{vQ},2\\right)}');
+        second.update();
+        const documents = new DocumentMap();
+        documents.addDocument({
+            schema: 'schema',
+            document: {
+                entries: [
+                    {
+                        params: {
+                            dataParameterQ: {
+                                valueAppliedFor: {
+                                    type: 'table',
+                                    columnKeys: ['value'],
+                                    columnNames: ['Value'],
+                                    rows: [{ value: '1' }, { value: '2' }, { value: '3' }]
+                                }
+                            }
+                        }
+                    },
+                    { params: {} }
+                ]
+            }
+        });
+
+        const result = new MathContext([link, first, second]).setDocument(documents);
+
+        expect(result.scope.first).toBe(6);
+        expect(result.scope.second).toBe(0);
+    });
+});

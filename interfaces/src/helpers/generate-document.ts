@@ -1,6 +1,7 @@
 import { GenerateID, GenerateUUIDv4, SchemaCondition, SchemaField, SchemaHelper } from '../index.js';
 import { Schema } from '../models/schema.js';
 import { getAllContinents, getAllCountries, getCountriesOfContinent, getStatesOfCountry, isGeoCustomType } from './geo-data/index.js';
+import { withoutSchemaTableValues } from './table-field-core.js';
 
 interface GenerateOption {
     enableHiddenFields: boolean
@@ -474,13 +475,13 @@ export class DocumentGenerator {
 
         const example = DocumentGenerator._fitValue(
             field,
-            Array.isArray(field.examples) ? field.examples[0] : undefined
+            withoutSchemaTableValues(field, Array.isArray(field.examples) ? field.examples[0] : undefined)
         );
         if (example !== undefined) {
             return example;
         }
 
-        const defaultValue = DocumentGenerator._fitValue(field, field.default);
+        const defaultValue = DocumentGenerator._fitValue(field, withoutSchemaTableValues(field, field.default));
         if (defaultValue !== undefined) {
             return defaultValue;
         }
@@ -558,7 +559,7 @@ export class DocumentGenerator {
         rowPresets?: Record<string, any>,
     ): any {
         if (field.isRef) {
-            const example = field.examples?.[0];
+            const example = withoutSchemaTableValues(field, field.examples?.[0]);
             if (DocumentGenerator._isPlainObject(example)) {
                 return example;
             }
@@ -590,7 +591,7 @@ export class DocumentGenerator {
     ): any {
         if (field.isArray && field.isRef) {
             const preset = rowPresets?.[field.name];
-            const example = field.examples?.[0];
+            const example = withoutSchemaTableValues(field, field.examples?.[0]);
             // An empty preset list means no preset; the field example of a repeatable sub-schema is a list of rows
             const rows = (Array.isArray(preset) && preset.length) ? preset : undefined;
             const exampleRows = (!rows && Array.isArray(example) && example.length) ? example : undefined;

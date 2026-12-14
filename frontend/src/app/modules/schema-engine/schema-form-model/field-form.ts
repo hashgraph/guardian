@@ -1,5 +1,5 @@
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, ValidatorFn, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { IPresetCondition, PresetPath, Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
+import { IPresetCondition, PresetPath, Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType, withoutSchemaTableValues } from '@guardian/interfaces';
 import { fullFormats } from 'ajv-formats/dist/formats';
 import moment from 'moment';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -40,6 +40,7 @@ function isEmptyValue(value: any): boolean {
 export interface IFieldControl<T extends UntypedFormControl | UntypedFormGroup | UntypedFormArray> extends SchemaField {
     id: string;
     hide: boolean;
+    valuesHidden?: boolean;
     field: SchemaField;
     path: string;
     fullPath: string;
@@ -1460,6 +1461,9 @@ export class FieldForm {
         const defaultReadOnly = !this.rootForm.editPresets && SchemaHelper.isDefaultReadOnly(field);
         const item: IFieldControl<any> = {
             ...field,
+            default: withoutSchemaTableValues(field, field.default),
+            suggest: withoutSchemaTableValues(field, field.suggest),
+            examples: field.examples?.map((example) => withoutSchemaTableValues(field, example)),
             defaultReadOnly,
             hide: false,
             autocalculate: !!comment?.autocalculate,
@@ -1475,6 +1479,8 @@ export class FieldForm {
             visibility: true,
             model: null
         };
+        item.valuesHidden = this.rootForm.editPresets && field.customType === 'table';
+        item.hidden = item.hidden || item.valuesHidden;
         item.visibility = !item.hide && !item.hidden && !item.autocalculate;
         item.required = this.isFieldRequired(field);
         if (field.isArray) {
@@ -1482,7 +1488,7 @@ export class FieldForm {
         }
         item.preset = defaultReadOnly
             ? structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default)
-            : field.default;
+            : item.default;
         if (preset && !defaultReadOnly) {
             item.isPreset = !this.rootForm.keepDefaultLabels;
             item.preset = preset[field.name];

@@ -369,7 +369,7 @@ export class TableFieldComponent implements OnInit, OnDestroy {
         }
 
         this.setPreviewLimitMessage();
-        this.hydrateFromFile()
+        this.hydrateFromFile(hasLocal)
         // this.hydrated = true;
     }
 
@@ -538,8 +538,8 @@ export class TableFieldComponent implements OnInit, OnDestroy {
                 const preview = this.makePreview(nextColumnKeys, nextRows, 10, 10);
 
                 this.writeTable({
-                    columnKeys: preview.columnKeys,
-                    columnNames: this.headerRowForFile(preview.columnKeys),
+                    columnKeys: nextColumnKeys,
+                    columnNames: this.headerRowForFile(nextColumnKeys),
                     rows: preview.rows,
                     sizeBytes,
                     idbKey,
@@ -554,8 +554,7 @@ export class TableFieldComponent implements OnInit, OnDestroy {
     }
 
     private generateFreshIdbKey(): string {
-        const index = (this.item as any)?.index ?? 0;
-        return `${this.policyId}__${this.blockId}__${this.item.name}__${index}`;
+        return `${this.policyId}__${this.blockId}__${crypto.randomUUID()}`;
     }
 
     async onFileChange(event: Event): Promise<void> {
@@ -635,11 +634,13 @@ export class TableFieldComponent implements OnInit, OnDestroy {
             });
 
             this.writeTable({
-                columnKeys: previewColumnKeys,
+                columnKeys: parsed.columnKeys,
                 columnNames,
                 rows: previewRows,
                 sizeBytes: fileToStore.size,
                 idbKey,
+                fileId: undefined,
+                cid: undefined,
             });
 
             this.setPreviewLimitMessage();
@@ -709,8 +710,13 @@ export class TableFieldComponent implements OnInit, OnDestroy {
         }
     }
 
-    private hydrateFromFile(): void {
+    private hydrateFromFile(hasLocal: boolean = false): void {
         if (this.hydrated) {
+            return;
+        }
+
+        if (hasLocal) {
+            this.hydrated = true;
             return;
         }
 
