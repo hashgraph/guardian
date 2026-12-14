@@ -92,6 +92,16 @@ export class PolicyValidator {
      * @private
      */
     private readonly reachability: boolean;
+    /**
+     * Root block id
+     * @private
+     */
+    private rootId: string;
+    /**
+     * Module and tool blocks that contain a roles block
+     * @private
+     */
+    private readonly rolesBlockContainers: BlockValidator[] = [];
 
     constructor(
         policy: Policy,
@@ -125,6 +135,13 @@ export class PolicyValidator {
     }
 
     /**
+     * Get root block id
+     */
+    public getRootId(): string {
+        return this.rootId;
+    }
+
+    /**
      * Register components
      * @param policy
      */
@@ -134,6 +151,7 @@ export class PolicyValidator {
             return false;
         } else {
             this.addPermissions(policy.policyRoles);
+            this.rootId = policy.config?.id;
             await this.registerBlock(policy.config);
 
             // Broken API aliases do not block publishing, they only warn
@@ -234,6 +252,9 @@ export class PolicyValidator {
             const module = new ModuleValidator(block);
             await module.build(block);
             this.modules.set(block.id, module);
+            if (await this.hasRolesBlock(block.children, new Set())) {
+                this.rolesBlockContainers.push(validator);
+            }
         } else if (block.blockType === 'tool') {
             const tool = new ToolValidator(block);
             const policyTool = await DatabaseServer.getTool({
@@ -243,6 +264,10 @@ export class PolicyValidator {
             });
             await tool.build(policyTool);
             this.tools.set(block.id, tool);
+            const toolPath = new Set([`${block.messageId}#${block.hash}`]);
+            if (await this.hasRolesBlock(policyTool?.config?.children, toolPath)) {
+                this.rolesBlockContainers.push(validator);
+            }
         } else {
             if (Array.isArray(block.children)) {
                 for (const child of block.children) {
@@ -252,6 +277,39 @@ export class PolicyValidator {
             }
         }
         return validator;
+    }
+
+    /**
+     * Find a roles block at any depth, entering nested modules and tools
+     * @param children
+     * @param toolPath
+     */
+    private async hasRolesBlock(children: any[], toolPath: Set<string>): Promise<boolean> {
+        if (!Array.isArray(children)) {
+            return false;
+        }
+        for (const child of children) {
+            if (child?.blockType === 'policyRolesBlock') {
+                return true;
+            }
+            if (child?.blockType === 'tool') {
+                const key = `${child.messageId}#${child.hash}`;
+                if (toolPath.has(key)) {
+                    continue;
+                }
+                const tool = await DatabaseServer.getTool({
+                    status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
+                    messageId: child.messageId,
+                    hash: child.hash
+                });
+                if (await this.hasRolesBlock(tool?.config?.children, new Set([...toolPath, key]))) {
+                    return true;
+                }
+            } else if (await this.hasRolesBlock(child?.children, toolPath)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -293,6 +351,9 @@ export class PolicyValidator {
         }
         for (const item of this.blocks.values()) {
             await item.validate();
+        }
+        for (const item of this.rolesBlockContainers) {
+            item.addError('Roles block is not allowed inside a module or tool');
         }
     }
 
