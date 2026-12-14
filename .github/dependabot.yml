@@ -63,3 +63,31 @@ updates:
         patterns:
           - "langchain"
           - "@langchain/*"
+
+  # The frontend is not a workspace of the root project: it has its own package-lock.json.
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "14:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    target-branch: "develop"
+    versioning-strategy: increase-if-necessary
+    rebase-strategy: auto
+    assignees:
+      - "Pyatakov"
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "chore"
+    ignore:
+      # Review major bumps manually, since they often contain breaking changes
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
