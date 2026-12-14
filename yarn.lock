@@ -8203,7 +8203,7 @@ __metadata:
     "@types/node": "npm:24.19.4"
     axios: "npm:^1.16.1"
     commander: "npm:^11.1.0"
-    solc: "npm:0.8.39"
+    solc: "npm:0.9.0"
     typescript: "npm:^5.8.3"
     ws: "npm:^8.16.0"
   bin:
@@ -13301,9 +13301,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"solc@npm:0.8.39":
-  version: 0.8.39
-  resolution: "solc@npm:0.8.39"
+"solc@npm:0.9.0":
+  version: 0.9.0
+  resolution: "solc@npm:0.9.0"
   dependencies:
     command-exists: "npm:^1.2.8"
     commander: "npm:^8.1.0"
@@ -13314,7 +13314,7 @@ __metadata:
     tmp: "npm:0.2.6"
   bin:
     solcjs: solc.js
-  checksum: 10c0/4772ac0b1ecb7afd42abda2b6abf9fe66e7abd6f3de59f44ae8b75d93c0845a1a44367556fa4900fd9c6a42a0cbf142261b48214eb9595b5079a1759538fcd00
+  checksum: 10c0/b8a68e2d1b6ac91eda9fee4d00ea20097280ce5b503f3b60c45cc81e52715a04e943ad31df35c46024a6926aa309b301ef67ec53a584e3fe14201b17ffed3ce0
   languageName: node
   linkType: hard
 
