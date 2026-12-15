@@ -3,7 +3,7 @@
     <app-schema-form-nav
       [sections]="hasSections ? sections : []"
       [completion]="completion"
-      [progressPending]="previewRequirementsStale"
+      [progressPending]="completionPending"
       [screen]="screen"
       [activeIndex]="activeIndex"
       [cards]="activeCards"
@@ -17,7 +17,7 @@
       <ng-container ngProjectAs="[navTop]"><ng-content select="[sfNotice]"></ng-content></ng-container>
       @if (hasSections) {
         @if (screen === 'overview') {
-          <app-schema-form-overview [cards]="overviewCards" [locked]="isPreviewLocked" [progressPending]="previewRequirementsStale" (open)="openSection($event)">
+          <app-schema-form-overview [cards]="overviewCards" [locked]="isPreviewLocked" [progressPending]="completionPending" (open)="openSection($event)">
             <div overviewHead>
               @if (promotedName) {
                 <div class="sf-notice">
@@ -49,7 +49,7 @@
                   </div>
                 </div>
                 @if (!overviewNothingRequired) {
-                  <div class="sf-overview-total" [style.visibility]="previewRequirementsStale ? 'hidden' : null">
+                  <div class="sf-overview-total" [style.visibility]="completionPending ? 'hidden' : null">
                     <app-schema-form-ring size="lg" [state]="overviewComplete ? 'done' : 'progress'" [pct]="percent">{{ percent }}%</app-schema-form-ring>
                     <div>
                       <b class="sf-overview-count">{{ completion?.answered ?? 0 }} of {{ completion?.total ?? 0 }}</b>
@@ -63,7 +63,7 @@
         } @else {
             <div class="sf-section-head">
               <h2 class="sf-section-title">{{ activeSection?.title }}</h2>
-              @if (!previewRequirementsStale && completion?.sections?.[activeIndex]; as stats) {
+              @if (!completionPending && completion?.sections?.[activeIndex]; as stats) {
                 <span
                   class="sf-chip"
                   [class.sf-chip-ok]="stats.total > 0 && stats.answered >= stats.total"
@@ -93,7 +93,7 @@
           [previewMissingFieldIds]="previewMissingFieldIds"
           [previewValidation]="requiredFields !== null"
           [previewBusy]="isPreviewLocked"
-          [progressPending]="previewRequirementsStale"
+          [progressPending]="completionPending"
           [formulas]="formulaModel"
           [private-fields]="hide"
           [readonly-fields]="readonly"

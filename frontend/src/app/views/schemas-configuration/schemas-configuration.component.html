@@ -831,10 +831,9 @@
                     <div class="sc-preview" [class.sc-preview--hidden]="activeTab !== 'preview'">
                         <div class="sc-preview-bar">
                             <app-schema-form-rail-toggle></app-schema-form-rail-toggle>
-                            <span>View as:</span>
                             <div class="sc-nav-tabs">
-                                <button class="sc-nav-tab" [class.active]="previewPill === 'submitter'" (click)="setPreviewPill('submitter')">Submitter</button>
-                                <button class="sc-nav-tab" [class.active]="previewPill === 'readonly'" (click)="setPreviewPill('readonly')">Read-only</button>
+                                <button class="sc-nav-tab" [class.active]="previewPill === 'submitter'" (click)="setPreviewPill('submitter')">Form</button>
+                                <button class="sc-nav-tab" [class.active]="previewPill === 'readonly'" (click)="setPreviewPill('readonly')">Document</button>
                             </div>
                             <span class="sc-spacer"></span>
                             @let showMeta = formPreferences.showFieldMetadata$ | async;
@@ -850,18 +849,27 @@
                         <div class="sc-preview-viewport">
                             @for (key of [previewKey]; track key) {
                                 @if (previewSchemaRef; as pSchema) {
+                                  @if (previewPill === 'readonly' && previewDocument) {
+                                    <app-document-view
+                                        [preview]="true"
+                                        [type]="'VC'"
+                                        [schemas]="[pSchema]"
+                                        [hideDetails]="true"
+                                        [document]="previewDocument"
+                                        [formulas]="previewFormulas"
+                                        [formulaLinkScope]="previewFormulaLinkScope">
+                                    </app-document-view>
+                                  } @else {
                                     <app-schema-form-root
                                         [schema]="pSchema"
-                                        [preset]="previewPreset"
                                         [formulas]="previewFormulas"
                                         [formulaLinkScope]="previewFormulaLinkScope"
                                         [private-fields]="{}"
-                                        [readonly-fields]="previewReadonlyFields"
-                                        [example]="previewPill !== 'submitter'"
                                         [showOverview]="false"
                                         [layout]="previewLayout"
                                         [showButtons]="false">
                                     </app-schema-form-root>
+                                  }
                                 }
                             }
                         </div>

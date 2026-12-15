@@ -173,7 +173,13 @@ export class SchemaFormNavComponent implements OnChanges, OnDestroy {
         // The rail fills the visible height of the scroll area, however short the page is
         const style = getComputedStyle(this.railScrollParent);
         const padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-        const height = `${Math.max(0, this.railScrollParent.clientHeight - padding)}px`;
+        // A frame drawn around the nav takes room too; without it the nav would outgrow a scroll
+        // parent that has no height of its own, and grow on every pass
+        // The nav's own element: the rail column sits in its `.sf-nav` shell
+        const host = this.railElement.parentElement?.parentElement;
+        const hostStyle = host ? getComputedStyle(host) : null;
+        const frame = (parseFloat(hostStyle?.borderTopWidth ?? '') || 0) + (parseFloat(hostStyle?.borderBottomWidth ?? '') || 0);
+        const height = `${Math.max(0, this.railScrollParent.clientHeight - padding - frame)}px`;
         this.railElement.style.maxHeight = height;
         this.railElement.style.minHeight = height;
     }
