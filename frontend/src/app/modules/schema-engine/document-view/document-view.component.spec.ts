@@ -364,6 +364,21 @@ describe('DocumentViewComponent pages', () => {
         expect(q(fixture, '.sf-section-title')!.textContent).toBe('Alpha');
     }));
 
+    it('leaves out Document details when it is hidden and opens the sections from the first row', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()), 'VC', { hideDetails: true });
+        const view = fixture.componentInstance;
+        expect(view.railSections.map(item => item.title)).toEqual(['Alpha', 'Beta']);
+        expect(view.overviewCards.map(item => item.title)).toEqual(['Alpha', 'Beta']);
+        expect(view.pages.map(item => item.title)).toEqual(['Overview', 'Alpha', 'Beta']);
+        view.openPage(0);
+        fixture.detectChanges();
+        expect(view.section?.title).toBe('Alpha');
+        expect(view.barLabel).toBe('Section 1 of 2');
+        expect(q(fixture, '.sf-dd-card:not(.sf-dd-fields)')).toBeNull();
+        view.showPage('details');
+        expect(view.section?.title).toBe('Alpha');
+    }));
+
     it('hands "Hide not provided" to the form of a section, off by default', fakeAsync(() => {
         const off = render(sectioned(), credential(subject()));
         off.componentInstance.openPage(1);

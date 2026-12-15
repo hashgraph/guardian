@@ -48,6 +48,8 @@ export class DocumentViewComponent implements OnInit {
 
     @Input('disconnected') disconnected: boolean = false;
     @Input() preview: boolean = false;
+    /** No Document details page: a schema has no id, issuer or proof to show. */
+    @Input() hideDetails: boolean = false;
     /** Schemas that are already at hand (the schema editor's draft): they are used as they are, with no requests. */
     @Input() schemas: Schema[] = [];
     @Input() hideNotProvided: boolean = false;
@@ -398,18 +400,23 @@ export class DocumentViewComponent implements OnInit {
         return this.view.sections.length > 0;
     }
 
+    /** Rail rows before the first section: Document details, unless it is hidden. */
+    private get leading(): number {
+        return this.hideDetails ? 0 : 1;
+    }
+
     /** The section on the open page; null on Overview and on Document details. */
     public get section(): IViewSection | null {
-        return this.screen === 'section' && this.activeIndex > 0 ? this.view.sections[this.activeIndex - 1] ?? null : null;
+        return this.screen === 'section' && this.activeIndex >= this.leading ? this.view.sections[this.activeIndex - this.leading] ?? null : null;
     }
 
     public get sectionStat(): IViewStats | null {
-        return this.section ? this.sectionStats[this.activeIndex - 1] ?? null : null;
+        return this.section ? this.sectionStats[this.activeIndex - this.leading] ?? null : null;
     }
 
     /** The details card is on its own page, or on top of a flat document. */
     public get showDetails(): boolean {
-        return !this.hasSections || (this.screen === 'section' && this.activeIndex === 0);
+        return !this.hideDetails && (!this.hasSections || (this.screen === 'section' && this.activeIndex === 0));
     }
 
     /** The key of the open page; the field view is created again when it changes. */
@@ -419,7 +426,9 @@ export class DocumentViewComponent implements OnInit {
 
     public get barLabel(): string {
         // Document details is the first rail row but not a section
-        return this.screen === 'section' && this.activeIndex > 0 ? `Section ${this.activeIndex} of ${this.railSections.length - 1}` : '';
+        return this.screen === 'section' && this.activeIndex >= this.leading
+            ? `Section ${this.activeIndex - this.leading + 1} of ${this.railSections.length - this.leading}`
+            : '';
     }
 
     /** The link as the open page's field view reads it: without the promoted root's name. */
@@ -438,7 +447,7 @@ export class DocumentViewComponent implements OnInit {
         }
         return [
             { id: OVERVIEW_PAGE, title: 'Overview' },
-            { id: DETAILS_PAGE, title: 'Document details' },
+            ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details' }]),
             ...this.view.sections.map(item => ({ id: item.id, title: item.title })),
         ];
     }
@@ -514,7 +523,7 @@ export class DocumentViewComponent implements OnInit {
     public openLocation(location: IViewLocation): void {
         this.link = location.path;
         this.screen = 'section';
-        this.activeIndex = location.sectionIndex + 1;
+        this.activeIndex = location.sectionIndex + this.leading;
         this.ref.detectChanges();
         this.onNavCard({ id: location.id });
         // The link only has to open the field once; a later one for the same field must work again
@@ -559,14 +568,14 @@ export class DocumentViewComponent implements OnInit {
         if (id === OVERVIEW_PAGE) {
             this.screen = 'overview';
             this.activeIndex = 0;
-        } else if (id === DETAILS_PAGE) {
+        } else if (id === DETAILS_PAGE && !this.hideDetails) {
             this.screen = 'section';
             this.activeIndex = 0;
         } else {
             const index = this.view.sections.findIndex(item => item.id === id);
             if (index >= 0) {
                 this.screen = 'section';
-                this.activeIndex = index + 1;
+                this.activeIndex = index + this.leading;
             }
         }
         this.ref.markForCheck();
@@ -593,7 +602,7 @@ export class DocumentViewComponent implements OnInit {
         const index = view.sections.findIndex(item => item.fields.some(field => field.name === parts[0] || field.fullPath === parts[0]));
         if (index >= 0) {
             this.screen = 'section';
-            this.activeIndex = index + 1;
+            this.activeIndex = index + this.leading;
         }
     }
 
@@ -662,7 +671,7 @@ export class DocumentViewComponent implements OnInit {
         const total = sumStats(this.sectionStats);
         this.railSections = view.sections.length
             ? [
-                { id: DETAILS_PAGE, title: 'Document details' },
+                ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details' }]),
                 ...view.sections.map((item, index) => ({ id: item.id, title: item.title, badges: this.badges(this.sectionStats[index]) })),
             ]
             : [];
@@ -680,7 +689,7 @@ export class DocumentViewComponent implements OnInit {
         }
         this.overviewTiles = tiles;
         this.overviewCards = [
-            { id: DETAILS_PAGE, title: 'Document details', meta: 'ID, issuer, issued date, evidence and proof', action: 'Open' },
+            ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details', meta: 'ID, issuer, issued date, evidence and proof', action: 'Open' }]),
             ...view.sections.map((item, index): IOverviewCard => {
                 const stats = this.sectionStats[index];
                 const missing = stats.missing ? ` · ${stats.missing} not provided` : '';
