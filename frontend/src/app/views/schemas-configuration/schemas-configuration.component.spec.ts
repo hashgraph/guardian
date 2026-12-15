@@ -986,11 +986,22 @@ describe('SchemasConfigurationComponent', () => {
             }
         });
 
+        it('offers guidance for sub-schemas and keeps it when the referenced schema changes', () => {
+            const component = createComponent();
+            component.markDirty = vi.fn();
+            component.selectedField = makeField({ isRef: true, customType: 'subSchema', type: '#old', advisoryText: 'Guidance' });
+            expect(component.selectedFieldSupportsAdvisoryText).toBe(true);
+            expect(component.advisoryTextEnabled).toBe(true);
+            component.changeSubSchemaRef({ iri: '#new', fields: [], document: {} } as any);
+            expect((component.selectedField as any).advisoryText).toBe('Guidance');
+            expect(component.advisoryTextEnabled).toBe(true);
+        });
+
         it('hides guidance on excluded fields and ignores attempts to enable it', () => {
             const component = createComponent();
             component.markDirty = vi.fn();
             for (const extra of [{ type: 'null' }, { readOnly: true }, { autocalculate: true },
-                { isRef: true, customType: 'subSchema' }, { name: 'policyId' }, { name: 'ref' }, { name: 'guardianVersion' }]) {
+                { name: 'policyId' }, { name: 'ref' }, { name: 'guardianVersion' }]) {
                 component.selectedField = makeField(extra);
                 expect(component.selectedFieldSupportsAdvisoryText).toBe(false);
                 component.toggleAdvisoryText(true);
@@ -1001,7 +1012,7 @@ describe('SchemasConfigurationComponent', () => {
     });
 
     describe('advisory text when field support changes', () => {
-        for (const key of ['helptext', 'sub-schema']) {
+        for (const key of ['helptext']) {
             it(`clears guidance when switching to ${key} and never restores it on String`, () => {
                 const component = createComponent();
                 component.markDirty = vi.fn();
@@ -1018,15 +1029,18 @@ describe('SchemasConfigurationComponent', () => {
             });
         }
 
-        it('clears guidance when choosing a referenced sub-schema', () => {
+        it('keeps guidance when switching to sub-schema and choosing a referenced schema', () => {
             const component = createComponent();
             component.markDirty = vi.fn();
+            component.fieldTypes = FIELD_TYPES_UI;
             const field = makeField({ advisoryText: 'Use Project Hub' });
             component.selectedField = field;
+            component.changeFieldType(FIELD_TYPES_UI.find(type => type.key === 'sub-schema')!);
+            expect(field.advisoryText).toBe('Use Project Hub');
             component.changeSubSchemaRef(makeSchema({ id: 'child', fields: [makeField()] }));
-            expect(Object.hasOwn(field, 'advisoryText')).toBe(false);
-            expect(component.advisoryTextEnabled).toBe(false);
-            expect(component.selectedFieldSupportsAdvisoryText).toBe(false);
+            expect(field.advisoryText).toBe('Use Project Hub');
+            expect(component.advisoryTextEnabled).toBe(true);
+            expect(component.selectedFieldSupportsAdvisoryText).toBe(true);
             expect(component.markDirty).toHaveBeenCalled();
         });
 

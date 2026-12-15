@@ -26,7 +26,7 @@ Advisory text keeps the guidance on the field itself. The author writes it once 
 #### Key distinctions
 
 * **Advisory text is guidance, not a value.** It does not change validation or what is saved in the document.
-* **Most input fields support it.** It is not available for Help Text, sub-schema and auto-calculated fields.
+* **Most input fields support it.** It is not available for Help Text and auto-calculated fields. For a sub-schema (single or repeatable), the hint is shown once, under the sub-schema title.
 
 #### Related
 

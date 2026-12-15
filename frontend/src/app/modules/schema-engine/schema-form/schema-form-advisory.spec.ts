@@ -119,10 +119,24 @@ describe('Schema form advisory text', () => {
         });
     }
 
-    it('never shows guidance on an ordinary sub-schema card', () => {
+    it('shows guidance once in the header of an ordinary sub-schema card', () => {
         const { fixture } = setup([field({ isRef: true, customType: 'subSchema', type: '#child', fields: [], conditions: [] })]);
-        expect(fixture.nativeElement.querySelector('.sf-card-head')).not.toBeNull();
-        expect(hints(fixture.nativeElement).length).toBe(0);
+        const element: HTMLElement = fixture.nativeElement;
+        expect(hints(element).length).toBe(1);
+        expect(element.querySelector('.sf-card-head .sf-advisory')?.textContent).toBe('First line\n<b>plain text</b>');
+    });
+
+    it('shows guidance once in the header of an array of sub-schemas, not in every entry', () => {
+        const { fixture, model, view } = setup([field({ isRef: true, isArray: true, customType: 'subSchema', type: '#child', fields: [], conditions: [] })]);
+        const item = model.controls![0];
+        model.addItem(item);
+        model.addItem(item);
+        view.toggleOpen(item, true);
+        fixture.componentRef.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        const element: HTMLElement = fixture.nativeElement;
+        expect(hints(element).length).toBe(1);
+        expect(element.querySelector('.sf-card-head .sf-advisory')).not.toBeNull();
     });
 
     for (const customType of ['richText', 'table']) {
