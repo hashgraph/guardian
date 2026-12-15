@@ -857,16 +857,15 @@
                                         [schemas]="[pSchema]"
                                         [hideDetails]="true"
                                         [document]="previewDocument"
-                                        [formulas]="previewFormulas">
+                                        [formulas]="previewFormulas"
+                                        [formulaLinkScope]="previewFormulaLinkScope">
                                     </app-document-view>
                                   } @else {
                                     <app-schema-form-root
                                         [schema]="pSchema"
-                                        [preset]="previewPreset"
                                         [formulas]="previewFormulas"
                                         [formulaLinkScope]="previewFormulaLinkScope"
                                         [private-fields]="{}"
-                                        [example]="previewPill !== 'submitter'"
                                         [showOverview]="false"
                                         [layout]="previewLayout"
                                         [showButtons]="false">

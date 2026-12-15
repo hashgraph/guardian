@@ -6,6 +6,7 @@ import { FormulasService } from 'src/app/services/formulas.service';
 import { SchemaRulesService } from 'src/app/services/schema-rules.service';
 import { SchemaService } from 'src/app/services/schema.service';
 import { equalsLoosely } from '../schema-form-model/field-form';
+import { IFormulaLinkScope } from '../../formulas/models/form-formulas';
 import { FormulasTree } from '../../formulas/models/formula-tree';
 import { IRailBadge, IRailCard, IRailSection } from '../schema-form-rail/schema-form-rail.component';
 import { IOverviewCard, IOverviewTile } from '../schema-form-nav/schema-form-overview.component';
@@ -34,6 +35,8 @@ export class DocumentViewComponent implements OnInit {
     @Input('formulas') formulas: FormulasTree | null;
     /** 'form' when the tree comes from a request form and holds no values of this document. */
     @Input() formulasOrigin: 'form' | 'document' = 'document';
+    /** Set when the view shows a sub-schema: its links are stored against the document schema and the path to it. */
+    @Input() formulaLinkScope: IFormulaLinkScope | null = null;
     @Input('hide-fields') hideFields!: { [x: string]: boolean };
     @Input('type') type!: 'VC' | 'VP';
     @Input('schema') schema!: any;
@@ -180,16 +183,30 @@ export class DocumentViewComponent implements OnInit {
             return;
         }
         for (const subject of this.subjects) {
-            const fields = this.formulas.getFields(this.schemaId, {
-                data: subject,
-                anyEntry: true,
-                equalsFn: equalsLoosely
-            });
+            const fields = this.subjectFormulaFields(subject);
             for (const link of Object.values<any>(fields)) {
                 link.origin = this.formulasOrigin;
             }
             this.formulasBySubject.set(subject, fields);
         }
+    }
+
+    private subjectFormulaFields(subject: any): any {
+        const scope = this.formulaLinkScope;
+        if (!scope?.schema) {
+            return this.formulas!.getFields(this.schemaId, { data: subject, anyEntry: true, equalsFn: equalsLoosely });
+        }
+        // Conditions are stored from the document schema, so the data is wrapped under the drill path
+        const data = scope.prefix.reduceRight((value, name) => ({ [name]: value }), subject);
+        const head = scope.prefix.length ? `${scope.prefix.join('.')}.` : '';
+        const result: any = {};
+        const stored = this.formulas!.getFields(scope.schema, { data, anyEntry: true, equalsFn: equalsLoosely });
+        for (const field of Object.values<any>(stored)) {
+            if (field.path.startsWith(head)) {
+                result[`${this.schemaId}/${field.path.slice(head.length)}`] = field;
+            }
+        }
+        return result;
     }
 
     public formulasFor(item: any): any {
@@ -533,11 +550,18 @@ export class DocumentViewComponent implements OnInit {
         this.scrollToTop();
     }
 
-    /** A newly opened page starts at its top, whatever the page before it was scrolled to. */
+    /**
+     * A newly opened page starts at the top of the view, whatever the page before it was scrolled to.
+     * Whatever sits above the view in the same container stays where it is.
+     */
     private scrollToTop(): void {
         const scroller = getScrollParent(this.host.nativeElement);
-        if (scroller) {
-            scroller.scrollTop = 0;
+        if (!scroller) {
+            return;
+        }
+        const offset = this.host.nativeElement.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        if (offset < 0) {
+            scroller.scrollTop += offset;
         }
     }
 

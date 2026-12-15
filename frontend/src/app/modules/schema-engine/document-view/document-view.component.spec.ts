@@ -452,6 +452,52 @@ describe('DocumentViewComponent pages', () => {
         expect(q(filled, '.sf-location')).not.toBeNull();
     }));
 
+    it('finds the formulas of a drilled-into schema under the document schema and its path', fakeAsync(() => {
+        const asked: any[] = [];
+        const tree: any = {
+            getFields: (schema: string, ctx: any) => {
+                asked.push([schema, ctx.data]);
+                return schema === '#doc'
+                    ? { '#doc/a.one': { path: 'a.one' }, '#doc/b.two': { path: 'b.two' } }
+                    : {};
+            },
+            setDocuments: () => undefined,
+        };
+        const fixture = render(sectioned(), credential(subject({ a: { one: 'x' } })), 'VC', {
+            schemaId: '#report',
+            formulas: tree,
+            formulaLinkScope: { schema: '#doc', prefix: ['a'] },
+        });
+        const view = fixture.componentInstance;
+        const found = view.formulasFor(view.subjects[0]);
+        expect(Object.keys(found)).toEqual(['#report/one']);
+        expect(asked[0][0]).toBe('#doc');
+        expect(asked[0][1]).toEqual({ a: view.subjects[0] });
+    }));
+
+    it('keeps what sits above the view in its scrolling area when a page opens', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()));
+        const host = fixture.nativeElement as HTMLElement;
+        const scroller = document.createElement('div');
+        scroller.style.cssText = 'overflow-y:auto;height:50px';
+        const above = document.createElement('div');
+        above.style.height = '100px';
+        host.parentElement!.insertBefore(scroller, host);
+        scroller.appendChild(above);
+        scroller.appendChild(host);
+        const filler = document.createElement('div');
+        filler.style.height = '500px';
+        host.appendChild(filler);
+        document.body.appendChild(scroller);
+        scroller.scrollTop = 300;
+        fixture.componentInstance.openPage(1);
+        expect(scroller.scrollTop).toBe(100);
+        scroller.scrollTop = 40;
+        fixture.componentInstance.openPage(0);
+        expect(scroller.scrollTop).toBe(40);
+        scroller.remove();
+    }));
+
     it('brings the field of a location to the top at once, and again once the page settled', fakeAsync(() => {
         const geo = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
         const fixture = render(sectioned(), credential(subject({ a: { one: 'x', geo } })));
