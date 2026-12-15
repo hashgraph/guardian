@@ -52,7 +52,7 @@ export class SchemaFormRailComponent {
     /** Sub-schema cards inside the active section. */
     @Input() cards: IRailCard[] = [];
     @Input() errorsRevealed = false;
-    /** The rail is shown in the drawer: "Hide menu" reads "Close". */
+    /** The rail is shown in the drawer: the head offers Close. */
     @Input() inDrawer = false;
 
     @Output() sectionSelect = new EventEmitter<number | 'overview'>();

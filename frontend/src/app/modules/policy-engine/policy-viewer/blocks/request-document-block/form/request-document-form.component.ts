@@ -30,6 +30,7 @@ import { IFormCompletion } from 'src/app/modules/schema-engine/schema-form/schem
 import { ToastService } from 'src/app/services/toast.service';
 import { PolicyProgressService } from '../../../../services/policy-progress.service';
 
+import { SchemaFormRailState } from '../../../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 export interface IPreviewItemView extends ICalculationPreviewTimelineItem {
     title: string;
     sub: string;
@@ -61,6 +62,7 @@ export interface ISubmittedSnapshot {
     selector: 'request-document-form',
     templateUrl: './request-document-form.component.html',
     styleUrls: ['./request-document-form.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class RequestDocumentFormComponent implements OnInit, OnDestroy {

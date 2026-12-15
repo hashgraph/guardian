@@ -1,6 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SchemaFormNavComponent, SCHEMA_FORM_RAIL_HIDDEN, getScrollParent } from './schema-form-nav.component';
+import { SchemaFormRailState } from './schema-form-rail-state.service';
 
 describe('SchemaFormNavComponent', () => {
     const sections = ['Alpha', 'Beta'].map((title, index) => ({ id: `s${index}`, title }));
@@ -20,6 +21,7 @@ describe('SchemaFormNavComponent', () => {
         localStorage.removeItem(SCHEMA_FORM_RAIL_HIDDEN);
         await TestBed.configureTestingModule({
             declarations: [SchemaFormNavComponent],
+            providers: [SchemaFormRailState],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
     });
@@ -68,14 +70,77 @@ describe('SchemaFormNavComponent', () => {
         expect(el('.sf-drawer')).toBeNull();
     });
 
-    it('hides the rail, offers "Show menu" and remembers the choice', () => {
+    // Intended change: "Show menu" is gone, the host's header icon drives the shared state instead
+    it('hides the rail through the host state and remembers the choice', () => {
         create();
-        fixture.componentInstance.toggleRail();
+        const state = TestBed.inject(SchemaFormRailState);
+        state.toggle();
+        fixture.detectChanges();
         expect(el('.sf-rail-col')).toBeNull();
-        expect(el('.sf-show-menu')).not.toBeNull();
-        expect(TestBed.createComponent(SchemaFormNavComponent).componentInstance.railHidden).toBe(true);
-        el('.sf-show-menu')!.click();
+        expect(localStorage.getItem(SCHEMA_FORM_RAIL_HIDDEN)).toBe('true');
+        state.toggle();
+        fixture.detectChanges();
         expect(el('.sf-rail-col')).not.toBeNull();
+    });
+
+    it('always shows the rail when no host provides the state', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            declarations: [SchemaFormNavComponent],
+            schemas: [NO_ERRORS_SCHEMA],
+        }).compileComponents();
+        localStorage.setItem(SCHEMA_FORM_RAIL_HIDDEN, 'true');
+        create();
+        expect(el('.sf-rail-col')).not.toBeNull();
+    });
+
+    describe('availability for the host icon', () => {
+        const createIn = (width: string, inputs: Partial<SchemaFormNavComponent> = {}) => {
+            const host = document.createElement('div');
+            host.style.width = width;
+            document.body.appendChild(host);
+            fixture = TestBed.createComponent(SchemaFormNavComponent);
+            fixture.nativeElement.style.display = 'block';
+            host.appendChild(fixture.nativeElement);
+            fixture.componentRef.setInput('sections', sections);
+            for (const [key, value] of Object.entries(inputs)) {
+                fixture.componentRef.setInput(key, value);
+            }
+            fixture.detectChanges();
+            return host;
+        };
+
+        it('reports the rail available above 1000px', async () => {
+            const host = createIn('1200px');
+            try {
+                await vi.waitFor(() => expect(TestBed.inject(SchemaFormRailState).railAvailable).toBe(true));
+            } finally {
+                fixture.destroy();
+                host.remove();
+            }
+        });
+
+        it('reports it unavailable at 800px', async () => {
+            const host = createIn('800px');
+            try {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                expect(TestBed.inject(SchemaFormRailState).railAvailable).toBe(false);
+            } finally {
+                fixture.destroy();
+                host.remove();
+            }
+        });
+
+        it('reports it unavailable without sections', async () => {
+            const host = createIn('1200px', { sections: [] });
+            try {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                expect(TestBed.inject(SchemaFormRailState).railAvailable).toBe(false);
+            } finally {
+                fixture.destroy();
+                host.remove();
+            }
+        });
     });
 
     it('is inert while the host is locked', () => {

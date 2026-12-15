@@ -63,12 +63,14 @@ import { SchemaFormOverviewComponent } from './schema-form-nav/schema-form-overv
 import { SchemaFormRingComponent } from './schema-form-nav/schema-form-ring.component';
 import { RichTextEditorComponent } from './rich-text-editor/rich-text-editor.component';
 import { RichTextClipDirective } from './rich-text-editor/rich-text-clip.directive';
+import { SchemaFormRailToggleComponent } from './schema-form-nav/schema-form-rail-toggle.component';
 import { RailToggleComponent } from './rail-toggle/rail-toggle.component';
 import { HideNotProvidedToggleComponent } from './hide-not-provided-toggle/hide-not-provided-toggle.component';
 
 @NgModule({
     declarations: [
         RailToggleComponent,
+        SchemaFormRailToggleComponent,
         SchemaFormComponent,
         CopySchemaDialog,
         ImportSchemaDialog,
@@ -134,6 +136,7 @@ import { HideNotProvidedToggleComponent } from './hide-not-provided-toggle/hide-
     ],
     exports: [
         RailToggleComponent,
+        SchemaFormRailToggleComponent,
         TruncateTooltipDirective,
         SchemaFormComponent,
         ImportSchemaDialog,

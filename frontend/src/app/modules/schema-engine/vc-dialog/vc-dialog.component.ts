@@ -9,6 +9,7 @@ import { PolicyEngineService } from 'src/app/services/policy-engine.service';
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-dialog.component';
 
+import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
 /**
  * Dialog for display json
  */
@@ -16,6 +17,7 @@ import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-d
     selector: 'vc-dialog',
     templateUrl: './vc-dialog.component.html',
     styleUrls: ['./vc-dialog.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class VCViewerDialog implements AfterViewInit {
