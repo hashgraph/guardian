@@ -349,6 +349,24 @@ describe('DocumentViewComponent pages', () => {
         expect(fixture.componentInstance.overviewTitle).toBe(schema.name || schema.description || '');
     }));
 
+    it('starts a newly opened page at the top of the scrolling area around it', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()));
+        const host = fixture.nativeElement as HTMLElement;
+        const scroller = document.createElement('div');
+        scroller.style.cssText = 'overflow-y:auto;height:50px';
+        host.parentElement!.insertBefore(scroller, host);
+        scroller.appendChild(host);
+        const filler = document.createElement('div');
+        filler.style.height = '500px';
+        host.appendChild(filler);
+        document.body.appendChild(scroller);
+        scroller.scrollTop = 200;
+        expect(scroller.scrollTop).toBe(200);
+        fixture.componentInstance.openPage(1);
+        expect(scroller.scrollTop).toBe(0);
+        scroller.remove();
+    }));
+
     it('shows Document details on its own page and a section on the next', fakeAsync(() => {
         const fixture = render(sectioned(), credential(subject()));
         const view = fixture.componentInstance;

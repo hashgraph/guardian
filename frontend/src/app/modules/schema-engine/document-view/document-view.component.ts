@@ -517,6 +517,20 @@ export class DocumentViewComponent implements OnInit {
         this.screen = 'section';
         this.activeIndex = index;
         this.ref.detectChanges();
+        this.scrollToTop();
+    }
+
+    /** A newly opened page starts at its top, whatever the page before it was scrolled to. */
+    private scrollToTop(): void {
+        let node: HTMLElement | null = this.host.nativeElement.parentElement;
+        while (node) {
+            const overflow = getComputedStyle(node).overflowY;
+            if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
+                node.scrollTop = 0;
+                return;
+            }
+            node = node.parentElement;
+        }
     }
 
     /** Opens the page of a location's field, opens the row it is in, and scrolls to it. */
@@ -538,6 +552,7 @@ export class DocumentViewComponent implements OnInit {
         this.screen = 'overview';
         this.activeIndex = 0;
         this.ref.detectChanges();
+        this.scrollToTop();
     }
 
     public onNavSelect(target: number | 'overview'): void {

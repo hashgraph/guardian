@@ -2469,7 +2469,9 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 .sc-preview {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    // Bounded by the canvas, so the viewport below is the scroller and the rail can stick in it
+    height: 100%;
+    min-height: 0;
 
     &--hidden { display: none; }
 }
@@ -2497,6 +2499,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
 .sc-preview-viewport {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -2507,6 +2510,12 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     ::ng-deep app-schema-form-root {
         display: block;
         width: 100%;
+    }
+
+    // The document view's frame would show rounded corners against the bar above and the canvas edge
+    ::ng-deep app-schema-form-nav.sf-framed {
+        border-width: 0;
+        border-radius: 0;
     }
 }
 
