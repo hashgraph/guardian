@@ -156,7 +156,7 @@
           @if (type === 'VC' && subjects.length > 0 && pagesReady && (!preview || previewReady)) {
             <app-schema-form-nav
               mode="view"
-              [class.sf-framed]="!navHidden && railSections.length > 0"
+              [class.sf-framed]="!navHidden && (railSections.length > 0 || preview)"
               [sections]="navHidden ? [] : railSections"
               [screen]="screen"
               [activeIndex]="activeIndex"

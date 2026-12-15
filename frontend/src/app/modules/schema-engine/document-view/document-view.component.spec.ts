@@ -583,6 +583,14 @@ describe('DocumentViewComponent pages', () => {
         expect(q(flatView, 'app-schema-form-nav')!.classList).not.toContain('sf-framed');
     }));
 
+    it('frames the page of a flat document in a preview as it does with sections', fakeAsync(() => {
+        const fixture = render(flat(), credential(subject({ other: 'y' })), 'VC', { preview: true, hideDetails: true });
+        tick(1000);
+        fixture.detectChanges();
+        const nav = q(fixture, 'app-schema-form-nav')!;
+        expect(nav.classList).toContain('sf-framed');
+    }));
+
     it('walks the pages with Previous and Next', fakeAsync(() => {
         const fixture = render(sectioned(), credential(subject()));
         fixture.componentInstance.openPage(1);
