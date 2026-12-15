@@ -120,6 +120,29 @@ export class ProgressTrackerComponent implements OnInit, OnChanges, OnDestroy {
         return this.policyProgressService.stepHasAction(blockId);
     }
 
+    /** The steps the rail shows: finished groups are left out. */
+    get visibleSteps(): IStep[] {
+        return (this.steps || []).filter(step => !this.isFinishedGroup(step.level <= 1 ? step : this.getParent(step)));
+    }
+
+    /**
+     * A top-level step that is behind the user, with nothing in its group to open or in progress.
+     * A parent can compute as `passed` only because one of its own sub-steps is active, hence the check
+     * on the group.
+     */
+    private isFinishedGroup(parent: IStep | undefined): boolean {
+        if (!parent || this.getState(parent) !== 'passed') {
+            return false;
+        }
+        for (let i = parent.index + 1; i < this.steps.length && this.steps[i].level > 1; i++) {
+            const state = this.getState(this.steps[i]);
+            if (state === 'active' || state === 'reach') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     getState(step: IStep): StepState {
         if (this.isStepActive(step)) {
             return 'active';
@@ -145,8 +168,6 @@ export class ProgressTrackerComponent implements OnInit, OnChanges, OnDestroy {
                 return `${step.label}\nYou are here`;
             case 'reach':
                 return `${step.label}\nAvailable – click to open`;
-            case 'passed':
-                return `${step.label}\nEarlier step – already behind you in this workflow`;
             default:
                 return `${step.label}\nNot available yet – opens as the workflow progresses`;
         }
