@@ -107,6 +107,34 @@ The linter reports no finding, and CI keeps it that way. Rules worth knowing:
 
 To check that a change adds no finding, compare with the findings of the last commit. Extract it with `git archive HEAD e2e-tests/cypress/e2e e2e-tests/cypress/support e2e-tests/eslint.config.mjs e2e-tests/package.json | tar -x -C <dir>`, symlink `node_modules` into it and run `npx eslint cypress` there. ESLint pads its columns to the longest message of each file, so squeeze repeated spaces before diffing the two outputs.
 
+## Fake registry
+
+`scripts/registry-stub.mjs` is a dependency-free fake of the Verra registry lookup API (`verra-api-requirements.md`), for the specs of external connections and data sources. Cypress starts it in `setupNodeEvents` and stops it after the run; `scripts/local-guardian.sh services-up` starts it for local development (it is listed in `status` and stopped by `services-down`, log in `.local/logs/registry-stub-1.log`). When something already listens on its port, Cypress uses that instance. Run it alone with `node scripts/registry-stub.mjs [port]` (`REGISTRY_STUB_KEY`, `REGISTRY_STUB_HOST` override the key and the bind address, 127.0.0.1 by default).
+
+The port and the expected key are `registryStubPort` (4310) and `registryStubKey` (`stub-key`) in `cypress.expose.json`. A request needs the header `x-api-key: <key>`, otherwise it gets `401`.
+
+| Request | Serves |
+|---|---|
+| `GET /projects` | 263 VM0047 VCS projects (some of them joint `VCS + CCB`) and about 60 of other methodologies. Parameters: `program` (`VCS` also matches `VCS + CCB`), `methodology` (matches `methodologies[].code`), `status`, `search`, `page`, `pageSize` |
+| `GET /projects/{projectId}` | One project, or `404` |
+| `GET /proponents` | 120 organizations (`hubId`, `organizationName`, `contactName`, `country`). Parameters: `search`, `page`, `pageSize` |
+| `GET /vvbs` | 25 VVBs (`hubId`, `organizationName`, `status` `Active` or `Suspended`, `programs`, `sectoralScopes`). Parameters: `search`, `status`, `page`, `pageSize` |
+
+Lists come as `{ items, page, pageSize, total }`; `pageSize` defaults to 50 and is capped at 100; `search` is a case-insensitive partial match on the ID and the name. The data is generated from a fixed seed, so it is the same on every start. Errors are JSON, `{ "error": { "status", "message" } }`.
+
+Error modes, for the tests of the error states:
+
+| Request | Effect |
+|---|---|
+| `POST /__admin/mode` with `{"mode":"429"}` | Every data request gets `429` with `Retry-After: 2` |
+| `POST /__admin/mode` with `{"mode":"500"}` | Every data request gets `500` |
+| `POST /__admin/mode` with `{"mode":"ok"}`, or `POST /__admin/reset` | Back to normal (`reset` also forgets the last request) |
+| `GET /__admin/mode` | The current mode |
+| `?__mode=429` or `?__mode=500` on a data request | That one request fails, the mode is unchanged |
+| `GET /__admin/last-request` | `{ "lastRequest": { method, path, query, headers } }` of the last data request, also a rejected one, for assertions on what Guardian sent; `null` when none |
+
+The admin endpoints need no key. A spec that switches the mode puts it back in an `after` hook.
+
 ## Documentation screenshots
 
 The screenshots of the GitBook documentation (`docs/.gitbook/assets/ui-<id>.png`) are captured by Cypress specs and inserted into the pages by a script, so that they can be refreshed when the UI changes.

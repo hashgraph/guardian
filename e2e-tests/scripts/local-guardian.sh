@@ -5,7 +5,7 @@
 #   npm run solo:up                          # once, creates the network and .solo/solo.env
 #   scripts/local-guardian.sh build [PKG...] # installs the Guardian workspace and builds the packages the stack runs
 #   scripts/local-guardian.sh infra-up       # infra containers only (needs docker: run it where docker is)
-#   scripts/local-guardian.sh services-up    # Guardian services only, waits until ready (can run in a dev container)
+#   scripts/local-guardian.sh services-up    # Guardian services only, waits until ready, plus the fake registry (can run in a dev container)
 #   scripts/local-guardian.sh up             # infra-up + services-up
 #   scripts/local-guardian.sh status         # checks the network, the infra and the services, one line each
 #   scripts/local-guardian.sh test [SPEC...] # Cypress, every test; SPECs limit it to spec files or globs
@@ -204,6 +204,17 @@ start_service() {            # start_service <service> [instance]
   echo "started $service#$instance (pid $!)"
 }
 
+# The fake registry (scripts/registry-stub.mjs): port and key from cypress.expose.json. It is listed in the pids
+# file, so `status` checks it and `services-down` stops it.
+start_registry_stub() {
+  local port key
+  port=$(node -p "require('$E2E_DIR/cypress.expose.json').registryStubPort")
+  key=$(node -p "require('$E2E_DIR/cypress.expose.json').registryStubKey")
+  (cd "$E2E_DIR" && REGISTRY_STUB_KEY="$key" exec node scripts/registry-stub.mjs "$port") > "$LOG_DIR/registry-stub-1.log" 2>&1 &
+  echo "$! registry-stub#1" >> "$PID_FILE"
+  echo "started registry-stub#1 (pid $!) on port $port"
+}
+
 wait_nats() {
   node "$REPO_ROOT/.github/scripts/wait-for-guardian.mjs" nats "$@"
 }
@@ -233,6 +244,8 @@ start_services() {
 
   start_service api-gateway
   wait_nats API_GATEWAY
+
+  start_registry_stub
 
   node "$REPO_ROOT/.github/scripts/wait-for-guardian.mjs" ready
 }

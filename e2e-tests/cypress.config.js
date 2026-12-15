@@ -5,6 +5,23 @@ const { createSuiteChangeStopper, policyServiceLogDir } = require('./cypress/tas
 
 const MIN_SR_USER_HBAR_BALANCE = 10;
 
+// The fake registry (scripts/registry-stub.mjs, README "Fake registry") lives as long as the Cypress process.
+// When something already listens on its port (`scripts/local-guardian.sh services-up` started one), that one is used.
+async function startRegistryStub(config) {
+    const { start } = await import('./scripts/registry-stub.mjs');
+    try {
+        const stub = await start(Number(config.expose.registryStubPort), { apiKey: config.expose.registryStubKey });
+        console.log(`[registry stub] listening on ${stub.url}`);
+        return stub;
+    } catch (error) {
+        if (error.code !== 'EADDRINUSE') {
+            throw error;
+        }
+        console.log(`[registry stub] port ${config.expose.registryStubPort} is taken, assuming a stub is already running`);
+        return null;
+    }
+}
+
 // Balances read before the first spec, so `reportHbarSpend` can subtract from them afterwards.
 let hbarBalancesAtStart = new Map();
 
@@ -120,11 +137,15 @@ module.exports = defineConfig({
         reporterOptions: {
             configFile: 'reporter-config.js',
         },
-        setupNodeEvents(on, config) {
+        async setupNodeEvents(on, config) {
             require('@cypress/grep/plugin').plugin(config);
             require('cypress-mochawesome-reporter/plugin')(on);
+            const registryStub = await startRegistryStub(config);
             on('before:run', () => checkSrUserHbarBalance(config));
-            on('after:run', () => reportHbarSpend(config));
+            on('after:run', async () => {
+                await reportHbarSpend(config);
+                await registryStub?.stop();
+            });
             if (process.env.STOP_POLICIES_BETWEEN_SUITES === '1') {
                 const natsServer = process.env.STOP_POLICIES_NATS;
                 if (!natsServer) {
