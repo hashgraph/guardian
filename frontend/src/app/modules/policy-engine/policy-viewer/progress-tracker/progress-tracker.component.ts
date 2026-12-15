@@ -167,6 +167,9 @@ export class ProgressTrackerComponent implements OnInit, OnChanges, OnDestroy {
                 return `${step.label}\nYou are here`;
             case 'reach':
                 return `${step.label}\nAvailable – click to open`;
+            case 'passed':
+                // Only a step with a stage in progress or available is still in the rail
+                return `${step.label}\nHas a stage in progress or available`;
             default:
                 return `${step.label}\nNot available yet – opens as the workflow progresses`;
         }

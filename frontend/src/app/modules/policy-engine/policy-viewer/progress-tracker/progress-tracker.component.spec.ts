@@ -74,6 +74,14 @@ describe('ProgressTrackerComponent', () => {
         expect(railLabels()).toContain('Waiting for Approval');
     });
 
+    it('gives a kept parent a tooltip that says a stage below is open', () => {
+        activate('b1');
+        const parent = fixture.componentInstance.visibleSteps.find(step => step.label === 'Create Account')!;
+        const tooltip = fixture.componentInstance.getTooltip(parent);
+        expect(tooltip).toContain('Has a stage in progress or available');
+        expect(tooltip).not.toContain('Not available yet');
+    });
+
     it('shows no "Earlier" legend entry and no tick indicator', () => {
         activate('b2');
         expect(fixture.nativeElement.querySelector('.nav-legend').textContent).not.toContain('Earlier');
