@@ -48,6 +48,8 @@ export class DocumentViewComponent implements OnInit {
 
     @Input('disconnected') disconnected: boolean = false;
     @Input() preview: boolean = false;
+    /** Schemas that are already at hand (the schema editor's draft): they are used as they are, with no requests. */
+    @Input() schemas: Schema[] = [];
     @Input() hideNotProvided: boolean = false;
     /** The host draws the navigation (a presentation); this view shows one page. */
     @Input() navHidden: boolean = false;
@@ -150,6 +152,9 @@ export class DocumentViewComponent implements OnInit {
             } else {
                 this.subjects.push(this.document.verifiableCredential);
             }
+        }
+        for (const schema of this.schemas) {
+            this.schemaMap[(schema.iri || '').replace(/^#/, '')] = schema;
         }
         this.updateFormulasResults();
         this.loadData();
@@ -262,7 +267,7 @@ export class DocumentViewComponent implements OnInit {
         }
 
         //Load Rules
-        if (this.type === 'VC') {
+        if (this.type === 'VC' && !this.schemas.length) {
             requests.rules = this.schemaRulesService
                 .getSchemaRuleData({
                     policyId: this.policyId,

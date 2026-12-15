@@ -61,6 +61,35 @@ describe('DocumentViewComponent Preview rendering', () => {
         expect(fixture.nativeElement.querySelector('.preview-loading')).toBeNull();
     }));
 
+    it('uses the schemas it is given and requests neither schemas nor rules', fakeAsync(() => {
+        const getSchemasByType = vi.fn(() => of(null));
+        const getSchemaRuleData = vi.fn(() => of(null));
+        TestBed.configureTestingModule({
+            declarations: [DocumentViewComponent],
+            imports: [CommonModule],
+            providers: [
+                { provide: SchemaService, useValue: { getSchemasByType } },
+                { provide: SchemaRulesService, useValue: { getSchemaRuleData } },
+                { provide: FormulasService, useValue: {} },
+            ],
+            schemas: [NO_ERRORS_SCHEMA],
+        });
+        const fixture = TestBed.createComponent(DocumentViewComponent);
+        const schema: any = { iri: '#report&1.0.0', fields: [] };
+        fixture.componentRef.setInput('document', { credentialSubject: [{ type: 'report&1.0.0' }] });
+        fixture.componentRef.setInput('type', 'VC');
+        fixture.componentRef.setInput('preview', true);
+        fixture.componentRef.setInput('schemas', [schema]);
+        fixture.detectChanges();
+        tick(100);
+        expect(getSchemasByType).not.toHaveBeenCalled();
+        expect(getSchemaRuleData).not.toHaveBeenCalled();
+        expect(fixture.componentInstance.schemaMap['report&1.0.0']).toBe(schema);
+        expect(fixture.componentInstance.loading).toBe(false);
+        fixture.destroy();
+        tick(100);
+    }));
+
     it('keeps the ordinary body and loading path without scheduling render frames', fakeAsync(() => {
         const fixture = render(false);
         expect(fixture.nativeElement.querySelector('.form-body')).not.toBeNull();
