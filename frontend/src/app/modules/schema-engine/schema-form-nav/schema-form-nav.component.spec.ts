@@ -149,6 +149,26 @@ describe('SchemaFormNavComponent', () => {
         expect(el('.sf-section-bar')!.hasAttribute('inert')).toBe(true);
     });
 
+    it('leaves room for a border on the nav itself, so a framed nav does not outgrow its scroll parent', () => {
+        const host = document.createElement('div');
+        host.style.cssText = 'overflow-y:auto;height:400px;';
+        document.body.appendChild(host);
+        try {
+            fixture = TestBed.createComponent(SchemaFormNavComponent);
+            fixture.nativeElement.style.cssText = 'display:block;border:1px solid #000;';
+            host.appendChild(fixture.nativeElement);
+            fixture.componentRef.setInput('sections', sections);
+            fixture.detectChanges();
+            const rail = el('.sf-rail-col')!;
+            expect(rail.style.minHeight).toBe(`${host.clientHeight - 2}px`);
+            expect(rail.style.maxHeight).toBe(`${host.clientHeight - 2}px`);
+        }
+        finally {
+            fixture.destroy();
+            host.remove();
+        }
+    });
+
     it('fits the rail to the height of the scroll parent', () => {
         const host = document.createElement('div');
         host.style.cssText = 'overflow-y:auto;height:400px;padding:10px 0;';
