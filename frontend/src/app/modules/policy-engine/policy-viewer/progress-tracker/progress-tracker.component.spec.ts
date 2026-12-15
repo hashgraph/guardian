@@ -79,4 +79,17 @@ describe('ProgressTrackerComponent', () => {
         expect(fixture.nativeElement.querySelector('.nav-legend').textContent).not.toContain('Earlier');
         expect(fixture.nativeElement.querySelector('.progress-rail .step-item .ring:not(.dashed)')).toBeNull();
     });
+
+    it('has no hide button in the rail head', () => {
+        activate('b2');
+        expect(fixture.nativeElement.querySelector('.progress-rail .nav-hide')).toBeNull();
+    });
+
+    it('still offers Close in the drawer', () => {
+        activate('b2');
+        fixture.componentInstance.toggleDrawer();
+        fixture.detectChanges();
+        const close = fixture.nativeElement.querySelector('.progress-drawer .nav-hide');
+        expect(close?.textContent.trim()).toBe('Close');
+    });
 });

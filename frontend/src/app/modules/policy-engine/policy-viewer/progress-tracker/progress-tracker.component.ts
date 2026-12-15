@@ -27,7 +27,6 @@ export type StepState = 'active' | 'passed' | 'reach' | 'locked';
 export class ProgressTrackerComponent implements OnInit, OnChanges, OnDestroy {
     @Input('steps') steps!: IStep[];
     @Input() hidden: boolean = false;
-    @Output() hiddenChange = new EventEmitter<boolean>();
     @Output() activeStepChange = new EventEmitter<ActiveStep | null>();
 
     activeSteps: IStep[] = [];
@@ -179,10 +178,6 @@ export class ProgressTrackerComponent implements OnInit, OnChanges, OnDestroy {
         }
         this.policyProgressService.runStepAction(step.blockId);
         this.drawerOpen = false;
-    }
-
-    toggleHidden(): void {
-        this.hiddenChange.emit(!this.hidden);
     }
 
     toggleDrawer(): void {
