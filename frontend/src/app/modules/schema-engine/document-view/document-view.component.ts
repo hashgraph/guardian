@@ -506,6 +506,18 @@ export class DocumentViewComponent implements OnInit {
         });
     }
 
+    /**
+     * Brings a field to the top at once. A smooth scroll over a long page is dropped when the page
+     * lays out again on the way (rows opening, fields rendering), so the jump is made again once it settled.
+     */
+    private jumpTo(id: string): void {
+        const jump = () => this.host.nativeElement
+            .querySelector<HTMLElement>(`[field-id="${CSS.escape(id)}"]`)
+            ?.scrollIntoView({ block: 'start' });
+        setTimeout(jump);
+        setTimeout(jump, 400);
+    }
+
     public get subjectLabels(): { index: number; text: string }[] {
         return this.getItemsPage(this.subjects).map((item) => {
             const index = this.subjects.indexOf(item);
@@ -539,7 +551,7 @@ export class DocumentViewComponent implements OnInit {
         this.screen = 'section';
         this.activeIndex = location.sectionIndex + this.leading;
         this.ref.detectChanges();
-        this.onNavCard({ id: location.id });
+        this.jumpTo(location.id);
         // The link only has to open the field once; a later one for the same field must work again
         clearTimeout(this.linkTimer);
         this.linkTimer = setTimeout(() => {

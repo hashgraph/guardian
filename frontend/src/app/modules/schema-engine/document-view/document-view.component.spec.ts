@@ -452,6 +452,33 @@ describe('DocumentViewComponent pages', () => {
         expect(q(filled, '.sf-location')).not.toBeNull();
     }));
 
+    it('brings the field of a location to the top at once, and again once the page settled', fakeAsync(() => {
+        const geo = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
+        const fixture = render(sectioned(), credential(subject({ a: { one: 'x', geo } })));
+        const view = fixture.componentInstance;
+        const calls: any[] = [];
+        // The field is drawn by the form view, which the test does not render
+        const field = document.createElement('div');
+        field.setAttribute('field-id', view.locations[0].id);
+        (fixture.nativeElement as HTMLElement).appendChild(field);
+        const original = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (options?: any) {
+            calls.push([(this as HTMLElement).getAttribute('field-id'), options]);
+        };
+        try {
+            view.openLocation(view.locations[0]);
+            tick(0);
+            expect(calls.length).toBe(1);
+            expect(calls[0][0]).toBe(view.locations[0].id);
+            expect(calls[0][1]).toEqual({ block: 'start' });
+            tick(400);
+            expect(calls.length).toBe(2);
+            tick(600);
+        } finally {
+            Element.prototype.scrollIntoView = original;
+        }
+    }));
+
     it('switches to the page of a field on a link, and the empty link keeps the page', fakeAsync(() => {
         const fixture = render(sectioned(), credential(subject()));
         const view = fixture.componentInstance;
