@@ -45,7 +45,10 @@ export class AzureSecretManager implements SecretManagerBase {
 
     // convert path string to PascalCase format (Azure Secret Manager does not allow hyphens in secret names)
     const parts = secretPath.split('/');
-    const secretId = parts.map((part, _) => part.charAt(0).toUpperCase() + part.slice(1));
+    // connection names contain hyphens, which both services reject: only those secrets are encoded, other ids stay as they were
+    // (names do not start with a hyphen and have no capital letters, so the encoded ids are unique)
+    const encode = path.startsWith('apikey/connections/') ? (part: string) => part.replace(/-/g, 'Hyphen') : (part: string) => part;
+    const secretId = parts.map((part, _) => encode(part.charAt(0).toUpperCase() + part.slice(1)));
     console.log('*** > azure secretId',secretId.join(''));
     return secretId.join('');
   }

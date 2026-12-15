@@ -17,6 +17,7 @@ import { PolicyApi } from './api/service/policy.js';
 import { DmrvApi } from './api/service/dmrv.js';
 import { SchemaApi, SingleSchemaApi } from './api/service/schema.js';
 import { SettingsApi } from './api/service/settings.js';
+import { ExternalConnectionsApi } from './api/service/external-connections.js';
 import { TagsApi } from './api/service/tags.js';
 import { TaskApi } from './api/service/task.js';
 import { TokensApi } from './api/service/tokens.js';
@@ -94,6 +95,7 @@ import { SchemaTemplatesApi } from './api/service/schema-template.js';
         SingleSchemaApi,
         SchemaApi,
         SettingsApi,
+        ExternalConnectionsApi,
         TagsApi,
         TaskApi,
         TokensApi,

@@ -74,6 +74,8 @@ export_service_environment() {
   export IPFS_TIMEOUT=720 ACCESS_TOKEN_UPDATE_INTERVAL=600000
   export INITIAL_BALANCE=10000 INITIAL_STANDARD_REGISTRY_BALANCE=100000
   export MIN_PASSWORD_LENGTH=4 PASSWORD_COMPLEXITY=easy
+  # external connections may point at the fake registry on this machine (http, loopback); never set outside local and e2e runs
+  export EXTERNAL_CONNECTIONS_ALLOW_LOCAL=true
   # Each queue dispatch round waits this long for free workers; the 300 ms default adds up over a run.
   export WORKER_FREE_RESPONSE_WINDOW=50
   # Contract events are synchronized from the mirror node every 5 s instead of every minute.
