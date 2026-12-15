@@ -2223,8 +2223,7 @@ export class SchemaHelper {
     public static supportsAdvisoryText(field: SchemaField): boolean {
         return !!field && !field.readOnly && !field.autocalculate
             && !['policyId', 'ref', 'guardianVersion'].includes(field.name)
-            && field.type !== 'null'
-            && (!field.isRef || field.customType === 'geo' || field.customType === 'sentinel');
+            && field.type !== 'null';
     }
 
     /**

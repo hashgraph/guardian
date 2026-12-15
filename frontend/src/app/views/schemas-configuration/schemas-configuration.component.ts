@@ -3753,8 +3753,6 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             delete sub.defaultReadOnly;
             sub.suggest = null;
             sub.examples = undefined;
-            delete sub.advisoryText;
-            this.advisoryTextEnabled = false;
             this._rebuildRefPreset();
             this.markDirty();
             return;
@@ -3798,8 +3796,6 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         f.type = schema.iri || '';
         f.customType = 'subSchema';
         delete f.defaultReadOnly;
-        delete f.advisoryText;
-        this.advisoryTextEnabled = false;
         f.format = '';
         f.pattern = '';
         f.unitSystem = '';
