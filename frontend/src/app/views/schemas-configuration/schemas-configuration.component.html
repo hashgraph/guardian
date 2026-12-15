@@ -830,6 +830,7 @@
                 @if (previewMounted && selectedSchema) {
                     <div class="sc-preview" [class.sc-preview--hidden]="activeTab !== 'preview'">
                         <div class="sc-preview-bar">
+                            <app-schema-form-rail-toggle></app-schema-form-rail-toggle>
                             <span>View as:</span>
                             <div class="sc-nav-tabs">
                                 <button class="sc-nav-tab" [class.active]="previewPill === 'submitter'" (click)="setPreviewPill('submitter')">Submitter</button>

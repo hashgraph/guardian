@@ -11,6 +11,7 @@ import { TagsService } from 'src/app/services/tag.service';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
 import { AISearchService } from 'src/app/services/ai-search.service';
 import { DialogService } from 'primeng/dynamicdialog';
+import { SchemaFormRailState } from 'src/app/modules/schema-engine/schema-form-nav/schema-form-rail-state.service';
 import { IwaUpgradeDialogComponent } from 'src/app/modules/schema-engine/iwa-upgrade-dialog/iwa-upgrade-dialog.component';
 import { SchemaDeleteDialogComponent } from 'src/app/modules/schema-engine/schema-delete-dialog/schema-delete-dialog.component';
 import { ExportSchemaDialog } from 'src/app/modules/schema-engine/export-schema-dialog/export-schema-dialog.component';
@@ -86,6 +87,7 @@ const SYSTEM_ENTITY_OPTIONS: EntityOption[] = [
     selector: 'app-schemas-configuration',
     templateUrl: './schemas-configuration.component.html',
     styleUrls: ['./schemas-configuration.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy {
