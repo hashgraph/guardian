@@ -96,9 +96,10 @@ describe('SchemaFormRailComponent', () => {
         expect(chosen).toEqual([cards[1]]);
     });
 
-    it('offers Close in the drawer and Hide menu otherwise', () => {
+    // Intended change: the page rail has no button of its own, the host's header icon hides it
+    it('offers Close in the drawer and no button in the page', () => {
         create();
-        expect(fixture.nativeElement.querySelector('.sf-rail-hide').textContent.trim()).toBe('Hide menu');
+        expect(fixture.nativeElement.querySelector('.sf-rail-hide')).toBeNull();
         fixture.componentRef.setInput('inDrawer', true);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.sf-rail-hide').textContent.trim()).toBe('Close');

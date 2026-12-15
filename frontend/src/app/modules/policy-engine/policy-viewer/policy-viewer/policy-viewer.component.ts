@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewContainerRef, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, ViewContainerRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IUser, PolicyStatus, UserPermissions } from '@guardian/interfaces';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -168,6 +168,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     private formTakeover = inject(FormTakeoverService);
+    private ngZone = inject(NgZone);
 
     @ViewChild('takeoverHost', { read: ViewContainerRef })
     public set takeoverHost(vcr: ViewContainerRef | undefined) {
@@ -175,6 +176,40 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     public takeoverActive$ = this.formTakeover.active$;
+
+    public policyBodyWide = false;
+    private policyBodyObserver: ResizeObserver | null = null;
+
+    @ViewChild('policyBody')
+    public set policyBody(ref: ElementRef<HTMLElement> | undefined) {
+        this.policyBodyObserver?.disconnect();
+        this.policyBodyObserver = null;
+        const element = ref?.nativeElement;
+        if (!element) {
+            return;
+        }
+        // Matches `@container pv-content (max-width: 1000px)`: the rail only shows above it
+        this.policyBodyObserver = new ResizeObserver(([entry]) => {
+            const wide = entry.contentRect.width > 1000;
+            if (wide !== this.policyBodyWide) {
+                // Inside the zone: the icon is created by this pass, and its listeners must belong to it
+                this.ngZone.run(() => {
+                    this.policyBodyWide = wide;
+                    this.changeDetector.detectChanges();
+                });
+            }
+        });
+        this.policyBodyObserver.observe(element);
+    }
+
+    /** The workflow rail can show, so its toggle in the header is meaningful. */
+    public get showNavToggle(): boolean {
+        return this.view === 'policy'
+            && !!this.steps?.length
+            && (this.isDryRun || this.activeTabIndex === 0)
+            && this.policyBodyWide
+            && !this.formTakeover.active$.value;
+    }
 
     private _recordController!: RecordControllerComponent | undefined;
 
@@ -298,6 +333,8 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
+        this.policyBodyObserver?.disconnect();
+        this.policyBodyObserver = null;
         this.formTakeover.close();
         this.policyProgressService.clearPolicy();
         this.subscription.unsubscribe();

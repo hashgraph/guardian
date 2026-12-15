@@ -85,24 +85,6 @@
     }
 }
 
-.sf-show-menu {
-    display: inline-flex;
-    align-items: center;
-    margin-bottom: 14px;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--guardian-border-color);
-    background: var(--guardian-background);
-    color: var(--guardian-font-color);
-    font-size: 13px;
-    cursor: pointer;
-
-    &:hover {
-        background: var(--guardian-hover);
-    }
-}
-
 .sf-drawer-bg {
     position: absolute;
     inset: 0;
@@ -131,8 +113,7 @@
 }
 
 @container sf-nav (max-width: 1000px) {
-    .sf-rail-col,
-    .sf-show-menu {
+    .sf-rail-col {
         display: none;
     }
 

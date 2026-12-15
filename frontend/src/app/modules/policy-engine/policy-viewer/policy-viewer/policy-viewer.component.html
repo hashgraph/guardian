@@ -63,6 +63,7 @@
     <ng-container [ngTemplateOutlet]="topBar"></ng-container>
     @if (view == 'policy') {
       <div
+        #policyBody
         [attr.hidden-container]="view !== 'policy'"
         [attr.policy-status]="policyInfo.status"
         class="policy-body"
@@ -500,6 +501,13 @@
   <div class="policy-viewer-toolbar-container">
     <div [class.policy-viewer-toolbar--dry-run]="isDryRun" class="top-toolbar policy-viewer-toolbar">
       <!-- ============ LEFT ZONE: identity + status ============ -->
+      @if (showNavToggle) {
+        <app-rail-toggle
+          rail="workflow"
+          [expanded]="!navHidden"
+          (toggled)="onNavHiddenChange(!navHidden)"
+        ></app-rail-toggle>
+      }
       <nav class="pc-breadcrumb">
         <div (click)="onBack()" class="pc-back-crumb" title="Back to policies">
           <i class="pi pi-arrow-left"></i>
@@ -849,18 +857,12 @@
         class="policy-nav"
         [steps]="steps"
         [hidden]="navHidden"
-        (hiddenChange)="onNavHiddenChange($event)"
         (activeStepChange)="activeStep = $event"
       ></progress-tracker>
     }
     <div class="policy-container-body">
       @if (steps && steps.length > 0) {
         <div class="pv-page-header-row">
-          @if (navHidden) {
-            <button type="button" class="pv-show-menu" (click)="onNavHiddenChange(false)">
-              <i class="pi pi-angle-double-right"></i> Show menu
-            </button>
-          }
           @if (activeStep) {
             <div class="pv-page-header">
               @if (activeStep.parentLabel) {
