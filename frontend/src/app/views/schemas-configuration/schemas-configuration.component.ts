@@ -298,7 +298,6 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
 
     public previewPill: 'submitter' | 'readonly' = 'submitter';
     public previewPreset: any = null;
-    public previewReadonlyFields: any = null;
     /** The generated example, as the document the Read-only view shows. */
     public previewDocument: any = null;
     public previewFormulas: FormulasTree | null = null;
@@ -6095,12 +6094,10 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         }
         if (!schema || this.previewPill === 'submitter') {
             this.previewPreset = null;
-            this.previewReadonlyFields = null;
             this.previewDocument = null;
             return;
         }
         this.previewPreset = DocumentGenerator.generateDocument(schema);
-        this.previewReadonlyFields = schema.fields;
         this.previewDocument = {
             type: ['VerifiableCredential'],
             credentialSubject: [{ ...this.previewPreset, type: (schema.iri || '').replace(/^#/, '') }],

@@ -9,6 +9,7 @@ import { equalsLoosely } from '../schema-form-model/field-form';
 import { FormulasTree } from '../../formulas/models/formula-tree';
 import { IRailBadge, IRailCard, IRailSection } from '../schema-form-rail/schema-form-rail.component';
 import { IOverviewCard, IOverviewTile } from '../schema-form-nav/schema-form-overview.component';
+import { getScrollParent } from '../schema-form-nav/schema-form-nav.component';
 import { IViewSection } from '../schema-form-root/schema-form-sections';
 import { ISubjectView, IViewLocation, IViewStats, IPageBlock, buildSubjectView, collectLocations, fieldStats, isEmptyValue, sectionBlocks, sectionCards, sumStats } from './document-view-pages';
 
@@ -197,6 +198,7 @@ export class DocumentViewComponent implements OnInit {
 
     ngOnDestroy() {
         clearTimeout(this.linkTimer);
+        this.jumpTimers.forEach(clearTimeout);
         if (this.preview && this.previewRendering) this.previewLoadingChange.emit(false);
         if (this.previewRenderTimer !== null) {
             clearTimeout(this.previewRenderTimer);
@@ -491,6 +493,7 @@ export class DocumentViewComponent implements OnInit {
         return link.startsWith(block.linkPrefix) && link.length > block.linkPrefix.length ? link.substring(block.linkPrefix.length) : undefined;
     }
 
+    private jumpTimers: ReturnType<typeof setTimeout>[] = [];
     private blocksKey = '';
     private blocksList: IPageBlock[] = [];
     private cardsKey = '';
@@ -499,11 +502,11 @@ export class DocumentViewComponent implements OnInit {
 
     /** Scrolls to the sub-heading of a card the rail reports. */
     public onNavCard(card: IRailCard): void {
-        setTimeout(() => {
-            this.host.nativeElement
-                .querySelector<HTMLElement>(`[field-id="${CSS.escape(card.id)}"]`)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        setTimeout(() => this.fieldElement(card.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+
+    private fieldElement(id: string): HTMLElement | null {
+        return this.host.nativeElement.querySelector<HTMLElement>(`[field-id="${CSS.escape(id)}"]`);
     }
 
     /**
@@ -511,11 +514,9 @@ export class DocumentViewComponent implements OnInit {
      * lays out again on the way (rows opening, fields rendering), so the jump is made again once it settled.
      */
     private jumpTo(id: string): void {
-        const jump = () => this.host.nativeElement
-            .querySelector<HTMLElement>(`[field-id="${CSS.escape(id)}"]`)
-            ?.scrollIntoView({ block: 'start' });
-        setTimeout(jump);
-        setTimeout(jump, 400);
+        const jump = () => this.fieldElement(id)?.scrollIntoView({ block: 'start' });
+        this.jumpTimers.forEach(clearTimeout);
+        this.jumpTimers = [setTimeout(jump), setTimeout(jump, 400)];
     }
 
     public get subjectLabels(): { index: number; text: string }[] {
@@ -534,14 +535,9 @@ export class DocumentViewComponent implements OnInit {
 
     /** A newly opened page starts at its top, whatever the page before it was scrolled to. */
     private scrollToTop(): void {
-        let node: HTMLElement | null = this.host.nativeElement.parentElement;
-        while (node) {
-            const overflow = getComputedStyle(node).overflowY;
-            if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
-                node.scrollTop = 0;
-                return;
-            }
-            node = node.parentElement;
+        const scroller = getScrollParent(this.host.nativeElement);
+        if (scroller) {
+            scroller.scrollTop = 0;
         }
     }
 
