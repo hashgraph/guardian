@@ -1,7 +1,6 @@
 import { BlockValidator, IBlockProp } from '../../block-validators/index.js';
 import { CommonBlock } from './common.js';
-import net from 'node:net';
-import dns from 'node:dns/promises';
+import { assertPublicHost, isPrivateIP } from '@guardian/common';
 
 /**
  * Http request block
@@ -42,77 +41,26 @@ export class HttpRequestBlock {
 
     /**
      * Checks whether the given IP address belongs to a private or sensitive range.
+     * The check lives in `common`, shared with external connections.
      *
      * @param ip - IP address to check
      * @param family - IP family (4 or 6)
-     * @returns true if the IP is private, false otherwise
      */
     private static isPrivateIP(ip: string, family: number): boolean {
-        if (family === 4) {
-            const octets = ip.split('.').map(Number);
-            if (octets.length !== 4 || octets.some(o => isNaN(o))) {
-                return false;
-            }
-
-            const [a, b] = octets;
-            return (
-                a === 10 ||
-                (a === 172 && b >= 16 && b <= 31) ||
-                (a === 192 && b === 168) ||
-                a === 127 ||
-                (a === 169 && b === 254)
-            );
-        }
-
-        if (family === 6) {
-            const normalized = ip.toLowerCase();
-
-            return (
-                normalized === '::1' ||
-                normalized.startsWith('fc') ||
-                normalized.startsWith('fd') ||
-                normalized.startsWith('fe80')
-            );
-        }
-
-        return false;
+        return isPrivateIP(ip, family);
     }
 
     /**
-     * Validates that the URL does not resolve to a private IP address.
-     * Performs direct IP checks and DNS resolution.
-     * Throws an error if the resolved IP is private.
+     * Validates that the URL does not resolve to a private IP address
+     * when `BLOCK_PRIVATE_IP` is enabled.
      *
      * @param url - The URL to validate
      */
     private static async validatePrivateIp(url: string): Promise<void> {
-        const blockPrivate = process.env.BLOCK_PRIVATE_IP === 'true';
-        if (!blockPrivate) {
+        if (process.env.BLOCK_PRIVATE_IP !== 'true') {
             return;
         }
-
-        const parsedUrl = new URL(url);
-        const rawHostname = parsedUrl.hostname;
-        const hostname = rawHostname.startsWith('[') && rawHostname.endsWith(']')
-            ? rawHostname.slice(1, -1)
-            : rawHostname;
-
-        const directFamily = net.isIP(hostname);
-        if (directFamily) {
-            if (HttpRequestBlock.isPrivateIP(hostname, directFamily)) {
-                throw new Error(`Blocked request to private IP address: ${hostname}`);
-            }
-            return;
-        }
-
-        try {
-            const { address, family } = await dns.lookup(hostname);
-            if (HttpRequestBlock.isPrivateIP(address, family)) {
-                throw new Error(`Blocked request to private IP address: ${address}`);
-            }
-        } catch (error) {
-            throw new Error(`Failed to resolve host "${hostname}": ${error.message}`);
-        }
+        await assertPublicHost(url);
     }
 
     /**
