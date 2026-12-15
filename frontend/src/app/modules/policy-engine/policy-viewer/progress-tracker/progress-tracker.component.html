@@ -4,7 +4,6 @@
     <div
       class="step-item"
       [class.active]="state === 'active'"
-      [class.passed]="step.level <= 1 && state === 'passed'"
       [class.reach]="state === 'reach'"
       [class.locked]="step.level <= 1 && state === 'locked'"
       [class.sub-step]="step.level > 1"

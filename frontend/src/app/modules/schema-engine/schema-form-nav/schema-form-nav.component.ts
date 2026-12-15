@@ -54,6 +54,7 @@ export class SchemaFormNavComponent implements OnChanges, OnDestroy {
     public drawerOpen = false;
     private wide = false;
     private destroyed = false;
+    private reported: boolean | null = null;
     private widthObserver: ResizeObserver | null = null;
     private stateSubscription: Subscription | null = null;
 
@@ -137,12 +138,14 @@ export class SchemaFormNavComponent implements OnChanges, OnDestroy {
     // checked in this pass, and a ResizeObserver callback does not start a change detection by itself.
     private reportAvailability(): void {
         const state = this.railState;
-        if (!state) {
+        const available = this.hasSections && this.wide;
+        if (!state || available === this.reported) {
             return;
         }
+        this.reported = available;
         this.zone.run(() => Promise.resolve().then(() => {
             if (!this.destroyed) {
-                state.setAvailable(this, this.hasSections && this.wide);
+                state.setAvailable(this, available);
             }
         }));
     }

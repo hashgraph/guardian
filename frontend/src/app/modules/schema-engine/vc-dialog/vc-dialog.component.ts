@@ -8,8 +8,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-dialog.component';
-
 import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
+
 /**
  * Dialog for display json
  */

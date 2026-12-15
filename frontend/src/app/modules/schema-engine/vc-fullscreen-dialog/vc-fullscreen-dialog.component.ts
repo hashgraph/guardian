@@ -50,8 +50,8 @@ import { GeoFilePersistenceService } from 'src/app/services/geo-file-persistence
 import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { prepareVcData } from '../../common/models/prepare-vc-data';
 import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-dialog.component';
-
 import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
+
 /** Width of the discussions panel: where it starts and how far it can be dragged. */
 export const COMMENTS_WIDTH = {
     default: 360,
