@@ -132,7 +132,7 @@ All schemas created for importing into Guardian must follow the design of the te
 * _**Test Value**_ – example of the valid data
 * _**IWA Property**_ _(optional)_ – the IWA dMRV specification property path this field maps to (e.g. `ActivityImpactModule.country`). Offered as a dropdown populated from the hidden **IWA Properties** reference sheet, filtered to the schema's **IWA Version**. Leave blank for fields with no IWA equivalent. A path that isn't in the current version's property list still imports. Guardian keeps the value and reports a warning.
 * _**Repeatable Links**_ _(optional)_ – links between repeatable fields, written as references to the **Key** cell of another row. See [Set up Repeatable Field Links](schema-fields-reference/repeatable-field-links/set-up-repeatable-field-links.md).
-* _**Advisory Text**_ _(optional)_ – hint shown under the field label in the form. Ignored for Help Text, Sub-Schema and Auto Calculate fields. See [Advisory Text](schema-fields-reference/advisory-text/README.md).
+* _**Advisory Text**_ _(optional)_ – hint shown under the field label in the form. Ignored for Help Text and Auto Calculate fields. See [Advisory Text](schema-fields-reference/advisory-text/README.md).
 * _**Read-only Default**_ _(optional)_ – Yes/No. `Yes` locks the field to its **Default Value**. See [Read-only Default Values](schema-fields-reference/read-only-default-values/README.md).
 
 {% hint style="info" %}
