@@ -68,10 +68,11 @@ async function findUsages(): Promise<Map<string, (IExternalConnectionUsage & { o
     };
     // only items that declare data sources, and only the fields that are read
     const filter = { 'config.externalDataSources': { $exists: true } };
-    const options = { fields: ['id', 'name', 'status', 'owner', 'ownerId', 'config'] as any };
-    add('policy', await new DataBaseHelper(Policy).find(filter as any, options));
-    add('tool', await new DataBaseHelper(PolicyTool).find(filter as any, options));
-    add('module', await new DataBaseHelper(PolicyModule).find(filter as any, options));
+    // only policies have `ownerId`; asking for a field an entity does not have is an error
+    const fields = ['id', 'name', 'status', 'owner', 'config'];
+    add('policy', await new DataBaseHelper(Policy).find(filter as any, { fields: [...fields, 'ownerId'] as any }));
+    add('tool', await new DataBaseHelper(PolicyTool).find(filter as any, { fields: fields as any }));
+    add('module', await new DataBaseHelper(PolicyModule).find(filter as any, { fields: fields as any }));
     // published first
     const order = (u: IExternalConnectionUsage) => (u.status === 'PUBLISH' ? 0 : 1);
     for (const list of usages.values()) {

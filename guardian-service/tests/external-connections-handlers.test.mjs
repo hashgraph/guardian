@@ -134,6 +134,18 @@ describe('external connections handlers', () => {
             assert.match(notifications.find(n => n.userId === 'user-b').message, /Published/);
             assert.match(notifications[0].title, /verra/);
         });
+        it('only asks tools and modules for fields they have', async () => {
+            setup();
+            const seen = {};
+            for (const entity of ['Policy', 'PolicyTool', 'PolicyModule']) {
+                db.sink.find[entity] = (query, options) => { seen[entity] = options?.fields; return []; };
+            }
+            const r = await handlers[MessageAPI.GET_CONNECTIONS]({ user });
+            assert.equal(r.type, 'response');
+            assert.ok(seen.Policy.includes('ownerId'));
+            assert.equal(seen.PolicyTool.includes('ownerId'), false);
+            assert.equal(seen.PolicyModule.includes('ownerId'), false);
+        });
         it('deletes a connection nobody uses without notifications', async () => {
             db.sink.findOne.ExternalConnection = { id: 'c1', name: 'verra' };
             const r = await handlers[MessageAPI.DELETE_CONNECTION]({ user, name: 'verra' });
