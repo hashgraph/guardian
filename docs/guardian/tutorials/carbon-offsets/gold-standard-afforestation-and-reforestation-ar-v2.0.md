@@ -8,7 +8,7 @@ description: Policy developed by Envision Blockchain
 * [Workflow Description](gold-standard-afforestation-and-reforestation-ar-v2.0.md#workflow-description)
 * [Policy Guide](gold-standard-afforestation-and-reforestation-ar-v2.0.md#policy-guide)
 
-**For more Gold Standard Afforestation and Reforestation (AR) policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/GoldStandard/GoldStandard%20AR)
+**For more Gold Standard Afforestation and Reforestation (AR) policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Gold%20Standard/GoldStandard%20AR)
 
 ## **Policy Description**:
 
