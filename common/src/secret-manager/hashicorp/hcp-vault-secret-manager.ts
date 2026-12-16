@@ -58,7 +58,6 @@ export class HcpVaultSecretManager implements SecretManagerBase {
     await this.loginByApprole()
     try {
       const result = await this.vault.read(this.getSecretId(path))
-      console.log('>>> HCP-vault.getSecrets result: ',result);
       return result.data.data
     } catch(ex) {
       if(ex.response.statusCode === 404) {

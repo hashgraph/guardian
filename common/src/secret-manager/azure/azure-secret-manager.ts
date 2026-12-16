@@ -84,7 +84,6 @@ export class AzureSecretManager implements SecretManagerBase {
   public async getSecrets(path: string): Promise<any> {
     try {
       const { value } = await this.client.getSecret(this.getSecretId(path));
-      console.log('*** > azure getSecrets value', JSON.parse(value));
       return JSON.parse(value);
     } catch (ex) {
       if (ex.details && ex.details.error.code === 'SecretNotFound') {
