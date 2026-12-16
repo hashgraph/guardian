@@ -143,16 +143,11 @@
                     <span class="connection-name">{{ row.name }}</span>
                     <small>{{ row.dataSources }} {{ row.dataSources === 1 ? 'data source' : 'data sources' }} · {{ row.blocks }} {{ row.blocks === 1 ? 'block' : 'blocks' }}</small>
                   </div>
-                  @if (row.exists) {
-                    <span class="connection-pill connection-pill--ok"><i class="pi pi-check"></i> Exists here</span>
-                  } @else {
-                    <select class="connection-select" [id]="'connection-' + row.name" [(ngModel)]="connectionChoices[row.name]">
-                      <option value="">Leave unbound</option>
-                      @for (item of availableConnections; track item.name) {
-                        <option [value]="item.name">{{ item.title }} · {{ item.name }}</option>
-                      }
-                    </select>
-                  }
+                  <select class="connection-select" [id]="'connection-' + row.name" [(ngModel)]="connectionChoices[row.name]">
+                    @for (option of connectionOptions(row); track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
                 </div>
                 @if (!row.exists && !connectionChoices[row.name]) {
                   <div class="connection-warning">

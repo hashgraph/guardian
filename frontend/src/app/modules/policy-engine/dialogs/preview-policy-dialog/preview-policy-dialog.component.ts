@@ -4,7 +4,7 @@ import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dy
 import { ToolsService } from 'src/app/services/tools.service';
 import { ExternalConnectionsService } from 'src/app/services/external-connections.service';
 import { IExternalConnection } from '@guardian/interfaces';
-import { connectionMapping, defaultConnectionChoices, IImportConnection } from '../../policy-configuration/data-sources/data-source-form';
+import { connectionMapping, connectionOptions, defaultConnectionChoices, IImportConnection } from '../../policy-configuration/data-sources/data-source-form';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 import { SearchToolDialog } from '../search-tool-dialog/search-tool-dialog.component';
@@ -182,11 +182,7 @@ export class PreviewPolicyDialog {
                 .map((binding: any) => this.buildSchemaTemplateRow(binding));
             this.updateSchemaTemplateStatus();
             this.canImportRecords = !!importFile.withRecords;
-            this.connections = importFile.connections || [];
-            this.connectionChoices = defaultConnectionChoices(this.connections);
-            if (this.connections.some((c) => !c.exists)) {
-                this.loadConnections();
-            }
+            this.initConnections(importFile.connections || []);
             for (const toolConfigs of this.toolConfigs) {
                 this.toolForm.addControl(
                     toolConfigs.messageId,
@@ -241,6 +237,22 @@ export class PreviewPolicyDialog {
         }
 
         this.policies = this.config.data.policies || [];
+    }
+
+    /**
+     * Lists the connections of the policy. The list of this instance is loaded for every policy that uses any, found
+     * names included, so the author chooses which connection each one should use.
+     */
+    private initConnections(rows: IImportConnection[]): void {
+        this.connections = rows;
+        this.connectionChoices = defaultConnectionChoices(rows);
+        if (rows.length) {
+            this.loadConnections();
+        }
+    }
+
+    public connectionOptions(row: IImportConnection) {
+        return connectionOptions(row, this.availableConnections);
     }
 
     /**

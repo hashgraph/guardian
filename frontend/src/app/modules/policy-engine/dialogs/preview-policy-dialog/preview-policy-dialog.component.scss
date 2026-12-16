@@ -729,21 +729,6 @@
     font-size: 14px;
 }
 
-.connection-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-
-    &--ok {
-        color: #1b7f3a;
-        background: #e3f6e8;
-    }
-}
-
 .connection-warning {
     margin: 6px 0 10px;
     padding: 8px 12px;

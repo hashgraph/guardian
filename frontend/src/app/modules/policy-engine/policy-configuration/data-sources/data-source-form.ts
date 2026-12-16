@@ -391,6 +391,32 @@ export function connectionMapping(rows: IImportConnection[], choices: { [name: s
 }
 
 /**
+ * An option of the connection select of an import row
+ */
+export interface IConnectionOption {
+    value: string;
+    label: string;
+}
+
+/**
+ * The options of the connection select of a row: the connections of this instance, each with its base URL because
+ * names are chosen per instance. "Leave unbound" is only for a name that is missing here; a name that exists would
+ * resolve anyway. The connection of the same name stays an option when the list is not available.
+ * @param row Connection used by the policy
+ * @param available Connections of this instance
+ */
+export function connectionOptions(row: IImportConnection, available: { name: string; baseUrl?: string }[]): IConnectionOption[] {
+    const options: IConnectionOption[] = row.exists ? [] : [{ value: '', label: 'Leave unbound' }];
+    for (const item of available) {
+        options.push({ value: item.name, label: item.baseUrl ? `${item.name} – ${item.baseUrl}` : item.name });
+    }
+    if (row.exists && !available.some((item) => item.name === row.name)) {
+        options.push({ value: row.name, label: row.name });
+    }
+    return options;
+}
+
+/**
  * Default choice of each connection: the one of the same name if it exists here, otherwise unbound
  * @param rows Connections used by the policy
  */

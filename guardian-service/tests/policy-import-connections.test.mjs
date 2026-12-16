@@ -42,6 +42,20 @@ describe('policy import: connections', () => {
             assert.deepEqual(config.externalDataSources.map((d) => d.id), ['a', 'b']);
         });
 
+        it('binds a connection that exists here to another one the user chose', () => {
+            const config = policy();
+            const warnings = applyConnections(config, { connections: { verra: 'verra-sandbox' } }, new Set(['verra', 'verra-sandbox']));
+            assert.deepEqual(warnings, []);
+            assert.deepEqual(config.externalDataSources.map((d) => d.connection), ['verra-sandbox', 'verra-sandbox']);
+        });
+
+        it('binds by name when the import has no metadata', () => {
+            const config = policy();
+            const warnings = applyConnections(config, undefined, new Set(['verra']));
+            assert.deepEqual(warnings, []);
+            assert.deepEqual(config.externalDataSources.map((d) => d.connection), ['verra', 'verra']);
+        });
+
         it('leaves a missing connection unbound and warns, without failing', () => {
             const config = policy();
             const warnings = applyConnections(config, null, new Set());

@@ -1,5 +1,5 @@
 import {
-    connectionMapping, dataSourceProblems, defaultConnectionChoices, emptyDataSource, exportFileName, fieldsSummary, importDataSources, newParameter, optionsFromResponse,
+    connectionMapping, connectionOptions, dataSourceProblems, defaultConnectionChoices, emptyDataSource, exportFileName, fieldsSummary, importDataSources, newParameter, optionsFromResponse,
     parameterInput, parseImport, pickFromResponse, requestLine, responseTree, serializeExport, setParameterInput,
     setParameterUse, toggleField, usedBy
 } from './data-source-form';
@@ -228,5 +228,28 @@ describe('import connections', () => {
     });
     it('lists nothing for a policy without connections', () => {
         expect(connectionMapping([], {})).toEqual({});
+    });
+    it('switches a connection that exists here to another one of this instance', () => {
+        expect(connectionMapping(rows, { found: 'sandbox', missing: '' })).toEqual({ found: 'sandbox' });
+    });
+
+    describe('connectionOptions', () => {
+        const available: any[] = [
+            { name: 'found', title: 'Found', baseUrl: 'https://api.found.example' },
+            { name: 'sandbox', title: 'Sandbox', baseUrl: 'https://api.sandbox.example' }
+        ];
+        it('labels each option with its name and base URL', () => {
+            expect(connectionOptions(rows[0], available)).toEqual([
+                { value: 'found', label: 'found – https://api.found.example' },
+                { value: 'sandbox', label: 'sandbox – https://api.sandbox.example' }
+            ]);
+        });
+        it('offers Leave unbound on a missing row only', () => {
+            expect(connectionOptions(rows[1], available)[0]).toEqual({ value: '', label: 'Leave unbound' });
+            expect(connectionOptions(rows[0], available).some((o) => o.value === '')).toBe(false);
+        });
+        it('keeps the same-name option of a found row when the list is not available', () => {
+            expect(connectionOptions(rows[0], [])).toEqual([{ value: 'found', label: 'found' }]);
+        });
     });
 });
