@@ -31,7 +31,7 @@ describe('@unit secret manager configuration', () => {
         });
     }
 
-    for (const invalidType of ['AWS', 'hashicorp', 'gpc', ' ']) {
+    for (const invalidType of ['AWS', 'hashicorp', 'gpc', ' ', 'aws ']) {
         it(`rejects the invalid setting ${JSON.stringify(invalidType)}`, () => {
             process.env.SECRET_MANAGER = invalidType;
             assert.throws(
