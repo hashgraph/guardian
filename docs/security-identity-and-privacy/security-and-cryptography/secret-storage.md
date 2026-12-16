@@ -15,7 +15,7 @@ The store holds:
 * `keys/operator`: the operator account and key;
 * `secretkey/auth`: the RSA key pair that signs user tokens;
 * `apikey/ipfs`: the IPFS storage API key;
-* `wallet/<name>`: user account keys, DID keys, token keys, topic keys, policy message keys, discussion keys, relayer account keys, Fireblocks credentials and integration credentials. `<name>` is a SHA-512 hash of the owner, key type and key id, so the path does not reveal whose key it is ([`common/src/wallet/wallet.ts`](https://github.com/hashgraph/guardian/blob/develop/common/src/wallet/wallet.ts)).
+* `wallet/<name>`: user account keys, DID keys, token keys, topic keys, policy message keys, discussion keys, relayer account keys, Fireblocks credentials and integration credentials. `<name>` is a hash (SHA-512 by default, configurable with `HASHICORP_ENCRIPTION_ALG`) of the owner, key type and key id, so the path does not reveal whose key it is ([`common/src/wallet/wallet.ts`](https://github.com/hashgraph/guardian/blob/develop/common/src/wallet/wallet.ts)).
 
 With HashiCorp Vault the paths are prefixed with `GUARDIAN_ENV` and `HEDERA_NET`, so several environments can share one Vault (see [Dynamic Vault/KMS path configuration](../../developer-tools-and-resources/dev-environments-and-faqs/dynamic-vault-kms-path-configuration-according-to-the-environment.md)). Each service gets an AppRole whose policy grants only the paths it needs. See [Guardian Vault](../guardian-vault.md) and [How to Configure HashiCorp Vault?](../../developer-tools-and-resources/dev-environments-and-faqs/how-to-configure-hashicorp-vault.md).
 

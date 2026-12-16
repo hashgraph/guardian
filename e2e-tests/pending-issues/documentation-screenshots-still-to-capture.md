@@ -9,7 +9,7 @@
 
 Read "Documentation screenshots" in `e2e-tests/README.md` first: the look, the demo policy, masking, the manifest, the checks. In short, for each item below: write a capture in a `*.docs.js` spec, add an entry to `cypress/e2e/docs-screenshots/manifest.json` (with `replaces` for the old images of the page), run the folder twice and check that the second `node scripts/docs-screenshots.mjs` writes no image, open the PNGs, run `npx eslint cypress` and `node --test scripts/*.test.mjs`, and commit the tooling and the docs separately. Reuse `setUpDocsDemoPolicy`, `addVirtualUser`, `submitDemoReport`, `publishDocsDemoPolicy` and the masks of `cypress/support/docsScreenshots.js`; a state that the demo policy cannot produce needs its own fixture or API setup in `cypress/support/docsDemoPolicy.js`. After a failed run, `node scripts/docs-demo-cleanup.mjs "Docs 3.8 demo"` deletes the copies it left. When an old image is no longer used, the script lists it: delete it with `git rm` once nothing references it (the user approves deletions).
 
-Folders in use: `00_demo_policy`, `01_schema_editor`, `02_forms`, `03_documents`, `04_schema_rules`, `05_policy_viewer`. Use `06_admin` and `07_remote` for the groups below that need them.
+Folders in use: `00_demo_policy`, `01_schema_editor`, `02_forms`, `03_documents`, `04_schema_rules`, `05_policy_viewer`, `08_mfa` (multifactor authentication, recaptured for the security docs review). Use `06_admin` and `07_remote` for the groups below that need them.
 
 ## Pages to do (Priority B: they show images of the pre-3.8 UI)
 

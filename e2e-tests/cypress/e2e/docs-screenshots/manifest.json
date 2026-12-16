@@ -470,5 +470,53 @@
     "replaces": [
       "image (437).png"
     ]
+  },
+  {
+    "id": "mfa-profile-page-off",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "To enable multifactor authentication, switch on the **Two-factor authentication** option in your profile settings.",
+    "alt": "The profile settings page with the Two-factor authentication option boxed, its switch turned off"
+  },
+  {
+    "id": "mfa-enable-dialog",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "Guardian shows a dialog with the setup instructions:",
+    "alt": "The Enable two-factor authentication dialog: the QR code to scan, the key to enter by hand and the code field",
+    "replaces": [
+      "image-1 (12).png"
+    ]
+  },
+  {
+    "id": "mfa-recovery-codes-dialog",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "After you enable multifactor authentication, you can download recovery codes to restore access to your account.",
+    "alt": "The Save your recovery codes dialog with the single-use codes and the Copy and Download buttons",
+    "replaces": [
+      "image-2 (9).png"
+    ]
+  },
+  {
+    "id": "mfa-login-verify-dialog",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "Every time you log in to Guardian, the system shows a modal to verify the login attempt:",
+    "alt": "The Enter Verification Code dialog shown at sign-in, with the code field and the Verify Code button",
+    "replaces": [
+      "image-3 (6).png"
+    ]
+  },
+  {
+    "id": "mfa-disable-dialog",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "To disable multifactor authentication, switch the **Two-factor authentication** option off in your profile settings and confirm with the **Deactivate** button in the dialog:",
+    "alt": "The Deactivate two-factor authentication dialog with the Close and Deactivate buttons",
+    "replaces": [
+      "image-5 (2).png"
+    ]
+  },
+  {
+    "id": "mfa-profile-page-on",
+    "page": "security-identity-and-privacy/password-management/4108-multifactor-authentication-2fa.md",
+    "after": "While multifactor authentication protects your account, the option stays switched on in your profile settings:",
+    "alt": "The profile settings page with the Two-factor authentication option boxed, its switch turned on"
   }
 ]
