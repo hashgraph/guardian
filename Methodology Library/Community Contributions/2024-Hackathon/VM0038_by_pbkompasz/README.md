@@ -8,7 +8,7 @@
 
 [Demo Video](README.md#demo-video)
 
-[Key Objectives and Scope](cdm-ams-iii.av.-low-greenhouse-gas-emitting-safe-drinking-water-production-systems.md#key-objectives-and-scope)
+[Key Objectives and Scope](#key-objectives-and-scope)
 
 [Need and Use for the Verra VM0038 Policy](README.md#need-and-use-for-the-ams-iii.av-policy)
 

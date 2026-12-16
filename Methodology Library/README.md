@@ -74,15 +74,15 @@ Other top-level meta files:
      - [RothC MRV](<Dovu/policies/RothC MRV/README.md>)
      - [Soil Carbon Coalition MRV](<Dovu/policies/Soil Carbon Coalition MRV/README.md>)
 5. [EUDR Precheck](<EUDR Precheck/README.md>)
-6. [Global Carbon Council (GCC)](<Global Carbon Council (GCC)>)
+6. [Global Carbon Council (GCC)](<Global Carbon Council (GCC)/README.md>)
    - [GCC - Amana](<Global Carbon Council (GCC)/GCC - Amana/README.md>)
    - [GCCM001](<Global Carbon Council (GCC)/GCCM001/README.md>)
-7. [Gold Standard](<Gold Standard>)
+7. [Gold Standard](<Gold Standard/README.md>)
    - [Gold Standard Carbon Sequestration](<Gold Standard/Gold Standard Carbon Sequestration/README.md>)
    - [Gold Standard Methodology – Emission Reductions from Safe Drinking Water](<Gold Standard/Gold Standard Methodology – Emission Reductions from Safe Drinking Water/README.md>)
    - [Gold Standard TPDDTEC v3.1 (contributed by Global Carbon Registry)](<Gold Standard/Gold Standard TPDDTEC v3.1 (contributed by Global Carbon Registry)/README.md>)
    - [GoldStandard AR](<Gold Standard/GoldStandard AR/README.md>)
-   - [Metered Energy Cooking](<Gold Standard/Metered Energy Cooking>)
+   - [Metered Energy Cooking](<Gold Standard/Metered Energy Cooking/README.md>)
      - [MECD v1.2](<Gold Standard/Metered Energy Cooking/MECD v1.2/README.md>)
      - [MECD v2.0](<Gold Standard/Metered Energy Cooking/MECD v2.0/README.md>)
    - [Methane Emission Reduction by Adjusted Water Management Practice in Rice Cultivation](<Gold Standard/Methane Emission Reduction by Adjusted Water Management Practice in Rice Cultivation/README.md>)
@@ -99,18 +99,18 @@ Other top-level meta files:
 12. [Verified Farmer Payments](<Verified Farmer Payments/README.md>)
 13. [Verified Premium Payments](<Verified Premium Payments/README.md>)
 14. [Verra](<Verra/README.md>)
-    - [Plastic Waste Reduction Standard (PWRM)](<Verra/Plastic Waste Reduction Standard (PWRM)>)
+    - [Plastic Waste Reduction Standard (PWRM)](<Verra/Plastic Waste Reduction Standard (PWRM)/README.md>)
       - [PWRM0001](<Verra/Plastic Waste Reduction Standard (PWRM)/PWRM0001/README.md>)
       - [PWRM0002](<Verra/Plastic Waste Reduction Standard (PWRM)/PWRM0002/README.md>)
     - [Tools](<Verra/Tools/README.md>)
       - [VT0001](<Verra/Tools/VT0001/README.md>)
-    - [Verified Carbon Standard (VCS)](<Verra/Verified Carbon Standard (VCS)>)
+    - [Verified Carbon Standard (VCS)](<Verra/Verified Carbon Standard (VCS)/README.md>)
       - [VM0003](<Verra/Verified Carbon Standard (VCS)/VM0003/README.md>)
       - [VM0007](<Verra/Verified Carbon Standard (VCS)/VM0007/README.md>)
       - [VM0017](<Verra/Verified Carbon Standard (VCS)/VM0017/README.md>)
       - [VM0033](<Verra/Verified Carbon Standard (VCS)/VM0033/README.md>)
       - [VM0041](<Verra/Verified Carbon Standard (VCS)/VM0041/README.md>)
-      - [VM0042](<Verra/Verified Carbon Standard (VCS)/VM0042>)
+      - [VM0042](<Verra/Verified Carbon Standard (VCS)/VM0042/README.md>)
         - [VM0042 Discontinued](<Verra/Verified Carbon Standard (VCS)/VM0042/VM0042 Discontinued/README.md>)
         - [VM0042 V2.1](<Verra/Verified Carbon Standard (VCS)/VM0042/VM0042 V2.1/README.md>)
       - [VM0044](<Verra/Verified Carbon Standard (VCS)/VM0044/README.md>)
@@ -118,11 +118,10 @@ Other top-level meta files:
       - [VM0047 v1.1](<Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/README.md>)
       - [VM0048](<Verra/Verified Carbon Standard (VCS)/VM0048/README.md>)
     - [VMR0006](<Verra/VMR0006/README.md>)
-    - [Work In Progress](<Verra/Work In Progress/README.md>)
 
 ## Emission Policies
 
-[Greenhouse Gas (GHG)](<Greenhouse Gas (GHG)>)
+[Greenhouse Gas (GHG)](<Greenhouse Gas (GHG)/README.md>)
 
 1. [GHG Protocol Corporate Standard v2](<Greenhouse Gas (GHG)/GHG Protocol Corporate Standard v2/README.md>)
 2. [GHG Protocol Corporate Standard v3](<Greenhouse Gas (GHG)/GHG Protocol Corporate Standard v3/README.md>)
@@ -155,14 +154,14 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
 
 [DLT Earth Methodology Bounty Program](<DLT Earth Methodology Bounty Program/README.md>)
 
-- [BCarbon](<DLT Earth Methodology Bounty Program/BCarbon>)
+- [BCarbon](<DLT Earth Methodology Bounty Program/BCarbon/README.md>)
   - [Soil Protocol 3.0](<DLT Earth Methodology Bounty Program/BCarbon/Soil Protocol 3.0/README.md>)
-- [Gold Standard](<DLT Earth Methodology Bounty Program/Gold Standard>)
+- [Gold Standard](<DLT Earth Methodology Bounty Program/Gold Standard/README.md>)
   - [Animal manure management and biogas use for thermal energy generation (AWMS) v.2.0](<DLT Earth Methodology Bounty Program/Gold Standard/Animal manure management and biogas use for thermal energy generation (AWMS) v.2.0/README.md>)
   - [Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions](<DLT Earth Methodology Bounty Program/Gold Standard/Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions/README.md>)
   - [Methodology for Metered & Measured Energy Cooking Devices 2.0](<DLT Earth Methodology Bounty Program/Gold Standard/Methodology for Metered & Measured Energy Cooking Devices 2.0/README.md>)
   - [Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0](<DLT Earth Methodology Bounty Program/Gold Standard/Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0/README.md>)
-- [Verra](<DLT Earth Methodology Bounty Program/Verra>)
+- [Verra](<DLT Earth Methodology Bounty Program/Verra/README.md>)
   - [ACM0010 GHG emission reductions from manure management systems](<DLT Earth Methodology Bounty Program/Verra/ACM0010 GHG emission reductions from manure management systems/README.md>)
   - [ACM0014 Treatment of wastewater](<DLT Earth Methodology Bounty Program/Verra/ACM0014 Treatment of wastewater/README.md>)
   - [AMS-III.AV Low greenhouse gas emitting safe drinking water production systems](<DLT Earth Methodology Bounty Program/Verra/AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/README.md>)
@@ -173,6 +172,8 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
   - [VMR0017 Grid-connected electricity generation from renewable sources (ACM0002 Revision) v1.0](<DLT Earth Methodology Bounty Program/Verra/VMR0017 Grid-connected electricity generation from renewable sources (ACM0002 Revision) v1.0/README.md>)
 
 ## Community Contributions
+
+[Community Contributions](<Community Contributions/README.md>)
 
 ### [2024 Hackathon](<Community Contributions/2024-Hackathon/README.md>)
 

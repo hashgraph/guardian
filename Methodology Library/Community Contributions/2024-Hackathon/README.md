@@ -94,3 +94,37 @@ Your PR will be reviewed against the following:
 - Guardian maintainers will review your PR.
 - If changes are needed, we’ll request them in the PR comments.
 - Once approved, the PR will be merged into the main repository under this folder.
+
+## Submissions
+
+Methodologies submitted during the 2024 hackathon:
+
+- [Agrify Regenerative Agriculture Methodology](<Agrify Regenerative Agriculture Methodology/README.md>)
+- [AM0124 -Hydrogen Production from Electrolysis of water](<AM0124 -Hydrogen Production from Electrolysis of water/README.md>)
+- [AMS-3.C - Emission reduction by electric and hybrid vehicles](<AMS-3.C - Emission reduction by electric and hybrid vehicles/README.md>)
+- [AMS-3.Z](<AMS-3.Z/README.md>)
+- [Carbon Forward Issuance Based on the Verra VM0047 Methodology](<Carbon Forward Issuance Based on the Verra VM0047 Methodology/README.md>)
+- [CDM ACM0014](<CDM ACM0014/README.md>)
+- [Chain Assurance](<Chain Assurance/README.md>)
+- [Eco-Trace](<Eco-Trace>)
+- [EcoRegenPolicy](<EcoRegenPolicy/README.md>)
+- [ESG verifier](<ESG verifier/README.md>)
+- [Food-Loss-Waste-International-Policy](<Food-Loss-Waste-International-Policy/README.md>)
+- [GF0001](<GF0001/README.md>)
+- [Greentrace](<Greentrace/README.md>)
+- [IWCSH](<IWCSH/README.md>)
+- [MCE-R01](<MCE-R01/README.md>)
+- [Puro.earth Biochar](<Puro.earth Biochar/README.md>)
+- [SaniChain](<SaniChain/README.md>)
+- [SDVM001 - Improved Cookstoves (ICS)](<SDVM001 - Improved Cookstoves (ICS)/README.md>)
+- [Sector-Specific-Food-Loss-Waste-GHG-Reduction-Policy](<Sector-Specific-Food-Loss-Waste-GHG-Reduction-Policy/README.md>)
+- [solar_positive_household_policy](<solar_positive_household_policy/README.md>)
+- [UNFCCC_ACM0007](<UNFCCC_ACM0007/README.md>)
+- [UrbanO2asis-main](<UrbanO2asis-main/README.md>)
+- [Verra SDVista](<Verra SDVista/README.md>)
+- [VM0015](<VM0015/README.md>)
+- [VM0019](<VM0019/README.md>)
+- [VM0038](<VM0038/README.md>)
+- [VM0038_by_pbkompasz](<VM0038_by_pbkompasz/README.md>)
+- [VM0048](<VM0048/README.md>)
+- [ZEV](<ZEV/README.md>)

@@ -6,7 +6,7 @@ Firstly here are some details on how our policies can be consumed through our [M
 
 ## Using the DOVU Guardian Middleware API and SDKs
 
-Please view the policies subdirectory to get an understanding of the policy template structure as well as the initial instances of MRV with Agrecalc and Cool Farm Tool.
+Please view the [policies](<policies/README.md>) subdirectory to get an understanding of the policy template structure as well as the initial instances of MRV with Agrecalc and Cool Farm Tool.
 
 Every policy requires three different document submissions with three actors, These are represented through:
 

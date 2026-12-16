@@ -39,7 +39,7 @@
     - ![devices](images/cet/8.devices.png)
     - Click on `New Sensor` and fill in information for the device. Note that the site-ID is the DID of Site that was created in the step StandardRegistry#4
     - After this step, Login as StandardRegistry and go to Sites tabs, you can associate the Site to other Sites or if it not entered correctly.
-    ![sites-associate](images/cet/10.site-association)
+    ![sites-associate](images/cet/10.site-association.png)
 
 ## Sending MRV
 

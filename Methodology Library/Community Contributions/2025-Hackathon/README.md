@@ -69,6 +69,13 @@ thumbnail: assets/thumbnail.png   # optional, 400x300 px, PNG preferred, max 200
 - Want to share a demo video, deck, or repo link? Use the `resources[]` array, not a custom field.
 - Don't add a `publications` field. Publication history is tracked separately in an auto-generated `publications.json` — you won't need this until you actually publish to testnet/mainnet.
 
+## Submissions
+
+Projects submitted during the 2025 hackathon:
+
+- [Earthrectify - Carbon Sequestration](<Earthrectify - Carbon Sequestration/README.md>)
+- [Nature-Backers-Indexer](<Nature-Backers-Indexer/README.md>)
+
 ## Questions or feedback?
 
 - 📅 Stay in the loop on future events and calls: [lu.ma/guardian](https://lu.ma/guardian)
