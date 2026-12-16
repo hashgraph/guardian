@@ -29,6 +29,7 @@ import { IFormTarget, isIndexSegment, walkFields } from 'src/app/modules/schema-
 import { IFormCompletion } from 'src/app/modules/schema-engine/schema-form/schema-form-completion';
 import { ToastService } from 'src/app/services/toast.service';
 import { PolicyProgressService } from '../../../../services/policy-progress.service';
+import { SchemaFormRailState } from '../../../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 
 export interface IPreviewItemView extends ICalculationPreviewTimelineItem {
     title: string;
@@ -61,6 +62,7 @@ export interface ISubmittedSnapshot {
     selector: 'request-document-form',
     templateUrl: './request-document-form.component.html',
     styleUrls: ['./request-document-form.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class RequestDocumentFormComponent implements OnInit, OnDestroy {
@@ -96,6 +98,8 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     public get hideFields() { return this.parent?.hideFields; }
     public get presetDocument() { return this.parent?.presetDocument; }
     public get presetReadonlyFields() { return this.parent?.presetReadonlyFields; }
+    public get presetConditions() { return this.parent?.presetConditions; }
+    public get presetSource() { return this.parent?.presetSource; }
     public get policyId() { return this.parent?.policyId; }
     public get disabled() { return this.parent?.disabled; }
     public get docRef() { return this.parent?.getRef(); }
@@ -1096,9 +1100,15 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         this.screen = 'results';
     }
 
+    private isFormReady(): boolean {
+        return this.dataForm.valid
+            || (this.dataForm.disabled && !this.formRoot?.isEditMode
+                && !!this.formRoot?.model?.hasOnlyReadOnlyDefaults(this.dataForm, true));
+    }
+
     /** Stepper click on 'Validation results': checks again and never submits. */
     public revalidate(): void {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             this.issues = [];
             this.ruleIssues = [];
             this.screen = 'form';
@@ -1126,7 +1136,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
 
     /** In Preview an invalid form first asks again which fields its current values need. */
     private async isValidForPreview(refreshed: boolean = false): Promise<boolean> {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             return true;
         }
         if (!this.previewMode) {
@@ -1139,7 +1149,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             return false;
         }
         this.changeDetectorRef.detectChanges();
-        return this.dataForm.valid;
+        return this.isFormReady();
     }
 
     public showForm(): void {

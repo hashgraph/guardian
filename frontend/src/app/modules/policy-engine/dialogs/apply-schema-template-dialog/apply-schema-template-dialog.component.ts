@@ -360,14 +360,14 @@ export class ApplySchemaTemplateDialog implements OnInit, OnDestroy {
         return (conflict.allowedActions || []).find((action) => wanted.includes(action));
     }
 
-    /** True when at least one conflict of the schema offers this side. */
-    public canResolveAll(group: SchemaTemplateConflictGroup, mode: 'keep' | 'reset'): boolean {
-        return group.conflicts.some((conflict) => !!this.bulkAction(conflict, mode));
+    /** True when at least one conflict, of one schema or of all, offers this side. */
+    public canResolveAll(mode: 'keep' | 'reset', group?: SchemaTemplateConflictGroup): boolean {
+        return (group ? group.conflicts : this.visibleConflicts).some((conflict) => !!this.bulkAction(conflict, mode));
     }
 
-    /** Keeps the policy's side, or resets to the template's, for every conflict of one schema. */
-    public resolveAll(group: SchemaTemplateConflictGroup, mode: 'keep' | 'reset'): void {
-        for (const conflict of group.conflicts) {
+    /** Keeps the policy's side, or resets to the template's, for the conflicts of one schema, or of all schemas. */
+    public resolveAll(mode: 'keep' | 'reset', group?: SchemaTemplateConflictGroup): void {
+        for (const conflict of (group ? group.conflicts : this.visibleConflicts)) {
             const action = this.bulkAction(conflict, mode);
             if (action) {
                 this.resolutions[conflict.id] = action;

@@ -4,6 +4,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
 
 :host {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -30,6 +31,16 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     overflow: hidden;
     font-family: var(--font-family-inter, 'Inter', sans-serif);
     color: var(--guardian-font-color, #23252E);
+}
+
+.sc-restore-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--guardian-background);
 }
 
 /* ── Top nav ── */
@@ -793,6 +804,11 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
         background: var(--guardian-background, #fff);
         color: var(--guardian-font-color, #23252E);
         box-shadow: var(--sc-elevation);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
     }
 }
 
@@ -2453,7 +2469,9 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 .sc-preview {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    // Bounded by the canvas, so the viewport below is the scroller and the rail can stick in it
+    height: 100%;
+    min-height: 0;
 
     &--hidden { display: none; }
 }
@@ -2481,6 +2499,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
 .sc-preview-viewport {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -2491,6 +2510,12 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     ::ng-deep app-schema-form-root {
         display: block;
         width: 100%;
+    }
+
+    // The document view's frame would show rounded corners against the bar above and the canvas edge
+    ::ng-deep app-schema-form-nav.sf-framed {
+        border-width: 0;
+        border-radius: 0;
     }
 }
 
@@ -2714,6 +2739,10 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     min-height: 100px;
     line-height: 1.5;
     white-space: pre-wrap;
+}
+
+.sc-rp-advisory {
+    font-style: italic;
 }
 
 .sc-rp-color {
@@ -4371,9 +4400,34 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 14px;
+    line-height: 14px;
     font-size: 11px;
     font-weight: 500;
     color: var(--guardian-font-color-secondary, #848FA9);
+}
+
+.sc-default-read-only-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 90px;
+    height: 14px;
+    margin-left: auto;
+}
+
+.sc-default-read-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 14px;
+    margin-left: auto;
+    margin-right: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--guardian-font-color-secondary, #848FA9);
+    cursor: pointer;
 }
 
 .sc-fv-label-text {

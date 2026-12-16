@@ -17,7 +17,7 @@ Note: These variables are not mandatory, if they’re not present, default value
 Variables:
 
 * **MIN\_PASSWORD\_LENGTH** sets the required minimum password length. If it’s not specified, a default value of 8 will be used. The minimum allowable value for this variable is 1.
-* **PASSWORD\_COMPLEXITY** sets the password complexity level. If PASSWORD\_COMPLEXITY isn’t set, medium will be used by default.. Available values are:
+* **PASSWORD\_COMPLEXITY** sets the password complexity level. If PASSWORD\_COMPLEXITY isn’t set, medium will be used by default. Available values are:
   * easy: no rules
   * medium: at least one uppercase letter, one lowercase letter, and one number
   * hard: at least one uppercase letter, one lowercase letter, one number, and one special character

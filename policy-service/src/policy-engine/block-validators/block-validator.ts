@@ -311,6 +311,13 @@ export class BlockValidator {
     }
 
     /**
+     * Is direct child of the policy root block
+     */
+    public isRootChild(): boolean {
+        return this.validator instanceof PolicyValidator && this.parentId === this.validator.getRootId();
+    }
+
+    /**
      * Dividing messages by severity
      */
     public addPrecomputedMessagesAsText(messages: ReadonlyArray<string>, severity: 'warning' | 'info'): void {

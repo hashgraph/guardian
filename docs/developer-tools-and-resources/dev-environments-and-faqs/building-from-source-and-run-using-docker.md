@@ -249,6 +249,16 @@ docker-compose up -d --build
 About docker-compose: from the end of June 2023 Compose V1 won’t be supported anymore and will be removed from all Docker Desktop versions. Make sure you use Docker Compose V2 (comes with Docker Desktop > 3.6.0) as at https://docs.docker.com/compose/install/
 {% endhint %}
 
+### 6.1 Running behind a TLS-intercepting proxy
+
+If your machine reaches the internet through a proxy that intercepts TLS (for example Zscaler), the `ipfs-node` container does not trust the proxy's certificate. The `docker-compose.ca-certificates.yml` override mounts the file named by the `CA_CERTIFICATES` variable over the container's default certificate store (`/etc/ssl/certs/ca-certificates.crt`). The file replaces the whole store, so it must be a complete bundle: the public root certificates plus the proxy's CA certificate.
+
+The override cannot run on its own: add it with a second `-f` to the compose file you start, and set `CA_CERTIFICATES` (it is mandatory). For example, with the quickstart configuration:
+
+```
+CA_CERTIFICATES=~/zscaler-combined-ca.pem docker compose -f docker-compose-quickstart.yml -f docker-compose.ca-certificates.yml up -d --pull always
+```
+
 ## 7. Browse the local browser
 
 Browse to [http://localhost:3000](http://localhost:3000) and complete the setup. To get more info, please check: [Launching Guardian](launching-guardian.md)

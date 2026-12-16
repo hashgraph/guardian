@@ -8,6 +8,7 @@ import { ArtifactService } from 'src/app/services/artifact.service';
 import { CsvService } from 'src/app/services/csv.service';
 import { GzipService } from 'src/app/services/gzip.service';
 import { IndexedDbRegistryService } from 'src/app/services/indexed-db-registry.service';
+import { SchemaFormRailState } from '../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 import {
     hydrateDocumentTables,
     TABLE_TEST_MAX_CELLS
@@ -20,6 +21,7 @@ import {
         './test-code-dialog.component.scss',
         '../../styles/properties.scss'
     ],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class TestCodeDialog {

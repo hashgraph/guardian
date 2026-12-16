@@ -106,6 +106,8 @@
       * [Search Policy using UI](guardian/workspace/policies/searching-policies-and-blocks/search-policy-using-ui.md)
       * [Search Block using UI](guardian/workspace/policies/searching-policies-and-blocks/search-block-using-ui.md)
     * [Verifiable Credential Documents](guardian/workspace/policies/verifiable-credential-documents/README.md)
+      * [Document View](guardian/workspace/policies/verifiable-credential-documents/document-view/README.md)
+        * [Read a Document](guardian/workspace/policies/verifiable-credential-documents/document-view/read-a-document.md)
       * [Document Comparison](guardian/workspace/policies/verifiable-credential-documents/document-comparison/README.md)
         * [Document Comparison using UI](guardian/workspace/policies/verifiable-credential-documents/document-comparison/document-comparison-using-ui.md)
       * [Dynamic Data Query](guardian/workspace/policies/verifiable-credential-documents/dynamic-data-query/README.md)
@@ -132,6 +134,10 @@
       * [Formulas Graphical View](guardian/workspace/policies/formula-linked-definitions/formulas-graphical-view.md)
     * [Export Project Data & Documents to CSV](guardian/workspace/policies/export-documents-in-csv-using-ui.md)
     * [Testing/Debugging code for Calculate and Custom Logic Block](guardian/workspace/policies/testing-debugging-code-for-calculate-and-custom-logic-block-using-ui.md)
+    * [Calculation Preview](guardian/workspace/policies/calculation-preview/README.md)
+      * [Preview Calculations Before Submitting](guardian/workspace/policies/calculation-preview/preview-calculations.md)
+    * [Request Forms](guardian/workspace/policies/request-forms/README.md)
+      * [Fill In and Submit a Request Form](guardian/workspace/policies/request-forms/fill-in-and-submit-a-request-form.md)
     * [Python Implementation in Guardian](guardian/workspace/policies/python-implementation-in-guardian.md)
     * [Integrating 3rd Party Data Resources](guardian/workspace/policies/integrating-3rd-party-data-resources/README.md)
       * [Supported Global Forest Watch API methods](guardian/workspace/policies/integrating-3rd-party-data-resources/supported-global-forest-watch-api-methods/README.md)
@@ -244,10 +250,14 @@
         * [Configure Geo Fields](guardian/workspace/schemas/schema-fields-reference/geo-fields/configure-geo-fields.md)
       * [GeoJSON Field](guardian/workspace/schemas/schema-fields-reference/geojson-field/README.md)
         * [Fill in a GeoJSON Field](guardian/workspace/schemas/schema-fields-reference/geojson-field/fill-in-geojson-field.md)
+      * [Read-only Default Values](guardian/workspace/schemas/schema-fields-reference/read-only-default-values/README.md)
+        * [Lock a Default Value](guardian/workspace/schemas/schema-fields-reference/read-only-default-values/lock-a-default-value.md)
       * [Repeatable Field Links](guardian/workspace/schemas/schema-fields-reference/repeatable-field-links/README.md)
         * [Set up Repeatable Field Links](guardian/workspace/schemas/schema-fields-reference/repeatable-field-links/set-up-repeatable-field-links.md)
       * [Rich Text Fields](guardian/workspace/schemas/schema-fields-reference/rich-text-fields/README.md)
         * [Configure Rich Text Fields](guardian/workspace/schemas/schema-fields-reference/rich-text-fields/configure-rich-text-fields.md)
+      * [Sub-Schema Field Reference Validation](guardian/workspace/schemas/schema-fields-reference/sub-schema-field-reference-validation/README.md)
+        * [Validate Sub-Schema Field References](guardian/workspace/schemas/schema-fields-reference/sub-schema-field-reference-validation/validate-sub-schema-field-references.md)
       * [Table Field](guardian/workspace/schemas/schema-fields-reference/table-field/README.md)
         * [Table Data Input Field with AutoCalculate](guardian/workspace/schemas/schema-fields-reference/table-field/table-data-input-field-with-autocalculate.md)
         * [Custom Logic Block & Tables](guardian/workspace/schemas/schema-fields-reference/table-field/custom-logic-block-and-tables.md)
@@ -431,6 +441,7 @@
     * [Landfill Gas Destruction and Beneficial Use Projects, Version 2.0](guardian/tutorials/carbon-offsets/landfill-gas-destruction-and-beneficial-use-projects-version-2.0.md)
     * [VM0042 Improved Agricultural Land Management, v2.1](guardian/tutorials/carbon-offsets/vm0042-improved-agricultural-land-management-v2.1.md)
     * [VM0033 Methodology for Tidal Wetland and Seagrass Restoration](guardian/tutorials/carbon-offsets/vm0033-methodology-for-tidal-wetland-and-seagrass-restoration.md)
+    * [Climate Action Reserve’s U.S. Landfill Protocol Version 6.0](guardian/tutorials/carbon-offsets/climate-action-reserves-u.s.-landfill-protocol-version-6.0.md)
   * [Carbon Emissions](guardian/tutorials/carbon-emissions/README.md)
     * [Remote Work GHG Policy](guardian/tutorials/carbon-emissions/remote-work-ghg-policy/README.md)
       * [Introduction to Remote Work GHG](guardian/tutorials/carbon-emissions/remote-work-ghg-policy/introduction-to-remote-work-ghg.md)
@@ -441,7 +452,6 @@
     * [Atma Scope 3 GHG Policy](guardian/tutorials/carbon-emissions/atma-scope-3-ghg-policy.md)
     * [GHGP Corporate Standard](guardian/tutorials/carbon-emissions/ghgp-corporate-standard.md)
     * [GHGP Corporate Standard V2](guardian/tutorials/carbon-emissions/ghgp-corporate-standard-v2.md)
-    * [Climate Action Reserve’s U.S. Landfill Protocol Version 6.0](guardian/tutorials/carbon-emissions/climate-action-reserves-u.s.-landfill-protocol-version-6.0.md)
 
 ## Explorers
 
@@ -498,6 +508,16 @@
 
 ## Security, Identity, and Privacy
 
+* [Security and Cryptography](security-identity-and-privacy/security-and-cryptography/README.md)
+  * [Hedera Keys and DIDs](security-identity-and-privacy/security-and-cryptography/hedera-keys-and-dids.md)
+  * [Verifiable Credentials and Encryption](security-identity-and-privacy/security-and-cryptography/verifiable-credentials-and-encryption.md)
+  * [Secret Storage](security-identity-and-privacy/security-and-cryptography/secret-storage.md)
+  * [Authentication and Service Communication](security-identity-and-privacy/security-and-cryptography/authentication-and-service-communication.md)
+  * [Production Hardening](security-identity-and-privacy/security-and-cryptography/production-hardening.md)
+  * [Post-Quantum Cryptography](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/README.md)
+    * [Hedera: ML-DSA-87](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/hedera-ml-dsa-87.md)
+    * [Verifiable Credentials: ML-DSA-44](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/verifiable-credentials-ml-dsa.md)
+    * [Data Already on the Network](security-identity-and-privacy/security-and-cryptography/post-quantum-cryptography/existing-data.md)
 * [Password Management & Multifactor Authentication (MFA)](security-identity-and-privacy/password-management/README.md)
   * [Password Change and Security Hardening](security-identity-and-privacy/password-management/password-change-hardening.md)
   * [Password Policy](security-identity-and-privacy/password-management/password-policy.md)
@@ -547,10 +567,11 @@
   * [Performing API Automation Testing](developer-tools-and-resources/automation-testing/how-to-perform-api-automation-testing.md)
   * [Performing UI Automation Testing](developer-tools-and-resources/automation-testing/performing-ui-automation-testing.md)
 * [Logging Configuration](developer-tools-and-resources/logging-configuration.md)
+* [API Guides](developer-tools-and-resources/api-guides.md)
   * [Prerequisite Steps](developer-tools-and-resources/api-reference/policy-creation-using-the-guardian-apis/prerequesite-steps.md)
   * [Policy Repository APIs](developer-tools-and-resources/api-reference/policy-repository-apis.md)
   * [APIs related to Schema Rules](developer-tools-and-resources/api-reference/apis-related-to-schema-rules/README.md)
-    * [Unified User Onboarding](developer-tools-and-resources/api-reference/user-operations/account-apis/unified-onboarding.md)
+  * [Unified User Onboarding](developer-tools-and-resources/api-reference/user-operations/account-apis/unified-onboarding.md)
   * [APIs related to Statistics](developer-tools-and-resources/api-reference/apis-related-to-statistics/README.md)
   * [Policy API Documentation & DMRV Aliases](developer-tools-and-resources/api-reference/policy-api-documentation-and-dmrv-aliases.md)
   * [Policy Comments APIs (aka Complex Iterative Workflows)](developer-tools-and-resources/api-reference/apis-related-2/README.md)
@@ -586,6 +607,10 @@
 * [FAQs](community-and-contributing/faqs.md)
 
 ## First Steps
+
+```yaml
+if: visitor.claims.unsigned.isBetaUser === true
+```
 
 * [First steps \[Standard Registry\]](first-steps/standard-registry.md)
 * [First steps \[Default User\]](first-steps/default-user.md)

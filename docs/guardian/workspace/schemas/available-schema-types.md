@@ -54,7 +54,7 @@ The utilization of Schema Types is pivotal for the lifecycle of digital environm
 | Prefix      | Specifies adding Units in front of quantity                                                                                                 | Rs                                                                                                                                                     |
 | Postfix     | Specifies adding Units after the quantity                                                                                                   | Litres, Kgs,$                                                                                                                                          |
 | Enum        | Specifies values to be added                                                                                                                | Option 1, Option 2                                                                                                                                     |
-| Help Text   | Define some help text and set some text parameters like bold, text size, text color                                                         | Text Field                                                                                                                                             |
+| Help Text   | Define some help text and set some text parameters like bold, italic, text size, text color                                                         | Text Field                                                                                                                                             |
 | GeoJSON     | Define to add polygons, lines on map                                                                                                        | Alza\_....                                                                                                                                             |
 | URI         | Example link to ipfs files                                                                                                                  | ${schema}://{auth}/….                                                                                                                                  |
 | SentinelHub | Define Geographic rastery imagery coordinates                                                                                               | Height, Width, From and To Date.                                                                                                                       |
@@ -93,7 +93,7 @@ Example of URL which has correct format: [https://ipfs.io/ipfs/bafkreihgbx6fsqup
 {% endhint %}
 
 {% hint style="info" %}
-**Note:** For how the "GeoJSON" type works - drawing on the map, pasting GeoJSON, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the file size limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
+**Note:** For how the "GeoJSON" type works - entering shapes by coordinates or by clicking the map, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the size and complexity limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
 {% endhint %}
 
 {% hint style="info" %}

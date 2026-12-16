@@ -36,13 +36,14 @@ const subjectDocument = () => ({
     },
 });
 
-async function verify(credentialSubject) {
+async function verify(credentialSubject, document = subjectDocument()) {
     const vcjs = new VCJS();
     // The VC loader wraps the saved document, so the sub-schemas sit one $defs level down.
-    vcjs.schemaLoader = async () => LocalVcSchemaDocumentLoader.prototype['vcSchema'](subjectDocument());
+    vcjs.schemaLoader = async () => LocalVcSchemaDocumentLoader.prototype['vcSchema'](document);
+    const subject = fields => ({ '@context': [], type: 'Subject', ...fields });
     return vcjs.verifySchema({
         '@context': ['https://www.w3.org/2018/credentials/v1'],
-        credentialSubject: { '@context': [], type: 'Subject', ...credentialSubject },
+        credentialSubject: Array.isArray(credentialSubject) ? credentialSubject.map(subject) : subject(credentialSubject),
     });
 }
 
@@ -82,5 +83,45 @@ describe('VCJS verifySchema with the sub-schemas nested in the subject schema', 
             console.error = original;
         }
         assert.deepEqual(logged, []);
+    });
+});
+
+describe('VCJS subject-level diagnostics', () => {
+    const countryDocument = {
+        $id: '#Subject',
+        type: 'object',
+        properties: {
+            ...systemProperties(),
+            country: {
+                type: 'string', enum: ['FR', 'US'],
+                $comment: JSON.stringify({ term: 'country', '@id': 'schema:country', customType: 'country' }),
+            },
+        },
+        required: ['country'],
+    };
+    const valid = { country: 'FR' };
+    const invalid = { country: 'unknown' };
+
+    async function countryErrorPaths(subjects) {
+        const result = await verify(subjects, countryDocument);
+        assert.equal(result.ok, false);
+        return result.error.details
+            .filter(error => error.keyword === 'geoConsistency')
+            .map(error => error.instancePath);
+    }
+
+    it('accepts multiple valid subjects', async () => {
+        const result = await verify([valid, { country: 'US' }], countryDocument);
+        assert.equal(result.ok, true);
+    });
+
+    it('reports only the invalid country at its subject index in either order', async () => {
+        assert.deepEqual(await countryErrorPaths([valid, invalid]), ['/credentialSubject/1/country']);
+        assert.deepEqual(await countryErrorPaths([invalid, valid]), ['/credentialSubject/0/country']);
+    });
+
+    it('keeps the country error relative to a single subject', async () => {
+        assert.deepEqual(await countryErrorPaths(invalid), ['/country']);
+        assert.deepEqual(await countryErrorPaths([invalid]), ['/country']);
     });
 });

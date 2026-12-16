@@ -100,7 +100,7 @@ When an applied template is updated, Guardian compares:
 * the snapshot that was applied to the policy;
 * the current policy schemas.
 
-The update preview groups changes into separate Schema, Fields, Conditions, and Repeatable Links sections. Locked template fields and locked schema settings are overwritten by the template. Allowed custom fields are preserved. Custom fields are removed when the new template configuration does not allow them. Removed template schemas with policy custom work require user resolution.
+The update preview groups changes into separate Schema, Fields, Conditions, and Repeatable Links sections. Locked template fields and locked schema settings are overwritten by the template. Allowed custom fields are preserved. Custom fields are removed when the new template configuration does not allow them. Removed template schemas with policy custom work require user resolution, and so do unlocked template fields that were edited or deleted in the policy: the user keeps the policy's version of the field or resets it to the template's (see [Update an Applied Schema Template](update-an-applied-schema-template.md)).
 
 Conditions and repeatable links are matched across template versions by identity (a condition by its trigger field(s) and value, a link by its dependent field), so the preview reports them as added, removed, or changed. A condition whose trigger value a policy developer edited (for example `A == 2` changed to `A == 3`) no longer matches the template's own condition; updating the template reverts it to the template version unless the edited condition reveals custom policy fields, in which case the preview raises a conflict to resolve.
 

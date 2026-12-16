@@ -78,6 +78,7 @@ export enum Dictionary {
     SUGGEST = 'Suggest Value',
     REPEATABLE_LINKS = 'Repeatable Links',
     ADVISORY_TEXT = 'Advisory Text',
+    READ_ONLY_DEFAULT = 'Read-only Default',
 }
 
 /**

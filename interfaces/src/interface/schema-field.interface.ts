@@ -29,6 +29,7 @@ export interface SchemaField {
      */
     description: string;
     advisoryText?: string;
+    defaultReadOnly?: boolean;
     /**
      * Is required
      */
@@ -149,6 +150,11 @@ export interface SchemaField {
      * Text bold
      */
     textBold?: boolean;
+
+    /**
+     * Text italic
+     */
+    textItalic?: boolean;
 
     /**
      * Is field private

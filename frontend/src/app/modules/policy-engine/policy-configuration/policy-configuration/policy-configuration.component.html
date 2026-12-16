@@ -972,7 +972,7 @@
                           @if (warningsListMap[currentBlock.id]) {
                             <div class="warnings-properties">
                               @for (item of warningsListMap[currentBlock.id]; track item) {
-                                <div class="warnings-property">
+                                <div class="warnings-property" [class.reference-warning]="referenceWarnings.has(item)">
                                   <span>{{ item }}</span>
                                 </div>
                               }

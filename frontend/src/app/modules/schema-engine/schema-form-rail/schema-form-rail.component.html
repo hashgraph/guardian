@@ -1,7 +1,9 @@
 <div class="sf-rail">
   <div class="sf-rail-head">
     <span class="sf-rail-title">{{ title }}</span>
-    <button type="button" class="sf-rail-hide" (click)="hide.emit()">{{ inDrawer ? 'Close' : 'Hide menu' }}</button>
+    @if (inDrawer) {
+      <button type="button" class="sf-rail-hide" (click)="hide.emit()">Close</button>
+    }
   </div>
   @if (mode === 'edit' && !progressPending) {
     <div class="sf-rail-sum">

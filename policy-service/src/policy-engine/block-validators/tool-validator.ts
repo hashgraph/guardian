@@ -74,9 +74,15 @@ export class ToolValidator {
      * @private
      */
     private topicId: string;
+    /**
+     * Published tools read during this validation
+     * @private
+     */
+    private readonly publishedTools: Map<string, Promise<PolicyTool | null>>;
 
-    constructor(tool: any) {
+    constructor(tool: any, publishedTools: Map<string, Promise<PolicyTool | null>> = new Map()) {
         this.uuid = tool.id;
+        this.publishedTools = publishedTools;
         this.blocks = new Map();
         this.tools = new Map();
         this.tags = new Map();
@@ -88,6 +94,24 @@ export class ToolValidator {
         this.tokenTemplates = [];
         this.groups = [];
         this.variables = [];
+    }
+
+    /**
+     * Get a published tool, reading it once per validation
+     * @param publishedTools
+     * @param messageId
+     * @param hash
+     */
+    public static getPublishedTool(
+        publishedTools: Map<string, Promise<PolicyTool | null>>,
+        messageId: string,
+        hash: string
+    ): Promise<PolicyTool | null> {
+        const key = `${messageId}#${hash}`;
+        if (!publishedTools.has(key)) {
+            publishedTools.set(key, DatabaseServer.getTool({ status: ModuleStatus.PUBLISHED, messageId, hash }));
+        }
+        return publishedTools.get(key);
     }
 
     /**
@@ -155,12 +179,8 @@ export class ToolValidator {
         if (block.blockType === 'module') {
             this.errors.push(`The tool can't contain another module`);
         } else if (block.blockType === 'tool') {
-            const tool = new ToolValidator(block);
-            const policyTool = await DatabaseServer.getTool({
-                status: ModuleStatus.PUBLISHED,
-                messageId: block.messageId,
-                hash: block.hash
-            });
+            const tool = new ToolValidator(block, this.publishedTools);
+            const policyTool = await ToolValidator.getPublishedTool(this.publishedTools, block.messageId, block.hash);
             await tool.build(policyTool);
             this.tools.set(block.id, tool);
         } else {

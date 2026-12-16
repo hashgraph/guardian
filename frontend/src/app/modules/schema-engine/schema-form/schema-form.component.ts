@@ -1,3 +1,5 @@
+import { TableFormulas } from '../../formulas/models/table-formulas';
+import { FormulasViewDialog } from '../../formulas/dialogs/formulas-view-dialog/formulas-view-dialog.component';
 import { ChangeDetectorRef, Component, DoCheck, EventEmitter, Input, OnInit, Output, QueryList, SimpleChanges, ViewChildren } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import {
@@ -241,6 +243,22 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         this.childForms?.forEach((form) => form.prepareOpenPreviewSections());
     }
 
+    private tableFormulaActions = new WeakMap<object, TableFormulas>();
+
+    public getTableFormulaActions(item: IFieldControl<any>): TableFormulas {
+        let actions = this.tableFormulaActions.get(item);
+        if (!actions) {
+            actions = new TableFormulas(() => {
+                const field = this.formulas?.fields[item.fullPath];
+                return field ? { ...field, context: this.formulas?.context(this.formulaEntries), origin: 'form' } : null;
+            }, item.field?.tableColumns || item.tableColumns || [], data => {
+                this.dialog.open(FormulasViewDialog, { showHeader: false, width: '90%', styleClass: 'guardian-dialog', data });
+            }, target => this.formulas?.get(item.fullPath, this.formulaEntries, target) ?? EMPTY_FORMULAS);
+            this.tableFormulaActions.set(item, actions);
+        }
+        return actions;
+    }
+
     public getFieldFormulas(item: IFieldControl<any>): FormulaItem[] {
         return this.formulas?.get(item.fullPath, this.formulaEntries) ?? EMPTY_FORMULAS;
     }
@@ -460,6 +478,14 @@ export class SchemaFormComponent implements OnInit, DoCheck {
 
     public isManagedArray(item: IFieldControl<any>): boolean {
         return !!this.formModel?.rootForm?.isManagedArray(item);
+    }
+
+    public isPresetLockedGroup(item: IFieldControl<any>): boolean {
+        return !!this.formModel?.rootForm?.isPresetLockedGroup(item);
+    }
+
+    public isRemoveLockedArray(item: IFieldControl<any>): boolean {
+        return !!this.formModel?.rootForm?.isRemoveLockedArray(item);
     }
 
     public entryTitleLabel(item: IFieldControl<any>): string {
@@ -729,7 +755,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
             return tags;
         }
         const formulaTag = { text: `${formulas} formula${formulas === 1 ? '' : 's'}` };
-        const at = tags.findIndex((tag) => tag.text === 'schema rule' || tag.text === 'read-only preset');
+        const at = tags.findIndex((tag) => tag.text === 'schema rule' || tag.text === 'read-only preset' || tag.text === 'read-only Default');
         return at < 0 ? [...tags, formulaTag] : [...tags.slice(0, at), formulaTag, ...tags.slice(at)];
     }
 
@@ -741,7 +767,9 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         if (this.rules?.[item.fullPath]) {
             tags.push({ text: 'schema rule' });
         }
-        if (item.readonly) {
+        if (item.defaultReadOnly) {
+            tags.push({ text: 'read-only Default' });
+        } else if (item.readonly) {
             tags.push({ text: 'read-only preset' });
         }
         return tags;
@@ -749,6 +777,12 @@ export class SchemaFormComponent implements OnInit, DoCheck {
 
     public metaPath(item: IFieldControl<any>): string {
         return this.formModel.metadataPath(item);
+    }
+
+    public canEditContainer(item: IFieldControl<any>): boolean {
+        return !item.control.disabled
+            || (item.customType !== 'geo' && item.customType !== 'sentinel' && !item.readonly
+                && this.formModel.hasOnlyReadOnlyDefaults(item.control, true, true));
     }
 
     /** Required counts of a card, cached per card until its subtree or the set of controls changes (S1). */
@@ -906,6 +940,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
             }));
             const result = resolveGeoDependencies(input, changed?.name || null);
             for (const field of fields) {
+                if (field.defaultReadOnly) { continue; }
                 const value = result.values[field.name];
                 if (field.control.value !== value) {
                     field.control.setValue(value, { emitEvent: false });
@@ -1090,6 +1125,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         listItem: IFieldControl<any> | IFieldIndexControl<any>,
         isFile: boolean
     ): void {
+        if (item.defaultReadOnly) { return; }
         const input = document.createElement('input');
         const control = listItem.control;
 
@@ -1223,8 +1259,11 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         this.updatableBtnEvent.emit()
     }
 
+    private readonly remoteFileLoads = new WeakSet<IFieldControl<any>>();
+
     private updateRemoteFiles(item: IFieldControl<any>) {
-        if (item.remoteLink && item.fileUploading === true) {
+        if (item.remoteLink && item.fileUploading === true && !this.remoteFileLoads.has(item)) {
+            this.remoteFileLoads.add(item);
             this.ipfs
                 .loadJsonFileByLink(item.remoteLink)
                 .pipe(takeUntil(this.destroy$))

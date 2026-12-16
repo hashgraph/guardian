@@ -67,3 +67,32 @@ describe('MathEngine table output validation', () => {
         expect(engine.validate()).toBeNull();
     });
 });
+
+describe('MathEngine table of one entry', () => {
+    it('accepts a formula with TableAt', () => {
+        const engine = new MathEngine();
+        engine.addVariable('vP', 'entries.P.value').update();
+        const formula = engine.addFormula(
+            'total',
+            '\\sum_{n=1}^{2}\\sum{\\operatorname{TableAt}\\left(\\operatorname{vP},n\\right)}'
+        );
+        formula.update();
+
+        expect(engine.validate()).toBeNull();
+        expect(formula.error).toBeFalsy();
+    });
+
+    it('refuses a variable or a formula named TableAt like any other built-in name', () => {
+        const withVariable = new MathEngine();
+        const variable = withVariable.addVariable('TableAt', 'entries.P.value');
+        variable.update();
+        expect(withVariable.validate()).not.toBeNull();
+        expect(variable.error).toBe('Duplicate name');
+
+        const withFormula = new MathEngine();
+        const formula = withFormula.addFormula('TableAt', '1');
+        formula.update();
+        expect(withFormula.validate()).not.toBeNull();
+        expect(formula.error).toBe('Duplicate name');
+    });
+});

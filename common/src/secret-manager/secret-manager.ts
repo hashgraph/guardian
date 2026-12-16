@@ -15,7 +15,7 @@ import { GcpSecretManager } from './gcp/gcp-secret-manager.js';
  */
 export class SecretManager {
     /**
-     * Get default secret manager type set in environment variable SECRET_MANAGER or HCP_VAULT if not set
+     * Get default secret manager type set in environment variable SECRET_MANAGER, or OLD_STYLE (the auth-service vault) when it is unset or not a known type
      * @returns default secret manager type
      */
     static defaultType(): SecretManagerType {

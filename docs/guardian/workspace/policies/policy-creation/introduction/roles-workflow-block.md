@@ -2,6 +2,10 @@
 
 This block allows the user to select a role or a group.
 
+{% hint style="warning" %}
+**Note:** The PolicyRolesBlock must be a direct child of the policy root container. Placed inside another container, a module or a tool, it fails policy validation, and the policy cannot be run in Dry Run mode or published. To show the block only to new users, set its Permissions property to ‘**No Role**’ instead of wrapping it in a container.
+{% endhint %}
+
 ### Properties
 
 | Block Property    | Definition                                                                        | Example Input                                   | Status |

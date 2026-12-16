@@ -203,7 +203,7 @@ export class XlsxResult {
                 }
             }
         }
-        schema.updateDocument();
+        schema.updateDocument(true);
         schema.updateRefs(this.schemas);
         cache.push(schema);
     }

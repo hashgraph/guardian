@@ -5,7 +5,7 @@ import { Ed25519Signature2018 } from '@digitalbazaar/ed25519-signature-2018';
 import { Ed25519VerificationKey2018 } from '@digitalbazaar/ed25519-verification-key-2018';
 import { PrivateKey } from '@hiero-ledger/sdk';
 import { SchemaValidationResult } from './schema-validation-result.js';
-import { GenerateUUIDv4, ICredentialSubject, ISchemaArrayDependency, IVC, Schema, SchemaField, SchemaHelper, SignatureType } from '@guardian/interfaces';
+import { coerceConditionValue, GenerateUUIDv4, ICredentialSubject, ISchemaArrayDependency, IVC, Schema, SchemaCondition, SchemaField, SchemaHelper, SignatureType } from '@guardian/interfaces';
 import { VcDocument } from './vc-document.js';
 import { VpDocument } from './vp-document.js';
 import { VcSubject } from './vc-subject.js';
@@ -20,7 +20,9 @@ import axios from 'axios';
 import { BbsBlsSignature2020, BbsBlsSignatureProof2020, Bls12381G2KeyPair, KeyPairOptions } from '@mattrglobal/jsonld-signatures-bbs';
 import { CommonDidDocument, HederaBBSMethod, HederaDidDocument, HederaEd25519Method } from './did/index.js';
 import { validateGeoConsistency } from './geo-validator.js';
+import { makeOptional } from './optional-paths.js';
 import { ArrayGroupValidationError, validateArrayGroups } from './array-group-validator.js';
+import { collectConditionsFromRoot, validateLinkedArrayConditions } from './linked-array-condition-validator.js';
 
 import * as jsigV7Module from 'jsonld-signatures-v7';
 import { ContextHelper } from './context-helper.js';
@@ -317,7 +319,7 @@ export class VCJS {
 
         // prepareSchema/coerceConditionConsts rewrite the document in place; the loader may
         // hand back a cached instance shared with other callers, so validate against a copy.
-        const schema = JSON.parse(JSON.stringify(loadedSchema));
+        const { schema, linkedSource } = this.copySchema(loadedSchema);
 
         const ajv = new Ajv({
             loadSchema: this.loadSchema
@@ -328,6 +330,7 @@ export class VCJS {
         this.coerceConditionConsts(schema);
 
         const schemaObject = Schema.fromVc(schema);
+        const linkedConditions = this.readLinkedConditions(linkedSource, Schema.fromVc);
 
         // Every subject needs its ref-field type/@context restored before validation,
         // not just the first - otherwise a multi-subject VC only gets subject[0]
@@ -338,17 +341,30 @@ export class VCJS {
 
         const validate = await ajv.compileAsync(schema);
         const valid = validate(vcObject);
-        let errors = this.enhanceConditionErrors(validate.errors as any[], schema);
-        const geoErrors = validateGeoConsistency(subject, schemaObject?.fields || []);
-        const groupErrors = validateArrayGroups(subject, schemaObject
-            ? SchemaHelper.collectArrayDependencies(schemaObject.document, schemaObject.arrayDependencies) : []);
-        const conditionErrors = VCJS.conditionErrors(subject, schemaObject);
-        errors = [...(errors || []), ...geoErrors, ...groupErrors, ...conditionErrors];
+        const schemaErrors = this.enhanceConditionErrors(validate.errors as any[], schema);
+        const fields = schemaObject?.fields || [];
+        const dependencies = schemaObject
+            ? SchemaHelper.collectArrayDependencies(schemaObject.document, schemaObject.arrayDependencies) : [];
+        const subjectErrors = subjects.flatMap((item, index) => {
+            const errors = [
+                ...validateGeoConsistency(item, fields),
+                ...validateArrayGroups(item, dependencies),
+                ...validateLinkedArrayConditions(item, linkedConditions, dependencies),
+                ...VCJS.conditionErrors(item, schemaObject)
+            ];
+            if (subjects.length === 1) {
+                return errors;
+            }
+            return errors.map(error => ({
+                ...error,
+                instancePath: `/credentialSubject/${index}${error.instancePath}`
+            }));
+        });
 
         return new SchemaValidationResult(
-            valid && !geoErrors.length && !groupErrors.length && !conditionErrors.length,
+            valid && !subjectErrors.length,
             'JSON_SCHEMA_VALIDATION_ERROR',
-            errors as any
+            [...(schemaErrors || []), ...subjectErrors]
         );
     }
 
@@ -667,73 +683,8 @@ export class VCJS {
         }
     }
 
-    /**
-     * Converts the nested JSON Schema `if` node into a readable condition string
-     */
-    private describeIfCondition(node: any): string {
-        if (!node) { return ''; }
-        if (Array.isArray(node.anyOf)) {
-            return node.anyOf.map((b: any) => this.describeIfCondition(b)).filter(Boolean).join(' OR ');
-        }
-        if (Array.isArray(node.allOf)) {
-            return node.allOf.map((b: any) => this.describeIfCondition(b)).filter(Boolean).join(' AND ');
-        }
-        if (node.properties) {
-            return Object.entries(node.properties as Record<string, any>)
-                .map(([key, val]) => this.describeIfConditionLeaf(val, key))
-                .filter(Boolean)
-                .join(', ');
-        }
-        return '';
-    }
-
-    private describeIfConditionLeaf(node: any, leafKey: string): string {
-        if (!node) { return ''; }
-        const leaf = SchemaHelper.readConstLeaf(node);
-        if (leaf) {
-            if (leaf.comparator === 'contains') {
-                return `${leafKey} contains '${leaf.value}'`;
-            }
-            if (leaf.comparator === 'equals') {
-                return `every element of ${leafKey} = '${leaf.value}'`;
-            }
-            return `${leafKey} = '${leaf.value}'`;
-        }
-        if (node.properties) {
-            return Object.entries(node.properties as Record<string, any>)
-                .map(([key, val]) => this.describeIfConditionLeaf(val, key))
-                .filter(Boolean)
-                .join(', ');
-        }
-        if (Array.isArray(node.anyOf)) {
-            return node.anyOf.map((b: any) => this.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' OR ');
-        }
-        if (Array.isArray(node.allOf)) {
-            return node.allOf.map((b: any) => this.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' AND ');
-        }
-        return '';
-    }
-
     private coerceConditionConsts(schema: any): void {
         const rootDefs = schema.$defs || {};
-
-        const coerceConst = (value: any, type: string): any => {
-            if (type === 'number' || type === 'integer') {
-                const n = Number(value);
-                return isNaN(n) ? value : n;
-            }
-            if (type === 'boolean') {
-                if (typeof value === 'boolean') { return value; }
-                const s = String(value).trim().toLowerCase();
-                if (s === 'true' || s === '1') { return true; }
-                if (s === 'false' || s === '0') { return false; }
-                return value;
-            }
-            if (type === 'string' && value !== null && value !== undefined) {
-                return String(value);
-            }
-            return value;
-        };
 
         // Mirrors describeIfConditionLeaf's shape: const, nested container, or anyOf/allOf of either.
         const coerceValueNode = (val: any, contextProp: any, context: any): void => {
@@ -742,17 +693,17 @@ export class VCJS {
                 const type = contextProp?.type === 'array'
                     ? contextProp?.items?.type
                     : contextProp?.type;
-                if (type) { val.const = coerceConst(val.const, type); }
+                if (type) { val.const = coerceConditionValue(val.const, type); }
                 return;
             }
             if (val.contains && 'const' in val.contains) {
                 const type = contextProp?.items?.type;
-                if (type) { val.contains.const = coerceConst(val.contains.const, type); }
+                if (type) { val.contains.const = coerceConditionValue(val.contains.const, type); }
                 return;
             }
             if (val.items && 'const' in val.items) {
                 const type = contextProp?.items?.type;
-                if (type) { val.items.const = coerceConst(val.items.const, type); }
+                if (type) { val.items.const = coerceConditionValue(val.items.const, type); }
                 return;
             }
             if (val.properties) {
@@ -812,7 +763,7 @@ export class VCJS {
             const condEntry = owner.allOf[parseInt(idx, 10)];
             if (!condEntry?.if) { return error; }
             const fieldName = (error.instancePath as string).split('/').filter(Boolean).pop() || 'field';
-            const condition = this.describeIfCondition(condEntry.if) || 'condition not met';
+            const condition = SchemaHelper.describeIfCondition(condEntry.if) || 'condition not met';
             return {
                 ...error,
                 message: `Field '${fieldName}' is not allowed unless: ${condition}`,
@@ -827,7 +778,7 @@ export class VCJS {
      *
      * @returns {SchemaValidationResult} - is verified
      */
-    public async verifySubject(subject: any): Promise<SchemaValidationResult> {
+    public async verifySubject(subject: any, optionalPaths?: string[]): Promise<SchemaValidationResult> {
         if (!this.schemaLoader) {
             throw new Error('Schema Loader not found');
         }
@@ -840,7 +791,7 @@ export class VCJS {
 
         // prepareSchema/coerceConditionConsts rewrite the document in place; the loader may
         // hand back a cached instance shared with other callers, so validate against a copy.
-        const schema = JSON.parse(JSON.stringify(loadedSchema));
+        const { schema, linkedSource } = this.copySchema(loadedSchema);
 
         const ajv = new Ajv({
             loadSchema: this.loadSchema
@@ -849,14 +800,20 @@ export class VCJS {
 
         this.prepareSchema(schema);
         this.coerceConditionConsts(schema);
+        makeOptional(schema, optionalPaths);
 
         const schemaObject = Schema.fromDocument(schema);
+        const linkedConditions = this.readLinkedConditions(linkedSource, Schema.fromDocument);
 
         const validate = await ajv.compileAsync(schema);
         const valid = validate(subject);
         let errors = this.enhanceConditionErrors(validate.errors as any[], schema);
         const geoErrors = validateGeoConsistency(subject, schemaObject?.fields || []);
-        const groupErrors = validateArrayGroups(subject, this.readArrayDependencies(schema));
+        const dependencies = this.readArrayDependencies(schema);
+        const groupErrors = [
+            ...validateArrayGroups(subject, dependencies),
+            ...validateLinkedArrayConditions(subject, linkedConditions, dependencies)
+        ];
         const conditionErrors = VCJS.conditionErrors(subject, schemaObject);
         errors = [...(errors || []), ...geoErrors, ...groupErrors, ...conditionErrors];
 
@@ -949,6 +906,38 @@ export class VCJS {
                 keyword: 'conditionFields' as any,
                 params: {} as Record<string, never>,
             });
+        }
+    }
+
+    /**
+     * Copies a loaded schema for validation
+     * @param loadedSchema loaded schema
+     * @returns the copy to validate and a second untouched copy, null when the schema has no repeatable links
+     */
+    private copySchema(loadedSchema: any): { schema: any, linkedSource: any } {
+        const text = JSON.stringify(loadedSchema);
+        return {
+            schema: JSON.parse(text),
+            linkedSource: text.includes('arrayDependencies') ? JSON.parse(text) : null
+        };
+    }
+
+    /**
+     * Conditions of a schema that has repeatable links
+     * @param source untouched copy of the loaded schema, null when it has no links
+     * @param parse parser matching the schema kind
+     */
+    private readLinkedConditions(source: any, parse: (document: any) => Schema): SchemaCondition[] {
+        if (!source) {
+            return [];
+        }
+        try {
+            this.coerceConditionConsts(source);
+            const parsed = parse(source);
+            return collectConditionsFromRoot(parsed?.conditions || [], parsed?.fields || []);
+        } catch (error) {
+            console.warn('Linked array conditions are not validated, the schema conditions cannot be read:', error);
+            return [];
         }
     }
 

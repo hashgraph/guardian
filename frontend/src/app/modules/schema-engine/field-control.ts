@@ -28,6 +28,7 @@ export class FieldControl {
     public controlColor: UntypedFormControl;
     public controlSize: UntypedFormControl;
     public controlBold: UntypedFormControl;
+    public controlItalic: UntypedFormControl;
     public controlPrivate: UntypedFormControl;
     public controlPattern: UntypedFormControl;
     public controlDefault: UntypedFormControl;
@@ -84,6 +85,7 @@ export class FieldControl {
             this.controlColor = new UntypedFormControl(field.textColor || '#000000');
             this.controlSize = new UntypedFormControl(field.textSize && +field.textSize.replace('px', '') || 18);
             this.controlBold = new UntypedFormControl(field.textBold || false);
+            this.controlItalic = new UntypedFormControl(field.textItalic || false);
             this.controlPattern = new UntypedFormControl(field.pattern);
             this.controlDefault = new UntypedFormControl(field.default);
             this.controlSuggest = new UntypedFormControl(field.suggest);
@@ -114,6 +116,7 @@ export class FieldControl {
             this.controlColor = new UntypedFormControl('#000000');
             this.controlSize = new UntypedFormControl(18);
             this.controlBold = new UntypedFormControl(false);
+            this.controlItalic = new UntypedFormControl(false);
             this.controlPrivate = new UntypedFormControl(false);
             this.controlPattern = new UntypedFormControl('');
             this.controlDefault = new UntypedFormControl();
@@ -199,6 +202,10 @@ export class FieldControl {
         return this.controlBold.value;
     }
 
+    public get italic(): boolean {
+        return this.controlItalic.value;
+    }
+
     public get isPrivate(): boolean {
         return this.controlPrivate.value;
     }
@@ -232,6 +239,7 @@ export class FieldControl {
             controlColor: this.controlColor,
             controlSize: this.controlSize,
             controlBold: this.controlBold,
+            controlItalic: this.controlItalic,
             controlPrivate: this.controlPrivate,
             controlPattern: this.controlPattern,
             hidden: this.hidden,
@@ -265,6 +273,7 @@ export class FieldControl {
                 ? group.controlSize + 'px'
                 : undefined;
             const textBold = group.controlBold;
+            const textItalic = group.controlItalic;
             const isPrivate = group.controlPrivate;
             const pattern = group.controlPattern;
             const hidden = group.hidden;
@@ -290,6 +299,7 @@ export class FieldControl {
                 textColor,
                 textSize,
                 textBold,
+                textItalic,
                 isPrivate,
                 pattern,
                 hidden,
@@ -398,10 +408,12 @@ export class FieldControl {
             this.controlColor.disable();
             this.controlSize.disable();
             this.controlBold.disable();
+            this.controlItalic.disable();
         } else {
             this.controlColor.enable();
             this.controlSize.enable();
             this.controlBold.enable();
+            this.controlItalic.enable();
         }
 
         const _enum = typeName === 'Enum';
