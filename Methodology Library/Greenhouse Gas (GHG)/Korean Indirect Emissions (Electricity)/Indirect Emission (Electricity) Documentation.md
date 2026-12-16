@@ -1,6 +1,6 @@
 # **Indirect Emission (Electricity)**
 
-### **Tool Summary**
+## **Tool Summary**
 
 This methodology provides guidance on how companies can measure and report greenhouse gas emissions in the Scope 2 indirect emissions category (electricity). It explains how to record and collect electricity usage data.
 
@@ -10,7 +10,7 @@ Both the location-based and market-based approaches are supported, allowing comp
 
 Electricity consumption data can be measured using legal metering devices (e.g., electricity meters) or retrieved via KEPCO's website and mobile app.
 
-### **This methodology is applicable for**
+## **This methodology is applicable for**
 
 - Scope 2 (Indirect emissions): Electricity supplied externally
 
@@ -19,7 +19,7 @@ Electricity consumption data can be measured using legal metering devices (e.g.,
 - The emissions may be included under a supplier's Scope 3, Category 1 or 2. However, when calculating Scope 3 emissions, a separate Scope 3 methodology should be used.
 <br><br>
 
-### **User Input**
+## **User Input**
 
 - Applicable reporting year
 
@@ -33,7 +33,7 @@ Electricity consumption data can be measured using legal metering devices (e.g.,
 
 \- Indirect PPA / Direct PPA / REC / Equity Participation
 
-### **Note -- Use of Renewable Electricity**
+## **Note -- Use of Renewable Electricity**
 
 If it is possible to distinguish and provide evidence for electricity generated from renewable energy sources or waste heat facilities, the corresponding greenhouse gas direct emissions shall be calculated using the emission factors applicable to those energy sources.
 
@@ -45,17 +45,17 @@ Standard obligations** can be calculated separately using the emission factors f
 | Indirect PPA   |                          Contract for power purchase via an electricity sales business operator                         |
 | Direct PPA  |                         Contract for power purchase via a renewable electricity supply business operator                         |
 | REC Purchase  | Purchase of Renewable Energy Certificates (REC) under Article 12-7 of the Act on the Promotion of the Development, Use, and Deployment of New and Renewable Energy.   |
-| Equity Participation  |             Contract for power purchase and REC acquisition through equity investment.                |                                                                                   |
+| Equity Participation  |             Contract for power purchase and REC acquisition through equity investment.                |
 
 <br><br>
 
-### **Applied Emission Factors**
+## **Applied Emission Factors**
 
 - National default emission factors must be used to calculate emissions.
 
 - Both the location-based and market-based emission factors are identical as electricity is supplied exclusively by the Korea Electric Power Corporation (KEPCO) in Korea.
 
-**Location based**
+### Location based
 
 | GHG Type                | Emission Factor |
 | ----------------------- | --------------- |
@@ -66,7 +66,7 @@ Standard obligations** can be calculated separately using the emission factors f
 
 Source: Greenhouse Gas Inventory and Research Center of Korea
 
-**Market based**
+### Market based
 
 | GHG Type                | Emission Factor |
 | ----------------------- | --------------- |
@@ -77,7 +77,8 @@ Source: Greenhouse Gas Inventory and Research Center of Korea
 
 Source: Greenhouse Gas Inventory and Research Center of Korea
 
-**Renewable Energy Usage Certificate**
+### Renewable Energy Usage Certificate
+
 | Renewable Energy Usage Certificate | CO₂eq (tCO₂eq/MWh) | CO₂ (tCO₂/MWh) | CH₄ (tCH₄/MWh) | N₂O (tN₂O/MWh) |
 |-----------------------------------|------------------|----------------|----------------|----------------|
 | Indirect PPA                      | 0                | 0              | 0              | 0              |
@@ -88,7 +89,7 @@ Source: Greenhouse Gas Inventory and Research Center of Korea
 Source: Greenhouse Gas Inventory and Research Center of Korea
 <br><br>
 
-### **Emission Calculation**
+## **Emission Calculation**
 
 - Location based
 
@@ -135,16 +136,16 @@ consumption (MWh) – Renewable energy certificate purchases (MWh)</p>
 
 <br><br>
 
-### **Use case: Calculation of Electricity Emissions for General Companies**
+## **Use case: Calculation of Electricity Emissions for General Companies**
 
-**Scenario**
+### Scenario
 
 Company C operates a headquarters office building and three
 manufacturing plants, all of which consume electricity supplied by
 KEPCO. For ESG disclosure and internal energy efficiency management, the
 company calculates its Scope 2 indirect emissions annually.
 
-**1) Data Collection**
+### 1) Data Collection
 
 Priority 1 --- Direct Measurement
 
@@ -178,19 +179,19 @@ Priority 2 --- Supplier Data
 
 - Apply the formula for location-based approach: Total Location based emissions = Q × EF<sub>j</sub>
 
-    - Q : Electricity consumption (MWh)
+  - Q : Electricity consumption (MWh)
 
-    - EF<sub>j</sub> : Location based emission factor (tGHG/MWh)
+  - EF<sub>j</sub> : Location based emission factor (tGHG/MWh)
 
--  Apply the formula for market-based approach: Total Market based emissions = ∑(Q<sub>R</sub> × EF<sub>R</sub>) + (Q<sub>N</sub> × EF<sub>j</sub>)
+- Apply the formula for market-based approach: Total Market based emissions = ∑(Q<sub>R</sub> × EF<sub>R</sub>) + (Q<sub>N</sub> × EF<sub>j</sub>)
 
-    - Q<sub>R</sub> : Renewable energy certificate purchases (MWh)
+  - Q<sub>R</sub> : Renewable energy certificate purchases (MWh)
 
-    - EF<sub>R</sub> : Renewable energy certificate emission factor
+  - EF<sub>R</sub> : Renewable energy certificate emission factor
 
-    - Q<sub>N</sub> : Net electricity consumption (MWh)
+  - Q<sub>N</sub> : Net electricity consumption (MWh)
 
-    - EF<sub>j</sub> : Market based emission Factor (tGHG/MWh)
+  - EF<sub>j</sub> : Market based emission Factor (tGHG/MWh)
 
 Calculation Example:
 
@@ -226,4 +227,4 @@ Calculation Example:
 
 - Track renewable usage ratio and develop expansion strategies
 
-![](./Electricity%20Flow.jpg)
+![Electricity Flow](./Electricity%20Flow.jpg)

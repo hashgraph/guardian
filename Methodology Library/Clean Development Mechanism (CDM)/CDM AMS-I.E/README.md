@@ -1,4 +1,4 @@
-## AMS-I.E Switch from Non-Renewable Biomass for Thermal Applications by the User
+# AMS-I.E Switch from Non-Renewable Biomass for Thermal Applications by the User
 
 ## Table of Contents
 <!-- TOC -->
@@ -77,137 +77,106 @@ This policy is published to Hedera network and can either be imported via Github
 
 ## Tools Referenced
 
-**[Methodological Tool 03](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2003/readme.md)** – Tool to calculate project or leakage CO2 emissions from fossil fuel combustion. 
+**[Methodological Tool 03](../Tools/Tool%2003/README.md)** – Tool to calculate project or leakage CO2 emissions from fossil fuel combustion.
 
-**[Methodological Tool 16](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2016/readme.md)** – Project and leakage emissions from biomass. 
+**[Methodological Tool 16](../Tools/Tool%2016/README.md)** – Project and leakage emissions from biomass.
 
-**[Methodological Tool 19](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2019/readme.md)** – Demonstration of additionality of microscale project activities. 
+**[Methodological Tool 19](../Tools/Tool%2019/README.md)** – Demonstration of additionality of microscale project activities.
 
-**[Methodological Tool 21](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2021/readme.md)** – Demonstration of additionality of small-scale project activities.
+**[Methodological Tool 21](../Tools/Tool%2021/README.md)** – Demonstration of additionality of small-scale project activities.
 
-**[Methodological Tool 30](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2030/readme.md)** – Calculation of the fraction of non-renewable biomass.
+**[Methodological Tool 30](../Tools/Tool%2030/README.md)** – Calculation of the fraction of non-renewable biomass.
 
-**[Methodological Tool 33](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/CDM/Tools/Tool%2033/readme.md)** – Default values for common parameters.
+**[Methodological Tool 33](../Tools/Tool%2033/README.md)** – Default values for common parameters.
 
 ## Token (Carbon Emission Reduction)
 
-Certified Emission Reduction (CER) credits, each equivalent to one tonne of CO2. 
+Certified Emission Reduction (CER) credits, each equivalent to one tonne of CO2.
 
 ## IPFS Timestamp
 
 Timestamp: 1722339509.124100450
 
-### Step By Step 
+### Step By Step
 
 1. Log in as the Standard Registry and import the policy either by file or through IPFS timestamp by selecting the third button at the top right.
 
-![image](https://github.com/user-attachments/assets/bf5c2ccc-1d19-4a99-a9f5-d92c0ccfdda7)
+   ![image](https://github.com/user-attachments/assets/bf5c2ccc-1d19-4a99-a9f5-d92c0ccfdda7)
 
-![image](https://github.com/user-attachments/assets/d6f1de61-f5ae-4eef-8fd0-bccaa1074a15)
+   ![image](https://github.com/user-attachments/assets/d6f1de61-f5ae-4eef-8fd0-bccaa1074a15)
 
-![image](https://github.com/user-attachments/assets/60de5f40-1265-4364-9ff1-5fa52a24d4c4)
+   ![image](https://github.com/user-attachments/assets/60de5f40-1265-4364-9ff1-5fa52a24d4c4)
 
 2. Once the policy has successfully imported, you will be redirected to the policy configurator. The policy configurator can be used to edit the policy using the workflow blocks. There will also be a tab for the “Tools” used within this policy as illustrated in the image below. To start using the policy you must first change the status of the policy from “Draft” to “Dry Run” or “Publish”, then select the “Register” or “Go” button. This can be done through the policy configurator page or though the “Policies” page.
 
-![image](https://github.com/user-attachments/assets/bb55f725-db77-494e-a3f4-29c231c0f296)
+   ![image](https://github.com/user-attachments/assets/bb55f725-db77-494e-a3f4-29c231c0f296)
 
-![image](https://github.com/user-attachments/assets/cc399384-595d-416b-a05f-a8c7d429c604)
+   ![image](https://github.com/user-attachments/assets/cc399384-595d-416b-a05f-a8c7d429c604)
 
-![image](https://github.com/user-attachments/assets/1f17e988-7a1c-4a20-a1ab-4308c7ce5c3b)
+   ![image](https://github.com/user-attachments/assets/1f17e988-7a1c-4a20-a1ab-4308c7ce5c3b)
 
-![image](https://github.com/user-attachments/assets/0d6b0d3e-3e96-498a-b5b6-f2408bfebac3)
+   ![image](https://github.com/user-attachments/assets/0d6b0d3e-3e96-498a-b5b6-f2408bfebac3)
 
-![image](https://github.com/user-attachments/assets/5dca5733-a3de-44c4-8b7e-9f92fd5e9066)
+   ![image](https://github.com/user-attachments/assets/5dca5733-a3de-44c4-8b7e-9f92fd5e9066)
 
 3. Create a new user by clicking the “Create User” button and assign their role as “Project Participant”.
 
-![image](https://github.com/user-attachments/assets/4944a1c2-129f-4dc3-b38a-8f09fb2dfba7)
+   ![image](https://github.com/user-attachments/assets/4944a1c2-129f-4dc3-b38a-8f09fb2dfba7)
 
-![image](https://github.com/user-attachments/assets/6b746ef1-6938-4a6f-8441-81ccb4a4318e)
+   ![image](https://github.com/user-attachments/assets/6b746ef1-6938-4a6f-8441-81ccb4a4318e)
 
 4. The Project Participant can now provide their name or the name they would like to see reflected when registering for this project (i.e. their organization’s name).
 
-![image](https://github.com/user-attachments/assets/1f52d197-b6fc-4f1e-b61e-1a98963743c2)
+   ![image](https://github.com/user-attachments/assets/1f52d197-b6fc-4f1e-b61e-1a98963743c2)
 
 5. Сreate a new user again and assign their role as “VVB”.
 
-![image](https://github.com/user-attachments/assets/019e878c-6c5e-4cef-86d1-62032750668d)
+   ![image](https://github.com/user-attachments/assets/019e878c-6c5e-4cef-86d1-62032750668d)
 
 6. The VVB can now provide their name or the name they would like users to see when reviewing projects (i.e. their organization’s name).
 
-![image](https://github.com/user-attachments/assets/6edc8b7b-83ba-437f-acae-611294d152c1)
+   ![image](https://github.com/user-attachments/assets/6edc8b7b-83ba-437f-acae-611294d152c1)
 
 7. Log in as the SR and select the “Project Participants” or the “VVBs” tab to view the documents submitted by the Project Participant and by the VVB. The SR can approve their requests by clicking on the “Approve" button.
 
-![image](https://github.com/user-attachments/assets/fdff9fdc-dc3d-423b-beab-f19643091ed0)
+   ![image](https://github.com/user-attachments/assets/fdff9fdc-dc3d-423b-beab-f19643091ed0)
 
-![image](https://github.com/user-attachments/assets/4bc1f502-6aa9-45c3-b584-6e8084a94c92)
+   ![image](https://github.com/user-attachments/assets/4bc1f502-6aa9-45c3-b584-6e8084a94c92)
 
 8. Log in as the Project Participant and create a new project by clicking on the "New Project" button. This form is used to collect information about the project, organization, and all the data needed to run the emission reduction calculations. Once all the required fields have been filled the “Create” button will turn dark blue. By selecting the “Create” button all the data will be sent to the SR for review/approval.
 
-![image](https://github.com/user-attachments/assets/20d87ea4-df08-4370-85b7-94fb9047e115)
+   ![image](https://github.com/user-attachments/assets/20d87ea4-df08-4370-85b7-94fb9047e115)
 
-![image](https://github.com/user-attachments/assets/c5b6b8c0-ce64-4c19-a6c0-21605d810284)
+   ![image](https://github.com/user-attachments/assets/c5b6b8c0-ce64-4c19-a6c0-21605d810284)
 
 9. Log back in as the SR and after reviewing the document located in the “Projects” tab, the SR can validate the project submitted by the Project Participant by clicking the “Validate” button. If the data does not satisfy the rules set by the SR, then the “Reject” button can be used.
 
-![image](https://github.com/user-attachments/assets/65c5086d-bd44-41b7-bd11-55eb1e8948c7)
+   ![image](https://github.com/user-attachments/assets/65c5086d-bd44-41b7-bd11-55eb1e8948c7)
 
 10. Log in as the Project Participant and create a monitoring report by clicking on the “Add Report” button then fill out the monitoring report form.
 
-![image](https://github.com/user-attachments/assets/97c815ad-e371-4c41-ac0b-52d8d3e22549)
+    ![image](https://github.com/user-attachments/assets/97c815ad-e371-4c41-ac0b-52d8d3e22549)
 
-![image](https://github.com/user-attachments/assets/ef00b8b1-78fe-4a6a-884a-ab2b966f7e42)
+    ![image](https://github.com/user-attachments/assets/ef00b8b1-78fe-4a6a-884a-ab2b966f7e42)
 
 11. After creating the monitoring report, the project participant assigns the VVB to verify it by navigating to the “Monitoring Reports” tab and selecting the dropdown under “Assign”.
 
-![image](https://github.com/user-attachments/assets/832c304a-bdde-4c48-a2fe-9c7e0064069f)
+    ![image](https://github.com/user-attachments/assets/832c304a-bdde-4c48-a2fe-9c7e0064069f)
 
 12. Log in as the VVB and click the “Monitoring Reports” tab to review the document submitted by the Project Participant. After reviewing the monitoring report by selecting “View Document”, the VVB can select “Verify”.
 
-![image](https://github.com/user-attachments/assets/a7f44a9e-7426-4db7-9dc7-6e0bfb0def99)
+    ![image](https://github.com/user-attachments/assets/a7f44a9e-7426-4db7-9dc7-6e0bfb0def99)
 
 13. Log in as the SR to review the monitoring report by selecting the “View Document” button in the “Monitoring Reports” tab. The SR can approve the monitoring report by selecting “Approve”. This will also trigger the minting process. You can see the minting status under “Status” change from “Minting” to “Minted”.
 
-![image](https://github.com/user-attachments/assets/130a0c13-a462-4d01-b94a-043a52c812e8)
+    ![image](https://github.com/user-attachments/assets/130a0c13-a462-4d01-b94a-043a52c812e8)
 
 14. Once the minting process is completed, you can view the token amount by navigating to the “VPs” tab.
 
-![image](https://github.com/user-attachments/assets/f818a476-9e17-4c02-9682-acf30e5496a6)
+    ![image](https://github.com/user-attachments/assets/f818a476-9e17-4c02-9682-acf30e5496a6)
 
 15. The TrustChain can also be viewed by clicking on the “View TrustChain” button. Please note that the token amount may show “8380/54167” when the tokens are still minting like the example provided below. Once all the tokens have been minted the token transfer will begin.
 
 ![image](https://github.com/user-attachments/assets/6144a947-c884-4d96-b73a-0d05eaf50052)
 
 ![image](https://github.com/user-attachments/assets/c624a140-136e-43eb-8bb3-405cc231273c)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

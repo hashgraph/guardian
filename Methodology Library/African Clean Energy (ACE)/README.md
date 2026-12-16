@@ -7,16 +7,19 @@ This repository documents the standard procedure for collecting stove usage data
 ## Key Concepts
 
 ### 1. Baseline Scenario
+
 - Households often rely on **inefficient stoves** using non-renewable biomass fuels (e.g., wood, charcoal).
 - Baseline surveys capture **fuel usage patterns**, stove types, and household characteristics.
 - This baseline reflects the **traditional cooking practices** without the project.
 
 ### 2. Project Scenario
+
 - Distribution and adoption of **improved cookstoves** with higher efficiency and lower emissions.
 - Progressive adoption can occur over time.
 - Each stove is tracked individually (e.g., stove serial number, household ID).
 
 ### 3. Monitoring Parameters
+
 Projects monitor stove-related metrics including:
 
 - **Stove usage (fan hours / fan seconds)**  
@@ -38,14 +41,14 @@ Projects monitor stove-related metrics including:
   Determine usage rates, stove stacking, and sustained adoption.
 
 ### 4. Data Records
+
 Each stove is logged with:
+
 - **Stove serial number**  
 - **Customer unique number**  
 - **Fuel transaction records**  
 - **Dates of installation and usage**  
 - **Monitoring period details**  
-
-
 
 ## Benefits
 
@@ -61,9 +64,6 @@ Each stove is logged with:
 
 - **Economic Efficiency**  
   Lower household fuel costs with more efficient cookstoves.
-
-
-
 
 ## Overview
 
@@ -87,7 +87,7 @@ The African Clean Energy(ACE) policy outlines:
 
 This defines how data flows through the **Hedera Guardian** platform to issue and retire verifiable carbon credits.
 
-![][workflow]
+![Workflow][workflow]
 
 ### Roles
 
@@ -175,6 +175,5 @@ All tokens and offsets generated follow compliance checks to ensure alignment wi
 ## License
 
 MIT License (or as applicable to your organization)
-
 
 [workflow]: <assets/images/workflow.png>

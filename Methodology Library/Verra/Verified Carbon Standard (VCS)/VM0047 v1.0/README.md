@@ -1,6 +1,6 @@
-## Methodology for VM0047 : Afforestation, Reforestation and Revegetation Projects v0.1
+# Methodology for VM0047 : Afforestation, Reforestation and Revegetation Projects v0.1
 
-**Policy Description**: 
+**Policy Description**:
 
 The Verra Afforestation, Reforestation, and Revegetation (ARR) methodology not only quantifies the carbon removal potential of afforestation, reforestation, and revegetation projects, but it also takes into account the emissions resulting from the burning of biomass and the use of nitrogen fertilizer. This comprehensive approach ensures that the net GHG emissions reduction resulting from the project is accurately quantified, verified, and credited. The methodology establishes guidelines for project design, implementation, and monitoring to assess the project's impact on local biodiversity and social and economic conditions, as well as address potential risks. The methodology promotes sustainable land use practices that contribute to mitigating climate change, support the conservation of biodiversity, and incentivize the adoption of more sustainable land use practices.
 The Verra Afforestation, Reforestation, and Revegetation (ARR) methodology is a newly developed set of guidelines and procedures by Verra for quantifying and verifying greenhouse gas emissions reductions resulting from afforestation, reforestation, and revegetation projects. The methodology is still under development and has not yet been released.
@@ -13,12 +13,10 @@ In future iterations, the workflow will begin with the Project Proponent complet
 
 Roles in the below Workflow Diagram are represented as follows : Project Proponent (Blue), Verra (Orange), VVB (Green)
 
-
 <img width="950" alt="image" src="https://user-images.githubusercontent.com/79293833/233687938-4b7a5349-3f9a-4370-9007-c498b4232ba2.png">
-
 
 **Verra ARR Version and their IPFS timestamp:**
 
 | Version | IPFS Timestamp | Policy File Link | Version Differences |
 |---|---|---|---:|
-| VerraARR | 1707209648.628432394 | [Link](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/Verra/VerraARR/Verra%20ARR.policy) | Verra ARR |
+| VerraARR | 1707209648.628432394 | [Verra ARR.policy](<Verra ARR.policy>) | Verra ARR |

@@ -1,6 +1,6 @@
 # **Indirect Emission (Heat and Steam) Methodology in Korea**
 
-### **Tool Summary**
+## **Tool Summary**
 
 This methodology provides guidance on how companies can measure and report greenhouse gas emissions in the Scope 2 indirect emissions category (heat and steam). It covers the recording and collection of heat and steam data.
 
@@ -8,28 +8,28 @@ The methodology applies when a company operates facilities using externally supp
 
 Heat and steam energy are generally supplied by Korea District Heating Corporation (KDHC), from which usage data and emission factors can be obtained.
 
-### **This methodology is applicable for**
+## **This methodology is applicable for**
 
 - <a name="_hlk205460590"></a>Scope 2 (Indirect emissions): Heat and steam supplied externally.
 - The emissions may be included under a supplier’s Scope 3, Category 1 or 2. However, when calculating Scope 3 emissions, a separate Scope 3 methodology should be used.
 
 <br>
 
-### **User Input**
+## **User Input**
 
 - Branch type
 - Applicable reporting year
 - Heat/Steam Consumption (amount) (Mcal)
   - Can be obtained via the KDHC website (requires membership and customer number):
-  - https://www.kdhc.co.kr/cyb/heat/post/charg/heatChargeForm.do
+  - <https://www.kdhc.co.kr/cyb/heat/post/charg/heatChargeForm.do>
 
 <br>
 
-### **Applied Emission Factors**
+## **Applied Emission Factors**
 
 - Branch-specific emission factors published annually by each site shall be applied to calculate emissions
 
-**2024 GHG Emission Factor for Heat (Steam)**
+### 2024 GHG Emission Factor for Heat (Steam)
 
 | **Branch**      | **CO₂ (kgCO₂/TJ)** | **CH₄ (kgCH₄/TJ)** | **N₂O (kgN₂O/TJ)** |
 | --------------- | ------------------ | ------------------ | ------------------ |
@@ -47,7 +47,7 @@ Heat and steam energy are generally supplied by Korea District Heating Corporati
 Source: Korea District Heating Corporation
 <br><br>
 
-### Emission Calculation
+## Emission Calculation
 
 > **GHG Emissions = Q × EFⱼ × 4.184 × 10⁻⁶**
 
@@ -56,24 +56,24 @@ Source: Korea District Heating Corporation
 - **EFⱼ:** Greenhouse gas (j) emission factor (kgGHG/TJ)
 <br><br>
 
-### Use case: Calculation of Heat and Steam Emissions for General Companies
+## Use case: Calculation of Heat and Steam Emissions for General Companies
 
 Scenario
 
 Company A operates multiple buildings including offices, production plants, and warehouses, using externally supplied heat and steam for heating and some industrial processes. To comply with ESG management and both regulatory and voluntary reporting obligations (e.g., GHG & Energy Target Management System), the company must calculate and disclose Scope 2 indirect emissions annually.
 
-**1) Data Collection**
+### 1) Data Collection
 
 Heat/Steam consumption data
 
 - Heat and steam supply volume (Mcal)
 - Supplier (e.g., KDHC) Customer Portal, monthly bills, or usage meters)
 
-**2) Emission Factor Application**
+### 2) Emission Factor Application
 
 - Use branch specific emission factor in reporting year
 
-**3) Emission Calculation Procedure**
+### 3) Emission Calculation Procedure
 
 1. Calculate heat/steam consumption (Mcal).
 2. Apply the appropriate emission factor by choosing a branch and applicable reporting year.
@@ -89,7 +89,7 @@ Calculation Example:
 - EF: 35,058 kgCO₂/TJ
 - Annual emissions: 300,000 × 35,058 × 4.184 × 10⁻⁶ = 44,004.80 kgCO₂ ≈ 44 tCO₂.
 
-**4) Result Application**
+### 4) Result Application
 
 - Sustainability reporting / ESG disclosure: Reflect in Scope 2 emissions
 - Internal management: Monitor emissions by site/department and set reduction target

@@ -24,6 +24,7 @@ The application of Tool 09 involves several key steps:
 ## Importance in CDM Projects
 
 Tool 09 is critical for:
+
 - Ensuring the inclusion and contribution of small-scale projects within the CDM framework, thereby supporting a broader range of emission reduction initiatives.
 - Simplifying the additionality demonstration process for small-scale project developers, making it more feasible and less resource-intensive to participate in the CDM.
 - Maintaining the integrity and credibility of the CDM by ensuring that small-scale projects contribute to real and additional GHG emission reductions.

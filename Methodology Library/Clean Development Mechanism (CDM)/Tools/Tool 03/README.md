@@ -5,6 +5,7 @@ The **United Nations Framework Convention on Climate Change (UNFCCC) Clean Devel
 ## Purpose and Scope
 
 Tool 03 aims to provide a standardized method for calculating CO2 emissions from the combustion of fossil fuels within CDM project activities. This includes emissions from stationary sources (such as boilers, heaters, and engines) and mobile sources (such as vehicles and machinery) that are directly associated with the project. The scope of this tool encompasses:
+
 - Determining CO2 emissions from the combustion of various types of fossil fuels, including coal, oil, and natural gas.
 - Providing a basis for calculating both project emissions and leakage emissions associated with fuel combustion.
 
@@ -26,6 +27,7 @@ Implementing Tool 03 in a CDM project involves the following steps:
 ## Importance in CDM Projects
 
 Tool 03 is essential for:
+
 - Ensuring accurate and credible quantification of direct CO2 emissions from fossil fuel combustion in CDM projects.
 - Supporting the assessment of net emission reductions achieved by the project, crucial for the issuance of CERs.
 - Enhancing the transparency and integrity of the CDM mechanism by providing a standardized method for emission calculations.

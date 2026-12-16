@@ -1,6 +1,6 @@
 # **Waste Treatment**
 
-### **Tool Summary**
+## **Tool Summary**
 
 This methodology provides guidance on how companies can measure,
 calculate, and report greenhouse gas emissions generated from waste
@@ -11,9 +11,9 @@ waste management practices.
 
 The methodology follows the national guidelines of the Greenhouse Gas
 Inventory and Research Center of Korea (GIR), ensuring transparency,
-and consistency in reporting. 
+and consistency in reporting.
 
-### **This methodology is applicable for**
+## **This methodology is applicable for**
 
 - Scope 1 (Direct emissions): Waste Disposal
 
@@ -21,7 +21,7 @@ and consistency in reporting.
 are not included in Scope 1 but must be accounted for under Scope 3
 category 5.
 
-### **User Inputs**
+## **User Inputs**
 
 - Waste disposal type
 
@@ -61,7 +61,7 @@ as a Waste type
 
 - CO₂ Emission Factor
 
-**Solid Waste**
+#### Solid Waste
 
 | Household waste       |      |      |      |
 | --------------------- | ---- | ---- | ---- |
@@ -172,7 +172,7 @@ Source: Greenhouse Gas Inventory and Research Center of Korea
 Source: Greenhouse Gas Inventory and Research Center of Korea
 <br><br>
 
-**Liquid waste**
+#### Liquid waste
 
 The carbon content value (CLi) for liquid waste is 0.8. However, liquid
 waste refers to waste legally classified as liquid, such as waste oil
@@ -181,7 +181,7 @@ and waste organic solvents.
 Source: Greenhouse Gas Inventory and Research Center of Korea
 <br><br>
 
-**Gaseous waste**
+#### Gaseous waste
 
 <table>
 <colgroup>
@@ -319,7 +319,7 @@ solvents, and biogas. To comply with ESG management and regulatory
 obligations, the company must calculate Scope 1 direct emissions
 annually from waste incineration.
 
-**1) Data Collection**
+#### 1) Data Collection
 
 Waste activity data collection
 
@@ -351,6 +351,7 @@ Waste activity data collection
     C. N₂O Emissions = IW × EF × 10<sup>-3</sup>
 
 Calculation Example:
+
 - 3,500 ton of Solid Waste incinerated (Solid Waste type: Industrial waste, Textile)
 - CO₂ Emissions (solid waste) = (SW<sub>i</sub> × dm<sub>i</sub> × CF<sub>i</sub> × FCF<sub>i</sub> × OF<sub>i</sub>) × 3.664
   - SW<sub>i</sub> = 3,500 ton
@@ -640,14 +641,14 @@ value.</p></th>
 
 ### **Use Case: Calculation of Direct Emissions from Landfilling of Solid Waste by a General Company**
 
-**Scenario**
+#### Scenario
 
 Company 'A' disposes of solid waste generated at its facilities through
 its own landfill site. To comply with annual ESG disclosure and
 statutory reporting obligations, the company must calculate methane
 (CH₄) emissions from landfilling as Scope 1 direct emissions.
 
-**1) Data Collection**
+#### 1) Data Collection
 
 Collection of waste activity data
 
@@ -661,7 +662,7 @@ Collection of waste activity data
 - If using the Ministry of Environment's Allbaro system, landfill
   performance data can be directly verified
 
-**2) Application of Emission Factors**
+#### 2) Application of Emission Factors
 
 - CH₄: Apply national default values for DOC, k, MCF, and F by waste
   type
@@ -669,19 +670,20 @@ Collection of waste activity data
 - OX: Apply oxidation rate depending on whether landfill cover is in
 place
 
-**3) Emission Calculation Procedure**
+#### 3) Emission Calculation Procedure
 
 - Aggregate landfilled waste volumes by type (deduct quantities removed for reprocessing, if applicable)
 
 - Set DOC, k, and MCF: Select from standard values based on waste type and facility type
 
-- Apply methane generation calculation formula: 
+- Apply methane generation calculation formula:
     > DDOC<sub>m,decomp(T)</sub> = DDOCma<sub>T-1</sub> × (1 - e<sup>-k</sup>)
 
 - Apply methane emission calculation formula reflection recovery rate and oxidant factor:  
     > CH4 Emissions(T) = [ CH4 generatedT - RT \] × (1-OX)
 
 Calculation Example:
+
 - 1,000 ton of Construction and Demolition Debris (Industrial Waste) landfilled in previous year while 24 ton of degradable organic carbon deposited in landfill 2 years ago
 - DDOC<sub>m,decomp(T)</sub> = DDOCma<sub>T-1</sub> × (1 - e<sup>-k</sup>)
   - DDOCmd<sub>T-1</sub> = WT<sub>-1</sub> × DOC × DOC<sub>f</sub> × MCF = 1,000 ton x 0.04 x 0.5 x 0.5 = 10
@@ -691,7 +693,7 @@ Calculation Example:
   - CH4 generated(T) = DDOC<sub>m,decomp(T) x F X 1.336 = 3.0182 x 0.5 x 1.336 = 2.0161 tCH4
   - CH4 Emissions(T) = [2.0161 tCH4 - 0] × (1-0.1) = 1.81449 tCH4
 
-**4) Reporting and Utilization**
+#### 4) Reporting and Utilization
 
 - **Sustainability Report and ESG Disclosure:** Reflect as Scope 1 emissions
 
@@ -705,7 +707,7 @@ Calculation Example:
 
 <br><br>
 
-## **Biological Treatment of Solid Waste** 
+## **Biological Treatment of Solid Waste**
 
 ### **User Inputs**
 
@@ -791,7 +793,7 @@ emissions shall be applied as follows.
 
 ### **Use Case: Calculation of Direct Emission from biological treatment of solid waste**
 
-**Scenario Overview**
+#### Scenario Overview
 
 Company 'A' disposes of organic solid waste generated at its site
 through composting or anaerobic digestion. To comply with annual ESG
@@ -799,7 +801,7 @@ disclosure and statutory reporting obligations, the company must
 calculate greenhouse gas emissions from its production process as Scope
 1 direct emissions.
 
-**1) Data Collection**
+#### 1) Data Collection
 
 - Aggregation of annual organic waste volumes by treatment method
 
@@ -808,7 +810,7 @@ calculate greenhouse gas emissions from its production process as Scope
 
 - Data sources: on-site measurement, Allbaro system, etc.
 
-**2) Application of Emission Factors**
+#### 2) Application of Emission Factors
 
 - Where possible, prioritize the use of company-developed annual
   emission factors for the biological treatment of solid waste.
@@ -816,7 +818,7 @@ calculate greenhouse gas emissions from its production process as Scope
 - If such emission factors are not developed, apply nationally certified
   emission factors.
 
-**3) Emission Calculation Procedure**
+#### 3) Emission Calculation Procedure
 
 - Aggregation of organic waste volumes by treatment method
 
@@ -831,6 +833,7 @@ calculate greenhouse gas emissions from its production process as Scope
     $\sum_{i}^{}{(M_{i}} \times {EF}_{i}) \times 10^{3}$
 
 Calculation Example:
+
 - 1,000 ton of composting type wet basis waste treated biologically
 - CH4 Emissions = $\sum_{i}^{}{(M_{i}} \times {EF}_{i}) \times 10^{3} - R$
   - M(i) = 1,000 ton
@@ -838,7 +841,7 @@ Calculation Example:
   - R = 0
 - Emissions (CH4) = 1,000 ton x 4 gCH4/kg-Waste / 1000 - 0 = 4 tCH4
 
-**4) Reporting and Utilization**
+#### 4) Reporting and Utilization
 
 - **Sustainability Report and ESG Disclosure:** Reflect in Scope 1
   emissions

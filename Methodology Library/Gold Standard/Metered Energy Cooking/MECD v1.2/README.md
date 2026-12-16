@@ -73,7 +73,6 @@ audit-ready credit can be automated.
 This Guardian policy is the digital implementation of MECD v1.2, following
 [Gold Standard's typical project lifecycle](https://academy.sustain-cert.com/wp-content/uploads/sites/3/2021/10/GS-Project-Cycle_15042021_Annyta.pdf).
 
-
 ## Workflow at a glance
 
 The path from project listing to minted credits:

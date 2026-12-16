@@ -1,12 +1,12 @@
-# Overview 
+# Overview
 
 The overall objective of this policy is to monitor Greenhouse Gas (GHG) emissions during the production life cycle stage for products within the atma.io digital product cloud. The calculation and tracking of emission data is based on the energy consumption during the production of a single item or batch of items.
 
-The calculated GHG emissions are then published to a dedicated topic for easier display outside of the policy. At the end of each month the total emissions are aggregated and a emission token is minted. 
+The calculated GHG emissions are then published to a dedicated topic for easier display outside of the policy. At the end of each month the total emissions are aggregated and a emission token is minted.
 
 ![](C:\Users\0157209\guardian-contrib\guardian\Demo Artifacts\atma GHG Scope II\ProcessOverview.png)
 
-The policy was written and tested with version 2.6.3 of Guardian.   
+The policy was written and tested with version 2.6.3 of Guardian.
 
 ## Roles
 
@@ -28,19 +28,19 @@ Before the policy can be used to track the GHG emissions during the production l
 
 ## Usage
 
-Once the initial the setup is completed the policy is now able to receive production information and convert the energy consumption. 
+Once the initial the setup is completed the policy is now able to receive production information and convert the energy consumption.
 
 Production data can be capture from within the guardian front-end via the 'Record Production Data' link in the "GHG Source" tab.  However are more typical use case for the policy is that this information is sent via Guardian API.  The included Postman collection also demonstrates how to submit production data programmatically to the policy
 
 Additionally tokens `ProductToken` and `AtmaCarbonEmissionToken`   must be associated with the user that is interacting with the policy, this too can be done from within the guardian front end.
 
-Once these steps are completed the rest of the data can be filled out by following the policy flow in the UI or using the postman collection with also includes plausible sample data. 
+Once these steps are completed the rest of the data can be filled out by following the policy flow in the UI or using the postman collection with also includes plausible sample data.
 
-## Postman Collection 
+## Postman Collection
 
-To facilitate the quick setup of the policy a postman collection is included which automates the steps of setting up the policy. 
+To facilitate the quick setup of the policy a postman collection is included which automates the steps of setting up the policy.
 
-In order to run the postman collection a role (i.e. *organization*) should already be selected via the Guardian web interface. 
+In order to run the postman collection a role (i.e. *organization*) should already be selected via the Guardian web interface.
 
 The following collection level variables must be set in postman before executing the collection.
 
@@ -51,6 +51,6 @@ The following collection level variables must be set in postman before executing
 | `POLICY_USER`     | username of the policy user                                  | `standard-user-123`                 |
 | `POLICY_PASSWORD` | password of the policy user                                  | `hunter3`                           |
 
-Afterwards the postman collection can be executed, either manually by triggering each request in sequence or automatically by running the collection as whole. 
+Afterwards the postman collection can be executed, either manually by triggering each request in sequence or automatically by running the collection as whole.
 
 **Note:** Since the Guardian API handles requests asynchronously, it may happen that requests fail initially due to unprocessed dependent data from previous requests. In such cases, it is advisable to simply retry the request. When running the Postman collection using the collection runner, it is recommended to use a timeout of 20,000 ms between requests to avoid this issue.

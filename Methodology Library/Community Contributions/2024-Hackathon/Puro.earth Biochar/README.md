@@ -1,4 +1,7 @@
+# Puro.earth Biochar
+
 ## Table of Contents
+
 - [Table of Contents](#table-of-contents)
 - [Introduction](#introduction)
 - [Need and Use for the Puro Standard Biochar Methodology Policy](#need-and-use-for-the-puro-standard-biochar-methodology-policy)
@@ -47,13 +50,13 @@ This policy guide provides an operational manual for implementing the Puro Stand
 
 First version (v0.0.1) is published and can be imported via timestamp (1710778600.369737002) or via the .policy file in the current folder.
 
-### Available Roles 
+### Available Roles
 
 - **CO2 Removal Supplier**: Manages the biochar production facility, adheres to Puro Standard methodology, and produces detailed reports and documentation for audit and certification.
 - **Third-Party Auditor**: Independently assesses and verifies the supplier’s documentation and reports, ensuring compliance with the Puro Standard methodology.
 - **Puro.earth Registry**: Manages the registration, issuance, and tracking of Certified Carbon Removal Certificates (CORCs), ensuring integrity and transparency in the certification process.
 
-### Important Documents & Schemas 
+### Important Documents & Schemas
 
 - **KYC Documentation**: To verify supplier identity and legitimacy.
 - **Platform Agreement**: Detailing the agreement terms between the supplier and the registry.
@@ -68,7 +71,6 @@ First version (v0.0.1) is published and can be imported via timestamp (171077860
 
 <img width="1407" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/e6a03db6-a60f-4076-b300-d98d748e6bf3">
 
-
 ### Token (CO2 Removal Certificate)
 
 Each CORC is a token representing one metric ton of CO2 sequestered through biochar application as verified by Puro Standard's methodology.
@@ -76,89 +78,88 @@ Each CORC is a token representing one metric ton of CO2 sequestered through bioc
 ### Step by Step Workflow
 
 1. Role Selection
-- Users begin by selecting their role: either as a **CO2 Removal Supplier** or as an **Auditor**.
-  <img width="745" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d1ff3c08-a855-4924-9f04-fc37eb898c25">
+
+   - Users begin by selecting their role: either as a **CO2 Removal Supplier** or as an **Auditor**.
+     <img width="745" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d1ff3c08-a855-4924-9f04-fc37eb898c25">
 
 2. Profile Approval
 
-- **CO2 Removal Suppliers** and **Auditors** submit their profiles for approval. Suppliers must provide KYC documentation & Platform agreement to register.
+   - **CO2 Removal Suppliers** and **Auditors** submit their profiles for approval. Suppliers must provide KYC documentation & Platform agreement to register.
 
     <img width="1420" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/34fcb808-242c-468b-9a11-7686b96c85eb">
-    
+
     <img width="1419" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/b1a08d9b-5330-4c8d-a7b8-20f3f326b8e0">
-    
+
     <img width="968" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/20d75439-063d-4fb9-b99d-2fc74339fe42">
 
-- The **Puro.earth Registry** reviews and approves the profiles, granting access to the platform's functions.
+   - The **Puro.earth Registry** reviews and approves the profiles, granting access to the platform's functions.
     <img width="1414" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d37d8481-04d5-40cb-96d1-ada687fc6f5d">
-    
-    <img width="1426" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/7bdbacb4-55d5-45f8-831b-be3fcf4c58ce">
 
+    <img width="1426" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/7bdbacb4-55d5-45f8-831b-be3fcf4c58ce">
 
 3. Facility Registration
 
-- The **CO2 Removal Supplier** registers a new biochar production facility, providing all necessary details about the biochar production process, sustainability of biomass sources, lifecycle assessment and intended biochar applications.
+   - The **CO2 Removal Supplier** registers a new biochar production facility, providing all necessary details about the biochar production process, sustainability of biomass sources, lifecycle assessment and intended biochar applications.
 
-- **New production facility details** <br>
-  <img width="581" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/28754db1-7d26-41d1-af62-19afd734e9cb">
+   - **New production facility details** <br>
+     <img width="581" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/28754db1-7d26-41d1-af62-19afd734e9cb">
 
-- **Biomass production and supply details** <br>
-  <img width="581" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d34b1266-8197-4ed6-a230-53241eff1c86">
+   - **Biomass production and supply details** <br>
+     <img width="581" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d34b1266-8197-4ed6-a230-53241eff1c86">
 
-- **Biochar production details** <br>
-  <img width="579" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/fab3e8dc-5c13-48b6-8631-7bd08ab708f4">
+   - **Biochar production details** <br>
+     <img width="579" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/fab3e8dc-5c13-48b6-8631-7bd08ab708f4">
 
-- **Biochar use details** <br>
-  <img width="589" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/f703ea98-9e64-4c98-9c8e-f8606c88e599">
+   - **Biochar use details** <br>
+     <img width="589" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/f703ea98-9e64-4c98-9c8e-f8606c88e599">
 
-- **Other details - Risk assessment, SCR, SDGs etc** <br>
-  <img width="588" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/7b3e022f-577b-4d91-9b58-e730ea64fa76">
+   - **Other details - Risk assessment, SCR, SDGs etc** <br>
+     <img width="588" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/7b3e022f-577b-4d91-9b58-e730ea64fa76">
 
 4. Facility Audit
 
-- Once the facility is registered, it is subject to an audit. Supplier can assign an approved auditor to the facility registered.
-  <img width="1400" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/374e74e0-ac16-441b-9431-c7b9ec095343">
+   - Once the facility is registered, it is subject to an audit. Supplier can assign an approved auditor to the facility registered.
+     <img width="1400" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/374e74e0-ac16-441b-9431-c7b9ec095343">
 
-- The **Auditor** reviews the facility’s registration details and the **Production Facility Audit Documentation** to ensure compliance with the **Puro Standard Biochar Methodology**.
-  <img width="1394" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/0d25d96b-f748-4c46-be67-391f195d2313">
+   - The **Auditor** reviews the facility’s registration details and the **Production Facility Audit Documentation** to ensure compliance with the **Puro Standard Biochar Methodology**.
+     <img width="1394" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/0d25d96b-f748-4c46-be67-391f195d2313">
 
 5. Audit Approval
 
-- After a thorough review, the **Auditor** approves the facility, confirming it meets the necessary criteria for sustainable biochar production.
+   - After a thorough review, the **Auditor** approves the facility, confirming it meets the necessary criteria for sustainable biochar production.
 
 6. Production Commencement
 
-- Following audit approval, the **CO2 Removal Supplier** can begin biochar production.
+   - Following audit approval, the **CO2 Removal Supplier** can begin biochar production.
 
-6. Monitoring Report Submission
+7. Monitoring Report Submission
 
-- For a specified monitoring period, the **CO2 Removal Supplier** is required to submit **Monitoring Report**.
-- These report detail the biochar production volume, carbon sequestration, and adherence to the biochar application requirements.
+   - For a specified monitoring period, the **CO2 Removal Supplier** is required to submit **Monitoring Report**.
+   - These report detail the biochar production volume, carbon sequestration, and adherence to the biochar application requirements.
   
-  <img width="1403" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/b2a6bf37-27fb-4463-b9f2-e6d9cdc19469">
+     <img width="1403" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/b2a6bf37-27fb-4463-b9f2-e6d9cdc19469">
   
-  <img width="582" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/6e21f0e8-f687-42e4-9049-d792d1d80d53">
+     <img width="582" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/6e21f0e8-f687-42e4-9049-d792d1d80d53">
   
-  <img width="585" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/2ccfc3d3-8b26-46c0-b3a5-e90c0df8cf24">
+     <img width="585" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/2ccfc3d3-8b26-46c0-b3a5-e90c0df8cf24">
   
+8. Monitoring Report Verification
 
-7. Monitoring Report Verification
-
-- The **Auditor** receives and verifies the **Monitoring Reports** to confirm the accuracy and integrity of the reported data.
+   - The **Auditor** receives and verifies the **Monitoring Reports** to confirm the accuracy and integrity of the reported data.
   
-  <img width="1401" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/e1f8d125-6657-4291-a1e1-9230bbd6f2af">
+     <img width="1401" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/e1f8d125-6657-4291-a1e1-9230bbd6f2af">
   
-  <img width="583" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d4ae23c3-1f8f-46e2-a2ac-ffb0b031a0ef">
+     <img width="583" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/d4ae23c3-1f8f-46e2-a2ac-ffb0b031a0ef">
 
-8. Verification, Validation, and CORC Issuance
+9. Verification, Validation, and CORC Issuance
 
-- After successful verification by the **Auditor**, the **Registry** validates the reports.
+   - After successful verification by the **Auditor**, the **Registry** validates the reports.
   
-  <img width="1407" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/b3ece62d-7ac2-4432-b057-3bf5a1e5d28b">
+     <img width="1407" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/b3ece62d-7ac2-4432-b057-3bf5a1e5d28b">
 
-- Upon validation, the **Registry** issues **CORCs**, which represent the net carbon removal achieved through the Supplier’s biochar production.
+   - Upon validation, the **Registry** issues **CORCs**, which represent the net carbon removal achieved through the Supplier’s biochar production.
 
-9. Trust Chain Visibility
+10. Trust Chain Visibility
 
 - The entire process is recorded in a trust chain, providing a transparent and immutable record of the biochar production and certification process.
 - Stakeholders can view the trust chain to ensure the integrity and validity of the biochar’s carbon sequestration credentials.
@@ -166,9 +167,9 @@ Each CORC is a token representing one metric ton of CO2 sequestered through bioc
   <img width="1376" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/a641ae34-adfc-4dfc-8f35-5ee02c77f620">
 
 ## Next Steps
+
 - Support automatic calculation of CORCs based on input LCA emission details
 - Robust policy navigation for each of the roles
 - Improved schemas to capture granular details of SCR & SDGs
 - Comparative analysis with Verra's VM0044 methodology
 - Support IOT devices integration to recieve direct MRV data and enable this policy to be used for distributed projects
-

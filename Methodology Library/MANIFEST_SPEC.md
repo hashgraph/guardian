@@ -37,7 +37,7 @@ That is the complete minimum. Everything else is optional but strongly encourage
 ### Required fields
 
 | Field | Type | Description | Example |
-|-------|------|-------------|---------|
+| ------- | ------ | ------------- | --------- |
 | `id` | string | Kebab-case unique slug. Must be stable across versions — never change once published. | `verra-vm0007-redd-plus` |
 | `name` | string | Human-readable display name (3–120 chars). | `Verra VM0007 REDD+ Methodology Framework` |
 | `version` | string | Semver of this Guardian implementation. See [versioning](#versioning-convention). | `3.0.0` |
@@ -52,7 +52,7 @@ That is the complete minimum. Everything else is optional but strongly encourage
 ### Optional fields (strongly recommended for active policies)
 
 | Field | Type | Description | Example |
-|-------|------|-------------|---------|
+| ------- | ------ | ------------- | --------- |
 | `category_note` | string | **Required when `category: other`.** Short label for the actual category — used to identify candidates for future enum promotion. | `parametric insurance` |
 | `policy_type_note` | string | **Required when `policy_type: other`.** Short label for the actual policy type — used to identify candidates for future enum promotion. | `registry bridge` |
 | `standard_body` | string | Standards organization owning the upstream methodology. | `Verra` |
@@ -84,7 +84,7 @@ That is the complete minimum. Everything else is optional but strongly encourage
 ## `policy_type` guide
 
 | Value | Use when... | Examples |
-|-------|-------------|---------|
+| ------- | ------------- | --------- |
 | `standard-implementation` | The policy faithfully implements a published methodology from a recognized standards body (Verra, Gold Standard, CDM, etc.). The methodology_id and standard_body fields should always be populated. | VM0007 REDD+, GS MECD, CDM AMS-III.BA |
 | `novel-methodology` | The policy implements a new methodology not yet (or not fully) covered by an external standard, or a hybrid/extension of existing methodologies. May or may not have a registry_status. | EUDR Pre-Check, MMCM combined methodology, LIP |
 | `mrv-template` | A reusable skeleton or scaffolding policy for a class of MRV projects. Not a complete policy on its own — intended to be forked and parameterized. | DOVU MMCM, generic dMRV templates |
@@ -98,7 +98,7 @@ That is the complete minimum. Everything else is optional but strongly encourage
 
 Policies move through the following states:
 
-```
+```text
                               ┌─────────┐
               initial commit  │         │
          ─────────────────►   │  draft  │
@@ -145,6 +145,7 @@ Two version fields serve different purposes:
 | `methodology_version` | The **upstream methodology** version as published by the standards body | `7.0` |
 
 Increment `version` using standard semver rules:
+
 - **Patch** (`x.y.Z`): bug fixes, documentation, minor schema corrections.
 - **Minor** (`x.Y.0`): new roles, new optional fields, workflow improvements that are backward-compatible.
 - **Major** (`X.0.0`): breaking schema changes, workflow redesign, major methodology version bump.
@@ -158,7 +159,7 @@ Increment `version` using standard semver rules:
 Publication history is split across two files with different ownership:
 
 | File | Who writes it | How |
-|---|---|---|
+| --- | --- | --- |
 | `policy.yml` (`hedera_timestamp`) | Policy author | Manually — paste the most recent mainnet timestamp (or testnet if not yet on mainnet) |
 | `publications.json` | The `record-publication` script | Automatically — run once after each Guardian publish action |
 
@@ -229,6 +230,7 @@ Allowed `type` values: `methodology`, `regulation`, `research`, `demo-guide`, `a
 See [TAG_TAXONOMY.md](./TAG_TAXONOMY.md) for the full canonical tag list and naming rules.
 
 Key rules:
+
 - All tags must be lowercase and hyphenated: `redd-plus`, not `REDD+` or `redd_plus`.
 - Include at least one standard-body tag if `standard_body` is set.
 - Include at least one thematic tag.

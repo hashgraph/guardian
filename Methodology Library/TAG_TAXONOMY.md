@@ -8,7 +8,7 @@ This document provides guidance for choosing `tags` values in `policy.yml` manif
 
 Tags must be **lowercase and hyphenated** — no spaces, no uppercase, no underscores, no dots.
 
-```
+```text
 # Good
 forest, redd-plus, dynamic-baseline, latin-america
 
@@ -45,7 +45,7 @@ You do not need to wait for approval to use a tag — use it in your `policy.yml
 Tags that identify the issuing standards organization. Use the organization's commonly recognized short name.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `verra` | Verra (Verified Carbon Standard / VCS program) |
 | `gold-standard` | Gold Standard Foundation |
 | `cdm` | UNFCCC Clean Development Mechanism |
@@ -65,7 +65,7 @@ Tags that identify the issuing standards organization. Use the organization's co
 Tags describing what the project activity does or the environmental asset type.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `forest` | Forest-based projects generally |
 | `redd-plus` | REDD+ (Reducing Emissions from Deforestation and Forest Degradation) |
 | `cookstoves` | Clean cooking / improved cookstove projects |
@@ -97,7 +97,7 @@ Tags describing what the project activity does or the environmental asset type.
 Tags describing the MRV approach, technical mechanisms, or Guardian-specific patterns.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `dynamic-baseline` | Uses a dynamic (rather than fixed) baseline calculation |
 | `additionality` | Explicit additionality test or tool embedded in the workflow |
 | `mrv` | General MRV / monitoring-reporting-verification emphasis |
@@ -121,7 +121,7 @@ Tags describing the MRV approach, technical mechanisms, or Guardian-specific pat
 Tags identifying the primary geographic focus. Use the broadest applicable tag; add a more specific one if relevant.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `global` | No specific geographic restriction |
 | `africa` | Sub-Saharan Africa or African continent broadly |
 | `east-africa` | East Africa specifically |
@@ -141,7 +141,7 @@ Tags identifying the primary geographic focus. Use the broadest applicable tag; 
 Tags describing how the policy entered the library or the initiative it belongs to.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `hackathon` | Created as part of a Guardian hackathon |
 | `bounty` | Created as part of a Guardian methodology bounty program |
 | `template` | Intended as a reusable starting-point template |
@@ -159,7 +159,7 @@ Tags describing how the policy entered the library or the initiative it belongs 
 Tags describing what the policy mints or certifies.
 
 | Tag | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `carbon-credit` | Generic carbon credit output |
 | `cer` | Certified Emission Reduction (CDM) |
 | `vcu` | Verified Carbon Unit (Verra VCS) |

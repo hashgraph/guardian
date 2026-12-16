@@ -33,8 +33,6 @@ It covers a range of activities, including the establishment of new recycling fa
 
 <img width="365" alt="Scope CE" src="https://github.com/Mcnoble1/guardian/assets/40045755/1ad7a106-4b22-4729-a78f-962b49e04e5c">
 
-
-
 ## Applicability
 
 This methodology is applicable to projects meeting the following criteria:
@@ -56,7 +54,6 @@ The project boundary spans from the sites where plastic waste originates to its 
 
 <img width="538" alt="project boundary ce" src="https://github.com/Mcnoble1/guardian/assets/40045755/8f22e73f-07bf-471e-8d23-5e36440bdf34">
 
-
 ## Baseline Scenarios
 
 For plastic recycling, the baseline scenarios correspond to the amount of plastic waste that would have been recycled in the project area.
@@ -71,10 +68,10 @@ UNFCCC - CDM Tool 27 Investment Analysis.
 
 <img width="488" alt="additionality tree ce" src="https://github.com/Mcnoble1/guardian/assets/40045755/0b046ef1-564f-4b70-b941-471917d8dbe1">
 
-
 ## Important Parameters
 
 At Validation:
+
 - Net emissions from recycling
 - Net emission factors
 - Total weight of baseline chemical and/or mechanical recycled plastic in year
@@ -92,28 +89,28 @@ At Validation:
 
 ## Policy Guide
 
-This policy is published to Hedera Testnet and can either be imported via Github (.policy file) which is attached above. 
- 
+This policy is published to Hedera Testnet and can either be imported via Github (.policy file) which is attached above.
+
 ## Available Roles
 
 - PCEM Participant - The project participant is responsible for executing the emission reduction project. The project participant must adhere to the requirements outlined in the VPCE PDD and provide evidence of the emission reductions achieved. Upon successful verification, the PCEM participant receives circular plastic credit (CPC) tokens as an incentive for their emission reductions.  
 - Verification and Validation Body (VVB or VPCE) - The VVB plays a critical role in independently verifying and validating the project data submitted by the project participant. They thoroughly assess the project's emission reduction potential, methodologies, and adherence to the policy guidelines. Based on their evaluation, the VVB either approves or rejects the project for registration.
 Cercarbono and Allcot are using Icontec as their VVB.
-- Registry (EcoRegistry) - EcoRegistry serves as the registry for the VPCE under Cercarbono and Allcot. They oversee the multiple workflow steps involved in the project's approval, including the verification and validation process by the VVB. The UNFCCC's approval is necessary for the project's successful registration and issuance of CER tokens. 
+- Registry (EcoRegistry) - EcoRegistry serves as the registry for the VPCE under Cercarbono and Allcot. They oversee the multiple workflow steps involved in the project's approval, including the verification and validation process by the VVB. The UNFCCC's approval is necessary for the project's successful registration and issuance of CER tokens.
 
 ## Important Documents and Schemas
 
-Project Description - Project Participant information, standard project information, methodology information like baseline emissions, project emissions and quantification etc. 
+Project Description - Project Participant information, standard project information, methodology information like baseline emissions, project emissions and quantification etc.
 
-GHG Emissions Calculation – Schema included within the project information form; this is filled out by the project participant to calculate annual emission reductions. 
+GHG Emissions Calculation – Schema included within the project information form; this is filled out by the project participant to calculate annual emission reductions.
 
-Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology. 
+Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.
 
 VVB Information - Schema showing all the needed information about a VVB and their accredited bodies and certifications.
 
 ## Tokens
 
-Circular Plastic Credits (CPC), each equivalent to one tonne of CO2. 
+Circular Plastic Credits (CPC), each equivalent to one tonne of CO2.
 Circular Economy Credits (CEC), each equivalent to one tonne of CO2.
 
 ## Methodology Source
@@ -122,16 +119,15 @@ All needed information about Cercarbono and Allcot's Circular Economy Material c
 
 [Voluntary Programme on Circular Economy](https://www.cercarbono.com/voluntary-programme-circular-economy/)
 
-https://github.com/Mcnoble1/guardian/assets/40045755/016f631f-c8d4-4519-824b-13b78d34718c
+<https://github.com/Mcnoble1/guardian/assets/40045755/016f631f-c8d4-4519-824b-13b78d34718c>
 
 ## Comparative Analysis (M/CE-R01 vs PWRM002)
-Circular economy and plastic recycling can help displace the production of virgin materials in dedicated facilities, potentially resulting in the avoidance of energy use and greenhouse gas (GHG) emissions. 
+
+Circular economy and plastic recycling can help displace the production of virgin materials in dedicated facilities, potentially resulting in the avoidance of energy use and greenhouse gas (GHG) emissions.
 
 - M/CE-R01 includes a guide for calculating GHG emissions from plastic waste recycling (which wasn't included in the PWRM002 methodology), emphasizing the importance of emission reduction through recycling. By promoting the formalization of plastic recycling projects, the methodology aims to increase recycling rates and contribute to achieving Sustainable Development Goal 13 on climate action.
 - M/CE-R01 factored in the recycling process (chemical or mechanical) in the baseline scenario, project scenario, leakage calculation, and net plastic recycled estimation while PWRM002 focused on depolymerization and non-depolymerization.
 
-
 <img width="960" alt="Screenshot 2024-04-08 223853" src="https://github.com/Mcnoble1/guardian/assets/40045755/b6f505bd-c8e9-42c8-a987-f4a887eaa6a2">
 
 <img width="960" alt="comparison2" src="https://github.com/Mcnoble1/guardian/assets/40045755/c41b4114-abb4-4706-b34b-9a2b6bc05f05">
-

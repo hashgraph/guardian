@@ -42,22 +42,22 @@ their current crediting period (see [Migration notes](#migration-notes)).
 
 ## What's in this folder
 
-```
+```text
 MECD v2.0/
 ├── MECD-v2.0.policy                 ← import this into Guardian
-├── readme.md                        ← you are here
+├── README.md                        ← you are here
 ├── migration-from-v1.2.md           ← short upgrade guide for existing projects
 ├── test-curls/                      ← sanitised cURL requests for API testing
 │   ├── 01-pdd.txt
 │   ├── 02-er-method-1-{electricity,fossil,renewable}.txt
 │   ├── 02-er-method-2-{electricity,fossil,renewable}.txt
 │   ├── 02-er-method-3-fossil.txt
-│   └── readme.md
+│   └── README.md
 └── test-fixtures/                   ← realistic ER fixtures (positive ER)
     ├── atec-gs11817-m{1,2,3}-electric.json
     ├── parameter-map.md
     ├── run-fixture.js
-    └── readme.md
+    └── README.md
 ```
 
 ## Cookstove projects in plain English
@@ -74,6 +74,7 @@ burned. The credits fund the upfront cost (often subsidised to near zero for
 the household) and the ongoing operations.
 
 The hard part is proving the avoidance. Three things have to be true:
+
 1. The household actually uses the new stove (not stacked alongside the old one).
 2. We know how much fuel the old stove was burning.
 3. The new stove's own emissions and supply chain are accounted for.
@@ -91,6 +92,7 @@ found cookstove projects across all major standards over-credited by
 extrapolating from sample surveys.
 
 MECD v2.0 went further:
+
 - **Aligns crediting with national NDCs** (Paris-Article-6-style accounting).
 - Adds a stack of conservativeness adjustments — uncertainty haircut,
   per-capita consumption cap, downward adjustment factor, business-as-usual
@@ -109,7 +111,7 @@ That's the trade — fewer credits, but each credit is much harder to dispute.
 The calculator runs the same baseline → project → leakage subtraction as v1.2,
 but layers v2.0 conservativeness on top:
 
-```
+```text
   raw baseline emissions
          │
          ▼  90/10 uncertainty rule (UB90 if precision not met)
@@ -130,7 +132,7 @@ but layers v2.0 conservativeness on top:
 Each step has a single-line plain-English meaning:
 
 | Step | What it actually does |
-|---|---|
+| --- | --- |
 | 90/10 rule | If your sample is too small/noisy to be 90% confident in ±10% of the mean, use the upper bound — assumes baseline households were *more* efficient than your sample suggests. |
 | UEF | Counts emissions from getting the fuel to the kitchen (logging, refining, transport). v1.2 only counted combustion. |
 | PCAP | If your back-calculated baseline implies people were burning implausibly much fuel, clip it down. Stops fictional baselines. |
@@ -151,6 +153,7 @@ the topic key.
 ### VVB — Validation & Verification Body
 
 Independent third-party auditor. Two distinct jobs:
+
 - **Validation** — at the start of a crediting period, sign off that the
   PDD is methodologically sound (baseline assumptions, eligibility, additionality).
 - **Verification** — for each monitoring period, audit the metered data and
@@ -161,6 +164,7 @@ Examples in MECD context: Earthood, TÜV NORD, Verifavia.
 ### Project Proponent
 
 The organisation deploying the stoves. Responsible for:
+
 - The project itself — distribution, training, maintenance.
 - Submitting the PDD and (later) monitoring reports.
 - Choosing a VVB for validation and verification.
@@ -191,7 +195,7 @@ trace any minted credit back through every approval that produced it.
 ## Important schemas
 
 | Schema | What it captures |
-|---|---|
+| --- | --- |
 | Project Proponent / VVB Account Registration | Onboarding details for each role. |
 | GS PDD | Project design — baseline, methodology choice, fuel mix, target population, additionality, SDG contributions. |
 | GS Validation Report | VVB sign-off on the PDD. |
@@ -286,7 +290,7 @@ every other Guardian policy.
 The methodology itself changed substantially. Headline differences:
 
 | | v1.2 | v2.0 |
-|---|---|---|
+| --- | --- | --- |
 | Quantification methods | Method 1 (WBT), Method 2 (CCT) | Method 1, Method 2, **Method 3 (KPT)** |
 | Upstream emission factor (UEF) | not modelled | mandatory, on every fuel including LPG/NG |
 | Sampling rule | not enforced | **90/10 uncertainty rule** — use upper-bound efficiency if precision not met |

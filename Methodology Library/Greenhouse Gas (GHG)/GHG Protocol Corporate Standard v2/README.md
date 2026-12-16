@@ -1,3 +1,5 @@
+# GHG Protocol Corporate Standard v2
+
 ## Table of content
 <!-- TOC -->
 
@@ -25,8 +27,9 @@ This Guardian Policy mints Carbon Emission Tokens (CETs) in accordance with the 
 
 The policy covers the following sources and future versions will have the ability add new modulated source categories and custom source schemas.
 
-Included Sources: 
-- Scope 1: Stationary Combustion 
+Included Sources:
+
+- Scope 1: Stationary Combustion
 - Scope 1: Mobile Combustion
 - Scope 1: Refrigerants
 - Scope 2: Purchased Electricity (Location-Based)
@@ -60,108 +63,107 @@ Coming Soon
 
 ![image](https://github.com/user-attachments/assets/6136b047-7176-4c37-85e4-6688b2fab027)
 
-
 ## Policy Guide
 
 This policy is published to Hedera network and can either be imported via Github (.policy file) or IPFS timestamp.
 
 Latest Version - 1732046664.657263946
 
-### Available Roles 
- 
+### Available Roles
+
 - Registry – The role responsible for publishing policies, creating tokens, and approving/rejecting GHG sources added by the organization
 - Organization – Company or other organization generating, quantifying, and reporting GHG emissions.
 - VVB (Validation & Verification Body) – Independent third party who audits organization’s critical documentation, MRV data and sources, and GHG inventories. Verification is optional (as of this writing) for this policy as it is optional under the GHGP Corporate Standard. The workflow steps involving the VVBs will not block the subsequent steps or the minting of CETs, therefore they can be 1) executed according to the workflow above, 2) skipped, or 3) executed later in the workflow.
   
-### Important Documents & Schemas 
+### Important Documents & Schemas
   
-**Organizational Profile** - The company or organization creates a profile of key information, targets, and reporting metrics. Entities (such as business units, subsidiaries, etc.) are assigned to the company or organization. 
+**Organizational Profile** - The company or organization creates a profile of key information, targets, and reporting metrics. Entities (such as business units, subsidiaries, etc.) are assigned to the company or organization.
 
-**Entity Schema** – The company creates profiles with key information for each entity. Assets and EGOs (such as facilities, vehicles, etc.) are assigned to entities. Together, the entities make up the corporate structure by which the inventory is based. 
+**Entity Schema** – The company creates profiles with key information for each entity. Assets and EGOs (such as facilities, vehicles, etc.) are assigned to entities. Together, the entities make up the corporate structure by which the inventory is based.
 
-**Asset Schema** - Information on company assets is input and GHG sources (such grid electricity, fuel consumption, etc.) are assigned to assets. 
+**Asset Schema** - Information on company assets is input and GHG sources (such grid electricity, fuel consumption, etc.) are assigned to assets.
 
-**Source Schema** – Activity data (such electrical consumption, fuel consumption, etc.) are used to auto-calculate GHG emissions. 
+**Source Schema** – Activity data (such electrical consumption, fuel consumption, etc.) are used to auto-calculate GHG emissions.
 
 **Raw Data Schema** — Data from devices such as IoT-enabled electricity meters is collected and fed into the corresponding Source Schema for calculations.
 
 **Reporting Metrics** — Key metrics are collected from the schemas to support reporting in alignment with the GHGP Corporate Standard.
 
 **Product Carbon Footprint (PCF)** - Data fields outlined by the Pathfinder Framework v 2.0. The PCF is publishable and can be referenced by supply chain partners to support improved scope 3 calculations.
-   
-### Token(Carbon credit) 
 
-Carbon Emission Token (CET) equivalent to 1 metric ton of CO2e emissions 
+### Token(Carbon credit)
 
-### Step By Step 
+Carbon Emission Token (CET) equivalent to 1 metric ton of CO2e emissions
 
-**Organization Flow**
+### Step By Step
+
+#### Organization Flow
 
 The Organization is allowed to publish and edit policy config, schemas, tokens and all the workflow logic associated with it. They are responsible for inputting key information and assigning entities, assets, GHG sources, and devices in alignment with their corporate and operational structure.
 
 1. Login into the service using credentials.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/76291b11-f02d-401f-bd88-947e4a2bdb09">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/76291b11-f02d-401f-bd88-947e4a2bdb09">
 
-2. Choose role “Organization.” 
+2. Choose role “Organization.”
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/889ac217-dd07-4344-8361-fd4e49011d42">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/889ac217-dd07-4344-8361-fd4e49011d42">
 
 3. Create Organization Profile and input all required and applicable fields.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/27779c64-5650-47e1-ad86-26ee57f5f6c9">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/27779c64-5650-47e1-ad86-26ee57f5f6c9">
 
 4. Create an Entity Profile for each applicable corporate entity (e.g., subsidiaries, business units, etc.). It is often good practice to have the corporate structure of the GHG inventory aligned with the corporate structure reflected in financial reporting, if applicable.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/5b9d07d8-a1e6-4db8-9fd6-a2e24e9a6836">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/5b9d07d8-a1e6-4db8-9fd6-a2e24e9a6836">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/1fe37179-fbd3-41a7-8cde-1d332fcbf098">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/1fe37179-fbd3-41a7-8cde-1d332fcbf098">
 
 5. If the company or organization has already set GHG reduction targets, add them here and input the required and applicable details. It is generally best practice to set targets in alignment with the Science Based Targets initiative (SBTi).
   
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/003f2190-f99e-4602-ac0b-e2840d406200">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/003f2190-f99e-4602-ac0b-e2840d406200">
 
 6. For each organizational entity, add all assets that generate emissions (e.g., facilities, fleet vehicles, etc.).
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/dafcacc9-7eb9-4a08-ae3b-cfe6d20eb424">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/dafcacc9-7eb9-4a08-ae3b-cfe6d20eb424">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/ab6c9d8c-cf03-40a8-9803-6961ff37dd4a">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/ab6c9d8c-cf03-40a8-9803-6961ff37dd4a">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/43bf1992-52ff-4b55-9680-9f13d7a40f37">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/43bf1992-52ff-4b55-9680-9f13d7a40f37">
 
 7. For each asset, add all applicable GHG sources and input the required and applicable fields. For example, common GHG sources for facilities are electricity, natural gas, and refrigerant consumption.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/05e07a05-d810-4e39-8345-1f4584e5994d">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/05e07a05-d810-4e39-8345-1f4584e5994d">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/71b6e509-7d9b-4eac-802c-9ec5c4c27d6e">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/71b6e509-7d9b-4eac-802c-9ec5c4c27d6e">
 
 8. For each GHG source, enter activity data such as electricity consumption (kWh) for facilities or distance traveled (miles) for vehicles. Monitoring data can be input manually, or collected automatically by verified monitoring devices such as IoT-enabled meters that are assigned to specific GHG sources. During this step, market-based instruments such as Renewable Energy Certificates (RECs) can be allocated to applicable GHG sources.
   
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/d905e53e-b4e6-4955-b2f5-866fe2e102a0">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/d905e53e-b4e6-4955-b2f5-866fe2e102a0">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b6fb0f3e-3278-44aa-b88b-f3bfac481700">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b6fb0f3e-3278-44aa-b88b-f3bfac481700">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/6f1a78be-277a-45e8-877f-8dcf7e9623e4">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/6f1a78be-277a-45e8-877f-8dcf7e9623e4">
 
 9. After all the applicable monitoring data is input and approved for the reporting period, key reporting metrics will be automatically populated and can be viewed under the Reporting Metrics tab in the VC document.
   
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/77d721e7-ca29-4826-bae9-3bad8dc4149c">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/77d721e7-ca29-4826-bae9-3bad8dc4149c">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/c1acba2d-df68-49a5-8b2b-1e9b6976a3c4">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/c1acba2d-df68-49a5-8b2b-1e9b6976a3c4">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b408233c-4279-49c1-b76c-435009fa175d">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b408233c-4279-49c1-b76c-435009fa175d">
 
 10. Once the reporting metrics have been calculated, a VVB can be assigned, and the metrics can be submitted for verification. This step is currently optional.
 
-![image](https://github.com/user-attachments/assets/f96465f0-3db9-4085-af11-2b1c89220a3d)
+    ![image](https://github.com/user-attachments/assets/f96465f0-3db9-4085-af11-2b1c89220a3d)
 
-11. If applicable, the organization can create and publish digital PCFs in alignment with the Pathfinder Framework v2.0. The PCF is based on all emissions attributed to a specific product/service IDs and made relative to the declared unit. 
+11. If applicable, the organization can create and publish digital PCFs in alignment with the Pathfinder Framework v2.0. The PCF is based on all emissions attributed to a specific product/service IDs and made relative to the declared unit.
 
-![image](https://github.com/user-attachments/assets/8c53a372-e0ab-470a-8159-e03864e50df2)
+    ![image](https://github.com/user-attachments/assets/8c53a372-e0ab-470a-8159-e03864e50df2)
 
-![image](https://github.com/user-attachments/assets/d7351b2d-ea1e-4c20-93bd-5641c2adfbff)
+    ![image](https://github.com/user-attachments/assets/d7351b2d-ea1e-4c20-93bd-5641c2adfbff)
 
-![image](https://github.com/user-attachments/assets/1457161b-a82b-4f6c-b6c3-ca6107eb6ff1)
+    ![image](https://github.com/user-attachments/assets/1457161b-a82b-4f6c-b6c3-ca6107eb6ff1)
 
 12. Under the Token History tab, the user can view the Trust Chain, where all the collective VCs can be viewed.
 
@@ -169,28 +171,27 @@ The Organization is allowed to publish and edit policy config, schemas, tokens a
 
 <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/ac0b1856-8bc2-47da-a7d9-4d9ca40a1a0a">
 
-**VVB Flow**
+#### VVB Flow
 
 1. Once the organization assigns a VVB, the VVB will be able to approve or reject MRV data and GHG sources. The VVB will also be able to approve or reject the GHG inventory reporting metrics after it’s calculated by the Guardian. These steps are optional and can be skipped or executed later in the workflow.
 
-![image](https://github.com/hashgraph/guardian/assets/79293833/b8431bb5-78ac-48a7-97c0-73f36ef236ac)
+   ![image](https://github.com/hashgraph/guardian/assets/79293833/b8431bb5-78ac-48a7-97c0-73f36ef236ac)
 
 2. All the GHG resources once viewed can be verified.
 
-![image](https://github.com/hashgraph/guardian/assets/79293833/e42a02fa-838b-4b1b-aa2c-a54f0b29a3ea)
+   ![image](https://github.com/hashgraph/guardian/assets/79293833/e42a02fa-838b-4b1b-aa2c-a54f0b29a3ea)
 
-![image](https://github.com/hashgraph/guardian/assets/79293833/6ea6cb4c-b1c0-4ebe-ae8d-762d6776e570)
+   ![image](https://github.com/hashgraph/guardian/assets/79293833/6ea6cb4c-b1c0-4ebe-ae8d-762d6776e570)
 
-![image](https://github.com/hashgraph/guardian/assets/79293833/80fbed65-9f7e-460c-84a3-9467da7d2ffd)
+   ![image](https://github.com/hashgraph/guardian/assets/79293833/80fbed65-9f7e-460c-84a3-9467da7d2ffd)
 
-![image](https://github.com/hashgraph/guardian/assets/79293833/df2105cc-9889-4851-bf1f-0e0ac1dde342)
+   ![image](https://github.com/hashgraph/guardian/assets/79293833/df2105cc-9889-4851-bf1f-0e0ac1dde342)
 
 3. After verification of GHG resources, VVB reviews reporting metrics and approve/reject.
 
 ![image](https://github.com/hashgraph/guardian/assets/79293833/43197dbb-2e1c-492b-81b1-d737b8806cad)
 
-
-**Administrator (Registry) Flow**
+#### Administrator (Registry) Flow
 
 1. After the organizational emissions have been calculated, the Registry will approve or reject the CET issuance request, and consequently issue CETs if approved.
 
@@ -202,9 +203,8 @@ Due to several factors such as lack of expertise, absent third-party assurance, 
 
 ### TODO
 
-In future iterations of the policy, GHG source schemas can be modulated, and new types of data sources can be added as necessary. In addition, new GHG source categories will be added, as well as an option to add custom source schemas and emission factors. These may be added to the Guardian policy in the form of policy modules. 
+In future iterations of the policy, GHG source schemas can be modulated, and new types of data sources can be added as necessary. In addition, new GHG source categories will be added, as well as an option to add custom source schemas and emission factors. These may be added to the Guardian policy in the form of policy modules.
 
-The policy is designed to be dynamic, allowing organizations to assign entities to organizations, assets to entities, and GHG sources to assets in a hierarchical structure to dynamically tailor the inventory to specific corporate structures and operations. This aspect may also be modulated in future iterations of the policy. 
+The policy is designed to be dynamic, allowing organizations to assign entities to organizations, assets to entities, and GHG sources to assets in a hierarchical structure to dynamically tailor the inventory to specific corporate structures and operations. This aspect may also be modulated in future iterations of the policy.
 
 GHGP v3 will include an optional tool to manage disclosures to the SEC in alignment with their Climate Disclosure Rules.
-

@@ -1,8 +1,11 @@
+# CDM Tool 07
+
 The **United Nations Framework Convention on Climate Change (UNFCCC) Clean Development Mechanism (CDM) Tool 07** is a critical component within the CDM framework, aimed at reducing global greenhouse gas emissions and promoting sustainable development in developing countries. This tool focuses on providing a standardized methodology for calculating GHG emissions from electricity consumption in CDM projects.
 
 ## Purpose and Scope
 
 The main objective of CDM Tool 07 is to offer project participants a reliable method for estimating:
+
 - **Baseline emissions**: Emissions that would occur in the absence of the CDM project.
 - **Project emissions**: Direct emissions from the CDM project activities.
 - **Leakage emissions**: Unintended emissions outside the project boundary resulting from the project activities.
