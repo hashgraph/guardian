@@ -608,5 +608,9 @@
 
 ## First Steps
 
+```yaml
+if: visitor.claims.unsigned.isBetaUser === true
+```
+
 * [First steps \[Standard Registry\]](first-steps/standard-registry.md)
 * [First steps \[Default User\]](first-steps/default-user.md)
