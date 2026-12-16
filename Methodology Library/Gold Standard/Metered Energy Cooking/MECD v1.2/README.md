@@ -3,9 +3,9 @@
 > **A newer version is available.** This is the v1.2 policy bundle, used by
 > the first MECD live deployment (ATEC × Earthood, GS11815 / GS11817, the
 > first fully digital Gold Standard cookstove issuance). For new projects we
-> recommend the Paris-Agreement-aligned [v2.0 policy](MECD%20v2.0/) instead.
+> recommend the Paris-Agreement-aligned [v2.0 policy](../MECD%20v2.0/) instead.
 > Existing v1.2 projects can stay on v1.2 until their current crediting period
-> ends — see the [migration guide](MECD%20v2.0/migration-from-v1.2.md).
+> ends — see the [migration guide](../MECD%20v2.0/migration-from-v1.2.md).
 
 ## Table of contents
 
@@ -255,10 +255,10 @@ revision in 2025 that supersedes v1.2:
   meter-error adjustment.
 - Adds **embodied leakage** for stove manufacturing in the deployment year.
 
-The v2.0 implementation lives in [`MECD v2.0/`](MECD%20v2.0/) alongside
+The v2.0 implementation lives in [`MECD v2.0/`](../MECD%20v2.0/) alongside
 realistic ATEC-derived test fixtures, sanitised API curls, a migration
 guide, and full per-role workflow documentation.
 
-If you're starting a new project, use [v2.0](MECD%20v2.0/). If you're
+If you're starting a new project, use [v2.0](../MECD%20v2.0/). If you're
 mid-crediting-period on v1.2, stay on v1.2 until renewal — see the
-[migration guide](MECD%20v2.0/migration-from-v1.2.md).
+[migration guide](../MECD%20v2.0/migration-from-v1.2.md).
