@@ -49,6 +49,13 @@ describe('isPrivateIP – bypass forms', () => {
         assert.equal(isPrivateIP('::ffff:8.8.8.8', 6), false);
         assert.equal(isPrivateIP('::ffff:808:808', 6), false);
     });
+    it('checks NAT64 addresses as the IPv4 address they carry', () => {
+        assert.equal(isPrivateIP('64:ff9b::808:808', 6), false);
+        assert.equal(isPrivateIP('64:ff9b::8.8.8.8', 6), false);
+        assert.equal(isPrivateIP('64:ff9b::7f00:1', 6), true);
+        assert.equal(isPrivateIP('64:ff9b::a9fe:a9fe', 6), true);
+        assert.equal(isPrivateIP('64:ff9b:0:0:0:0:a00:1', 6), true);
+    });
     it('flags the unspecified, carrier-grade NAT and reserved ranges', () => {
         for (const ip of ['0.0.0.0', '0.1.2.3', '100.64.0.1', '100.127.255.255', '224.0.0.1', '255.255.255.255']) {
             assert.equal(isPrivateIP(ip, 4), true, ip);

@@ -1,6 +1,6 @@
 import { BlockValidator, IBlockProp } from '../../block-validators/index.js';
 import { CommonBlock } from './common.js';
-import { assertPublicHost, isPrivateIP } from '@guardian/common';
+import { assertPublicHost, isPrivateIP } from '@guardian/common/helpers/private-address';
 
 /**
  * Http request block

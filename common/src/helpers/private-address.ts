@@ -31,8 +31,9 @@ export function isPrivateIP(ip: string, family: number): boolean {
     if (family === 6) {
         const normalized = ip.toLowerCase().split('%')[0];
 
-        // IPv4-mapped (::ffff:127.0.0.1 or its hex form ::ffff:7f00:1) is checked as IPv4
-        const mapped = /^(?:::|0:0:0:0:0:)ffff:(.+)$/.exec(normalized);
+        // IPv4-mapped (::ffff:127.0.0.1, or its hex form ::ffff:7f00:1) and NAT64 (64:ff9b::a.b.c.d)
+        // addresses are checked as the IPv4 address they carry
+        const mapped = /^(?:(?:::|0:0:0:0:0:)ffff:|64:ff9b::|64:ff9b:0:0:0:0:)(.+)$/.exec(normalized);
         if (mapped) {
             const tail = mapped[1];
             if (tail.includes('.')) {
@@ -52,8 +53,7 @@ export function isPrivateIP(ip: string, family: number): boolean {
             normalized === '::' ||
             normalized.startsWith('fc') ||
             normalized.startsWith('fd') ||
-            normalized.startsWith('fe80') ||
-            normalized.startsWith('64:ff9b:')
+            normalized.startsWith('fe80')
         );
     }
 
