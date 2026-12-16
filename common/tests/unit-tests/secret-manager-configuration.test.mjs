@@ -36,7 +36,7 @@ describe('@unit secret manager configuration', () => {
             process.env.SECRET_MANAGER = invalidType;
             assert.throws(
                 () => SecretManager.New(),
-                { message: 'Invalid Secret Manager Type for SECRET_MANAGER. Valid values: hcp, aws, gcp, azure, oldstyle' },
+                { message: 'Invalid Secret Manager Type for SECRET_MANAGER. Valid values: hcp, aws, gcp, azure, oldstyle, or leave it empty for the database vault' },
             );
         });
     }

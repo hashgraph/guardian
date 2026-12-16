@@ -27,7 +27,7 @@ export class SecretManager {
         const validTypes = Object.values(SecretManagerType);
         const secretManagerType = validTypes.find((type) => type === configuredType);
         if (!secretManagerType) {
-            throw new Error(`Invalid Secret Manager Type for SECRET_MANAGER. Valid values: ${validTypes.join(', ')}`);
+            throw new Error(`Invalid Secret Manager Type for SECRET_MANAGER. Valid values: ${validTypes.join(', ')}, or leave it empty for the database vault`);
         }
         return secretManagerType;
     }

@@ -47,7 +47,7 @@ describe('@unit secret manager setting at startup', function () {
             const output = readFileSync(logPath, 'utf8');
             assert.ok(!output.includes(connectionAttemptMessage), output);
             assert.notEqual(result.status, 0);
-            assert.match(output, /Invalid Secret Manager Type for SECRET_MANAGER\. Valid values: hcp, aws, gcp, azure, oldstyle/);
+            assert.match(output, /Invalid Secret Manager Type for SECRET_MANAGER\. Valid values: hcp, aws, gcp, azure, oldstyle, or leave it empty for the database vault/);
         } finally {
             closeSync(logFd);
         }

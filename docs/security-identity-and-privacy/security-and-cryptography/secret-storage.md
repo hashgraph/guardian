@@ -8,7 +8,9 @@ Private keys and service secrets live in a secret store, selected with `SECRET_M
 | `aws` | AWS Secrets Manager | Default AWS credential chain |
 | `azure` | Azure Key Vault | `DefaultAzureCredential` |
 | `gcp` | Google Cloud Secret Manager | Application Default Credentials |
-| empty or unset | auth-service vault, selected with `VAULT_PROVIDER`: `database` (default) or `hashicorp` | Over NATS, through auth-service |
+| `oldstyle`, empty or unset | auth-service vault, selected with `VAULT_PROVIDER`: `database` (default) or `hashicorp` | Over NATS, through auth-service |
+
+The names are case-sensitive. Any other value, such as `AWS`, is a configuration error: auth-service, guardian-service, policy-service and worker-service stop at startup with an error that lists the valid values.
 
 The store holds:
 
@@ -20,7 +22,7 @@ The store holds:
 With HashiCorp Vault the paths are prefixed with `GUARDIAN_ENV` and `HEDERA_NET`, so several environments can share one Vault (see [Dynamic Vault/KMS path configuration](../../developer-tools-and-resources/dev-environments-and-faqs/dynamic-vault-kms-path-configuration-according-to-the-environment.md)). Each service gets an AppRole whose policy grants only the paths it needs. See [Guardian Vault](../guardian-vault.md) and [How to Configure HashiCorp Vault?](../../developer-tools-and-resources/dev-environments-and-faqs/how-to-configure-hashicorp-vault.md).
 
 {% hint style="warning" %}
-With `SECRET_MANAGER` empty and `VAULT_PROVIDER="database"`, the default of the configuration templates, auth-service stores every key in the `WalletAccount` MongoDB collection **without encryption**. Use it only for development and tests, and see [Production Hardening](production-hardening.md).
+With `SECRET_MANAGER` empty, unset or `oldstyle` and `VAULT_PROVIDER="database"`, the default of the configuration templates, auth-service stores every key in the `WalletAccount` MongoDB collection **without encryption**. Use it only for development and tests, and see [Production Hardening](production-hardening.md).
 {% endhint %}
 
 ## Further reading
