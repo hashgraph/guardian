@@ -38,15 +38,15 @@ The defaults work for most installations. Change them only if you need to.
 | `IPFS_HELIA_GATEWAYS` | empty | A comma-separated list of your own trusted gateways for Helia to try. Empty means none. |
 | `IPFS_HELIA_ROUTERS` | empty | A comma-separated list of routing services that tell Helia where a file is. Empty means Helia's own default service. `none` turns the network lookup off. |
 | `IPFS_HELIA_ALLOWED_PROTOCOLS` | `https` | Set to `https,http` to also allow plain HTTP addresses. |
-| `IPFS_HELIA_ALLOW_LOCAL_ADDRESSES` | `false` | Set to `true` to allow addresses in your local network, for example your own gateway at `127.0.0.1`. |
+| `IPFS_HELIA_ALLOW_LOCAL_ADDRESSES` | `false` | `IPFS_HELIA_ALLOW_LOCAL_ADDRESSES="true"` lets Helia connect to private addresses in your network, such as `127.0.0.1` or `192.168.1.5`, and not only to your own gateway. If your gateway has a name, for example `http://ipfs-node:8080`, use the name and keep this setting `false`. |
 
-Example with your own gateway on the local machine:
+Example with your own IPFS node in Docker:
 
 ```
 IPFS_READER="helia"
-IPFS_HELIA_GATEWAYS="http://127.0.0.1:8080"
+IPFS_HELIA_GATEWAYS="http://ipfs-node:8080"
 IPFS_HELIA_ALLOWED_PROTOCOLS="https,http"
-IPFS_HELIA_ALLOW_LOCAL_ADDRESSES="true"
+IPFS_HELIA_ALLOW_LOCAL_ADDRESSES="false"
 ```
 
 **4. Restart the services**
