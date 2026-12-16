@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
     MigrationConfig,
@@ -9,7 +9,7 @@ import {
     PolicyToolMetadata
 } from '@guardian/interfaces';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { headersV2 } from '../constants';
+import { headersV2, SILENT_HTTP_ERRORS } from '../constants';
 import { API_BASE_URL } from './api';
 
 /**
@@ -304,6 +304,16 @@ export class PolicyEngineService {
 
     public getBlockInformation(): Observable<any> {
         return this.http.get<any>(`${this.url}/blocks/about`);
+    }
+
+    /**
+     * Sends the request of a data source as it is edited, through the server (Try it). The editor shows every
+     * problem next to the request, so the global error toast is off.
+     */
+    public tryDataSource(policyId: string, body: any): Observable<any> {
+        return this.http.post<any>(`${this.url}/${policyId}/data-sources/try`, body, {
+            context: new HttpContext().set(SILENT_HTTP_ERRORS, true)
+        });
     }
 
     public getPolicyDocumentation(policyId: string): Observable<any[]> {
