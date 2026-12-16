@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { validateExternalData } from '../../../dist/external-data/index.js';
+import { externalDataOutsidePolicy, validateExternalData } from '../../../dist/external-data/index.js';
 
 const ds = (over = {}) => ({
     id: 'ds1', name: 'Projects', schemaVersion: 1, connection: 'verra', method: 'GET', path: '/projects',
@@ -58,9 +58,41 @@ describe('validateExternalData', () => {
         assert.ok(r.errors.some((e) => /nope/.test(e)));
     });
 
-    it('finds blocks and data sources anywhere, in tools and modules too', () => {
-        const nested = { blockType: 'tool', children: [policy({ dataSource: 'missing' })] };
+    it('finds blocks and data sources anywhere in the policy tree', () => {
+        const nested = { blockType: 'interfaceContainerBlock', children: [policy({ dataSource: 'missing' })] };
         const r = validateExternalData({ blockType: 'interfaceContainerBlock', children: [nested] });
         assert.equal(r.errors.length, 1);
+    });
+});
+
+describe('externalDataOutsidePolicy (data sources are for policies only)', () => {
+    const ds = [{ id: 'a', name: 'a', connection: 'verra' }];
+    it('accepts a policy', () => {
+        assert.deepEqual(externalDataOutsidePolicy({ blockType: 'interfaceContainerBlock', externalDataSources: ds, children: [{ blockType: 'externalTableBlock', dataSource: 'a' }] }), []);
+    });
+    it('rejects data sources in a tool or module edited on its own', () => {
+        assert.equal(externalDataOutsidePolicy({ blockType: 'tool', externalDataSources: ds, children: [] }, 'tool').length, 1);
+        assert.equal(externalDataOutsidePolicy({ blockType: 'module', externalDataSources: ds, children: [] }, 'module').length, 1);
+    });
+    it('ignores an empty list', () => {
+        assert.deepEqual(externalDataOutsidePolicy({ blockType: 'tool', externalDataSources: [], children: [] }, 'tool'), []);
+    });
+    it('rejects the two blocks in a tool or module edited on its own', () => {
+        const errors = externalDataOutsidePolicy({ blockType: 'module', children: [{ blockType: 'externalLookupAddon', tag: 'l' }] }, 'module');
+        assert.equal(errors.length, 1);
+        assert.match(errors[0], /not allowed in a module/);
+    });
+    it('rejects the blocks and data sources under a tool or module block of a policy', () => {
+        const errors = externalDataOutsidePolicy({
+            blockType: 'interfaceContainerBlock', children: [
+                { blockType: 'tool', children: [{ blockType: 'externalTableBlock', tag: 't' }] },
+                { blockType: 'module', externalDataSources: ds, children: [{ blockType: 'externalLookupAddon', tag: 'l' }] }
+            ]
+        });
+        assert.equal(errors.length, 3);
+    });
+    it('is part of the check of a policy', () => {
+        const { errors } = validateExternalData({ blockType: 'interfaceContainerBlock', children: [{ blockType: 'tool', children: [{ blockType: 'externalTableBlock', tag: 't' }] }] });
+        assert.equal(errors.length, 1);
     });
 });

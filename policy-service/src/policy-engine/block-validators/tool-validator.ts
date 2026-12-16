@@ -4,6 +4,7 @@ import { BlockValidator } from './block-validator.js';
 import { IModulesErrors } from './interfaces/modules-errors.interface.js';
 import { ISchema, ModuleStatus } from '@guardian/interfaces';
 import { SchemaValidator } from './schema-validator.js';
+import { externalDataOutsidePolicy } from '@guardian/common/external-data/validation';
 
 /**
  * Policy Validator
@@ -125,6 +126,9 @@ export class ToolValidator {
         } else {
             this.topicId = tool.topicId;
             const block = tool.config;
+            for (const error of externalDataOutsidePolicy(block, 'tool')) {
+                this.errors.push(error);
+            }
             this.registerVariables(block);
             if (Array.isArray(block.children)) {
                 for (const child of block.children) {

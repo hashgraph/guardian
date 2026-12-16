@@ -30,9 +30,9 @@ describe('findExternalReferences', () => {
         const r = findExternalReferences({ children: [{ tag: 'x', dataSource: '' }, { tag: 'y', dataSource: { a: 1 } }] });
         assert.deepEqual(r.references, []);
     });
-    it('finds data sources in tool and module roots as well, via nested config', () => {
-        const r = findExternalReferences({ config: { externalDataSources: [source('t', 'tool-conn')], children: [] } });
-        assert.deepEqual(r.connections, ['tool-conn']);
+    it('finds the data sources of a config nested in a wrapper object', () => {
+        const r = findExternalReferences({ config: { externalDataSources: [source('t', 'nested-conn')], children: [] } });
+        assert.deepEqual(r.connections, ['nested-conn']);
     });
     it('copes with cycles', () => {
         const root = { externalDataSources: [source('a', 'x')], children: [] };

@@ -3,7 +3,7 @@ import { dataSourceIssues } from './data-source.js';
 import { findExternalReferences } from './references.js';
 
 /**
- * Result of the check of the data sources in a policy, tool or module config
+ * Result of the check of the data sources in a policy config
  */
 export interface IExternalValidation {
     /**
@@ -18,6 +18,47 @@ export interface IExternalValidation {
 }
 
 /**
+ * Blocks that read from a data source. They exist in policies only (D22)
+ */
+export const EXTERNAL_DATA_BLOCK_TYPES = ['externalTableBlock', 'externalLookupAddon'];
+
+/**
+ * Data sources and their blocks exist in policies only (D22). Finds them where they are not allowed:
+ * in a config that is a tool or a module of its own (`root: 'tool' | 'module'`), or, for a policy,
+ * under a tool or module block.
+ * @param config Config
+ * @param root Kind of the config: a policy, or a tool or module edited on its own
+ */
+export function externalDataOutsidePolicy(config: any, root: 'policy' | 'tool' | 'module' = 'policy'): string[] {
+    const errors: string[] = [];
+    const seen = new Set<any>();
+    const walk = (node: any, container: string | null) => {
+        if (!node || typeof node !== 'object' || seen.has(node)) {
+            return;
+        }
+        seen.add(node);
+        if (Array.isArray(node)) {
+            node.forEach((item) => walk(item, container));
+            return;
+        }
+        const here = node.blockType === 'tool' || node.blockType === 'module' ? node.blockType : container;
+        if (here) {
+            if (Array.isArray(node.externalDataSources) && node.externalDataSources.length) {
+                errors.push(`Data sources are not allowed in a ${here}: they belong to policies only`);
+            }
+            if (EXTERNAL_DATA_BLOCK_TYPES.includes(node.blockType)) {
+                errors.push(`Block "${node.tag || node.blockType}" (${node.blockType}) is not allowed in a ${here}: it belongs to policies only`);
+            }
+        }
+        for (const key of Object.keys(node)) {
+            walk(node[key], here);
+        }
+    };
+    walk(config, root === 'policy' ? null : root);
+    return errors;
+}
+
+/**
  * Checks the data sources of a config and the blocks that use them: the data sources are valid and have
  * unique ids, each reference points to one of them, columns are fields of the data source, bindings name declared
  * parameters and use only values that exist (`fixed`, `filter`).
@@ -25,7 +66,7 @@ export interface IExternalValidation {
  * @param config Config
  */
 export function validateExternalData(config: any): IExternalValidation {
-    const errors: string[] = [];
+    const errors: string[] = externalDataOutsidePolicy(config);
     const found = findExternalReferences(config);
     const byId = new Map<string, IExternalDataSource>();
     for (const ds of found.dataSources) {

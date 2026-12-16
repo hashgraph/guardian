@@ -8,6 +8,7 @@ import { DatabaseServer } from '@guardian/common/database-modules/database-serve
 import { PolicyTool } from '@guardian/common/entity/tool';
 import { ToolValidator } from './tool-validator.js';
 import { SchemaValidator } from './schema-validator.js';
+import { externalDataOutsidePolicy } from '@guardian/common/external-data/validation';
 
 /**
  * Module Validator
@@ -104,6 +105,9 @@ export class ModuleValidator {
             this.addError('Invalid module config');
             return false;
         } else {
+            for (const error of externalDataOutsidePolicy(moduleConfig, 'module')) {
+                this.addError(error);
+            }
             this.registerVariables(moduleConfig);
             if (Array.isArray(moduleConfig.children)) {
                 for (const child of moduleConfig.children) {

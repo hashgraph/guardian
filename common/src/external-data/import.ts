@@ -27,7 +27,7 @@ const NAME = /^[a-z0-9-]+$/;
 
 /**
  * The connections used by the data sources of configs, with how many data sources and blocks use each
- * @param configs Policy, tool or module configs
+ * @param configs Policy configs
  */
 export function connectionsInUse(...configs: any[]): IConnectionUse[] {
     const uses = new Map<string, IConnectionUse>();

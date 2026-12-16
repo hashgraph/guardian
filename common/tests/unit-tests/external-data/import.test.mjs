@@ -16,6 +16,11 @@ const config = () => ({
 });
 
 describe('connectionsInUse', () => {
+    it('lists only the policy\'s own data sources when it has tools (tools hold none, D22)', () => {
+        const c = config();
+        c.children.push({ blockType: 'tool', tag: 'tool1', messageId: '1.2', inputEvents: [], outputEvents: [] });
+        assert.deepEqual(connectionsInUse(c).map((r) => r.name), ['verra', 'other']);
+    });
     it('lists each connection with the data sources and blocks that use it', () => {
         assert.deepEqual(connectionsInUse(config()), [
             { name: 'verra', dataSources: 2, blocks: 2 },
