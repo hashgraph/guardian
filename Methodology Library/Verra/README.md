@@ -8,20 +8,21 @@ Methodologies often refer to modules or tools, which include specific methodolog
 
 ### Completed Methodologies
 
-- VM0007
-- VM0017
-- VM0041
-- VM0042
-- VM0044
-- VM0003
-- VM0047
-- VM0048
-- VMR0006
-- PWRM0001
-- PWRM0002
+- [PWRM0001](<Plastic Waste Reduction Standard (PWRM)/PWRM0001/README.md>)
+- [PWRM0002](<Plastic Waste Reduction Standard (PWRM)/PWRM0002/README.md>)
+- [VM0003](<Verified Carbon Standard (VCS)/VM0003/README.md>)
+- [VM0007](<Verified Carbon Standard (VCS)/VM0007/README.md>)
+- [VM0017](<Verified Carbon Standard (VCS)/VM0017/README.md>)
+- [VM0033](<Verified Carbon Standard (VCS)/VM0033/README.md>)
+- [VM0041](<Verified Carbon Standard (VCS)/VM0041/README.md>)
+- [VM0042 Discontinued](<Verified Carbon Standard (VCS)/VM0042/VM0042 Discontinued/README.md>)
+- [VM0042 V2.1](<Verified Carbon Standard (VCS)/VM0042/VM0042 V2.1/README.md>)
+- [VM0044](<Verified Carbon Standard (VCS)/VM0044/README.md>)
+- [VM0047 v1.0](<Verified Carbon Standard (VCS)/VM0047 v1.0/README.md>)
+- [VM0047 v1.1](<Verified Carbon Standard (VCS)/VM0047 v1.1/README.md>)
+- [VM0048](<Verified Carbon Standard (VCS)/VM0048/README.md>)
+- [VMR0006](<VMR0006/README.md>)
 
-### Under Development Methodologies
+### Tools
 
-| Policy | Company Name | ETA |
-|---|---|---:|
-| VM0042 V2.1 | Envision |March 31st|
+The Verra tools used by these methodologies are listed in [Verra Tools](<Tools/README.md>).

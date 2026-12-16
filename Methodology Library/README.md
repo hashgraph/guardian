@@ -118,7 +118,6 @@ Other top-level meta files:
       - [VM0047 v1.1](<Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/README.md>)
       - [VM0048](<Verra/Verified Carbon Standard (VCS)/VM0048/README.md>)
     - [VMR0006](<Verra/VMR0006/README.md>)
-    - [Work In Progress](<Verra/Work In Progress/README.md>)
 
 ## Emission Policies
 
