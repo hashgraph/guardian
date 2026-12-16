@@ -10,12 +10,6 @@ Topic messages submitted to Hedera by a user who enabled Fireblocks signing are 
 
 The operator account (`OPERATOR_ID`/`OPERATOR_KEY`) is used for the following operations:
 
-• newToken
-
-{% hint style="info" %}
-**Note:** the operator account is the token treasury and signs the token creation. Guardian generates fresh Ed25519 keys for the supply, and — when enabled — for the admin, freeze, KYC and wipe functions (the wipe key can be a wipe contract instead of a key); the generated keys are stored in the secret store, never shown to users.
-{% endhint %}
-
 • newAccount
 
 • newTreasury
@@ -25,6 +19,12 @@ The operator account (`OPERATOR_ID`/`OPERATOR_KEY`) is used for the following op
 {% endhint %}
 
 ## Operations signed with the keys of the accounts and tokens involved
+
+• newToken
+
+{% hint style="info" %}
+**Note:** the Standard Registry's Hedera account is the token treasury: it pays for the token creation and signs it. Guardian generates fresh Ed25519 keys for the supply, and — when enabled — for the admin, freeze, KYC and wipe functions (the wipe key can be a wipe contract instead of a key); the generated keys are stored in the secret store, never shown to users.
+{% endhint %}
 
 • newTopic — created by the owner's account; when the topic has them, the owner's account key is used as its admin and submit key
 
