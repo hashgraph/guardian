@@ -72,3 +72,36 @@ export function testSummary(result: { ok: boolean, status: number | null, latenc
     const latency = Number.isFinite(result.latencyMs) ? ` · ${result.latencyMs} ms` : '';
     return `${result.status}${latency}${hint}`;
 }
+
+/**
+ * A message the user can act on, made from an error of the server or the worker
+ */
+export function friendlyError(message: string | undefined | null): string {
+    const text = String(message || '').trim();
+    if (!text) {
+        return 'The request failed';
+    }
+    const host = /Failed to resolve host "([^"]+)"/.exec(text);
+    if (host) {
+        return `The host "${host[1]}" could not be found. Check the Base URL.`;
+    }
+    if (/Blocked request to private IP address/.test(text)) {
+        return 'The Base URL points to a private or local address, which is not allowed.';
+    }
+    if (/^unavailable: the request timed out/.test(text)) {
+        return 'The server did not answer in time. Try again or raise the timeout.';
+    }
+    if (/^unavailable:/.test(text)) {
+        return 'The server could not be reached. Check the Base URL.';
+    }
+    if (/^credential-missing/.test(text)) {
+        return 'The key of this connection is not set.';
+    }
+    if (/^connection-missing/.test(text)) {
+        return 'The connection is not available. Save it first.';
+    }
+    if (/^bad-response: the response is too large/.test(text)) {
+        return 'The response is too large to read.';
+    }
+    return text.replace(/^[a-z]+(-[a-z]+)*: /, '');
+}

@@ -1,5 +1,5 @@
 import {
-    authHeader, authMethod, buildAuth, canConfirmDelete, requestPreview, testSummary
+    authHeader, authMethod, buildAuth, canConfirmDelete, friendlyError, requestPreview, testSummary
 } from './external-connection-form';
 
 describe('external connection form helpers', () => {
@@ -58,6 +58,24 @@ describe('external connection form helpers', () => {
         it('shows the message when no response came back', () => {
             expect(testSummary({ ok: false, status: null, error: 'unavailable: the request timed out' })).toBe('unavailable: the request timed out');
             expect(testSummary({ ok: false, status: null })).toBe('The request failed');
+        });
+    });
+
+    describe('friendlyError', () => {
+        it('explains an unknown host and a private address', () => {
+            expect(friendlyError('Failed to resolve host "sandbox.projecthub.example.org": getaddrinfo ENOTFOUND sandbox.projecthub.example.org'))
+                .toBe('The host "sandbox.projecthub.example.org" could not be found. Check the Base URL.');
+            expect(friendlyError('Blocked request to private IP address: 10.0.0.1'))
+                .toBe('The Base URL points to a private or local address, which is not allowed.');
+        });
+        it('explains worker errors and drops their code prefix', () => {
+            expect(friendlyError('unavailable: the request timed out')).toBe('The server did not answer in time. Try again or raise the timeout.');
+            expect(friendlyError('credential-missing: the key of the connection is not set')).toBe('The key of this connection is not set.');
+            expect(friendlyError('bad-response: invalid json')).toBe('invalid json');
+        });
+        it('keeps other messages and fills an empty one', () => {
+            expect(friendlyError('A connection named "a" already exists')).toBe('A connection named "a" already exists');
+            expect(friendlyError(undefined)).toBe('The request failed');
         });
     });
 });

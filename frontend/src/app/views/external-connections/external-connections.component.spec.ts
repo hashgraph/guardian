@@ -200,4 +200,45 @@ describe('ExternalConnectionsComponent', () => {
             expect(component.editing).toBeFalsy();
         });
     });
+
+    describe('stored key and target', () => {
+        it('asks for the key again when the base URL or the authentication changes', () => {
+            const { component } = create();
+            component.onEdit(stored());
+            expect(component.showKeyInput).toBe(false);
+            component.baseUrl = 'https://attacker.example.org/v1';
+            expect(component.targetChanged).toBe(true);
+            expect(component.showKeyInput).toBe(true);
+            expect(component.status).toBe('no-key');
+            expect(component.canSave).toBe(false);
+            component.key = 'NEW';
+            expect(component.canSave).toBe(true);
+            component.baseUrl = 'https://api.example.org/v1';
+            component.key = '';
+            component.header = 'x-other';
+            expect(component.showKeyInput).toBe(true);
+            component.header = 'x-key';
+            component.onSelectMethod('bearer');
+            expect(component.showKeyInput).toBe(true);
+        });
+    });
+
+    describe('paging and messages', () => {
+        it('shows one page of the filtered connections and returns to the first page on search', () => {
+            const { component } = create();
+            component.connections = Array.from({ length: 30 }, (_, i) => stored({ name: `c${i}`, title: `C${i}` }));
+            component.pageSize = 25;
+            component.pageIndex = 0;
+            expect(component.page.length).toBe(25);
+            component.onPage({ pageIndex: 1, pageSize: 25 });
+            expect(component.page.length).toBe(5);
+            component.onSearch();
+            expect(component.pageIndex).toBe(0);
+        });
+        it('explains a failed test in plain words', () => {
+            const { component } = create();
+            component.testResult = { ok: false, status: null, error: 'unavailable: the request timed out' };
+            expect(component.testSummary).toBe('The server did not answer in time. Try again or raise the timeout.');
+        });
+    });
 });

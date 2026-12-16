@@ -8,6 +8,7 @@ import {
     AuthMethod,
     NAME_PATTERN,
     authHeader,
+    friendlyError,
     authMethod,
     buildAuth,
     requestPreview,
@@ -31,6 +32,9 @@ export class ExternalConnectionsComponent implements OnInit {
     public user: UserPermissions = new UserPermissions();
     public connections: IExternalConnection[] = [];
     public search: string = '';
+    public pageIndex: number = 0;
+    public pageSize: number = 25;
+    public showKey: boolean = false;
     public error: string = '';
 
     // editor
@@ -83,7 +87,7 @@ export class ExternalConnectionsComponent implements OnInit {
     private loadError(error: any): void {
         this.loading = false;
         this.saving = false;
-        this.error = error?.error?.message || error?.message || 'The request failed';
+        this.error = friendlyError(error?.error?.message || error?.message);
         console.error(error);
     }
 
@@ -92,6 +96,24 @@ export class ExternalConnectionsComponent implements OnInit {
     public get filtered(): IExternalConnection[] {
         const q = (this.search || '').trim().toLowerCase();
         return this.connections.filter((c) => !q || `${c.title} ${c.name}`.toLowerCase().includes(q));
+    }
+
+    public get page(): IExternalConnection[] {
+        const start = this.pageIndex * this.pageSize;
+        return this.filtered.slice(start, start + this.pageSize);
+    }
+
+    public onSearch(): void {
+        this.pageIndex = 0;
+    }
+
+    public onPage(event: any): void {
+        if (this.pageSize !== event.pageSize) {
+            this.pageIndex = 0;
+            this.pageSize = event.pageSize;
+        } else {
+            this.pageIndex = event.pageIndex;
+        }
     }
 
     public get keysSet(): number {
@@ -127,6 +149,7 @@ export class ExternalConnectionsComponent implements OnInit {
         this.header = 'x-api-key';
         this.key = '';
         this.keyEdit = false;
+        this.showKey = false;
         this.testResult = null;
         this.testPath = '/';
         this.error = '';
@@ -148,6 +171,7 @@ export class ExternalConnectionsComponent implements OnInit {
         this.header = authHeader(connection.auth);
         this.key = '';
         this.keyEdit = false;
+        this.showKey = false;
         this.testResult = null;
         this.testPath = '/';
         this.error = '';
@@ -158,6 +182,7 @@ export class ExternalConnectionsComponent implements OnInit {
     public onBack(): void {
         this.editing = false;
         this.key = '';
+        this.showKey = false;
         this.error = '';
     }
 
@@ -179,7 +204,20 @@ export class ExternalConnectionsComponent implements OnInit {
      * An existing key is only shown as "Set"; the input appears for a new key or after Replace
      */
     public get showKeyInput(): boolean {
-        return this.method !== 'none' && (this.isNew || !this.original?.keySet || this.keyEdit);
+        return this.method !== 'none' && (this.isNew || !this.original?.keySet || this.keyEdit || this.targetChanged);
+    }
+
+    /**
+     * The stored key is only sent to the place it was entered for: with another URL or
+     * authentication it has to be entered again
+     */
+    public get targetChanged(): boolean {
+        if (this.isNew || !this.original) {
+            return false;
+        }
+        return this.baseUrl.trim() !== this.original.baseUrl
+            || this.method !== authMethod(this.original.auth)
+            || (this.method === 'apiKey' && this.header.trim() !== authHeader(this.original.auth));
     }
 
     public get preview(): string {
@@ -194,7 +232,7 @@ export class ExternalConnectionsComponent implements OnInit {
         if (this.method === 'none') {
             return 'ready';
         }
-        return (!this.isNew && this.original?.keySet) || this.key ? 'ready' : 'no-key';
+        return (!this.isNew && this.original?.keySet && !this.targetChanged) || this.key ? 'ready' : 'no-key';
     }
 
     public get usedBy() {
@@ -258,6 +296,9 @@ export class ExternalConnectionsComponent implements OnInit {
     }
 
     public get testSummary(): string {
+        if (this.testResult && !this.testResult.ok && (this.testResult.status === null || this.testResult.status === undefined)) {
+            return friendlyError(this.testResult.error);
+        }
         return testSummary(this.testResult);
     }
 

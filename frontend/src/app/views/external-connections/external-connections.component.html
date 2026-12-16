@@ -10,7 +10,8 @@
       description="APIs that policies on this instance can read data from, such as a registry. Keys stay on the server and are never shown again after they are saved.">
       @if (user.SETTINGS_CONNECTIONS_CREATE) {
         <div class="header-actions">
-          <p-button label="New connection" (click)="onCreate()" class="toolbar-btn-primary">
+          <p-button label="New connection" (click)="onCreate()" class="toolbar-btn-primary"
+            pTooltip="Add a connection" tooltipPosition="bottom">
             <svg-icon src="/assets/images/icons/add.svg" svgClass="color-white"></svg-icon>
           </p-button>
         </div>
@@ -42,14 +43,14 @@
     <div class="actions-container">
       <span class="p-input-icon-right">
         <i class="pi pi-search"></i>
-        <input class="search-input" pInputText placeholder="Search by name" type="text" [(ngModel)]="search"/>
+        <input class="search-input" pInputText placeholder="Search by name" type="text" [(ngModel)]="search" (ngModelChange)="onSearch()"/>
       </span>
     </div>
 
     @if (filtered.length > 0) {
       <div class="table-container">
         <div class="guardian-grid-container">
-          <p-table [value]="filtered" class="guardian-grid-table" [scrollable]="true">
+          <p-table [value]="page" class="guardian-grid-table" [scrollable]="true">
             <ng-template pTemplate="header">
               <tr class="guardian-grid-header">
                 <th class="header-cell-text" style="min-width: 200px;">Connection</th>
@@ -66,7 +67,7 @@
                 [class.guardian-list-row]="user.SETTINGS_CONNECTIONS_UPDATE"
                 (click)="onEdit(row)">
                 <td class="row-cell-text" style="min-width: 200px;">
-                  <b class="text-truncate">{{ row.title }}</b>
+                  <span class="text-truncate conn-title">{{ row.title }}</span>
                   <div class="mono muted">{{ row.name }}</div>
                 </td>
                 <td class="row-cell-text mono" style="min-width: 260px;">{{ row.baseUrl }}</td>
@@ -106,6 +107,14 @@
               </tr>
             </ng-template>
           </p-table>
+          <div class="guardian-grid-paginator">
+            <app-paginator
+              [pageIndex]="pageIndex"
+              [pageSize]="pageSize"
+              [length]="filtered.length"
+              (page)="onPage($event)"
+            ></app-paginator>
+          </div>
         </div>
       </div>
     } @else if (!loading) {
@@ -165,115 +174,129 @@
       </nav>
 
       <div class="edit-body">
-        <div class="edit-column">
-          @if (section === 'details') {
-            <div class="eyebrow">Connection</div>
-            <h2>Details</h2>
-            <label class="field-label" for="conn-title">Title *</label>
-            <input class="uline" id="conn-title" type="text" [(ngModel)]="title" placeholder="Verra Project Hub"/>
-
-            <label class="field-label" for="conn-name">Name *</label>
-            <input class="uline mono" id="conn-name" type="text" [(ngModel)]="name" [readonly]="!isNew" placeholder="verra-project-hub"/>
-            <div class="hint">
-              Policies refer to the connection by this name, also after import on another instance. It can’t be changed later.
-              Lowercase letters, digits and dashes.
-            </div>
-
-            <label class="field-label" for="conn-url">Base URL *</label>
-            <input class="uline mono" id="conn-url" type="text" [(ngModel)]="baseUrl"/>
-            <div class="hint">
-              HTTPS only. Use the sandbox URL on test instances. Policies add their own paths, such as <span class="mono">/projects</span>.
-            </div>
-
-            <label class="field-label" for="conn-timeout">Timeout</label>
-            <div class="inline">
-              <input class="uline short" id="conn-timeout" type="number" min="1" max="60" [(ngModel)]="timeoutSec"/>
-              <span class="muted">seconds</span>
-            </div>
-          }
-
-          @if (section === 'auth') {
-            <div class="eyebrow">Connection</div>
-            <h2>Authentication</h2>
-            <div class="auth-grid">
-              @for (item of authMethods; track item.value) {
-                <button type="button" class="auth-card" [class.on]="method === item.value" (click)="onSelectMethod(item.value)">
-                  <b>{{ item.title }}</b>
-                  <span>{{ item.description }}</span>
-                </button>
-              }
-            </div>
-
-            @if (method === 'apiKey') {
-              <label class="field-label" for="conn-header">Header name *</label>
-              <input class="uline mono" id="conn-header" type="text" [(ngModel)]="header"/>
-            }
-            @if (method !== 'none') {
-              @if (showKeyInput) {
-                <label class="field-label" for="conn-key">{{ keyLabel }} *</label>
-                <input class="uline mono" id="conn-key" type="password" autocomplete="new-password"
-                  [(ngModel)]="key" [placeholder]="'Paste the ' + keyLabel.toLowerCase()"/>
-                <div class="hint">Stored in the Secret Manager. It is never shown again or sent to browsers.</div>
-              } @else {
-                <div class="field-label">{{ keyLabel }}</div>
-                <div class="key-set">
-                  <span class="pill pill--ok"><i class="pi pi-lock"></i> Set</span>
-                  <span class="muted grow">Hidden. It can be replaced, not viewed.</span>
-                  <button type="button" class="link-btn" (click)="onReplaceKey()">Replace</button>
-                </div>
-              }
-              <div class="eyebrow preview-title">Requests will include</div>
-              <div class="send-preview mono">{{ preview }}</div>
-            } @else {
-              <div class="notice">No key is sent. Use this only for public APIs that need no authentication.</div>
-            }
-          }
-
-          @if (section === 'test') {
-            <div class="eyebrow">Connection</div>
-            <h2>Test</h2>
-            <p class="muted">Sends a GET request through the server with the saved key, exactly like a policy would.</p>
-            @if (isNew) {
-              <div class="notice">Create the connection first, then test it.</div>
-            } @else {
-              <label class="field-label" for="conn-test-path">Path</label>
-              <div class="inline">
-                <input class="uline mono grow" id="conn-test-path" type="text" [(ngModel)]="testPath"/>
-                <button type="button" class="send-btn" [disabled]="!canTest" (click)="onTest()">Send</button>
-              </div>
-              @if (testRunning) {
-                <div class="muted">Sending request…</div>
-              }
-              @if (testResult) {
-                <div>
-                  <span class="pill" [class.pill--ok]="testResult.ok" [class.pill--bad]="!testResult.ok">{{ testSummary }}</span>
-                </div>
-              }
-            }
-          }
+        <div class="section-head">
+          <div class="eyebrow">Connection</div>
+          <h2>{{ section === 'details' ? 'Details' : section === 'auth' ? 'Authentication' : 'Test' }}</h2>
         </div>
 
-        <aside class="side-card">
-          <div class="eyebrow">Used by</div>
-          @if (usedBy.length) {
-            <b class="used-count">{{ usedBy.length }} {{ usedBy.length === 1 ? 'policy' : 'policies' }}</b>
-            <ul class="used-list">
-              @for (item of usedBy; track item.id) {
-                <li>{{ item.name }}</li>
+        <div class="details-grid">
+          <div class="details-form">
+            @if (section === 'details') {
+              <label class="field-label" for="conn-title" style="margin-top: 0">Title *</label>
+              <input class="uline" id="conn-title" type="text" [(ngModel)]="title" placeholder="Verra Project Hub"/>
+
+              <label class="field-label" for="conn-name">Name *</label>
+              <input class="uline mono" id="conn-name" type="text" [(ngModel)]="name" [readonly]="!isNew" placeholder="verra-project-hub"/>
+              <div class="hint">
+                Policies refer to the connection by this name, also after import on another instance. It can’t be changed later.
+                Lowercase letters, digits and dashes.
+              </div>
+
+              <label class="field-label" for="conn-url">Base URL *</label>
+              <input class="uline mono" id="conn-url" type="text" [(ngModel)]="baseUrl"/>
+              <div class="hint">
+                HTTPS only. Use the sandbox URL on test instances. Policies add their own paths, such as <span class="mono">/projects</span>.
+              </div>
+
+              <label class="field-label" for="conn-timeout">Timeout</label>
+              <div class="inline centered">
+                <input class="uline short" id="conn-timeout" type="number" min="1" max="60" [(ngModel)]="timeoutSec"/>
+                <span class="muted">seconds</span>
+              </div>
+            }
+
+            @if (section === 'auth') {
+              <div class="auth-grid">
+                @for (item of authMethods; track item.value) {
+                  <button type="button" class="auth-card" [class.on]="method === item.value" (click)="onSelectMethod(item.value)">
+                    <b>{{ item.title }}</b>
+                    <span>{{ item.description }}</span>
+                  </button>
+                }
+              </div>
+
+              @if (method === 'apiKey') {
+                <label class="field-label" for="conn-header">Header name *</label>
+                <input class="uline mono" id="conn-header" type="text" [(ngModel)]="header"/>
               }
-            </ul>
-          } @else {
-            <div class="muted">No policy uses this connection yet.</div>
-          }
-          <div class="eyebrow side-gap">Authentication</div>
-          <div>{{ authLabels[method] }}</div>
-          <div class="eyebrow side-gap">Status</div>
-          @if (status === 'ready') {
-            <span class="pill pill--ok">Ready</span>
-          } @else {
-            <span class="pill pill--wait">Key not set</span>
-          }
-        </aside>
+              @if (method !== 'none') {
+                @if (showKeyInput) {
+                  <label class="field-label" for="conn-key">{{ keyLabel }} *</label>
+                  <div class="key-field">
+                    <input class="uline mono" id="conn-key" [type]="showKey ? 'text' : 'password'" autocomplete="new-password"
+                      [(ngModel)]="key" [placeholder]="'Paste the ' + keyLabel.toLowerCase()"/>
+                    <button type="button" class="reveal" [title]="showKey ? 'Hide' : 'Show'" (click)="showKey = !showKey">
+                      <i class="pi" [class.pi-eye]="!showKey" [class.pi-eye-slash]="showKey"></i>
+                    </button>
+                  </div>
+                  <div class="hint">
+                    Stored in the Secret Manager. It is never shown again or sent to browsers.
+                    @if (targetChanged) {
+                      The stored key is only sent to the URL and header it was saved for, so enter it again.
+                    }
+                  </div>
+                } @else {
+                  <div class="field-label">{{ keyLabel }}</div>
+                  <div class="key-set">
+                    <span class="pill pill--ok"><i class="pi pi-lock"></i> Set</span>
+                    <span class="muted grow">Hidden. It can be replaced, not viewed.</span>
+                    <button type="button" class="link-btn" (click)="onReplaceKey()">Replace</button>
+                  </div>
+                }
+                <div class="field-label">Requests will include</div>
+                <div class="send-preview mono">{{ preview }}</div>
+              } @else {
+                <div class="notice">No key is sent. Use this only for public APIs that need no authentication.</div>
+              }
+            }
+
+            @if (section === 'test') {
+              <p class="section-lead">Sends a GET request through the server with the saved key, exactly like a policy would.</p>
+              @if (isNew) {
+                <div class="notice">Create the connection first, then test it.</div>
+              } @else {
+                <label class="field-label" for="conn-test-path">Path</label>
+                <div class="inline">
+                  <input class="uline mono grow" id="conn-test-path" type="text" [(ngModel)]="testPath"/>
+                  <button type="button" class="send-btn" [disabled]="!canTest" (click)="onTest()">
+                    <i class="pi pi-play"></i> Send
+                  </button>
+                </div>
+                @if (testRunning) {
+                  <div class="hint">Sending request…</div>
+                }
+                @if (testResult) {
+                  <div class="test-result" [class.test-result--ok]="testResult.ok" [class.test-result--bad]="!testResult.ok">
+                    <div class="test-result-title">{{ testResult.ok ? 'Reachable' : 'The request failed' }}</div>
+                    <div class="test-result-hint">{{ testSummary }}</div>
+                  </div>
+                }
+              }
+            }
+          </div>
+
+          <aside class="side-card">
+            <div class="eyebrow">Used by</div>
+            @if (usedBy.length) {
+              <b class="used-count">{{ usedBy.length }} {{ usedBy.length === 1 ? 'policy' : 'policies' }}</b>
+              <ul class="used-list">
+                @for (item of usedBy; track item.id) {
+                  <li>{{ item.name }}</li>
+                }
+              </ul>
+            } @else {
+              <div class="muted">No policy uses this connection yet.</div>
+            }
+            <div class="eyebrow side-gap">Authentication</div>
+            <div>{{ authLabels[method] }}</div>
+            <div class="eyebrow side-gap">Status</div>
+            @if (status === 'ready') {
+              <span class="pill pill--ok">Ready</span>
+            } @else {
+              <span class="pill pill--wait">Key not set</span>
+            }
+          </aside>
+        </div>
       </div>
     </div>
   </div>
