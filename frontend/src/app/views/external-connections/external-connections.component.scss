@@ -13,6 +13,9 @@
 
 .error-line {
     margin: 8px 0;
+    font-family: var(--guardian-font-family, Inter, sans-serif);
+    font-size: 14px;
+    line-height: 1.4;
     padding: 8px 12px;
     border-radius: 8px;
     color: var(--guardian-danger-color, #e53935);
@@ -382,9 +385,11 @@
         color: var(--color-grey-5, #848FA9);
 
         .mono {
-            padding: 0 4px;
+            padding: 1px 5px;
             border-radius: 4px;
-            background: var(--guardian-grey-background, #EFF3F7);
+            font-size: 11.5px;
+            color: var(--guardian-font-color, #23252E);
+            background: color-mix(in srgb, var(--guardian-border-color, #E1E7EF) 70%, transparent);
         }
     }
 
