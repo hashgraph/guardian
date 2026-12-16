@@ -9,7 +9,7 @@
  * Usage:
  *   node scripts/solo-network.mjs up       # deploys the network, writes .solo/solo.env
  *   node scripts/solo-network.mjs down     # destroys the network and removes .solo/, keeping the image cache
- *   node scripts/solo-network.mjs destroy  # destroys the network and removes all of .solo(), image cache included
+ *   node scripts/solo-network.mjs destroy  # destroys the network and removes all from .solo/, image cache included
  *
  * After `up`, load the variables before starting Guardian and before ./entrypoint.sh:
  *   set -a; source .solo/solo.env; set +a

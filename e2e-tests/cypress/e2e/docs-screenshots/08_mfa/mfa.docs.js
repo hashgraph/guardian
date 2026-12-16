@@ -41,6 +41,7 @@ const profileMasks = {
 const shownCodes = ['482913', '730562', '194807', '625139', '807465', '351278', '946520', '273841', '518694', '760315'];
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const TOTP_STEP_MS = 30000;
 
 /* eslint-disable no-bitwise -- the TOTP of the service is defined over bit operations */
 function base32Decode(secret) {
@@ -64,7 +65,7 @@ function base32Decode(secret) {
 // The TOTP of the service (time2fa): SHA-1, six digits, a 30 s step, the code of the step running now.
 async function totpCode(secret) {
     const message = new Uint8Array(8);
-    new DataView(message.buffer).setUint32(4, Math.floor(Date.now() / 30000));
+    new DataView(message.buffer).setUint32(4, Math.floor(Date.now() / TOTP_STEP_MS));
     const key = await crypto.subtle.importKey('raw', base32Decode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
     const hmac = new Uint8Array(await crypto.subtle.sign('HMAC', key, message));
     const offset = hmac[hmac.length - 1] & 0x0f;
@@ -74,9 +75,10 @@ async function totpCode(secret) {
 /* eslint-enable no-bitwise */
 
 // A code is valid only inside its step: submit it while at least ten seconds of the step are left.
-const inFreshStep = () => cy.then(() => new Cypress.Promise((resolve) => {
+// The wait can last up to ten seconds, as long as the default command timeout: allow a whole step.
+const inFreshStep = () => cy.then({ timeout: TOTP_STEP_MS }, () => new Cypress.Promise((resolve) => {
     const wait = () => {
-        if (Math.floor(Date.now() / 1000) % 30 < 20) {
+        if (Date.now() % TOTP_STEP_MS < TOTP_STEP_MS - 10000) {
             resolve();
         } else {
             setTimeout(wait, 250);
