@@ -1,5 +1,5 @@
 import {
-    dataSourceProblems, emptyDataSource, exportFileName, fieldsSummary, importDataSources, newParameter, optionsFromResponse,
+    connectionMapping, dataSourceProblems, defaultConnectionChoices, emptyDataSource, exportFileName, fieldsSummary, importDataSources, newParameter, optionsFromResponse,
     parameterInput, parseImport, pickFromResponse, requestLine, responseTree, serializeExport, setParameterInput,
     setParameterUse, toggleField, usedBy
 } from './data-source-form';
@@ -210,5 +210,23 @@ describe('exportFileName', () => {
         expect(exportFileName('Verra projects')).toBe('verra-projects.data-source.json');
         expect(exportFileName('  ')).toBe('data-source.data-source.json');
         expect(exportFileName('A/B: c')).toBe('a-b-c.data-source.json');
+    });
+});
+
+describe('import connections', () => {
+    const rows = [
+        { name: 'found', dataSources: 1, blocks: 1, exists: true },
+        { name: 'missing', dataSources: 2, blocks: 3, exists: false }
+    ];
+    it('binds a connection that exists to itself and leaves a missing one unbound by default', () => {
+        const choices = defaultConnectionChoices(rows);
+        expect(choices).toEqual({ found: 'found', missing: '' });
+        expect(connectionMapping(rows, choices)).toEqual({ found: 'found' });
+    });
+    it('maps a missing connection to the one the user picked', () => {
+        expect(connectionMapping(rows, { missing: 'sandbox' })).toEqual({ found: 'found', missing: 'sandbox' });
+    });
+    it('lists nothing for a policy without connections', () => {
+        expect(connectionMapping([], {})).toEqual({});
     });
 });

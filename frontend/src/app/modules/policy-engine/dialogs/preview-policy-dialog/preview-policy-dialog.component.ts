@@ -2,6 +2,9 @@ import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/co
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ToolsService } from 'src/app/services/tools.service';
+import { ExternalConnectionsService } from 'src/app/services/external-connections.service';
+import { IExternalConnection } from '@guardian/interfaces';
+import { connectionMapping, defaultConnectionChoices, IImportConnection } from '../../policy-configuration/data-sources/data-source-form';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 import { SearchToolDialog } from '../search-tool-dialog/search-tool-dialog.component';
@@ -29,7 +32,7 @@ interface PreviewItem {
     version?: string;
 }
 
-type PreviewSection = 'schemas' | 'tools' | 'templates' | 'tokens' | 'formulas' | 'errors';
+type PreviewSection = 'schemas' | 'tools' | 'templates' | 'connections' | 'tokens' | 'formulas' | 'errors';
 
 /** Two rows of chips; the schema list is clamped to this height until expanded. */
 const CHIP_LIST_CLAMP_HEIGHT = 60;
@@ -72,6 +75,9 @@ export class PreviewPolicyDialog {
     public schemaTemplateSnapshots: any[] = [];
     public validSchemaTemplate: boolean = true;
     public importRecords: boolean = false;
+    public connections: IImportConnection[] = [];
+    public connectionChoices: { [name: string]: string } = {};
+    public availableConnections: IExternalConnection[] = [];
     public canImportRecords: boolean = false;
     private _destroy$ = new Subject<void>();
     private _destroyMap: any = {};
@@ -82,6 +88,7 @@ export class PreviewPolicyDialog {
         schemas: true,
         tools: true,
         templates: true,
+        connections: true,
         tokens: false,
         formulas: false,
         errors: true,
@@ -147,6 +154,7 @@ export class PreviewPolicyDialog {
         public ref: DynamicDialogRef,
         private toolsService: ToolsService,
         private schemaTemplatesService: SchemaTemplatesService,
+        private connectionsService: ExternalConnectionsService,
         private dialogService: DialogService,
         private cdr: ChangeDetectorRef,
         public config: DynamicDialogConfig
@@ -174,6 +182,11 @@ export class PreviewPolicyDialog {
                 .map((binding: any) => this.buildSchemaTemplateRow(binding));
             this.updateSchemaTemplateStatus();
             this.canImportRecords = !!importFile.withRecords;
+            this.connections = importFile.connections || [];
+            this.connectionChoices = defaultConnectionChoices(this.connections);
+            if (this.connections.some((c) => !c.exists)) {
+                this.loadConnections();
+            }
             for (const toolConfigs of this.toolConfigs) {
                 this.toolForm.addControl(
                     toolConfigs.messageId,
@@ -230,6 +243,22 @@ export class PreviewPolicyDialog {
         this.policies = this.config.data.policies || [];
     }
 
+    /**
+     * Connections of this instance to choose from. A user who may not read them just gets no choice: the connection
+     * stays unbound and the import goes on.
+     */
+    private loadConnections(): void {
+        this.connectionsService.list().pipe(takeUntil(this._destroy$)).subscribe((list) => {
+            this.availableConnections = list || [];
+        }, () => {
+            this.availableConnections = [];
+        });
+    }
+
+    public get connectionsAttentionCount(): number {
+        return this.connections.filter((c) => !c.exists && !this.connectionChoices[c.name]).length;
+    }
+
     private toItems(list: any[] | undefined): PreviewItem[] {
         return (list || []).map((item: any) => ({ name: item.name, version: item.version }));
     }
@@ -245,6 +274,9 @@ export class PreviewPolicyDialog {
         }
         if (section === 'templates') {
             return this.templatesAttentionCount > 0;
+        }
+        if (section === 'connections') {
+            return this.connectionsAttentionCount > 0;
         }
         return false;
     }
@@ -423,6 +455,7 @@ export class PreviewPolicyDialog {
             versionOfTopicId: this.versionOfTopicId,
             tools: this.toolForm?.value,
             schemaTemplates: this.getSchemaTemplateMetadataMap(),
+            connections: connectionMapping(this.connections, this.connectionChoices),
             demo: this.mode === 'demo',
             importRecords: this.canImportRecords ? this.importRecords : false,
             originalTracking: this.originalTracking
@@ -434,6 +467,7 @@ export class PreviewPolicyDialog {
             messageId,
             tools: this.toolForm?.value,
             schemaTemplates: this.getSchemaTemplateMetadataMap(),
+            connections: connectionMapping(this.connections, this.connectionChoices),
         });
     }
 

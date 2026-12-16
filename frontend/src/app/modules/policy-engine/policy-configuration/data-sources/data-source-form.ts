@@ -362,3 +362,42 @@ export function exportFileName(name: string): string {
     const slug = (name || 'data-source').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     return `${slug || 'data-source'}.data-source.json`;
 }
+
+/**
+ * A connection that an imported policy uses, as the import preview lists it
+ */
+export interface IImportConnection {
+    name: string;
+    dataSources: number;
+    blocks: number;
+    exists: boolean;
+}
+
+/**
+ * The connections the user chose in the import preview, for the import metadata: a connection that is missing here
+ * and left unbound is not listed; one that exists here is bound to itself unless another was chosen
+ * @param rows Connections used by the policy
+ * @param choices Chosen connection by name in the policy; an empty value leaves it unbound
+ */
+export function connectionMapping(rows: IImportConnection[], choices: { [name: string]: string }): { [name: string]: string } {
+    const mapping: { [name: string]: string } = {};
+    for (const row of rows) {
+        const chosen = choices[row.name] ?? (row.exists ? row.name : '');
+        if (chosen) {
+            mapping[row.name] = chosen;
+        }
+    }
+    return mapping;
+}
+
+/**
+ * Default choice of each connection: the one of the same name if it exists here, otherwise unbound
+ * @param rows Connections used by the policy
+ */
+export function defaultConnectionChoices(rows: IImportConnection[]): { [name: string]: string } {
+    const choices: { [name: string]: string } = {};
+    for (const row of rows) {
+        choices[row.name] = row.exists ? row.name : '';
+    }
+    return choices;
+}

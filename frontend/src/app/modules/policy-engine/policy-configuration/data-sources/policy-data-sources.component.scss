@@ -4,13 +4,13 @@ $primary: var(--guardian-primary-color, #4169E2);
 
 :host {
     display: block;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--guardian-font-family, Inter, sans-serif);
     font-weight: 400;
     color: var(--guardian-font-color, #23252E);
 }
 
 .mono {
-    font-family: var(--guardian-mono-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-family: var(--font-mono, monospace);
 }
 
 .muted {

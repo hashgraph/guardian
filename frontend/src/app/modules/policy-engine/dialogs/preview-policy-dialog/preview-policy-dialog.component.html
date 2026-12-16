@@ -130,6 +130,39 @@
             </div>
           </div>
         }
+        @if (connections.length) {
+          <div class="section">
+            <ng-container *ngTemplateOutlet="sectionHeader; context: { section: 'connections', title: 'Connections', count: connections.length, attention: connectionsAttentionCount }"></ng-container>
+            <div class="section-body" [class.section-body--hidden]="!isSectionOpen('connections')">
+              <div class="connections-lead">
+                Connections and their keys are not exported with the policy. Choose which connection on this instance each one should use. The data sources themselves come with the policy.
+              </div>
+              @for (row of connections; track row.name) {
+                <div class="connection-row">
+                  <div class="connection-info">
+                    <span class="connection-name">{{ row.name }}</span>
+                    <small>{{ row.dataSources }} {{ row.dataSources === 1 ? 'data source' : 'data sources' }} · {{ row.blocks }} {{ row.blocks === 1 ? 'block' : 'blocks' }}</small>
+                  </div>
+                  @if (row.exists) {
+                    <span class="connection-pill connection-pill--ok"><i class="pi pi-check"></i> Exists here</span>
+                  } @else {
+                    <select class="connection-select" [id]="'connection-' + row.name" [(ngModel)]="connectionChoices[row.name]">
+                      <option value="">Leave unbound</option>
+                      @for (item of availableConnections; track item.name) {
+                        <option [value]="item.name">{{ item.title }} · {{ item.name }}</option>
+                      }
+                    </select>
+                  }
+                </div>
+                @if (!row.exists && !connectionChoices[row.name]) {
+                  <div class="connection-warning">
+                    The policy will import, but its data sources will not return records until a Standard Registry adds this connection. Validation will list the affected blocks.
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
         @if (tokens.length) {
           <ng-container *ngTemplateOutlet="chipSection; context: { section: 'tokens', title: 'Tokens', items: tokens }"></ng-container>
         }
