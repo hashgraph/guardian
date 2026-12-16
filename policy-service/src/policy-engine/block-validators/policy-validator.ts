@@ -1,4 +1,5 @@
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { validateExternalDataSources } from './external-data-validation.js';
 import { Policy } from '@guardian/common/entity/policy';
 import { PolicyTool } from '@guardian/common/entity/tool';
 import { ISchema, ModuleStatus, SchemaEntity, IgnoreRule, computeReachability, buildMessagesForValidator, getPolicyDocumentationIssues } from '@guardian/interfaces';
@@ -164,6 +165,13 @@ export class PolicyValidator {
             for (const issue of getPolicyDocumentationIssues(policy.config, policy.policyDocumentation)) {
                 this.warnings.push(issue.message);
             }
+
+            // Data sources: invalid ones are errors, a missing connection only a warning
+            const external = await validateExternalDataSources(policy.config);
+            for (const message of external.errors) {
+                this.addError(message);
+            }
+            this.warnings.push(...external.warnings);
 
             const reachabilityPerBlock = this.getReachability();
 

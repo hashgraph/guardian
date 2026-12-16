@@ -62,8 +62,11 @@ import {
     MigrationRunStatus,
     MintTransactionStatus,
     TokenType,
-    IPolicyDocumentationEntry
+    IPolicyDocumentationEntry,
+    WorkerTaskType
 } from '@guardian/interfaces';
+import { Workers } from '@guardian/common/helpers/workers';
+import { tryDataSource } from './try-data-source.js';
 import { AccountId, PrivateKey } from '@hiero-ledger/sdk';
 import { NatsConnection } from 'nats';
 import { createHash } from 'node:crypto';
@@ -1857,6 +1860,23 @@ export class PolicyEngineService {
                         results,
                         policy: model
                     });
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    return new MessageError(error);
+                }
+            });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.TRY_DATA_SOURCE,
+            async (msg: any): Promise<IMessageResponse<any>> => {
+                try {
+                    return new MessageResponse(await tryDataSource(msg, {
+                        getPolicy: (policyId) => DatabaseServer.getPolicyById(policyId),
+                        access: (policy, owner) => this.policyEngine.accessPolicy(policy, owner, 'update'),
+                        send: (task) => new Workers().addNonRetryableTask({
+                            type: WorkerTaskType.HTTP_REQUEST,
+                            data: { payload: task }
+                        }, { priority: 10 })
+                    }));
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                     return new MessageError(error);

@@ -2574,6 +2574,55 @@ export class PolicyApi {
     }
 
     /**
+     * Try a data source
+     */
+    @Post('/:policyId/data-sources/try')
+    @Auth(Permissions.POLICIES_POLICY_UPDATE)
+    @ApiOperation({
+        summary: 'Sends a request of a data source as it is edited.',
+        description: 'Builds the request of an unsaved data source with the sample filter values and sends it through the server with the key of its connection. Draft and dry-run policies only. The answer is never cached; the body is cut to a preview. Requires the permission to update policies.'
+    })
+    @ApiParam({
+        name: 'policyId',
+        type: String,
+        description: 'Policy Identifier',
+        required: true,
+        example: Examples.DB_ID
+    })
+    @ApiBody({
+        description: 'Data source and sample values: { dataSource, bindings?, filters?, page?, pageSize? }.',
+        schema: { type: 'object' }
+    })
+    @ApiOkResponse({
+        description: 'Request, status, content type, a preview of the body and the time of the answer.',
+        schema: { type: 'object' }
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { statusCode: 500, message: 'Error message' }
+    })
+    @ApiExtraModels(InternalServerErrorDTO)
+    @HttpCode(HttpStatus.OK)
+    async tryDataSource(
+        @AuthUser() user: IAuthUser,
+        @Param('policyId') policyId: string,
+        @Body() body: any
+    ): Promise<any> {
+        try {
+            const { dataSource, bindings, filters, page, pageSize } = body || {};
+            if (!dataSource || typeof dataSource !== 'object') {
+                throw new HttpException('The data source is required', HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+            return await new PolicyEngine().tryDataSource(
+                new EntityOwner(user), policyId, { dataSource, bindings, filters, page, pageSize }
+            );
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+    }
+
+    /**
      * Disconnect
      */
     @Put('/:policyId/disconnect')

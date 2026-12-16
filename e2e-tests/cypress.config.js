@@ -119,6 +119,7 @@ module.exports = defineConfig({
             'cypress/e2e/api-tests/025_policy_labels/*.cy.js',
             'cypress/e2e/api-tests/026_remote_policy/*.cy.js',
             'cypress/e2e/api-tests/031_external_connections/*.cy.js',
+            'cypress/e2e/api-tests/032_external_data_sources/*.cy.js',
             'cypress/e2e/dr-test/*.cy.js',
             'cypress/e2e/ui-tests/specs/00_account_creating/*.cy.js',
             'cypress/e2e/ui-tests/specs/00_account_registration/*.cy.js',
