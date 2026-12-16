@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Creates (`up`) or removes (`down`) a throwaway local Hiero network with Solo, so the e2e suite
- * can run without testnet and without spending HBAR. Solo is pinned and run through npx, and its
- * state lives in e2e-tests/.solo, so a globally installed Solo and ~/.solo are never touched.
+ * Creates (`up`), removes (`down`) or fully resets (`destroy`) a throwaway local Hiero network with
+ * Solo, so the e2e suite can run without testnet and without spending HBAR. Solo is pinned and run
+ * through npx, and its state lives in e2e-tests/.solo, so a globally installed Solo and ~/.solo are
+ * never touched. `down` keeps the image cache under .solo, so the next `up` does not pull the
+ * images again; `destroy` removes it too.
  *
  * Usage:
- *   node scripts/solo-network.mjs up      # deploys the network, writes .solo/solo.env
- *   node scripts/solo-network.mjs down    # destroys the network and removes .solo/
+ *   node scripts/solo-network.mjs up       # deploys the network, writes .solo/solo.env
+ *   node scripts/solo-network.mjs down     # destroys the network and removes .solo/, keeping the image cache
+ *   node scripts/solo-network.mjs destroy  # destroys the network and removes all of .solo(), image cache included
  *
  * After `up`, load the variables before starting Guardian and before ./entrypoint.sh:
  *   set -a; source .solo/solo.env; set +a
@@ -104,10 +107,6 @@ function succeeds(command, args) {
 
 function soloCommand(args) {
     return ['npx', ['--yes', `@hiero-ledger/solo@${SOLO_VERSION}`, ...args], { env: { ...process.env, SOLO_HOME: soloHome } }];
-}
-
-function runSolo(args) {
-    run(...soloCommand(args));
 }
 
 /** Absolute path of the optional extra CA bundle, undefined when none is configured. */
@@ -284,26 +283,64 @@ async function up() {
     console.log(`  set -a; source ${path.relative(process.cwd(), soloEnvFile)}; set +a`);
 }
 
-function down() {
-    let destroyError;
-    try {
-        runSolo(['one-shot', 'single', 'destroy', '--quiet-mode']);
-    } catch (error) {
-        destroyError = error;
-        console.error(`solo destroy failed, deleting the cluster anyway: ${error.message}`);
-    }
-    // destroy leaves the kind cluster behind.
-    run('kind', ['delete', 'cluster', '--name', KIND_CLUSTER_NAME]);
+/** Solo's image cache and its warm-up marker: what `down` keeps, so the next `up` does not pull the images again. */
+function imageCacheStatePaths() {
+    return [path.join(soloHome, 'cache'), path.join(soloHome, 'image-cache-warm-up.json')];
+}
 
+/**
+ * Deletes `stateDir`, sparing the `keptPaths` inside it. When no kept path exists, the directory
+ * itself is removed, as it is by a full reset.
+ */
+export function removeSoloState(stateDir, keptPaths = []) {
+    const resolved = path.resolve(stateDir);
+    const kept = keptPaths.map((keptPath) => path.resolve(keptPath)).filter((keptPath) => fs.existsSync(keptPath));
+    if (kept.length === 0) {
+        fs.rmSync(resolved, { recursive: true, force: true });
+        return;
+    }
+    removeEntriesExcept(resolved, kept);
+}
+
+/** Deletes every entry of `dir` except the `kept` paths and the directories leading to them. */
+function removeEntriesExcept(dir, kept) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const entryPath = path.join(dir, entry.name);
+        if (kept.includes(entryPath)) {
+            continue;
+        }
+        if (entry.isDirectory() && kept.some((keptPath) => keptPath.startsWith(entryPath + path.sep))) {
+            removeEntriesExcept(entryPath, kept);
+            continue;
+        }
+        fs.rmSync(entryPath, { recursive: true, force: true });
+    }
+}
+
+function removeState(keptPaths = []) {
     const resolved = path.resolve(soloStateDir);
     if (path.dirname(resolved) !== e2eRoot) {
         throw new Error(`Refusing to remove ${resolved}: it is not directly inside ${e2eRoot}`);
     }
-    fs.rmSync(resolved, { recursive: true, force: true });
+    removeSoloState(resolved, keptPaths);
+}
 
-    if (destroyError) {
-        throw destroyError;
-    }
+/**
+ * Deletes the kind cluster and the Solo state. Solo's own `one-shot single destroy` is not run:
+ * it only uninstalls the Helm releases inside the cluster and removes the records from .solo,
+ * both of which the cluster deletion and the state removal below take care of anyway.
+ */
+function tearDown(keptStatePaths = []) {
+    run('kind', ['delete', 'cluster', '--name', KIND_CLUSTER_NAME]);
+    removeState(keptStatePaths);
+}
+
+function down() {
+    tearDown(imageCacheStatePaths());
+}
+
+function destroy() {
+    tearDown();
 }
 
 async function main(command) {
@@ -312,8 +349,10 @@ async function main(command) {
             return up();
         case 'down':
             return down();
+        case 'destroy':
+            return destroy();
         default:
-            throw new Error('Usage: solo-network.mjs up|down');
+            throw new Error('Usage: solo-network.mjs up|down|destroy');
     }
 }
 
