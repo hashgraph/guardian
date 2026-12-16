@@ -32,6 +32,8 @@ import { RelayerAccountsService } from './api/relayer-accounts.js';
 import { OrganizationService } from './api/organization-service.js';
 import { DEFAULT_MONGO } from '#constants';
 
+SecretManager.defaultType();
+
 Promise.all([
     Migration({
         ...COMMON_CONNECTION_CONFIG,

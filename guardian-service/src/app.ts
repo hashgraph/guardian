@@ -79,6 +79,8 @@ import { schemaTemplatesAPI } from './api/schema-template.service.js';
 
 export const obj = {};
 
+SecretManager.defaultType();
+
 Promise.all([
     Migration({
         ...COMMON_CONNECTION_CONFIG,

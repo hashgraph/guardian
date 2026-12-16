@@ -15,16 +15,21 @@ import { GcpSecretManager } from './gcp/gcp-secret-manager.js';
  */
 export class SecretManager {
     /**
-     * Get default secret manager type set in environment variable SECRET_MANAGER, or OLD_STYLE (the auth-service vault) when it is unset or not a known type
+     * Get the configured secret manager type, defaulting to the database vault when unset or empty
      * @returns default secret manager type
      */
     static defaultType(): SecretManagerType {
-        const typeFromEnv = process.env.SECRET_MANAGER as SecretManagerType
-        if (typeFromEnv && Object.values(SecretManagerType).includes(typeFromEnv)) {
-            return typeFromEnv
-        } else {
-            return SecretManagerType.OLD_STYLE
+        const configuredType = process.env.SECRET_MANAGER;
+        if (!configuredType) {
+            return SecretManagerType.OLD_STYLE;
         }
+
+        const validTypes = Object.values(SecretManagerType);
+        const secretManagerType = validTypes.find((type) => type === configuredType);
+        if (!secretManagerType) {
+            throw new Error(`Invalid Secret Manager Type for SECRET_MANAGER. Valid values: ${validTypes.join(', ')}, or leave it empty for the database vault`);
+        }
+        return secretManagerType;
     }
 
     /**
