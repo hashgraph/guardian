@@ -67,19 +67,25 @@
                 [class.guardian-list-row]="user.SETTINGS_CONNECTIONS_UPDATE"
                 (click)="onEdit(row)">
                 <td class="row-cell-text" style="min-width: 200px;">
-                  <span class="text-truncate conn-title">{{ row.title }}</span>
-                  <div class="mono muted">{{ row.name }}</div>
+                  <div class="cell-stack">
+                    <span class="conn-title">{{ row.title }}</span>
+                    <span class="conn-sub mono">{{ row.name }}</span>
+                  </div>
                 </td>
                 <td class="row-cell-text mono" style="min-width: 260px;">{{ row.baseUrl }}</td>
                 <td class="row-cell-text" style="min-width: 180px;">
-                  {{ authLabel(row) }}
-                  <div class="muted small">{{ authDetail(row) }}</div>
+                  <div class="cell-stack">
+                    <span>{{ authLabel(row) }}</span>
+                    @if (authDetail(row)) {
+                      <span class="conn-sub">{{ authDetail(row) }}</span>
+                    }
+                  </div>
                 </td>
                 <td class="row-cell-text" style="min-width: 100px; width: 100px;">
                   @if (hasKey(row)) {
-                    <span class="pill pill--ok">Set</span>
+                    <span class="pill pill--ok pill--dot">Set</span>
                   } @else {
-                    <span class="pill pill--wait">Not set</span>
+                    <span class="pill pill--wait pill--dot">Not set</span>
                   }
                 </td>
                 <td class="row-cell-text" style="min-width: 120px; width: 120px;">
@@ -174,15 +180,14 @@
       </nav>
 
       <div class="edit-body">
-        <div class="section-head">
-          <div class="eyebrow">Connection</div>
-          <h2>{{ section === 'details' ? 'Details' : section === 'auth' ? 'Authentication' : 'Test' }}</h2>
-        </div>
-
         <div class="details-grid">
           <div class="details-form">
+            <div class="section-head">
+              <div class="eyebrow">Connection</div>
+              <h2>{{ section === 'details' ? 'Details' : section === 'auth' ? 'Authentication' : 'Test' }}</h2>
+            </div>
             @if (section === 'details') {
-              <label class="field-label" for="conn-title" style="margin-top: 0">Title *</label>
+              <label class="field-label" for="conn-title">Title *</label>
               <input class="uline" id="conn-title" type="text" [(ngModel)]="title" placeholder="Verra Project Hub"/>
 
               <label class="field-label" for="conn-name">Name *</label>
@@ -291,9 +296,9 @@
             <div>{{ authLabels[method] }}</div>
             <div class="eyebrow side-gap">Status</div>
             @if (status === 'ready') {
-              <span class="pill pill--ok">Ready</span>
+              <span class="pill pill--ok pill--dot">Ready</span>
             } @else {
-              <span class="pill pill--wait">Key not set</span>
+              <span class="pill pill--wait pill--dot">Key not set</span>
             }
           </aside>
         </div>
