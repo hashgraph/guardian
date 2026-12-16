@@ -59,6 +59,20 @@ export interface ICredentialedRequestDeps {
     assertHost?: (url: string) => Promise<void>;
 }
 
+const LOCAL_AGENTS = { http: new http.Agent(), https: new https.Agent() };
+let publicAgents: { http: http.Agent, https: https.Agent } | null = null;
+
+/**
+ * Agents that connect only to the address that passed the check (no DNS rebinding), created once
+ */
+function getPublicAgents() {
+    publicAgents ??= {
+        http: new http.Agent({ lookup: publicLookup }),
+        https: new https.Agent({ lookup: publicLookup })
+    };
+    return publicAgents;
+}
+
 type Strategy = (headers: { [name: string]: string }, auth: any, key: string) => void;
 
 /**
@@ -150,7 +164,7 @@ export async function executeCredentialedRequest(
     const send = deps.http || axios;
     let response: any;
     try {
-        const agentOptions = externalConnectionsAllowLocal() ? {} : { lookup: publicLookup };
+        const agents = externalConnectionsAllowLocal() ? LOCAL_AGENTS : getPublicAgents();
         response = await send({
             method: 'GET',
             url,
@@ -158,8 +172,8 @@ export async function executeCredentialedRequest(
             timeout: secret.timeoutMs || DEFAULT_TIMEOUT_MS,
             maxRedirects: 0,
             // the connection is made to the address that passed the check (no DNS rebinding)
-            httpAgent: new http.Agent(agentOptions),
-            httpsAgent: new https.Agent(agentOptions),
+            httpAgent: agents.http,
+            httpsAgent: agents.https,
             maxContentLength: cap,
             maxBodyLength: cap,
             responseType: 'text',

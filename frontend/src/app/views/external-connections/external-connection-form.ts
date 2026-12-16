@@ -1,4 +1,4 @@
-import { IExternalAuth } from '@guardian/interfaces';
+import { ExternalDataErrorCode, IExternalAuth } from '@guardian/interfaces';
 
 export type AuthMethod = 'apiKey' | 'bearer' | 'none';
 
@@ -88,19 +88,19 @@ export function friendlyError(message: string | undefined | null): string {
     if (/Blocked request to private IP address/.test(text)) {
         return 'The Base URL points to a private or local address, which is not allowed.';
     }
-    if (/^unavailable: the request timed out/.test(text)) {
+    if (text.startsWith(`${ExternalDataErrorCode.Unavailable}: the request timed out`)) {
         return 'The server did not answer in time. Try again or raise the timeout.';
     }
-    if (/^unavailable:/.test(text)) {
+    if (text.startsWith(`${ExternalDataErrorCode.Unavailable}:`)) {
         return 'The server could not be reached. Check the Base URL.';
     }
-    if (/^credential-missing/.test(text)) {
+    if (text.startsWith(ExternalDataErrorCode.CredentialMissing)) {
         return 'The key of this connection is not set.';
     }
-    if (/^connection-missing/.test(text)) {
+    if (text.startsWith(ExternalDataErrorCode.ConnectionMissing)) {
         return 'The connection is not available. Save it first.';
     }
-    if (/^bad-response: the response is too large/.test(text)) {
+    if (text.startsWith(`${ExternalDataErrorCode.BadResponse}: the response is too large`)) {
         return 'The response is too large to read.';
     }
     return text.replace(/^[a-z]+(-[a-z]+)*: /, '');

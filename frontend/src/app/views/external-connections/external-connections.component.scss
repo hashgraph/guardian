@@ -48,24 +48,15 @@
     .conn-sub {
         font-size: 12px;
         color: var(--color-grey-5, #848FA9);
-
-        &.mono {
-            font-family: 'Roboto Mono', ui-monospace, monospace;
-        }
     }
 }
 
 .table-container td.mono {
-    font-family: 'Roboto Mono', ui-monospace, monospace;
     font-size: 13px;
 }
 
 .muted {
     color: var(--color-grey-5, #848fa9);
-}
-
-.small {
-    font-size: 12px;
 }
 
 .grow {
@@ -171,10 +162,6 @@
         background: #fff1d6;
     }
 
-    &--bad {
-        color: #b3261e;
-        background: #fdeceb;
-    }
 }
 
 .row-operations {

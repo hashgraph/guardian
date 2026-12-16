@@ -82,17 +82,32 @@ export async function assertPublicHost(url: string): Promise<void> {
         return;
     }
 
-    let addresses: { address: string, family: number }[];
     try {
-        addresses = await dns.lookup(hostname, { all: true });
+        await resolvePublic(hostname);
     } catch (error) {
+        if (error instanceof BlockedAddressError) {
+            throw error;
+        }
         throw new Error(`Failed to resolve host "${hostname}": ${error.message}`);
     }
-    for (const { address, family } of addresses) {
-        if (isPrivateIP(address, family)) {
-            throw new Error(`Blocked request to private IP address: ${address}`);
-        }
+}
+
+class BlockedAddressError extends Error {
+}
+
+/**
+ * Resolves the host and returns all its addresses. Throws if any of them is private.
+ *
+ * @param hostname - Host to resolve
+ * @param options - Options of dns.lookup
+ */
+async function resolvePublic(hostname: string, options: any = {}): Promise<{ address: string, family: number }[]> {
+    const addresses = await dns.lookup(hostname, { ...options, all: true } as any) as any as { address: string, family: number }[];
+    const blocked = addresses.find((a) => isPrivateIP(a.address, a.family));
+    if (blocked) {
+        throw new BlockedAddressError(`Blocked request to private IP address: ${blocked.address}`);
     }
+    return addresses;
 }
 
 /**
@@ -106,12 +121,7 @@ export async function assertPublicHost(url: string): Promise<void> {
  */
 export function publicLookup(hostname: string, options: any, callback: (...args: any[]) => void): void {
     const opts = typeof options === 'object' && options ? options : {};
-    dns.lookup(hostname, { ...opts, all: true } as any).then((addresses: any) => {
-        const blocked = addresses.find((a: any) => isPrivateIP(a.address, a.family));
-        if (blocked) {
-            callback(new Error(`Blocked request to private IP address: ${blocked.address}`));
-            return;
-        }
+    resolvePublic(hostname, opts).then((addresses) => {
         if (opts.all) {
             callback(null, addresses);
         } else {

@@ -12,11 +12,10 @@ import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
  */
 function split(body: any): { connection: any, key?: string } {
     const { name, title, baseUrl, auth, timeoutMs, key } = body || {};
-    if (key !== undefined && key !== null && key !== '') {
-        // the key goes into a header: a string without line breaks or other control characters
-        if (typeof key !== 'string' || key.length > 4096 || /[\u0000-\u001f\u007f]/.test(key)) {
-            throw new HttpException('The key must be a text of up to 4096 characters without control characters', HttpStatus.UNPROCESSABLE_ENTITY);
-        }
+    // the key goes into a header: a string without line breaks or other control characters
+    if (key !== undefined && key !== null && key !== ''
+        && (typeof key !== 'string' || key.length > 4096 || /[\u0000-\u001f\u007f]/.test(key))) {
+        throw new HttpException('The key must be a text of up to 4096 characters without control characters', HttpStatus.UNPROCESSABLE_ENTITY);
     }
     return { connection: { name, title, baseUrl, auth, timeoutMs }, key };
 }
