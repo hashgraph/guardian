@@ -1,6 +1,6 @@
 import { Singleton } from '../helpers/decorators/singleton.js';
 import { ApplicationStates, AuthEvents, GenerateUUIDv4, IOwner, MessageAPI, UserRole } from '@guardian/interfaces';
-import { AuthenticatedRequest, IAuthUser, ProviderAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { AuthenticatedRequest, IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { NatsService } from '@guardian/common/mq/nats-service';
 import { Injectable } from '@nestjs/common';
 import { AccountsSessionResponseDTO, RoleDTO } from '#middlewares';
@@ -271,10 +271,6 @@ export class Users extends NatsService {
         catch {
             return ApplicationStates.STOPPED;
         }
-    }
-
-    public async generateNewUserTokenBasedOnExternalUserProvider(userProvider: ProviderAuthUser): Promise<any> {
-        return await this.request(AuthEvents.GENERATE_NEW_TOKEN_BASED_ON_USER_PROVIDER, { ...userProvider, userId: null });
     }
 
     /**
@@ -798,9 +794,5 @@ export class UsersService {
      */
     public async getStatus(): Promise<ApplicationStates> {
         return await this.users.getStatus();
-    }
-
-    public async generateNewUserTokenBasedOnExternalUserProvider(userProvider: ProviderAuthUser): Promise<any> {
-        return await this.users.generateNewUserTokenBasedOnExternalUserProvider(userProvider);
     }
 }
