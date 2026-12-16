@@ -144,6 +144,109 @@ describe('IPFSLinkComponent file opening', () => {
         expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
     });
 
+    for (const [value, safe] of [['k2jmtxrwe0fy2wri9lvfrx9ef78j7kp1ur47ti5cx39o84w8nuf1d5p6', cid], ['f01701220157c73d58f6a9a335e1a5074b6337da125c513d672b66ae04ccc203ad1563b1a', cid], ['bafkqaaa', 'bafkqaaa'], [cid.toUpperCase(), cid]]) {
+        for (const url of [value, `ipfs://${value}`, `https://gateway.example/ipfs/${value}`]) {
+            for (const dryRun of [false, true]) {
+                it(`reads ${url} through the backend with dryRun=${dryRun}`, () => {
+                    const { component, ipfs, open } = build(url, dryRun);
+                    component.openFile();
+                    expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith(safe);
+                    expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
+                    expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+                });
+            }
+        }
+    }
+
+    it('sends a bare base64 CID with a slash in its standard form', () => {
+        const { component, ipfs } = build('mAVUSIOwxaC/eVhkXlS/3inqK3v/Q/rw3LdJocZFsRsYwOBtF', false);
+        component.openFile();
+        expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith('bafkreihmgfuc7xswdelzkl7xrj5ivxx72d7lynzn2juhdelmi3ddaoa3iu');
+    });
+
+    const encodedBase64Cid = encodeURIComponent('mAVUSIOwxaC/eVhkXlS/3inqK3v/Q/rw3LdJocZFsRsYwOBtF');
+    const ipfsAddresses = [
+        [`ipfs://${encodedBase64Cid}`, 'bafkreihmgfuc7xswdelzkl7xrj5ivxx72d7lynzn2juhdelmi3ddaoa3iu'],
+        [`https://gateway.example/ipfs/${encodedBase64Cid}`, 'bafkreihmgfuc7xswdelzkl7xrj5ivxx72d7lynzn2juhdelmi3ddaoa3iu'],
+        [`https://gateway.example/%69pfs/${cid}`, cid],
+        [`IPFS://${cid}`, cid],
+    ];
+    for (const [url, expectedCid] of ipfsAddresses) {
+        for (const dryRun of [false, true]) {
+            it(`opens ${url} through the backend with dryRun=${dryRun}`, () => {
+                const { component, ipfs, open } = build(url, dryRun);
+                component.openFile();
+                expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+                expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith(expectedCid);
+                expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
+            });
+        }
+    }
+
+    for (const url of ['https://example.com/doc.pdf', 'http://example.com/doc.pdf?x=1', 'HTTPS://example.com/doc.pdf', `https://example.com/doc.pdf?token=b${'a'.repeat(58)}`, `https://example.com/z${'1'.repeat(48)}/doc.pdf`, `https://mysite.com/files/${cid}.pdf`, `https://mysite.com/${cid}`]) {
+        it(`opens the plain link ${url} as it is outside dry run`, () => {
+            const { component, ipfs, toast, open } = build(url, false);
+            component.openFile();
+            expect(open).toHaveBeenCalledExactlyOnceWith(url, '_blank', 'noopener,noreferrer');
+            expect(ipfs.getFileBlob).not.toHaveBeenCalled();
+            expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
+            expect(toast.error).not.toHaveBeenCalled();
+            expect(toast.warn).not.toHaveBeenCalled();
+        });
+    }
+
+    for (const url of ['https://ipfs.io/ipfs/6af6e8ec63af3cd1188591c0', 'HTTPS://IPFS.IO/ipfs/6af6e8ec63af3cd1188591c0', 'http://ipfs.io/IPFS/6af6e8ec63af3cd1188591c0', 'https://ipfs.io./ipfs/6af6e8ec63af3cd1188591c0']) {
+        it(`does not open the legacy gateway value ${url} outside dry run and reports File not found`, () => {
+            const { component, result, ipfs, toast, open, tab } = build(url, false);
+            component.openFile();
+            expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+            expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith('');
+            expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
+            result.error(new Error('File not found'));
+            expect(tab.close).toHaveBeenCalledTimes(1);
+            expect(toast.error).toHaveBeenCalledExactlyOnceWith('File not found');
+        });
+    }
+
+    it('reads the legacy gateway value from dry-run storage in dry run', () => {
+        const { component, ipfs } = build('https://ipfs.io/ipfs/6af6e8ec63af3cd1188591c0', true);
+        component.openFile();
+        expect(ipfs.getDryRunFile).toHaveBeenCalledExactlyOnceWith('https://ipfs.io/ipfs/6af6e8ec63af3cd1188591c0');
+        expect(ipfs.getFileBlob).not.toHaveBeenCalled();
+    });
+
+    it('reports File not found for the legacy gateway with an encoded path marker outside dry run', () => {
+        const url = 'https://ipfs.io/%69pfs/6af6e8ec63af3cd1188591c0';
+        const { component, result, ipfs, toast, open, tab } = build(url, false);
+        component.openFile();
+        expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+        expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith('');
+        expect(ipfs.getDryRunFile).not.toHaveBeenCalled();
+        result.error(new Error('File not found'));
+        expect(tab.close).toHaveBeenCalledExactlyOnceWith();
+        expect(toast.error).toHaveBeenCalledExactlyOnceWith('File not found');
+    });
+
+    it('keeps the dry-run reader for a plain link in dry run', () => {
+        const { component, ipfs, open } = build('https://example.com/doc.pdf', true);
+        component.openFile();
+        expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+        expect(ipfs.getDryRunFile).toHaveBeenCalledExactlyOnceWith('https://example.com/doc.pdf');
+        expect(ipfs.getFileBlob).not.toHaveBeenCalled();
+    });
+
+    for (const url of ['javascript:alert(1)', 'ftp://example.com/doc.pdf', 'example.com/https://doc.pdf', 'https://', 'http://[bad/doc.pdf', 'https://example.com:99999/doc.pdf']) {
+        it(`does not navigate to ${url} and reports File not found`, () => {
+            const { component, result, ipfs, toast, open, tab } = build(url, false);
+            component.openFile();
+            expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+            expect(ipfs.getFileBlob).toHaveBeenCalledExactlyOnceWith('');
+            result.error(new Error('File not found'));
+            expect(tab.close).toHaveBeenCalledTimes(1);
+            expect(toast.error).toHaveBeenCalledExactlyOnceWith('File not found');
+        });
+    }
+
     it('opens the tab before reading and navigates to the typed Blob', () => {
         const { component, result, ipfs, tab, open, toast } = build();
         const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:document');

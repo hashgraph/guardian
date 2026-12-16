@@ -22,6 +22,27 @@ describe('Topic viewer IPFS page reader', () => {
         assert.equal(new URL(url, 'http://localhost:3006/').pathname, `/ipfs/${cid}`);
     });
 
+    for (const value of ['.', '..', ['..'], '', 42, null, undefined]) {
+        it(`does not request the topic-message value ${JSON.stringify(value)}`, async () => {
+            const fetch = mock.fn(async () => ({ status: 200, json: async () => ({}) }));
+            assert.equal(await reader(fetch)(value), null);
+            assert.equal(fetch.mock.callCount(), 0);
+        });
+    }
+
+    for (const value of ['mAVUSIOwxaC/eVhkXlS/3inqK3v/Q/rw3LdJocZFsRsYwOBtF', 'MAVUSIK1AY714jetuM8OCd4OBl6Ca6mxMlOrX+5SNofa6xEfu', `${cid}?x=1#y`, '../../api/v1/accounts']) {
+        it(`requests ${value} as one encoded path part`, async () => {
+            const fetch = mock.fn(async () => ({ status: 200, json: async () => ({}) }));
+            await reader(fetch)(value);
+            assert.equal(fetch.mock.callCount(), 1);
+            const url = fetch.mock.calls[0].arguments[0];
+            assert.equal(url, `ipfs/${encodeURIComponent(value)}`);
+            const path = new URL(url, 'http://guardian/topic-viewer/').pathname;
+            assert.equal(path.split('/').length, 4);
+            assert.equal(decodeURIComponent(path.split('/')[3]), value);
+        });
+    }
+
     it('keeps the no-content result for a failed route response', async () => {
         const json = mock.fn();
         const fetch = async () => ({ status: 502, json });

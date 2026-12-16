@@ -1,3 +1,4 @@
+// Keep in sync with worker-service/src/api/helpers/helia-reader.ts
 import { CustomError } from '../messages/message-response.js';
 
 type VerifiedFetch = Awaited<ReturnType<typeof import('@helia/verified-fetch').createVerifiedFetch>>;

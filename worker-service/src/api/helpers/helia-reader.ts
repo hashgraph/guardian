@@ -1,3 +1,4 @@
+// Keep in sync with indexer-common/src/utils/helia-reader.ts
 type VerifiedFetch = Awaited<ReturnType<typeof import('@helia/verified-fetch').createVerifiedFetch>>;
 
 let verifiedFetch: Promise<VerifiedFetch> | undefined;
