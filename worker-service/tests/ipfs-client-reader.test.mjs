@@ -79,18 +79,12 @@ describe('IPFS client reader selection', function () {
         });
     }
 
-    it('uses the gateway path for an unknown reader and warns only once per process', async () => {
+    it('rejects an unknown reader without reading through the gateway', async () => {
         process.env.IPFS_READER = 'abc';
-        const warnings = [];
-        console.warn = (...args) => warnings.push(args);
         const created = creations.length;
-        assert.equal(await new Client().getFile(cid), bytes);
-        assert.equal(await new Client().getFile(cid), bytes);
-        assert.equal(gateways.length, 2);
-        assert.equal(warnings.length, 1);
-        assert.match(String(warnings[0][0]), /IPFS_READER/);
-        assert.match(String(warnings[0][0]), /abc/);
-        assert.match(String(warnings[0][0]), /kubo/);
+        await assert.rejects(new Client().getFile(cid), /Unknown IPFS_READER "abc", use kubo or helia/);
+        assert.equal(gateways.length, 0);
+        assert.equal(reads.length, 0);
         assert.equal(creations.length, created);
     });
 

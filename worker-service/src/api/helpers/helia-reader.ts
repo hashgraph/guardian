@@ -2,6 +2,14 @@ type VerifiedFetch = Awaited<ReturnType<typeof import('@helia/verified-fetch').c
 
 let verifiedFetch: Promise<VerifiedFetch> | undefined;
 
+export function useHeliaReader(): boolean {
+    const reader = process.env.IPFS_READER || 'kubo';
+    if (reader !== 'kubo' && reader !== 'helia') {
+        throw new Error(`Unknown IPFS_READER "${reader}", use kubo or helia.`);
+    }
+    return reader === 'helia';
+}
+
 export function getHeliaOptions(env: NodeJS.ProcessEnv = process.env) {
     const list = (value: string) => value.split(',').map(item => item.trim()).filter(Boolean);
     const routers = env.IPFS_HELIA_ROUTERS?.trim();

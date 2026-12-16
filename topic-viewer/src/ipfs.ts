@@ -12,7 +12,8 @@ export async function getIpfsFile(req: Request, res: Response): Promise<void> {
             return;
         }
         res.type('application/octet-stream').send(Buffer.from(await response.arrayBuffer()));
-    } catch {
+    } catch (error) {
+        console.error(`IPFS read failed for ${req.params.cid}:`, error);
         res.sendStatus(502);
     }
 }

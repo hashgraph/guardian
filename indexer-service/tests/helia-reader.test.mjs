@@ -35,27 +35,22 @@ describe('Indexer Helia reader', function () {
         return reader;
     }
 
-    it('selects Helia only explicitly and warns once for unknown values', async () => {
+    it('selects Helia only explicitly and throws for unknown values', async () => {
         let creations = 0;
         await load(async () => { creations++; return async () => new Response('file'); });
-        const warn = console.warn;
-        const warnings = [];
-        console.warn = message => warnings.push(message);
-        try {
-            for (const value of [undefined, '', 'kubo', 'helia', 'unknown', 'another']) {
-                if (value === undefined) {
-                    delete process.env.IPFS_READER;
-                } else {
-                    process.env.IPFS_READER = value;
-                }
-                assert.equal(reader.useHeliaReader(), value === 'helia');
+        for (const value of [undefined, '', 'kubo', 'helia']) {
+            if (value === undefined) {
+                delete process.env.IPFS_READER;
+            } else {
+                process.env.IPFS_READER = value;
             }
-            assert.equal(warnings.length, 1);
-            assert.match(warnings[0], /IPFS_READER.*unknown.*kubo/);
-            assert.equal(creations, 0);
-        } finally {
-            console.warn = warn;
+            assert.equal(reader.useHeliaReader(), value === 'helia');
         }
+        for (const value of ['unknown', 'hela']) {
+            process.env.IPFS_READER = value;
+            assert.throws(() => reader.useHeliaReader(), new RegExp(`Unknown IPFS_READER "${value}", use kubo or helia`));
+        }
+        assert.equal(creations, 0);
     });
 
     it('disables implicit gateways and keeps secure router defaults', async () => {

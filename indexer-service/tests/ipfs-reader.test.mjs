@@ -44,7 +44,7 @@ describe('Indexer service IPFS reader', function () {
     });
     after(() => esmock.purge(module));
 
-    for (const setting of [undefined, '', 'kubo', 'unknown']) {
+    for (const setting of [undefined, '', 'kubo']) {
         it(`keeps gateway reads and caller timeouts for ${JSON.stringify(setting)}`, async () => {
             if (setting !== undefined) {
                 process.env.IPFS_READER = setting;

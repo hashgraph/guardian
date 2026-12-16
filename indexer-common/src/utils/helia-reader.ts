@@ -3,18 +3,13 @@ import { CustomError } from '../messages/message-response.js';
 type VerifiedFetch = Awaited<ReturnType<typeof import('@helia/verified-fetch').createVerifiedFetch>>;
 
 let verifiedFetch: Promise<VerifiedFetch> | undefined;
-let invalidReaderWarned = false;
 
 export function useHeliaReader(): boolean {
     const reader = process.env.IPFS_READER || 'kubo';
-    if (reader === 'helia') {
-        return true;
+    if (reader !== 'kubo' && reader !== 'helia') {
+        throw new Error(`Unknown IPFS_READER "${reader}", use kubo or helia.`);
     }
-    if (reader !== 'kubo' && !invalidReaderWarned) {
-        invalidReaderWarned = true;
-        console.warn(`Unknown IPFS_READER "${reader}", using kubo.`);
-    }
-    return false;
+    return reader === 'helia';
 }
 
 export function getHeliaOptions(env: NodeJS.ProcessEnv = process.env) {

@@ -84,11 +84,15 @@ describe('Topic viewer IPFS route', () => {
     });
 
     for (const error of [new Error('node unavailable'), new DOMException('deadline', 'TimeoutError')]) {
-        it(`returns a non-200 response for ${error.message}`, async () => {
+        it(`returns a non-200 response for ${error.message} and logs the error`, async () => {
             mock.method(globalThis, 'fetch', async () => { throw error; });
+            const logged = mock.method(console, 'error', () => undefined);
             const result = await request(`${origin}/ipfs/${cid}`);
             assert.equal(result.status, 502);
             await result.text();
+            assert.equal(logged.mock.calls.length, 1);
+            assert.match(String(logged.mock.calls[0].arguments[0]), new RegExp(cid));
+            assert.equal(logged.mock.calls[0].arguments[1], error);
         });
     }
 
@@ -97,8 +101,10 @@ describe('Topic viewer IPFS route', () => {
             status: 200,
             arrayBuffer: async () => { throw new Error('connection closed'); },
         }));
+        const logged = mock.method(console, 'error', () => undefined);
         const result = await request(`${origin}/ipfs/${cid}`);
         assert.equal(result.status, 502);
         await result.text();
+        assert.equal(logged.mock.calls.length, 1);
     });
 });

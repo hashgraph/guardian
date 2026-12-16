@@ -77,16 +77,12 @@ describe('Indexer worker IPFS reader', function () {
         });
     }
 
-    it('warns once for unknown readers and retains gateway reads', async () => {
+    it('fails to start with an unknown reader', async () => {
         process.env.IPFS_READER = 'unknown';
-        const warnings = [];
-        console.warn = message => warnings.push(message);
-        await module.IPFSService.init();
-        await module.IPFSService.init();
-        assert.deepEqual(await module.IPFSService.node.get(cid), bytes);
-        assert.equal(warnings.length, 1);
-        assert.match(warnings[0], /IPFS_READER.*unknown.*kubo/);
-        assert.equal(reads.length, 0);
+        const created = creations;
+        await assert.rejects(module.IPFSService.init(), /Unknown IPFS_READER "unknown", use kubo or helia/);
+        assert.equal(requests.length, 0);
+        assert.equal(creations, created);
     });
 
     it('does not require a file gateway when Helia is selected and initializes lazily', async () => {
