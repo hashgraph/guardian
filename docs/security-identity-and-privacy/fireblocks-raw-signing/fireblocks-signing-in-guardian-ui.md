@@ -4,21 +4,29 @@
 
 1. **submitMessage**
 
-All messages sent to Hedera are signed with the Fireblocks keys using [Raw Signing](https://developers.fireblocks.com/docs/raw-message-signing-overview) method.
+Topic messages submitted to Hedera by a user who enabled Fireblocks signing are signed with the keys in Fireblocks using the [Raw Signing](https://developers.fireblocks.com/docs/raw-message-signing-overview) method: Guardian freezes the transaction, signs it with the user's key, sends its bytes to Fireblocks as a raw signing request, and adds the returned signature as an Ed25519 signature. All the other operations are signed by the keys that own them, which Guardian keeps in the secret store.
 
-## Operations signed by Operator ID/Key
+## Operations signed by the operator account
 
-OPERATOR\_KEY is used for generating DIDs and signing documents as Fireblocks API does not support such operations.
-
-Additionally OPERATOR\_KEY is used for the following operations:
+The operator account (`OPERATOR_ID`/`OPERATOR_KEY`) is used for the following operations:
 
 • newToken
 
-• newTopic
+{% hint style="info" %}
+**Note:** the operator account is the token treasury and signs the token creation. Guardian generates fresh Ed25519 keys for the supply, and — when enabled — for the admin, freeze, KYC and wipe functions (the wipe key can be a wipe contract instead of a key); the generated keys are stored in the secret store, never shown to users.
+{% endhint %}
+
+• newAccount
+
+• newTreasury
 
 {% hint style="info" %}
-**Note:** creation of new topics and/or tokens require freeze/wipe keys as a parameter in the API call. Guardian uses OPERATOR\_KEY.
+**Note**: the new accounts are created and paid by the operator account.
 {% endhint %}
+
+## Operations signed with the keys of the accounts and tokens involved
+
+• newTopic — created by the owner's account; when the topic has them, the owner's account key is used as its admin and submit key
 
 • wipe
 
@@ -38,26 +46,18 @@ Additionally OPERATOR\_KEY is used for the following operations:
 
 • deleteToken
 
-{% hint style="info" %}
-**Note**: Similarly to the creation of topics/tokens, Hedera SDK API require explicit specification of keys as a parameter.
-{% endhint %}
-
 • transfer
 
 • transferNFT
 
-• newAccount
-
-• newTreasury
-
 {% hint style="info" %}
-**Note**: These operations require specific transaction type not supported by RAW SIGNING.
+**Note**: these operations are signed with the token's dedicated keys (wipe, KYC, freeze, supply, admin) or with the account key of the account that performs them, as defined by the token configuration. These keys live in the secret store, and the operator account pays the transaction fees when it is the client operator.
 {% endhint %}
 
 • balance
 
 {% hint style="info" %}
-**Note**: Guardian uses the account specified in the UI
+**Note**: balance is a read-only query; Guardian uses the account specified in the UI
 {% endhint %}
 
 ## Enabling Fireblocks Remote Signing:
@@ -71,4 +71,4 @@ When creating a user, select the “**Use Fireblocks signing**” option and pop
 
 ![](<../../.gitbook/assets/0 (1) (1) (1) (1) (1).png>)
 
-Users, which have been created with this option enabled to remotely sign their Hedera transactions using Fireblocks API instead of via the built-in Guardian signing workflow.
+Users created with this option enabled have their topic messages remotely signed via the Fireblocks API instead of the built-in Guardian signing workflow.

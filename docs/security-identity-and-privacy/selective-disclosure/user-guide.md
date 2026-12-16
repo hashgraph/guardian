@@ -37,7 +37,7 @@ The SD model is
 2. When the Guardian subsequently creates a document based on that schema,
    1. A private VC is created. The private VC is signed with BBS. BBS makes it possible to create a public VP from the private VC that does not include the private attributes but the signature is still verifiable.
    2. A public VP is created from the public VC
-   3. The private VC is encrypted (for a \*\*Pex Responder(\*\*s) ) with the appropriate public key obtained by resolving the **Pex Responder** DID
+   3. The private VC is encrypted (for the **Pex Responder**) with the appropriate key obtained by resolving the **Pex Responder** DID
    4. Both the public VP and encrypted VC are published to IPFS. The public VP CID is indexed via an HCS message so it can be found.
 3. All can view the attributes within the public VP
 
@@ -63,6 +63,10 @@ Later…
 The high level sequence is shown below:
 
 ![](<../../.gitbook/assets/0 (4) (1).png>)
+
+{% hint style="info" %}
+_Note_: The Guardian instance implements the supply side of the model: the EVC schema, the BBS+ signature, the encryption of the full VC, and the derivation of the public VP. The Pex Responder and Pex Requestor sides of the flow are implemented in the companion projects [Meeco/guardian-sd-responder](https://github.com/Meeco/guardian-sd-responder) (the presentation exchange responder service) and [Meeco/guardian-sd-verifier](https://github.com/Meeco/guardian-sd-verifier) (the presentation exchange verifier DApp), which operate against the credentials that Guardian publishes on IPFS and HCS. As of September 2026 both repositories are public archives (read-only).
+{% endhint %}
 
 ### 'Supply' Side <a href="#bakygsypldnr" id="bakygsypldnr"></a>
 
