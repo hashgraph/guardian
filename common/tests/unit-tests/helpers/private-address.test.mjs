@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isPrivateIP, assertPublicHost } from '../../../dist/helpers/private-address.js';
+import { isPrivateIP, assertPublicHost, publicLookup } from '../../../dist/helpers/private-address.js';
 
 describe('isPrivateIP', () => {
     it('flags private and loopback IPv4 ranges', () => {
@@ -38,5 +38,44 @@ describe('assertPublicHost', () => {
     });
     it('rejects an unresolvable host', async () => {
         await assert.rejects(() => assertPublicHost('https://does-not-exist.invalid/x'), /Failed to resolve host/);
+    });
+});
+
+describe('isPrivateIP – bypass forms', () => {
+    it('checks IPv4-mapped IPv6 addresses as IPv4', () => {
+        for (const ip of ['::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:169.254.169.254', '::ffff:a9fe:a9fe', '0:0:0:0:0:ffff:10.0.0.1']) {
+            assert.equal(isPrivateIP(ip, 6), true, ip);
+        }
+        assert.equal(isPrivateIP('::ffff:8.8.8.8', 6), false);
+        assert.equal(isPrivateIP('::ffff:808:808', 6), false);
+    });
+    it('flags the unspecified, carrier-grade NAT and reserved ranges', () => {
+        for (const ip of ['0.0.0.0', '0.1.2.3', '100.64.0.1', '100.127.255.255', '224.0.0.1', '255.255.255.255']) {
+            assert.equal(isPrivateIP(ip, 4), true, ip);
+        }
+        assert.equal(isPrivateIP('::', 6), true);
+        assert.equal(isPrivateIP('100.63.0.1', 4), false);
+        assert.equal(isPrivateIP('100.128.0.1', 4), false);
+    });
+    it('rejects the literal forms that URL normalises', async () => {
+        for (const url of ['https://[::ffff:127.0.0.1]/', 'https://[::ffff:169.254.169.254]/', 'https://0.0.0.0/', 'https://[::]/']) {
+            await assert.rejects(() => assertPublicHost(url), /private IP address/, url);
+        }
+    });
+});
+
+describe('publicLookup', () => {
+    const run = (host, options = {}) => new Promise((resolve) => publicLookup(host, options, (...args) => resolve(args)));
+    it('refuses a host that resolves to a private address', async () => {
+        const [error] = await run('localhost');
+        assert.match(error.message, /private IP address/);
+    });
+    it('refuses with the all option too', async () => {
+        const [error] = await run('localhost', { all: true });
+        assert.match(error.message, /private IP address/);
+    });
+    it('passes resolution errors on', async () => {
+        const [error] = await run('does-not-exist.invalid');
+        assert.ok(error);
     });
 });

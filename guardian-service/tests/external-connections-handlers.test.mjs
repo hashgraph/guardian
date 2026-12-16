@@ -78,6 +78,22 @@ describe('external connections handlers', () => {
             assert.equal(secrets['apikey/connections/verra'].key, 'NEW');
             assert.equal(JSON.stringify(r.body).includes('NEW'), false);
         });
+        it('does not send the stored key to another base URL or with another authentication', async () => {
+            db.sink.findOne.ExternalConnection = existing();
+            secrets['apikey/connections/verra'] = { key: 'OLD', baseUrl: 'https://api.example.org/v1', auth: input().auth, timeoutMs: 10000 };
+            const moved = await handlers[MessageAPI.UPDATE_CONNECTION]({ user, name: 'verra', connection: { ...input(), baseUrl: 'https://attacker.example.org/v1' } });
+            assert.equal(moved.type, 'error');
+            assert.match(moved.error, /entered again/);
+            const other = await handlers[MessageAPI.UPDATE_CONNECTION]({ user, name: 'verra', connection: { ...input(), auth: { type: 'bearer' } } });
+            assert.equal(other.type, 'error');
+            // nothing was written
+            assert.equal(secrets['apikey/connections/verra'].key, 'OLD');
+            assert.equal(secrets['apikey/connections/verra'].baseUrl, 'https://api.example.org/v1');
+            // a new key is accepted together with the new URL
+            const ok = await handlers[MessageAPI.UPDATE_CONNECTION]({ user, name: 'verra', connection: { ...input(), baseUrl: 'https://other.example.org/v1' }, key: 'NEW' });
+            assert.equal(ok.type, 'response');
+            assert.equal(secrets['apikey/connections/verra'].key, 'NEW');
+        });
         it('does not rename and reports an unknown connection', async () => {
             db.sink.findOne.ExternalConnection = existing();
             secrets['apikey/connections/verra'] = { key: 'OLD' };

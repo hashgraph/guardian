@@ -51,6 +51,13 @@ describe('External connections controller', function () {
         await api.updateConnection(user, 'a', { title: 'A', key: '' });
         assert.equal(sent[0][3], undefined);
     });
+    it('rejects a key that is not a plain text before it reaches the service', async () => {
+        for (const key of [{ a: 1 }, ['x'], 'a\r\nX-Other: 1', 'a\u0000b', 'k'.repeat(5000)]) {
+            await assert.rejects(() => api.createConnection(user, { name: 'a', title: 'A', baseUrl: 'https://x', auth: { type: 'bearer' }, key }), /key must be/);
+            await assert.rejects(() => api.updateConnection(user, 'a', { title: 'A', key }), /key must be/);
+        }
+        assert.equal(sent.length, 0);
+    });
     it('returns 404-style failure for an unknown connection and forwards test paths', async () => {
         await assert.rejects(() => api.getConnection(user, 'none'), /not found/);
         sent.length = 0;

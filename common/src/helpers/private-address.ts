@@ -17,22 +17,43 @@ export function isPrivateIP(ip: string, family: number): boolean {
 
         const [a, b] = octets;
         return (
+            a === 0 ||
             a === 10 ||
+            (a === 100 && b >= 64 && b <= 127) ||
             (a === 172 && b >= 16 && b <= 31) ||
             (a === 192 && b === 168) ||
             a === 127 ||
-            (a === 169 && b === 254)
+            (a === 169 && b === 254) ||
+            a >= 224
         );
     }
 
     if (family === 6) {
-        const normalized = ip.toLowerCase();
+        const normalized = ip.toLowerCase().split('%')[0];
+
+        // IPv4-mapped (::ffff:127.0.0.1 or its hex form ::ffff:7f00:1) is checked as IPv4
+        const mapped = /^(?:::|0:0:0:0:0:)ffff:(.+)$/.exec(normalized);
+        if (mapped) {
+            const tail = mapped[1];
+            if (tail.includes('.')) {
+                return isPrivateIP(tail, 4);
+            }
+            const parts = tail.split(':');
+            if (parts.length === 2 && parts.every((p) => /^[0-9a-f]{1,4}$/.test(p))) {
+                const hi = parseInt(parts[0], 16);
+                const lo = parseInt(parts[1], 16);
+                return isPrivateIP(`${Math.floor(hi / 256)}.${hi % 256}.${Math.floor(lo / 256)}.${lo % 256}`, 4);
+            }
+            return true;
+        }
 
         return (
             normalized === '::1' ||
+            normalized === '::' ||
             normalized.startsWith('fc') ||
             normalized.startsWith('fd') ||
-            normalized.startsWith('fe80')
+            normalized.startsWith('fe80') ||
+            normalized.startsWith('64:ff9b:')
         );
     }
 
@@ -61,12 +82,40 @@ export async function assertPublicHost(url: string): Promise<void> {
         return;
     }
 
+    let addresses: { address: string, family: number }[];
     try {
-        const { address, family } = await dns.lookup(hostname);
-        if (isPrivateIP(address, family)) {
-            throw new Error(`Blocked request to private IP address: ${address}`);
-        }
+        addresses = await dns.lookup(hostname, { all: true });
     } catch (error) {
         throw new Error(`Failed to resolve host "${hostname}": ${error.message}`);
     }
+    for (const { address, family } of addresses) {
+        if (isPrivateIP(address, family)) {
+            throw new Error(`Blocked request to private IP address: ${address}`);
+        }
+    }
+}
+
+/**
+ * `lookup` function for an http(s) agent: resolves the host and refuses private addresses.
+ * The connection is made to the address that was checked, so a host cannot answer
+ * differently to the check and to the request (DNS rebinding).
+ *
+ * @param hostname - Host to resolve
+ * @param options - Options of dns.lookup
+ * @param callback - Node-style callback
+ */
+export function publicLookup(hostname: string, options: any, callback: (...args: any[]) => void): void {
+    const opts = typeof options === 'object' && options ? options : {};
+    dns.lookup(hostname, { ...opts, all: true } as any).then((addresses: any) => {
+        const blocked = addresses.find((a: any) => isPrivateIP(a.address, a.family));
+        if (blocked) {
+            callback(new Error(`Blocked request to private IP address: ${blocked.address}`));
+            return;
+        }
+        if (opts.all) {
+            callback(null, addresses);
+        } else {
+            callback(null, addresses[0].address, addresses[0].family);
+        }
+    }, (error) => callback(error));
 }

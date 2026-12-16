@@ -66,9 +66,12 @@ async function findUsages(): Promise<Map<string, (IExternalConnectionUsage & { o
             }
         }
     };
-    add('policy', await new DataBaseHelper(Policy).find({}));
-    add('tool', await new DataBaseHelper(PolicyTool).find({}));
-    add('module', await new DataBaseHelper(PolicyModule).find({}));
+    // only items that declare data sources, and only the fields that are read
+    const filter = { 'config.externalDataSources': { $exists: true } };
+    const options = { fields: ['id', 'name', 'status', 'owner', 'ownerId', 'config'] as any };
+    add('policy', await new DataBaseHelper(Policy).find(filter as any, options));
+    add('tool', await new DataBaseHelper(PolicyTool).find(filter as any, options));
+    add('module', await new DataBaseHelper(PolicyModule).find(filter as any, options));
     // published first
     const order = (u: IExternalConnectionUsage) => (u.status === 'PUBLISH' ? 0 : 1);
     for (const list of usages.values()) {
@@ -161,9 +164,15 @@ export async function externalConnectionsAPI(logger: PinoLogger): Promise<void> 
             const path = connectionSecretPath(row.name);
             const existing = await secretManager.getSecrets(path);
             const needsKey = input.auth.type !== 'none';
-            const key = needsKey ? (msg.key || existing?.key || '') : '';
+            // The stored key is only kept while it goes to the same place: with another base URL or
+            // authentication it would be sent to a host the key was never entered for.
+            const sameTarget = input.baseUrl === row.baseUrl
+                && JSON.stringify(input.auth) === JSON.stringify(row.auth);
+            const key = needsKey ? (msg.key || (sameTarget ? existing?.key : '') || '') : '';
             if (needsKey && !key) {
-                throw new Error('The key is required');
+                throw new Error(msg.key === undefined && !sameTarget
+                    ? 'The key must be entered again when the base URL or the authentication changes'
+                    : 'The key is required');
             }
             const timeoutMs = input.timeoutMs ?? row.timeoutMs ?? 10000;
             await secretManager.setSecrets(path, { key, baseUrl: input.baseUrl, auth: input.auth, timeoutMs });
@@ -187,7 +196,8 @@ export async function externalConnectionsAPI(logger: PinoLogger): Promise<void> 
                 throw new Error('Connection is not found');
             }
             const used = (await findUsages()).get(row.name) || [];
-            // the Secret Manager has no delete operation: the key is overwritten, so it cannot be read again
+            // The Secret Manager has no delete operation: the current version is overwritten with blanks.
+            // Earlier versions stay in stores that keep history (Vault KV v2, AWS, Azure, GCP).
             await SecretManager.New().setSecrets(connectionSecretPath(row.name), {
                 key: '', baseUrl: '', auth: { type: 'none' }, timeoutMs: 0
             });

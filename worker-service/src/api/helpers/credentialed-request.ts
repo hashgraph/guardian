@@ -1,5 +1,8 @@
 import axios from 'axios';
-import { assertConnectionHost, connectionSecretPath } from '@guardian/common/external-data/connection';
+import http from 'node:http';
+import https from 'node:https';
+import { assertConnectionHost, connectionSecretPath, externalConnectionsAllowLocal } from '@guardian/common/external-data/connection';
+import { publicLookup } from '@guardian/common/helpers/private-address';
 
 /**
  * Hard upper bound of a response body, bytes
@@ -144,15 +147,19 @@ export async function executeCredentialedRequest(
 
     const requested = Number(payload.maxBytes);
     const cap = Math.min(Number.isFinite(requested) && requested > 0 ? requested : DEFAULT_MAX_BYTES, HARD_MAX_BYTES);
-    const http = deps.http || axios;
+    const send = deps.http || axios;
     let response: any;
     try {
-        response = await http({
+        const agentOptions = externalConnectionsAllowLocal() ? {} : { lookup: publicLookup };
+        response = await send({
             method: 'GET',
             url,
             headers,
             timeout: secret.timeoutMs || DEFAULT_TIMEOUT_MS,
             maxRedirects: 0,
+            // the connection is made to the address that passed the check (no DNS rebinding)
+            httpAgent: new http.Agent(agentOptions),
+            httpsAgent: new https.Agent(agentOptions),
             maxContentLength: cap,
             maxBodyLength: cap,
             responseType: 'text',
