@@ -10,7 +10,7 @@ Make Guardian or the Indexer read IPFS files through Helia instead of your own I
 #### Prerequisites
 
 * Access to the configuration files of the Guardian or Indexer installation.
-* An IPFS provider for uploads is already set up (`IPFS_PROVIDER` is `local` or `filebase`).
+* An IPFS provider for uploads is already set up (`IPFS_PROVIDER` is `local`, the default, or `filebase`).
 * The services can reach the internet over HTTPS, unless you use only your own gateways and routers.
 
 #### Steps
@@ -34,7 +34,7 @@ The defaults work for most installations. Change them only if you need to.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `IPFS_READER` | `kubo` | `kubo` reads through your own node, `helia` reads through Helia. |
+| `IPFS_READER` | `kubo` | `kubo` reads through your own node, `helia` reads through Helia. Any other value stops the service at startup. |
 | `IPFS_HELIA_GATEWAYS` | empty | A comma-separated list of your own trusted gateways for Helia to try. Empty means none. |
 | `IPFS_HELIA_ROUTERS` | empty | A comma-separated list of routing services that tell Helia where a file is. Empty means Helia's own default service. `none` turns the network lookup off. |
 | `IPFS_HELIA_ALLOWED_PROTOCOLS` | `https` | Set to `https,http` to also allow plain HTTP addresses. |

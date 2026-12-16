@@ -17,8 +17,8 @@ For definitive configuration details, see the [Guardian repository README](https
 2. [**Docker**](https://www.docker.com/) – one-command build & run (recommended)
 3. [**MongoDB v6**](https://www.mongodb.com/), [**Node.js v24.15+**](https://nodejs.org/en/download), and [**NATS 2.9.25**](https://nats.io/) – auto-provisioned when using Docker Compose
 4. [**IPFS storage**](https://docs.ipfs.tech/concepts/what-is-ipfs/) (choose one):
-   * [**Filebase account**](https://filebase.com/) – S3-compatible IPFS pinning
-   * Local IPFS node (e.g., [**Kubo**](https://github.com/ipfs/kubo)) – auto-provisioned when using Docker Compose
+   * Local IPFS node (e.g., [**Kubo**](https://github.com/ipfs/kubo)) – the default, auto-provisioned when using Docker Compose
+   * [**Filebase account**](https://filebase.com/) – optional, S3-compatible IPFS pinning
 5. [**Valkey**](https://valkey.io) – in-memory cache & message broker (auto-provisioned by the Docker stack)
 
 When building reference implementation, you can manually build every component or run a single command with Docker.

@@ -107,12 +107,12 @@ You will have a JSON similar to that one:
 		"1649942496.010211000"
 	],
 	"cid": "bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya",
-	"url": "https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya"
+	"url": "ipfs://bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya"
 }
 ```
 
-Take the `url` attribute value and paste it to a browser:\
-[https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya](https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya)\
+Take the `cid` attribute value and open it through your own IPFS node:\
+`http://localhost:8080/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya`\
 You’ll have a VP of this token.
 
 ```
@@ -142,13 +142,13 @@ You’ll have a VP of this token.
           "field2": {
             "type": "706bb8da-7f39-4518-85c3-b4b23a6ef28a",
             "@context": [
-              "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+              "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
             ]
           },
           "field3": {
             "type": "64c171a2-ac60-4972-b796-8596381c65a8",
             "@context": [
-              "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+              "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
             ]
           },
           "field6": "2022-04-07",
@@ -159,7 +159,7 @@ You’ll have a VP of this token.
           "ref": "did:hedera:testnet:8jjgRqbr2YRYccxMrvhupyu543izSe8N1J6UHbgWkhiA;hedera:testnet:tid=0.0.34204397",
           "policyId": "62581e42a7303b7ff96a8012",
           "@context": [
-            "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+            "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
           ],
           "id": "6a730bc5-19e2-427d-b132-b9b49359ea20",
           "type": "143e109a-a089-48a1-8a7b-534bfaf79c4d&1.0.0"
@@ -189,7 +189,7 @@ You’ll have a VP of this token.
           "tokenId": "0.0.34194898",
           "amount": "1",
           "@context": [
-            "https://ipfs.io/ipfs/bafkreiaamzhmh3l5pn5nneib5yifb3gjwlotf6fr6vb65j7tfi4tefxcza"
+            "ipfs://bafkreiaamzhmh3l5pn5nneib5yifb3gjwlotf6fr6vb65j7tfi4tefxcza"
           ],
           "type": "MintToken&1.0.0"
         }
