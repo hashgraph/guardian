@@ -14,14 +14,16 @@ describe('@unit HashiCorp Vault initialization logging', () => {
             unseal,
         };
         const provider = Object.assign(Object.create(Hashicorp.prototype), { vault });
-        const log = mock.method(console, 'info', () => {});
+        const consoleMocks = ['log', 'info', 'warn', 'error', 'debug', 'trace']
+            .map((method) => mock.method(console, method, () => {}));
         try {
             assert.equal(await provider.init(), provider);
             assert.equal(vault.token, rootToken);
             assert.deepEqual(unseal.mock.calls.map((call) => call.arguments), [[{ secret_shares: 1, key: unsealKey }]]);
-            assert.ok(!inspect(log.mock.calls.map((call) => call.arguments), { depth: null }).includes(rootToken), 'The log contains the synthetic root token');
+            const consoleOutput = inspect(consoleMocks.map((consoleMock) => consoleMock.mock.calls.map((call) => call.arguments)), { depth: null });
+            assert.ok(!consoleOutput.includes(rootToken), 'The console output contains the synthetic root token');
         } finally {
-            log.mock.restore();
+            consoleMocks.forEach((consoleMock) => consoleMock.mock.restore());
         }
     });
 });

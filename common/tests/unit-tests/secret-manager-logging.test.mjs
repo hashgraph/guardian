@@ -7,19 +7,21 @@ import { AzureSecretManager } from '../../dist/secret-manager/azure/azure-secret
 
 describe('@unit secret manager logging', () => {
     const secret = { value: 'synthetic-secret-value' };
+    const consoleMethods = ['log', 'info', 'warn', 'error', 'debug', 'trace'];
     let sandbox;
-    let log;
+    let consoleStubs;
 
     beforeEach(() => {
         sandbox = sinon.createSandbox();
-        log = sandbox.stub(console, 'log');
+        consoleStubs = consoleMethods.map((method) => sandbox.stub(console, method));
     });
 
     afterEach(() => sandbox.restore());
 
     async function assertSecretReturnedWithoutLogging(manager) {
         assert.deepEqual(await manager.getSecrets('sample/path'), secret);
-        assert.ok(!inspect(log.args, { depth: null }).includes(secret.value), 'The log contains the synthetic secret');
+        const consoleOutput = inspect(consoleStubs.map((consoleStub) => consoleStub.args), { depth: null });
+        assert.ok(!consoleOutput.includes(secret.value), 'The console output contains the synthetic secret');
     }
 
     it('returns an AWS secret without logging its value', async () => {
