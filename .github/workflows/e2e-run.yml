@@ -409,6 +409,9 @@ jobs:
           # Solo's 12 cents), so the testnet-era 20 HBAR left accounts short.
           INITIAL_BALANCE: 10000
           INITIAL_STANDARD_REGISTRY_BALANCE: 100000
+          # The external connection specs point a connection at the fake registry on this machine (http, loopback).
+          # Never set outside local and e2e runs.
+          EXTERNAL_CONNECTIONS_ALLOW_LOCAL: true
         run: |
           set -euo pipefail
           mkdir -p "$GUARDIAN_LOG_DIR"

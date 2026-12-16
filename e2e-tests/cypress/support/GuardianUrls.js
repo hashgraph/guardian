@@ -23,6 +23,7 @@ const URL = {
 	Status: '/admin/status',
 	Settings: '/admin/settings',
 	Logs: '/admin/logs',
+	ExternalConnections: '/external-connections',
 	UserManagement: '/user-management',
 	TokensUser: '/tokens-user',
 };

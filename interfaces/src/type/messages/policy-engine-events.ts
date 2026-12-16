@@ -29,6 +29,7 @@ export enum PolicyEngineEvents {
     RECONNECT_POLICY = 'policy-engine-event-reconnect-policy',
     RESTART_POLICY_INSTANCE = 'policy-engine-restart-policy-instance',
     VALIDATE_POLICIES = 'policy-engine-event-validate-policies',
+    TRY_DATA_SOURCE = 'policy-engine-event-try-data-source',
     POLICY_BLOCKS = 'policy-engine-event-get-policy-blocks',
     GET_BLOCK_DATA = 'policy-engine-event-get-block-data',
     GET_BLOCK_DATA_BY_TAG = 'policy-engine-event-get-block-data-by-tag',

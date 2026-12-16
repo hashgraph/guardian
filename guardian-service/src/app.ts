@@ -52,6 +52,7 @@ import { mapAPI } from './api/map.service.js';
 import { tagsAPI } from './api/tag.service.js';
 import { demoAPI } from './api/demo.service.js';
 import { themeAPI } from './api/theme.service.js';
+import { externalConnectionsAPI } from './api/external-connections.service.js';
 import { brandingAPI } from './api/branding.service.js';
 import { wizardAPI } from './api/wizard.service.js';
 import { startMetricsServer } from './utils/metrics.js';
@@ -181,6 +182,7 @@ Promise.all([
         await analyticsAPI(logger);
         await mapAPI(logger);
         await themeAPI(logger);
+        await externalConnectionsAPI(logger);
         await wizardAPI(logger);
         await recordAPI(logger);
         await brandingAPI(dataBaseServer);

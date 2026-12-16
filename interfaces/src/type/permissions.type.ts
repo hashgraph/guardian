@@ -67,6 +67,7 @@ export enum PermissionEntities {
     TAG = 'TAG',
     SYSTEM_SCHEMA = 'SYSTEM_SCHEMA',
     THEME = 'THEME',
+    CONNECTIONS = 'CONNECTIONS',
     TOKEN = 'TOKEN',
     TRUST_CHAIN = 'TRUST_CHAIN',
     ROLE = 'ROLE',
@@ -236,6 +237,10 @@ export enum Permissions {
     SETTINGS_THEME_CREATE = 'SETTINGS_THEME_CREATE',
     SETTINGS_THEME_UPDATE = 'SETTINGS_THEME_UPDATE',
     SETTINGS_THEME_DELETE = 'SETTINGS_THEME_DELETE',
+    SETTINGS_CONNECTIONS_READ = 'SETTINGS_CONNECTIONS_READ',
+    SETTINGS_CONNECTIONS_CREATE = 'SETTINGS_CONNECTIONS_CREATE',
+    SETTINGS_CONNECTIONS_UPDATE = 'SETTINGS_CONNECTIONS_UPDATE',
+    SETTINGS_CONNECTIONS_DELETE = 'SETTINGS_CONNECTIONS_DELETE',
     //AUDIT
     AUDIT_TRUST_CHAIN_READ = 'AUDIT_TRUST_CHAIN_READ',
     //PERMISSIONS
@@ -1244,6 +1249,43 @@ export const PermissionsArray: {
             action: PermissionActions.DELETE,
             disabled: true
         },
+        {
+            name: Permissions.SETTINGS_CONNECTIONS_READ,
+            category: PermissionCategories.SETTINGS,
+            entity: PermissionEntities.CONNECTIONS,
+            action: PermissionActions.READ,
+            disabled: false
+        },
+        {
+            name: Permissions.SETTINGS_CONNECTIONS_CREATE,
+            category: PermissionCategories.SETTINGS,
+            entity: PermissionEntities.CONNECTIONS,
+            action: PermissionActions.CREATE,
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
+        },
+        {
+            name: Permissions.SETTINGS_CONNECTIONS_UPDATE,
+            category: PermissionCategories.SETTINGS,
+            entity: PermissionEntities.CONNECTIONS,
+            action: PermissionActions.UPDATE,
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
+        },
+        {
+            name: Permissions.SETTINGS_CONNECTIONS_DELETE,
+            category: PermissionCategories.SETTINGS,
+            entity: PermissionEntities.CONNECTIONS,
+            action: PermissionActions.DELETE,
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
+        },
         //AUDIT
         {
             name: Permissions.AUDIT_TRUST_CHAIN_READ,
@@ -1662,6 +1704,10 @@ export const SRDefaultPermission: Permissions[] = [
     Permissions.SETTINGS_THEME_CREATE,
     Permissions.SETTINGS_THEME_UPDATE,
     Permissions.SETTINGS_THEME_DELETE,
+    Permissions.SETTINGS_CONNECTIONS_READ,
+    Permissions.SETTINGS_CONNECTIONS_CREATE,
+    Permissions.SETTINGS_CONNECTIONS_UPDATE,
+    Permissions.SETTINGS_CONNECTIONS_DELETE,
     Permissions.PERMISSIONS_ROLE_READ,
     Permissions.PERMISSIONS_ROLE_CREATE,
     Permissions.PERMISSIONS_ROLE_UPDATE,

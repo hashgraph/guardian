@@ -57,3 +57,4 @@ export * from './schema-deletion.interface.js'
 export * from './global-events.js'
 export * from './service-credential-schema.interface.js'
 export * from './block-error.interface.js'
+export * from './external-data.interface.js';

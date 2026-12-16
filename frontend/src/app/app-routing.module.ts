@@ -40,6 +40,7 @@ import { UserContractConfigComponent } from './modules/contract-engine/configs/u
 import { AnnotationBlockComponent } from './modules/project-comparison/component/annotation-block/annotation-block.component';
 import { ProjectsComparisonTableComponent } from './modules/project-comparison/component/projects-comparison-table/projects-comparison-table.component';
 import { RolesViewComponent } from './views/roles/roles-view.component';
+import { ExternalConnectionsComponent } from './views/external-connections/external-connections.component';
 import { UsersManagementComponent } from './views/user-management/user-management.component';
 import { UsersManagementDetailComponent } from './views/user-management-detail/user-management-detail.component';
 import { WorkerTasksComponent } from './views/worker-tasks/worker-tasks.component';
@@ -568,6 +569,20 @@ const routes: Routes = [
                 Permissions.PERMISSIONS_ROLE_CREATE,
                 Permissions.PERMISSIONS_ROLE_UPDATE,
                 Permissions.PERMISSIONS_ROLE_DELETE,
+            ]
+        }
+    },
+    {
+        path: 'external-connections',
+        component: ExternalConnectionsComponent,
+        canActivate: [PermissionsGuard],
+        data: {
+            roles: [
+                UserRole.STANDARD_REGISTRY,
+                UserRole.USER
+            ],
+            permissions: [
+                Permissions.SETTINGS_CONNECTIONS_READ
             ]
         }
     },

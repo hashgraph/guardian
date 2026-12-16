@@ -480,6 +480,22 @@ export class UserPermissions {
         return this.check(Permissions.SETTINGS_THEME_DELETE);
     }
 
+    public get SETTINGS_CONNECTIONS_READ(): boolean {
+        return this.check(Permissions.SETTINGS_CONNECTIONS_READ);
+    }
+
+    public get SETTINGS_CONNECTIONS_CREATE(): boolean {
+        return this.check(Permissions.SETTINGS_CONNECTIONS_CREATE);
+    }
+
+    public get SETTINGS_CONNECTIONS_UPDATE(): boolean {
+        return this.check(Permissions.SETTINGS_CONNECTIONS_UPDATE);
+    }
+
+    public get SETTINGS_CONNECTIONS_DELETE(): boolean {
+        return this.check(Permissions.SETTINGS_CONNECTIONS_DELETE);
+    }
+
     //PERMISSIONS
     public get PERMISSIONS_ROLE_READ(): boolean {
         return this.check(Permissions.PERMISSIONS_ROLE_READ);

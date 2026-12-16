@@ -105,6 +105,7 @@ const API = {
     //Settings
     SettingsEnv: 'settings/environment',
     SettingsAbout: 'settings/about',
+    SettingsConnections: 'settings/connections',
 
     //External
     External: 'external',
