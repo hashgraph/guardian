@@ -1,0 +1,5 @@
+// Check configuration, also picked up by editor integrations. See utils/methodology-library/README.md.
+{
+  "config": { "extends": ".markdownlint-rules.jsonc" },
+  "ignores": ["**/node_modules/**"]
+}

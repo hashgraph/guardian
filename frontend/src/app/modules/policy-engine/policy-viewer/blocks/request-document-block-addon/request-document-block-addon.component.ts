@@ -31,8 +31,10 @@ interface IRequestDocumentAddonData {
     hideWhenDiscontinued?: boolean;
     uiClass: string;
     dialogTitle: string;
-    preset: boolean;
+    presetSchema?: any;
     presetFields: any[];
+    presetConditions?: any[];
+    user?: { username?: string, hederaAccountId?: string };
     restoreData: any;
 }
 
@@ -66,7 +68,11 @@ export class RequestDocumentBlockAddonComponent
     public needPreset: any;
     public presetDocument: any;
     public presetFields: any;
+    // The user the server checks readonly user presets against (a virtual user in dry run)
+    public presetUser?: { username?: string, hederaAccountId?: string };
     public presetReadonlyFields: any;
+    public presetConditions: any[] | null = null;
+    public presetSource: any = null;
     public dialogLoading: boolean = false;
     public dialogTitle: any;
     public uiClass: any;
@@ -167,13 +173,17 @@ export class RequestDocumentBlockAddonComponent
             this.isExist = true;
             this.relayerAccount = !!data.relayerAccount && !this.dryRun;
             this.enableAdditionalData = !!data.enableAdditionalData && !this.dryRun;
-            this.needPreset = data.preset;
+            this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
+            this.presetConditions = (this.needPreset && data.presetConditions) || null;
+            this.presetUser = data.user;
             this.restoreData = data.restoreData;
-            this.presetReadonlyFields = this.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
+            this.presetReadonlyFields = this.needPreset
+                ? this.presetFields.filter((item: any) => item.readonly && item.value)
+                : [];
+            this.presetSource = null;
             if (this.needPreset && row) {
+                this.presetSource = this.getSource(row);
                 this.rowDocument = this.getJson(row, this.presetFields);
                 this.preset(this.rowDocument);
             }
@@ -193,6 +203,11 @@ export class RequestDocumentBlockAddonComponent
         return true;
     }
 
+    private getSource(data: any): any {
+        const subject = data?.document?.credentialSubject;
+        return (Array.isArray(subject) ? subject[0] : subject) || null;
+    }
+
     private getJson(data: any, presetFields: any[]) {
         try {
             if (data) {
@@ -202,7 +217,7 @@ export class RequestDocumentBlockAddonComponent
                 } else {
                     cs = data.document.credentialSubject;
                 }
-                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.user);
+                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.presetUser ?? this.user);
                 return json;
             }
         } catch (error) {

@@ -43,11 +43,13 @@ iREC Policy 2 is the up-to-date version of iREC Policy
 
 You can visit : http://localhost:3000/mrv-sender/
 
+This URL is available only when Guardian runs in demo mode with Docker (`docker-compose.yml` or `docker-compose-build.yml`): the quickstart and production Docker Compose files do not start the MRV sender. See [Summary of URLs and Ports](../developer-tools-and-resources/dev-environments-and-faqs/installation.md).
+
 **10. How can I access the API docs?**
 
 On the docs site, checkout the [API Reference / guardian](https://app.gitbook.com/o/-LuC734MpqlgwA6zyhAO/s/qHzrfhYRf3qLjeOsZTmp/ "mention")
 
-When running via docker, navigate to [http://localhost:3000/api-docs/v1/](http://localhost:3000/api-docs/v1/).
+When running via docker, navigate to [http://localhost:3000/api-docs/v1/](http://localhost:3000/api-docs/v1/). This URL is available in demo mode (`docker-compose.yml`, `docker-compose-build.yml`) and with the quickstart Docker Compose files, not with the production ones (`docker-compose-production.yml`, `docker-compose-production-build.yml`).
 
 **11. Why do I get the error INSUFFICENT\_TX\_FEE?**
 

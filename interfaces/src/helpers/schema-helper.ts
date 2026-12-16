@@ -1,16 +1,42 @@
 import { GenerateUUIDv4, IOwner, ISchema, ISchemaDocument, SchemaCondition, SchemaIfCondition, SchemaField, SchemaFieldPredicate, SchemaPredicateComparator, ISchemaArrayDependency } from '../index.js';
 
 import { SchemaDataTypes } from '../interface/schema-document.interface.js';
+import { SchemaCategory } from '../type/schema-category.type.js';
 import { IIwaFieldRemap, IIwaUpgradeReport, mapIwaPathV1ToV3 } from '../type/iwa-version.type.js';
 import { Schema } from '../models/schema.js';
 import geoJson from './geojson-schema/geo-json.js';
 import { ModelHelper } from './model-helper.js';
+import { createReadOnlyDefaultValidator, getReadOnlyDefaultValue } from './schema-field-value.js';
 import SentinelHubSchema from './sentinel-hub/sentinel-hub-schema.js';
+
+export interface SchemaConditionReference {
+    path: string[];
+    field?: SchemaField;
+    unresolved: boolean;
+    items: number[];
+    branch: 'if' | 'then' | 'else';
+    required?: boolean;
+    predicate?: { value: any; comparator?: SchemaPredicateComparator };
+    property?: object;
+}
+
+export interface SchemaConditionEvidence {
+    condition: SchemaCondition;
+    storedIf: object;
+    references: SchemaConditionReference[];
+}
+
+export interface ReadOnlyDefaultLinkConflict {
+    scope: string[];
+    link: ISchemaArrayDependency;
+    path: string[];
+}
 
 /**
  * Schema helper class
  */
 export class SchemaHelper {
+    private static readonly readOnlyDefaultRules = new WeakMap<SchemaField, object>();
     private static readonly SCHEMA_FIELD_RUNTIME_KEYS = new Set([
         'path',
         'fullPath',
@@ -377,6 +403,7 @@ export class SchemaHelper {
             textColor,
             textSize,
             textBold,
+            textItalic,
             orderPosition,
             availableOptions,
             isPrivate,
@@ -391,6 +418,7 @@ export class SchemaHelper {
             conditionRequired,
             conditionUserOrdered,
             advisoryText,
+            defaultReadOnly,
         } = SchemaHelper.parseFieldComment(field.comment);
         field.suggest = suggest;
         if (typeof advisoryText === 'string' && advisoryText.trim()) {
@@ -408,6 +436,7 @@ export class SchemaHelper {
             field.textColor = textColor;
             field.textSize = textSize;
             field.textBold = textBold;
+            field.textItalic = textItalic;
             if (textColor) {
                 if (!field.font) {
                     field.font = {};
@@ -425,6 +454,12 @@ export class SchemaHelper {
                     field.font = {};
                 }
                 field.font.bold = textBold;
+            }
+            if (textItalic) {
+                if (!field.font) {
+                    field.font = {};
+                }
+                field.font.italic = textItalic;
             }
         }
         field.availableOptions = availableOptions;
@@ -447,6 +482,10 @@ export class SchemaHelper {
         if (Array.isArray(tableColumns)) {
             field.tableColumns = tableColumns;
         }
+        if (SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly })) {
+            field.defaultReadOnly = true;
+            SchemaHelper.readOnlyDefaultRules.set(field, prop);
+        }
         return field;
     }
 
@@ -457,7 +496,9 @@ export class SchemaHelper {
      * @param contextURL
      * @param orderPosition
      */
-    public static buildField(field: SchemaField, name: string, contextURL: string, orderPosition?: number): any {
+    public static buildField(
+        field: SchemaField, name: string, contextURL: string, orderPosition?: number, preserveReadOnlyDefaults = true
+    ): any {
         let item: any;
         const property: any = {};
 
@@ -471,7 +512,7 @@ export class SchemaHelper {
         if (field.examples) {
             property.examples = field.examples;
         }
-        if (field.default) {
+        if (field.default || (preserveReadOnlyDefaults && SchemaHelper.isDefaultReadOnly(field))) {
             property.default = field.default;
         }
 
@@ -501,7 +542,10 @@ export class SchemaHelper {
             }
         }
 
-        property.$comment = SchemaHelper.buildFieldComment(field, name, contextURL, orderPosition);
+        const settings = field.defaultReadOnly && !Object.hasOwn(property, 'default')
+            ? { ...field, defaultReadOnly: undefined }
+            : field;
+        property.$comment = SchemaHelper.buildFieldComment(settings, name, contextURL, orderPosition);
 
         return property;
     }
@@ -888,6 +932,50 @@ export class SchemaHelper {
         return equalsFn(actual, expected);
     }
 
+    public static describeIfCondition(node: any): string {
+        if (!node) { return ''; }
+        if (Array.isArray(node.anyOf)) {
+            return node.anyOf.map((b: any) => SchemaHelper.describeIfCondition(b)).filter(Boolean).join(' OR ');
+        }
+        if (Array.isArray(node.allOf)) {
+            return node.allOf.map((b: any) => SchemaHelper.describeIfCondition(b)).filter(Boolean).join(' AND ');
+        }
+        if (node.properties) {
+            return Object.entries(node.properties as Record<string, any>)
+                .map(([key, val]) => SchemaHelper.describeIfConditionLeaf(val, key))
+                .filter(Boolean)
+                .join(', ');
+        }
+        return '';
+    }
+
+    private static describeIfConditionLeaf(node: any, leafKey: string): string {
+        if (!node) { return ''; }
+        const leaf = SchemaHelper.readConstLeaf(node);
+        if (leaf) {
+            if (leaf.comparator === 'contains') {
+                return `${leafKey} contains '${leaf.value}'`;
+            }
+            if (leaf.comparator === 'equals') {
+                return `every element of ${leafKey} = '${leaf.value}'`;
+            }
+            return `${leafKey} = '${leaf.value}'`;
+        }
+        if (node.properties) {
+            return Object.entries(node.properties as Record<string, any>)
+                .map(([key, val]) => SchemaHelper.describeIfConditionLeaf(val, key))
+                .filter(Boolean)
+                .join(', ');
+        }
+        if (Array.isArray(node.anyOf)) {
+            return node.anyOf.map((b: any) => SchemaHelper.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' OR ');
+        }
+        if (Array.isArray(node.allOf)) {
+            return node.allOf.map((b: any) => SchemaHelper.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' AND ');
+        }
+        return '';
+    }
+
     /**
      * Reads a compiled `if.properties[name]` leaf and reports which comparator it encodes:
      * a bare `const` (absent comparator), `contains.const` ('contains'), or `items.const`
@@ -1107,7 +1195,8 @@ export class SchemaHelper {
         context: string,
         fields: SchemaField[],
         schemaCache: Map<string, any>,
-        defs: any = null
+        defs: any = null,
+        evidence?: SchemaConditionEvidence[]
     ): SchemaCondition[] {
         if (!document) {
             return [];
@@ -1115,6 +1204,8 @@ export class SchemaHelper {
         const results: SchemaCondition[] = [];
 
         const subSchemas = document.$defs || defs;
+        const conditionNodes = new Map<SchemaCondition, any>();
+        let references: SchemaConditionReference[] | undefined;
 
         const buildFields = (node: any) =>
             SchemaHelper.parseFields(node, context, schemaCache, subSchemas) as SchemaField[];
@@ -1142,7 +1233,9 @@ export class SchemaHelper {
         const predicatesFromProperties = (
             props: any,
             currentFields: SchemaField[] = fields,
-            pathSoFar: string[] = []
+            pathSoFar: string[] = [],
+            scope: ISchemaDocument | null = document,
+            unresolved = false
         ): SchemaFieldPredicate[] => {
             const preds: SchemaFieldPredicate[] = [];
             for (const key of Object.keys(props || {})) {
@@ -1151,8 +1244,12 @@ export class SchemaHelper {
                 const leaf = SchemaHelper.readConstLeaf(rule);
                 if (leaf) {
                     const f = currentFields.find(x => x.name === key);
+                    const fullPath = [...pathSoFar, key];
+                    references?.push({
+                        branch: 'if', path: fullPath, field: f, unresolved, items: [],
+                        predicate: leaf, property: scope?.properties?.[key] || undefined
+                    });
                     if (f) {
-                        const fullPath = [...pathSoFar, key];
                         preds.push({
                             field: f,
                             fieldValue: leaf.value,
@@ -1165,10 +1262,13 @@ export class SchemaHelper {
                     const childFields = refFieldsOf(refField);
                     if (childFields.length) {
                         preds.push(...predicatesFromProperties(
-                            rule.properties,
-                            childFields,
-                            [...pathSoFar, key]
+                            rule.properties, childFields, [...pathSoFar, key], subSchemas?.[refField.type] ?? null, unresolved
                         ));
+                    } else if (references) {
+                        predicatesFromProperties(
+                            rule.properties, childFields, [...pathSoFar, key],
+                            subSchemas?.[refField?.type] ?? null, unresolved || (!!refField && !subSchemas?.[refField.type])
+                        );
                     }
                 }
             }
@@ -1224,6 +1324,9 @@ export class SchemaHelper {
             node: any,
             refFieldsAtLevel: SchemaField[],
             pathPrefix: string[],
+            branch: 'then' | 'else',
+            items: number[] = [],
+            unresolved = false
         ): {
             thenTargets: { field: SchemaField; fieldPath: string[] }[];
             elseTargets: { field: SchemaField; fieldPath: string[] }[];
@@ -1242,18 +1345,24 @@ export class SchemaHelper {
             for (const key of Object.keys(node.properties)) {
                 const val = node.properties[key];
                 const refField = refFieldsAtLevel.find(f => f.name === key && f.isRef);
-                const isCrossConstraint = refField && val && !val.$comment && !val.type && !val.$ref;
-                if (isCrossConstraint) {
-                    hasCrossKeys = true;
+                const wrapper = val && !val.$comment && !val.type && !val.$ref;
+                if (wrapper && (refField || (references && (val.required || val.properties || val.items)))) {
+                    hasCrossKeys ||= !!refField;
                     const childPath = [...pathPrefix, key];
                     const childFields: SchemaField[] = refFieldsOf(refField);
                     // Repeatable sub-schemas carry the constraint under `items`; documents saved
                     // before that wrapper was emitted carry it directly on the property.
                     const body = val.items ?? val;
+                    const wrapped = val.items ? [...items, pathPrefix.length] : items;
+                    const unknownChild = unresolved || (!!refField && !childFields.length && !subSchemas?.[refField.type]);
                     if (Array.isArray(body.required)) {
                         for (const fieldName of body.required) {
                             const childField = childFields.find(f => f.name === fieldName);
-                            if (childField) {
+                            references?.push({
+                                branch, path: [...childPath, fieldName], field: childField, items: wrapped,
+                                unresolved: unknownChild, required: true
+                            });
+                            if (refField && childField) {
                                 thenTargets.push({ field: childField, fieldPath: [...childPath, fieldName] });
                             }
                         }
@@ -1263,23 +1372,29 @@ export class SchemaHelper {
                             const subVal = body.properties[fieldName];
                             if (subVal === false) {
                                 const childField = childFields.find(f => f.name === fieldName);
-                                if (childField) {
+                                references?.push({
+                                    branch, path: [...childPath, fieldName], field: childField, items: wrapped,
+                                    unresolved: unknownChild, required: false
+                                });
+                                if (refField && childField) {
                                     elseTargets.push({ field: childField, fieldPath: [...childPath, fieldName] });
                                 }
                             } else {
                                 const subRefField = childFields.find(f => f.name === fieldName && f.isRef);
-                                if (subRefField) {
+                                if (subRefField || references) {
                                     const subResult = extractCrossFromLevel(
-                                        { properties: { [fieldName]: subVal } },
-                                        childFields,
-                                        childPath,
+                                        { properties: { [fieldName]: subVal } }, childFields,
+                                        childPath, branch, wrapped, unknownChild
                                     );
-                                    thenTargets.push(...subResult.thenTargets);
-                                    elseTargets.push(...subResult.elseTargets);
+                                    if (refField) {
+                                        thenTargets.push(...subResult.thenTargets);
+                                        elseTargets.push(...subResult.elseTargets);
+                                    }
                                 }
                             }
                         }
                     }
+                    if (!refField) { cleanProps[key] = val; }
                 } else {
                     cleanProps[key] = val;
                 }
@@ -1287,7 +1402,7 @@ export class SchemaHelper {
             return { thenTargets, elseTargets, cleanProps, hasCrossKeys };
         };
 
-        const extractCrossTargets = (node: any): {
+        const extractCrossTargets = (node: any, branch: 'then' | 'else'): {
             thenTargets: { field: SchemaField; fieldPath: string[] }[];
             elseTargets: { field: SchemaField; fieldPath: string[] }[];
             cleanNode: any;
@@ -1295,7 +1410,7 @@ export class SchemaHelper {
             if (!node?.properties) {
                 return { thenTargets: [], elseTargets: [], cleanNode: node };
             }
-            const result = extractCrossFromLevel(node, fields, []);
+            const result = extractCrossFromLevel(node, fields, [], branch);
             if (!result.hasCrossKeys) {
                 return { thenTargets: [], elseTargets: [], cleanNode: node };
             }
@@ -1325,21 +1440,26 @@ export class SchemaHelper {
                 if (!n?.if) {
                     continue;
                 }
+                references = evidence ? [] : undefined;
                 const ifCondition = toIfCondition(n.if);
-                const { thenTargets, elseTargets, cleanNode: cleanThen } = extractCrossTargets(n.then);
+                const { thenTargets, elseTargets, cleanNode: cleanThen } = extractCrossTargets(n.then, 'then');
                 const {
                     thenTargets: elseRequiredTargets,
                     elseTargets: elseForbiddenTargets,
                     cleanNode: cleanElse,
-                } = extractCrossTargets(n.else);
+                } = extractCrossTargets(n.else, 'else');
                 const thenFields = buildFields(cleanThen);
                 const elseFields = buildFields(cleanElse);
                 const allThenTargets = dedupeTargets([...thenTargets, ...elseForbiddenTargets]);
                 const allElseTargets = dedupeTargets([...elseTargets, ...elseRequiredTargets]);
-                const condition: any = { ifCondition, thenFields, elseFields };
+                const condition: SchemaCondition = { ifCondition, thenFields, elseFields };
                 if (allThenTargets.length) { condition.thenTargets = allThenTargets; }
                 if (allElseTargets.length) { condition.elseTargets = allElseTargets; }
-                out.push(condition as SchemaCondition);
+                conditionNodes.set(condition, n);
+                if (references) {
+                    evidence?.push({ condition, storedIf: n.if, references });
+                }
+                out.push(condition);
             }
             return out;
         };
@@ -1351,6 +1471,27 @@ export class SchemaHelper {
             results.push(...parseArray((document as any).anyOf));
         }
 
+        const lockedDefaultNames = new Set([
+            ...fields,
+            ...results.flatMap(condition => [...condition.thenFields, ...condition.elseFields])
+        ].filter(field => SchemaHelper.isDefaultReadOnly(field)).map(field => field.name));
+        if (lockedDefaultNames.size) {
+            for (const condition of results) {
+                const n = conditionNodes.get(condition);
+                if (!SchemaHelper.getConditionTriggerPredicates(condition.ifCondition).length) {
+                    continue;
+                }
+                for (const name of lockedDefaultNames) {
+                    if (n.then?.properties?.[name] === false && !condition.elseFields.some(field => field.name === name)) {
+                        (condition.thenForbiddenDefaults ??= []).push(name);
+                    }
+                    if (n.else?.properties?.[name] === false && !condition.thenFields.some(field => field.name === name)) {
+                        (condition.elseForbiddenDefaults ??= []).push(name);
+                    }
+                }
+            }
+        }
+
         return results;
     }
 
@@ -1360,6 +1501,10 @@ export class SchemaHelper {
     private static cloneFields(fields: SchemaField[]): SchemaField[] {
         return fields.map((f) => {
             const clone: SchemaField = { ...f };
+            const rule = SchemaHelper.readOnlyDefaultRules.get(f);
+            if (rule) {
+                SchemaHelper.readOnlyDefaultRules.set(clone, rule);
+            }
             if (Array.isArray(f.fields)) {
                 clone.fields = SchemaHelper.cloneFields(f.fields);
             }
@@ -1462,7 +1607,10 @@ export class SchemaHelper {
      * @param fields
      * @param conditions
      */
-    public static buildDocument(schema: Schema, fields: SchemaField[], conditions: SchemaCondition[]): ISchemaDocument {
+    public static buildDocument(
+        schema: Schema, fields: SchemaField[], conditions: SchemaCondition[], preserveReadOnlyDefaults?: boolean,
+        onCondition?: (condition: SchemaCondition, node: { if: object | null; then?: object; else?: object }) => void
+    ): ISchemaDocument {
         const type = SchemaHelper.buildType(schema.uuid, schema.version);
         const ref = SchemaHelper.buildRef(type);
         const document = {
@@ -1682,7 +1830,7 @@ export class SchemaHelper {
 
         const serializeCondition = (cond: SchemaCondition) => {
             const ifNode = serializeIf(cond);
-            if (!ifNode) {
+            if (!ifNode && !onCondition) {
                 return null;
             }
 
@@ -1697,7 +1845,7 @@ export class SchemaHelper {
             const buildSub = (sub?: SchemaField[]) => {
                 const req: string[] = [];
                 const props: any = {};
-                SchemaHelper.getFieldsFromObject(sub || [], req, props, schema.contextURL);
+                SchemaHelper.getFieldsFromObject(sub || [], req, props, schema.contextURL, preserveReadOnlyDefaults);
                 for (const name of req) {
                     SchemaHelper.markConditionRequired(props[name]);
                 }
@@ -1720,7 +1868,8 @@ export class SchemaHelper {
                 buildForbid(cond.thenFields?.filter(f => !cond.elseFields?.some(t => t.name === f.name)))
             );
 
-            if (!thenObj && !elseObj) {
+            onCondition?.(cond, { if: ifNode, then: thenObj, else: elseObj });
+            if (!ifNode || (!thenObj && !elseObj)) {
                 return null;
             }
             const obj: any = { if: ifNode };
@@ -1743,7 +1892,7 @@ export class SchemaHelper {
             delete (document as any).allOf;
         }
 
-        SchemaHelper.getFieldsFromObject(fields, document.required, document.properties, schema.contextURL);
+        SchemaHelper.getFieldsFromObject(fields, document.required, document.properties, schema.contextURL, preserveReadOnlyDefaults);
 
         const conditionFieldNames = new Set<string>();
         for (const cond of (conditions || [])) {
@@ -1764,6 +1913,309 @@ export class SchemaHelper {
         return document;
     }
 
+    public static hasVisibleDefault(field: Pick<SchemaField, 'default'>): boolean {
+        const value = field.default;
+        return value !== null && value !== undefined && value !== ''
+            && (!Array.isArray(value) || value.length > 0);
+    }
+
+    public static allowsDefaultReadOnly(category: SchemaCategory): boolean {
+        return category === SchemaCategory.POLICY || category === SchemaCategory.MODULE
+            || category === SchemaCategory.TOOL || category === SchemaCategory.TEMPLATE;
+    }
+
+    public static supportsDefaultReadOnly(field: SchemaField): boolean {
+        return !!field && !SchemaHelper.isDefaultReadOnlySystemField(field)
+            && !field.isRef && field.type !== 'null' && field.customType !== 'file'
+            && !SchemaHelper.isUnsupportedDefaultReadOnlyType(field);
+    }
+
+    public static isDefaultReadOnlySystemField(field: SchemaField): boolean {
+        return !!field.readOnly || ['id', 'policyId', 'ref', 'guardianVersion'].includes(field.name);
+    }
+
+    public static isUnsupportedDefaultReadOnlyType(field: SchemaField): boolean {
+        const reference = field.isRef ? field.type : field.remoteLink;
+        if (['table', 'geo', 'sentinel'].includes(field.customType) || ['#GeoJSON', '#SentinelHUB'].includes(reference)) {
+            return true;
+        }
+        if (field.customType !== 'richText') {
+            return false;
+        }
+        const values = Array.isArray(field.default) ? field.default : [field.default];
+        return values.some(value => typeof value === 'string' && value.includes('ipfs://'));
+    }
+
+    public static isDefaultReadOnly(field: SchemaField): boolean {
+        return !!field && field.defaultReadOnly === true
+            && SchemaHelper.hasVisibleDefault(field) && SchemaHelper.supportsDefaultReadOnly(field);
+    }
+
+    private static *readOnlyDefaultSchemaNodes(root: any, includeDefinitions = true, seen = new Set<object>()): Generator<any> {
+        if (!root || typeof root !== 'object' || seen.has(root)) {
+            return;
+        }
+        seen.add(root);
+        yield root;
+        for (const key of includeDefinitions ? ['properties', '$defs'] : ['properties']) {
+            for (const child of Object.values(root[key] || {})) {
+                yield* SchemaHelper.readOnlyDefaultSchemaNodes(child, includeDefinitions, seen);
+            }
+        }
+        for (const key of ['items', 'oneOf', 'allOf', 'anyOf']) {
+            const child = root[key];
+            for (const entry of Array.isArray(child) ? child : [child]) {
+                yield* SchemaHelper.readOnlyDefaultSchemaNodes(entry, includeDefinitions, seen);
+            }
+        }
+        yield* SchemaHelper.readOnlyDefaultSchemaNodes(root.then, includeDefinitions, seen);
+        yield* SchemaHelper.readOnlyDefaultSchemaNodes(root.else, includeDefinitions, seen);
+    }
+
+    public static hasDefaultReadOnlyComment(document: ISchemaDocument | string): boolean {
+        if (typeof document === 'string') {
+            return document.includes('defaultReadOnly') || document.includes('\\u');
+        }
+        for (const node of SchemaHelper.readOnlyDefaultSchemaNodes(document)) {
+            if (typeof node.$comment === 'string'
+                && (node.$comment.includes('defaultReadOnly') || node.$comment.includes('\\u'))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static getReadOnlyDefaultValue(
+        field: SchemaField,
+        validate = createReadOnlyDefaultValidator()
+    ): unknown {
+        return getReadOnlyDefaultValue(field, SchemaHelper.readOnlyDefaultRules.get(field), validate);
+    }
+
+    public static validateReadOnlyDefaults(
+        schema: Pick<ISchema, 'category' | 'system'> & { document?: ISchemaDocument | string },
+        category = schema?.category ?? (schema?.system ? SchemaCategory.SYSTEM : undefined),
+        validateDefinitions = true
+    ): void {
+        SchemaHelper.checkReadOnlyDefaults(schema, category, validateDefinitions);
+    }
+
+    public static readOnlyDefaultLinkConflicts(document: ISchemaDocument): ReadOnlyDefaultLinkConflict[] {
+        const conflicts: ReadOnlyDefaultLinkConflict[] = [];
+        SchemaHelper.checkReadOnlyDefaults({ document }, undefined, true, conflicts);
+        return conflicts;
+    }
+
+    private static checkReadOnlyDefaults(
+        schema: Pick<ISchema, 'category' | 'system'> & { document?: ISchemaDocument | string },
+        category: SchemaCategory | undefined,
+        validateDefinitions: boolean,
+        conflicts?: ReadOnlyDefaultLinkConflict[]
+    ): void {
+        const raw = schema?.document;
+        if (!SchemaHelper.hasDefaultReadOnlyComment(raw)) {
+            return;
+        }
+        const document: ISchemaDocument = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const scopes: { comment: string; path: string[] }[] = [];
+        const locked: { path: string[]; value: unknown; property: object }[] = [];
+        const lockedProperties = new Set<object>();
+        const conditionTargets: string[][] = [];
+        const branchRules = new Map<string, object[]>();
+        const validateDefault = createReadOnlyDefaultValidator();
+        const collectConditionTargets = (branch: any, prefix: string[], collectRules = true): void => {
+            if (conflicts || !branch || typeof branch !== 'object') {
+                return;
+            }
+            if (Array.isArray(branch.required)) {
+                for (const name of branch.required) {
+                    conditionTargets.push([...prefix, name]);
+                }
+            }
+            for (const [name, part] of Object.entries(branch.properties || {})) {
+                const path = [...prefix, name];
+                conditionTargets.push(path);
+                if (collectRules && part && typeof part === 'object' && !Array.isArray(part)) {
+                    const key = JSON.stringify(path);
+                    const rules = branchRules.get(key) || [];
+                    rules.push(part);
+                    branchRules.set(key, rules);
+                }
+                collectConditionTargets(part, path, collectRules);
+            }
+            collectConditionTargets(branch.items, prefix, collectRules);
+            for (const keyword of ['allOf', 'anyOf', 'oneOf']) {
+                const group = branch[keyword];
+                for (const entry of Array.isArray(group) ? group : []) {
+                    collectConditionTargets(entry, prefix, false);
+                }
+            }
+        };
+        const collectConditionsInField = (node: any, prefix: string[]): void => {
+            if (!node || typeof node !== 'object') {
+                return;
+            }
+            if (node.if) {
+                collectConditionTargets(node.then, prefix, false);
+                collectConditionTargets(node.else, prefix, false);
+            }
+            for (const [name, part] of Object.entries(node.properties || {})) {
+                collectConditionsInField(part, [...prefix, name]);
+            }
+            collectConditionsInField(node.items, prefix);
+            for (const group of [node.allOf, node.anyOf, node.oneOf]) {
+                for (const entry of Array.isArray(group) ? group : []) {
+                    collectConditionsInField(entry, prefix);
+                }
+            }
+        };
+        const visit = (node: ISchemaDocument, prefix: string[], ancestors: Set<ISchemaDocument>, defs?: ISchemaDocument['$defs']): void => {
+            if (!node || ancestors.has(node)) {
+                return;
+            }
+            const next = new Set(ancestors).add(node);
+            const definitions = node.$defs || defs;
+            if (node.$comment) {
+                scopes.push({ comment: node.$comment, path: prefix });
+            }
+            const visitProperty = (name: string, property: any): void => {
+                const target = SchemaHelper.getCommentTarget(property);
+                if (!target || typeof target !== 'object') {
+                    return;
+                }
+                const path = [...prefix, name];
+                if (typeof target?.$comment === 'string'
+                    && (target.$comment.includes('defaultReadOnly') || target.$comment.includes('\\u'))) {
+                    const comment = SchemaHelper.parseFieldComment(target.$comment);
+                    if (comment.defaultReadOnly === true) {
+                        const label = `Field "${path.join('.')}"`;
+                        const field = SchemaHelper.parseField(name, property, false, '');
+                        if (SchemaHelper.isDefaultReadOnlySystemField(field)) {
+                            return;
+                        }
+                        const hasDefault = SchemaHelper.hasVisibleDefault(field);
+                        if (!conflicts && hasDefault && category && !SchemaHelper.allowsDefaultReadOnly(category)) {
+                            throw new Error(`${label}: Read-only Default is only supported in policy, module, tool and template schemas.`);
+                        }
+                        if (!conflicts && hasDefault && (field.isRef || SchemaHelper.isUnsupportedDefaultReadOnlyType(field))) {
+                            throw new Error(`${label}: Read-only Default is not supported for this field type.`);
+                        }
+                        if (conflicts && SchemaHelper.isDefaultReadOnly(field)) {
+                            locked.push({ path, value: undefined, property });
+                        } else if (SchemaHelper.isDefaultReadOnly(field)) {
+                            if (field.autocalculate) {
+                                throw new Error(`${label}: remove Auto Calculate or Read-only Default.`);
+                            }
+                            if (field.isUpdatable) {
+                                throw new Error(`${label}: remove Updatable field or Read-only Default.`);
+                            }
+                            collectConditionsInField(property, path);
+                            const defaultValue = SchemaHelper.getReadOnlyDefaultValue(field, validateDefault);
+                            if (!validateDefault(property, defaultValue)) {
+                                throw new Error(`${label}: the Read-only Default does not match the field's format.`);
+                            }
+                            locked.push({ path, value: defaultValue, property });
+                            lockedProperties.add(target);
+                        }
+                    }
+                }
+                const ref = (target?.type === SchemaDataTypes.array ? target.items : target)?.$ref;
+                if (validateDefinitions && ref && !property.readOnly) {
+                    visit(definitions?.[ref], path, next, definitions);
+                }
+            };
+            const declared = new Set<string>();
+            for (const [name, property] of Object.entries(node.properties || {})) {
+                visitProperty(name, property);
+                if (property && !property.readOnly) {
+                    declared.add(name);
+                }
+            }
+            if (Reflect.get(node, 'if')) {
+                collectConditionTargets(Reflect.get(node, 'then'), prefix, false);
+                collectConditionTargets(Reflect.get(node, 'else'), prefix, false);
+            }
+            for (const entries of [node.allOf, Reflect.get(node, 'anyOf')]) {
+                for (const entry of Array.isArray(entries) ? entries : []) {
+                    if (!entry?.if) {
+                        continue;
+                    }
+                    for (const branch of [entry.then, entry.else]) {
+                        collectConditionTargets(branch, prefix);
+                        if (prefix.length) {
+                            continue;
+                        }
+                        for (const [name, property] of Object.entries<any>(branch?.properties || {})) {
+                            if (property && !property.readOnly && !declared.has(name)) {
+                                declared.add(name);
+                                visitProperty(name, property);
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        visit(document, [], new Set());
+
+        const startsWith = (path: string[], prefix: string[]) =>
+            prefix.length <= path.length && prefix.every((part, index) => path[index] === part);
+        if (!conflicts) {
+            let changed = false;
+            for (const node of SchemaHelper.readOnlyDefaultSchemaNodes(document, validateDefinitions)) {
+                if (!lockedProperties.has(node) && typeof node.$comment === 'string'
+                    && (node.$comment.includes('defaultReadOnly') || node.$comment.includes('\\u'))) {
+                    const comment = SchemaHelper.parseFieldComment(node.$comment);
+                    if (Object.hasOwn(comment, 'defaultReadOnly')) {
+                        delete comment.defaultReadOnly;
+                        node.$comment = JSON.stringify(comment);
+                        changed = true;
+                    }
+                }
+            }
+            if (changed && typeof raw === 'string') {
+                schema.document = document;
+            }
+            if (!locked.length) {
+                return;
+            }
+            for (const { path, value, property } of locked) {
+                const part = conditionTargets.find(target => target.length > path.length && startsWith(target, path));
+                if (part) {
+                    throw new Error(`Field "${path.join('.')}": remove the condition on its part "${part.join('.')}" or Read-only Default.`);
+                }
+                const rules = branchRules.get(JSON.stringify(path)) || [];
+                if (rules.some(rule => rule !== property && !validateDefault(rule, value))) {
+                    throw new Error(`Field "${path.join('.')}": the Read-only Default does not match the field's rule in a condition.`);
+                }
+            }
+        }
+        for (const scope of scopes) {
+            const links = SchemaHelper.parseSchemaComment(scope.comment).arrayDependencies;
+            for (const link of Array.isArray(links) ? links : []) {
+                if (!Array.isArray(link?.field)) {
+                    continue;
+                }
+                const list = [...scope.path, ...link.field];
+                for (const { path } of locked) {
+                    const conflict = startsWith(list, path)
+                        || (Array.isArray(link.valueMappings) && link.valueMappings.some(mapping => {
+                            if (!Array.isArray(mapping?.target) || !mapping.target.length) {
+                                return false;
+                            }
+                            const target = [...list, ...mapping.target];
+                            return startsWith(target, path) || startsWith(path, target);
+                        }));
+                    if (conflict) {
+                        if (!conflicts) {
+                            throw new Error(`Field "${path.join('.')}": remove the Repeatable Link targeting this field or Read-only Default.`);
+                        }
+                        conflicts.push({ scope: scope.path, link, path });
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Check that the field can carry advisory text
      * @param field
@@ -1771,8 +2223,7 @@ export class SchemaHelper {
     public static supportsAdvisoryText(field: SchemaField): boolean {
         return !!field && !field.readOnly && !field.autocalculate
             && !['policyId', 'ref', 'guardianVersion'].includes(field.name)
-            && field.type !== 'null'
-            && (!field.isRef || field.customType === 'geo' || field.customType === 'sentinel');
+            && field.type !== 'null';
     }
 
     /**
@@ -1794,6 +2245,9 @@ export class SchemaHelper {
         if (field.advisoryText?.trim() && SchemaHelper.supportsAdvisoryText({ ...field, name })) {
             comment.advisoryText = field.advisoryText.trim();
         }
+        if (SchemaHelper.isDefaultReadOnly({ ...field, name })) {
+            comment.defaultReadOnly = true;
+        }
         if (field.unit) {
             comment.unit = field.unit;
         }
@@ -1814,6 +2268,9 @@ export class SchemaHelper {
         }
         if (field.textBold) {
             comment.textBold = field.textBold;
+        }
+        if (field.textItalic) {
+            comment.textItalic = field.textItalic;
         }
         if (field.availableOptions) {
             comment.availableOptions = field.availableOptions;
@@ -2236,10 +2693,14 @@ export class SchemaHelper {
      * @param contextURL
      * @private
      */
-    private static getFieldsFromObject(fields: SchemaField[], required: string[], properties: any, contextURL: string) {
+    private static getFieldsFromObject(
+        fields: SchemaField[], required: string[], properties: any, contextURL: string, preserveReadOnlyDefaults?: boolean
+    ) {
         const fieldsWithoutSystemFields = fields.filter(item => !item.readOnly);
         for (const field of fields) {
-            const property = SchemaHelper.buildField(field, field.name, contextURL, fieldsWithoutSystemFields.indexOf(field));
+            const property = SchemaHelper.buildField(
+                field, field.name, contextURL, fieldsWithoutSystemFields.indexOf(field), preserveReadOnlyDefaults
+            );
             if (/\s/.test(field.name)) {
                 throw new Error(`Field key '${field.name}' must not contain spaces`);
             }

@@ -61,6 +61,35 @@ describe('DocumentViewComponent Preview rendering', () => {
         expect(fixture.nativeElement.querySelector('.preview-loading')).toBeNull();
     }));
 
+    it('uses the schemas it is given and requests neither schemas nor rules', fakeAsync(() => {
+        const getSchemasByType = vi.fn(() => of(null));
+        const getSchemaRuleData = vi.fn(() => of(null));
+        TestBed.configureTestingModule({
+            declarations: [DocumentViewComponent],
+            imports: [CommonModule],
+            providers: [
+                { provide: SchemaService, useValue: { getSchemasByType } },
+                { provide: SchemaRulesService, useValue: { getSchemaRuleData } },
+                { provide: FormulasService, useValue: {} },
+            ],
+            schemas: [NO_ERRORS_SCHEMA],
+        });
+        const fixture = TestBed.createComponent(DocumentViewComponent);
+        const schema: any = { iri: '#report&1.0.0', fields: [] };
+        fixture.componentRef.setInput('document', { credentialSubject: [{ type: 'report&1.0.0' }] });
+        fixture.componentRef.setInput('type', 'VC');
+        fixture.componentRef.setInput('preview', true);
+        fixture.componentRef.setInput('schemas', [schema]);
+        fixture.detectChanges();
+        tick(100);
+        expect(getSchemasByType).not.toHaveBeenCalled();
+        expect(getSchemaRuleData).not.toHaveBeenCalled();
+        expect(fixture.componentInstance.schemaMap['report&1.0.0']).toBe(schema);
+        expect(fixture.componentInstance.loading).toBe(false);
+        fixture.destroy();
+        tick(100);
+    }));
+
     it('keeps the ordinary body and loading path without scheduling render frames', fakeAsync(() => {
         const fixture = render(false);
         expect(fixture.nativeElement.querySelector('.form-body')).not.toBeNull();
@@ -320,6 +349,24 @@ describe('DocumentViewComponent pages', () => {
         expect(fixture.componentInstance.overviewTitle).toBe(schema.name || schema.description || '');
     }));
 
+    it('starts a newly opened page at the top of the scrolling area around it', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()));
+        const host = fixture.nativeElement as HTMLElement;
+        const scroller = document.createElement('div');
+        scroller.style.cssText = 'overflow-y:auto;height:50px';
+        host.parentElement!.insertBefore(scroller, host);
+        scroller.appendChild(host);
+        const filler = document.createElement('div');
+        filler.style.height = '500px';
+        host.appendChild(filler);
+        document.body.appendChild(scroller);
+        scroller.scrollTop = 200;
+        expect(scroller.scrollTop).toBe(200);
+        fixture.componentInstance.openPage(1);
+        expect(scroller.scrollTop).toBe(0);
+        scroller.remove();
+    }));
+
     it('shows Document details on its own page and a section on the next', fakeAsync(() => {
         const fixture = render(sectioned(), credential(subject()));
         const view = fixture.componentInstance;
@@ -333,6 +380,21 @@ describe('DocumentViewComponent pages', () => {
         expect(q(fixture, 'app-schema-form-view')).not.toBeNull();
         expect(q(fixture, '.sf-dd-card.sf-dd-fields')).not.toBeNull();
         expect(q(fixture, '.sf-section-title')!.textContent).toBe('Alpha');
+    }));
+
+    it('leaves out Document details when it is hidden and opens the sections from the first row', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()), 'VC', { hideDetails: true });
+        const view = fixture.componentInstance;
+        expect(view.railSections.map(item => item.title)).toEqual(['Alpha', 'Beta']);
+        expect(view.overviewCards.map(item => item.title)).toEqual(['Alpha', 'Beta']);
+        expect(view.pages.map(item => item.title)).toEqual(['Overview', 'Alpha', 'Beta']);
+        view.openPage(0);
+        fixture.detectChanges();
+        expect(view.section?.title).toBe('Alpha');
+        expect(view.barLabel).toBe('Section 1 of 2');
+        expect(q(fixture, '.sf-dd-card:not(.sf-dd-fields)')).toBeNull();
+        view.showPage('details');
+        expect(view.section?.title).toBe('Alpha');
     }));
 
     it('hands "Hide not provided" to the form of a section, off by default', fakeAsync(() => {
@@ -388,6 +450,79 @@ describe('DocumentViewComponent pages', () => {
         expect(filled.componentInstance.locations[0].sectionTitle).toBe('Alpha');
         expect(filled.componentInstance.locations[0].path).toBe('a.geo');
         expect(q(filled, '.sf-location')).not.toBeNull();
+    }));
+
+    it('finds the formulas of a drilled-into schema under the document schema and its path', fakeAsync(() => {
+        const asked: any[] = [];
+        const tree: any = {
+            getFields: (schema: string, ctx: any) => {
+                asked.push([schema, ctx.data]);
+                return schema === '#doc'
+                    ? { '#doc/a.one': { path: 'a.one' }, '#doc/b.two': { path: 'b.two' } }
+                    : {};
+            },
+            setDocuments: () => undefined,
+        };
+        const fixture = render(sectioned(), credential(subject({ a: { one: 'x' } })), 'VC', {
+            schemaId: '#report',
+            formulas: tree,
+            formulaLinkScope: { schema: '#doc', prefix: ['a'] },
+        });
+        const view = fixture.componentInstance;
+        const found = view.formulasFor(view.subjects[0]);
+        expect(Object.keys(found)).toEqual(['#report/one']);
+        expect(asked[0][0]).toBe('#doc');
+        expect(asked[0][1]).toEqual({ a: view.subjects[0] });
+    }));
+
+    it('keeps what sits above the view in its scrolling area when a page opens', fakeAsync(() => {
+        const fixture = render(sectioned(), credential(subject()));
+        const host = fixture.nativeElement as HTMLElement;
+        const scroller = document.createElement('div');
+        scroller.style.cssText = 'overflow-y:auto;height:50px';
+        const above = document.createElement('div');
+        above.style.height = '100px';
+        host.parentElement!.insertBefore(scroller, host);
+        scroller.appendChild(above);
+        scroller.appendChild(host);
+        const filler = document.createElement('div');
+        filler.style.height = '500px';
+        host.appendChild(filler);
+        document.body.appendChild(scroller);
+        scroller.scrollTop = 300;
+        fixture.componentInstance.openPage(1);
+        expect(scroller.scrollTop).toBe(100);
+        scroller.scrollTop = 40;
+        fixture.componentInstance.openPage(0);
+        expect(scroller.scrollTop).toBe(40);
+        scroller.remove();
+    }));
+
+    it('brings the field of a location to the top at once, and again once the page settled', fakeAsync(() => {
+        const geo = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
+        const fixture = render(sectioned(), credential(subject({ a: { one: 'x', geo } })));
+        const view = fixture.componentInstance;
+        const calls: any[] = [];
+        // The field is drawn by the form view, which the test does not render
+        const field = document.createElement('div');
+        field.setAttribute('field-id', view.locations[0].id);
+        (fixture.nativeElement as HTMLElement).appendChild(field);
+        const original = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (options?: any) {
+            calls.push([(this as HTMLElement).getAttribute('field-id'), options]);
+        };
+        try {
+            view.openLocation(view.locations[0]);
+            tick(0);
+            expect(calls.length).toBe(1);
+            expect(calls[0][0]).toBe(view.locations[0].id);
+            expect(calls[0][1]).toEqual({ block: 'start' });
+            tick(400);
+            expect(calls.length).toBe(2);
+            tick(600);
+        } finally {
+            Element.prototype.scrollIntoView = original;
+        }
     }));
 
     it('switches to the page of a field on a link, and the empty link keeps the page', fakeAsync(() => {
@@ -446,6 +581,14 @@ describe('DocumentViewComponent pages', () => {
         expect(q(sectionedView, 'app-schema-form-nav')!.classList).toContain('sf-framed');
         const flatView = render(flat(), credential(subject({ other: 'y' })));
         expect(q(flatView, 'app-schema-form-nav')!.classList).not.toContain('sf-framed');
+    }));
+
+    it('frames the page of a flat document in a preview as it does with sections', fakeAsync(() => {
+        const fixture = render(flat(), credential(subject({ other: 'y' })), 'VC', { preview: true, hideDetails: true });
+        tick(1000);
+        fixture.detectChanges();
+        const nav = q(fixture, 'app-schema-form-nav')!;
+        expect(nav.classList).toContain('sf-framed');
     }));
 
     it('walks the pages with Previous and Next', fakeAsync(() => {

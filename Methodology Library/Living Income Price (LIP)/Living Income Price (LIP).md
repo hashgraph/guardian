@@ -1,11 +1,10 @@
 # **Living Income Policy (LIP) v1.0**
 
-# **Introduction**
+## **Introduction**
 
 The **Living Income Price (LIP)** methodology—developed by Fairfood and Heifer International—answers a single, practical question: *“What price does a farmer need for this crop, this season, in this place, to earn a dignified living?”* Field teams capture yields, farm sizes and costs; cooperatives add their margins; exporters contribute freight figures; and the latest consumer-price index and living-income benchmark localise everything to “today’s money.” From that evidence, the formula produces three price floors (farm-gate, cooperative, FOB) and a cost-yield-efficiency score that shows whether the gap should be closed by better yields, lower costs, or simply higher pay.
 
 Our work is to **digitise that methodology using Guardian**—turning each paper-based step into an on-chain workflow that issues a cryptographically-sealed **Living Income Token (LIT)** only after every submission is verified and every calculation is approved. Because the underlying household data can be sensitive, we roll the policy out in two deliberate phases:
-
 
 **Phase 1 – High-Level Transparency.**  
 Guardian records who submits, who verifies, and when the LI Token is minted, but stores only aggregated or minimal fields on-chain. Stakeholders can already audit the workflow and signatures without seeing private figures.  
@@ -15,37 +14,30 @@ Once partners agree on privacy rules, the schemas expand to accept full househol
 
 In essence, **LIP supplies the data-driven price formula**; **Guardian supplies the trust layer** — turning complex living-income calculations into a staged, verifiable process that first proves integrity, then unlocks deeper insight, ensuring farmers are paid a price that truly meets the living-income threshold.
 
-
 ---
 
-## **Policy Description**
+### **Policy Description**
 
- 
-
-### **1 Policy / Methodology Description**
-
- 
+#### **1 Policy / Methodology Description**
 
 The LIP Policy digitises the Living Income Price framework (Commodity Living Income Strategy White Paper, Sept 2024\) inside Guardian.
 
 Its purpose is to calculate and immutably prove the minimum price a smallholder must receive to reach a living income.
 
- 
-
 * **Goal** – derive a verifiable price floor (farm-gate, cooperative, FOB) and seal it with cryptographic attestations.  
 * **Key inputs** – farmer surveys (yield, farm size, costs), cooperative ledgers, living-income benchmark (LIB), and local CPI.  
 * **Outputs**  
-     
+
   * Verifiable Credentials (VCs) at every data-collection and calculation step.  
   * **Living Income Token (LIT)** – a HIP-412 NFT whose metadata holds dataset hashes, price floors, Cost-Yield-Efficiency class, and multi-sig approvals.  
-*    
+*
 * **Roles** – Data Collector, Facilitator, Analyst, Standards Regulator, Methodology Owner (each with a Guardian DID and role-specific VC).  
 * **Compliance hooks** – aligns with UNGP Principle 22 on living wage/income, EU CSRD E1-7, and GHG Protocol for beyond-value-chain (BVC) price-premium tracking.  
 * **Schemas & files** – living_income.policy is included; It is Apache-2.0 licensed for audit and extension.
 
-# **Workflow Description** 
+## **Workflow Description**
 
-![][image19]  
+![Workflow][image19]  
 
 The Living Income Price (LIP) workflow is structured to systematically gather, validate, analyse, and securely publish data that informs the minimum viable price ensuring farmers achieve a living income. T
 
@@ -120,25 +112,13 @@ This initial phase ensures a solid foundation:
 * The LIPT’s metadata records dataset hashes, price calculations (farm-gate, cooperative, FOB), CYE classification, and signatures from both Facilitator and Standard Regulator.  
 * This digital token provides immutable, cryptographic proof of the transparent, rigorous, and methodologically robust process.
 
- 
-
- 
-
 ### **Outcome – Trust and Transparency**
 
- 
-
 The final verified and tokenised Living Income Price data is published transparently via Guardian and Trace platforms. It provides:
-
- 
 
 * Farmers and cooperatives credible evidence for fair pricing negotiations.  
 * Brands and traders reliable proof for ESG compliance.  
 * Investors and NGOs validated metrics for targeted poverty alleviation financing.
-
- 
-
- 
 
 Thus, this structured, iterative, and meticulously verified workflow ensures every stakeholder can trust that the living income calculations are accurate, transparent, and genuinely impactful.
 
@@ -152,7 +132,7 @@ Thus, this structured, iterative, and meticulously verified workflow ensures eve
 | 5 | Peer Review | Facilitator → Standards Regulator | Sequential Approval Blocks | Signed Calculation VC | Regulator approval |
 | 6 | Tokenisation | Guardian Core | Mint NFT Block | **LIT** | Auto “Complete” |
 
-## **Roles**
+### **Roles**
 
 | Role | Permissions | Restrictions |
 | :---- | :---- | :---- |
@@ -161,50 +141,47 @@ Thus, this structured, iterative, and meticulously verified workflow ensures eve
 | Analyst / Living Income Expert | Access verified data Run or oversee calculations Generate final results | Typically not allowed to alter raw input data |
 | Policy Administrator | Update the Guardian policy Define new schemas Create or remove roles | Usually does not input or verify data Oversees system integrity |
 
-### Login Flow
+#### Login Flow
 
-Login using credentials and from the policy tab we can see all policies from the list of policies tab.![][image1]
+Login using credentials and from the policy tab we can see all policies from the list of policies tab.![List policies][image1]
 
 Then select the policy living income and choose the role
 
-#### This claim has four roles:
+##### This claim has four roles
 
 * Methodology Owner  
 * Data Collector  
 * Analyst  
 * Facilitator
 
-![][image2]
+![Choose role][image2]
 
-### Policy Workflow
+#### Policy Workflow
 
 ##### Trace Workflow
 
 While adding this claim from trace some initial data are submitted automatically on behalf of the user methodology owner to the policy and can be seen under Living Income Initial fields where the company id is the node ID and have to be used for submitting the data in the upcoming steps.
 
-![][image3]![][image4]
+![Add claim][image3]![Added claim][image4]
 
 And if the claim is approved finally we can see the status of claim changed to verified and the token details like hash, mint date etc can be seen in the trace and all these data are saved in the trace database.
 
-![][image5]
+![Verified][image5]
 
 ##### Guardian Workflow
 
 The user with the role ‘Methodology Owner’  should login and submit the data under Living Income Initial fields which is the initial step of the workflow.
 
-![][image6]
+![Initial submit][image6]
 
 These fields include:
 
 * Name of the co-operative(str) \- Required  
 * Address(str)  
 * Country(str)  
-*  Company trace id(str) \- Id of node(company or farmer)  
+* Company trace id(str) \- Id of node(company or farmer)  
   
-
-
-  
-![][image7]
+![Initial view][image7]
 
 Then the data collector logins and submits the house rule data.
 
@@ -215,18 +192,18 @@ The fields include:
 * num\_adults(int)  
 * num\_children(int)  
 * monthly\_income(int)  
-*  monthly\_expenditure(int)
+* monthly\_expenditure(int)
 
-![][image8]  
-![][image9]
+![House rule submit][image8]  
+![House rule view][image9]
 
 After that the facilitator will check the data submitted by the data collector and verify or reject.  
 If the data is rejected the data collector needs to submit the corrected data again.  
-![][image10]
+![House rule approve][image10]
 
 After the verification by facilitator the analyst will analyse the data and identifies the living income and submits the data on the tab *HouseRule* calculated
 
-![][image11]
+![House rule approved][image11]
 
 The fields include:
 
@@ -235,12 +212,11 @@ The fields include:
 * Living Income(int) \- Required  
 * Income Gap(int) \- Required
 
-
-![][image12]
+![Calculated][image12]
 
 Then the facilitator will check the submitted data and proceed to verify or reject the data. If the data is rejected the analyst needs to analyze the data again and submit the data again.
 
-![][image13]
+![Calculated approve][image13]
 
 Then the methodology owner will verify the data and submit Living Income Verification by the Owner which is self verified.  
 The fields include:
@@ -250,17 +226,17 @@ The fields include:
 * Name of analysts(str) \- Required  
 * Comments(str)
 
-![][image14]
+![Calculated approved][image14]
 
-![][image15]
+![Verification submit][image15]
 
-![][image16]
+![Verification approve][image16]
 
 After the self verification by the methodology owner we can see the complete workflow of all these transactions in token history \-\> view TrustChain. The last approved one will be on the top based on the sorting. The token details are filtered by the document ID.
 
-![][image17]
+![Token history][image17]
 
-![][image18]
+![Trust chain][image18]
 
 [image1]: <assets/images/list_policies.png>
 [image2]: <assets/images/choose_role.png>
@@ -281,4 +257,3 @@ After the self verification by the methodology owner we can see the complete wor
 [image17]: <assets/images/token_history.png>
 [image18]: <assets/images/trust_chain.png>
 [image19]: <assets/images/workflow.png>
-

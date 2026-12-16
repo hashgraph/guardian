@@ -44,10 +44,12 @@ context('Workflow iREC 3 Policy', { tags: ['ui', 'ui-all', 'all'] }, () => {
         userPoliciesPage.validateListOfGeoJSONTypes();
     });
 
-    it('Check geoJSON file input', () => {
+    it('discards a cancelled geometry import and saves a subsequent import', () => {
         homePage.login(userUsername);
         userPoliciesPage.openPoliciesTab();
         userPoliciesPage.openPolicy(runName);
+        userPoliciesPage.openEmptyGeoField();
+        userPoliciesPage.cancelGeoFileImportAndReopen('geoJSON.kml');
         userPoliciesPage.validateGeoJSONFileImport('geoJSON.kml');
         userPoliciesPage.validateGeoJSONLargeFileImport('largeGeoJSON.kml');
 

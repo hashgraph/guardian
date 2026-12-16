@@ -29,8 +29,8 @@ The tool is applied in the following steps:
 ## Literature
 
 - IPCC (1995) *Climate Change 1995: The Science of Climate Change*. Cambridge University Press.
-- IPCC (2006) *Guidelines for National Greenhouse Gas Inventories*. Available at: https://www.ipcc-nggip.iges.or.jp/public/2006gl/
-- IPCC (2003) *Good Practice Guidance for Land Use, Land-Use Change, and Forestry*. Available at: https://www.ipcc-nggip.iges.or.jp/public/gpglulucf/gpglulucf.html
+- IPCC (2006) *Guidelines for National Greenhouse Gas Inventories*. Available at: <https://www.ipcc-nggip.iges.or.jp/public/2006gl/>
+- IPCC (2003) *Good Practice Guidance for Land Use, Land-Use Change, and Forestry*. Available at: <https://www.ipcc-nggip.iges.or.jp/public/gpglulucf/gpglulucf.html>
 
 ## Conclusion
 

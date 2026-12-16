@@ -103,7 +103,6 @@ const guardianCommonMocks = {
     SecretManager: { New: async () => ({ getSecrets: async () => null, setSecrets: async () => {} }) },
     SecretManagerBase: class {},
     SecretManagerType: { HCP_VAULT: 'hcp', MSG_HCP_VAULT: 'hashicorp' },
-    ProviderAuthUser: class {},
 };
 
 // `@guardian/hedera` pulls the Hedera SDK and the VC/BBS stack, so stub the one
@@ -176,7 +175,6 @@ const COMMON_MODULES = {
     Workers: 'helpers/workers',
     Users: 'helpers/users',
     IAuthUser: 'interfaces/auth.interface',
-    ProviderAuthUser: 'interfaces/auth.interface',
     ApplicationState: 'helpers/application-state',
     NotificationHelper: 'notification/notification-helper',
     SecretManager: 'secret-manager/secret-manager',

@@ -26,7 +26,7 @@ import {
 } from '@guardian/interfaces';
 import { BlockActionError } from '../errors/block-action-error.js';
 import { PolicyUtils } from '../helpers/utils.js';
-import { checkReadonlyPreset } from '../helpers/preset-check.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { PolicyInputEventType, PolicyOutputEventType } from '../interfaces/policy-event-type.js';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
 import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
@@ -154,6 +154,10 @@ export class RequestVcDocumentBlockAddon {
                 user.location === LocationType.REMOTE
             ),
             ...options,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             // Lightweight schema reference; the client resolves the full schema by id.
             schema: {
                 id: this._schema.id,
@@ -199,15 +203,23 @@ export class RequestVcDocumentBlockAddon {
                 }
                 const document = _data.document;
                 const options = await ref.getOptions(user);
-
-                const disposeTables = await hydrateTablesInObject(
-                    document,
-                    async (fileId: string) => loadFileTextById(ref, fileId),
+                const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+                    this._schema.fields, document, this._schema.conditions, this._schema
                 );
 
-                PolicyUtils.setAutoCalculateFields(this._schema, document);
+                const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+                const disposeTables = readOnlyDefaults
+                    ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+                    : await hydrateTablesInObject(document, loadTable);
+
+                if (readOnlyDefaults) {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+                } else {
+                    PolicyUtils.setAutoCalculateFields(this._schema, document);
+                }
 
                 disposeTables();
+                readOnlyDefaults?.finish();
 
                 const presetCheck = await this.checkPreset(
                     ref,
@@ -262,7 +274,10 @@ export class RequestVcDocumentBlockAddon {
                     _vcHelper.addDryRunContext(credentialSubject);
                 }
 
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(
                         JSON.stringify(res.error),
@@ -353,6 +368,10 @@ export class RequestVcDocumentBlockAddon {
         user?: PolicyUser
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        if (!readonly.valid) {
+            return readonly;
+        }
+        return checkPresetConditions(options, this._schema, document, documentRef);
     }
 }

@@ -1,6 +1,6 @@
 import { CheckResult, LocationType, Schema, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { PolicyUtils } from '../helpers/utils.js';
-import { checkReadonlyPreset } from '../helpers/preset-check.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { BlockActionError } from '../errors/index.js';
 import { ActionCallback, StateField } from '../helpers/decorators/index.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyGetData, IPolicyRequestBlock, IPolicyValidatorBlock } from '../policy-engine.interface.js';
@@ -13,7 +13,7 @@ import { PolicyComponentsUtils } from '../policy-components-utils.js';
 import { PolicyUser } from '../policy-user.js';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
-import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
+import { hydrateTablesInObject, loadFileTextById, withSubmittedTableValues } from '../helpers/table-field.js';
 import { RecordActionStep } from '../record-action-step.js';
 import { GeospatialFileValidator } from '../helpers/geospatial-file-validator.js';
 import {
@@ -171,6 +171,11 @@ export class RequestVcDocumentBlock {
             },
             presetSchema: options.presetSchema,
             presetFields: options.presetFields,
+            presetConditions: options.presetConditions,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             editType: options.editType || 'new',
             relayerAccount: !!options.relayerAccount,
             enableAdditionalData: !!options.enableAdditionalData,
@@ -248,7 +253,7 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate preset
-            const presetCheck = await this.checkPreset(ref, document, documentRef, user);
+            const presetCheck = await this.checkPreset(ref, document, documentRef, user, !draft && !preview);
             if (!presetCheck.valid) {
                 throw new BlockActionError(
                     JSON.stringify(presetCheck.error),
@@ -260,7 +265,10 @@ export class RequestVcDocumentBlock {
             //Validate
             if (!draft && !preview) {
                 const _vcHelper = new VcHelper();
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(JSON.stringify(res.error), ref.blockType, ref.uuid);
                 }
@@ -389,10 +397,15 @@ export class RequestVcDocumentBlock {
         ref: AnyBlockType,
         document: any,
         documentRef: VcDocumentCollection,
-        user?: PolicyUser
+        user?: PolicyUser,
+        enforceRequired: boolean = true
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        if (!readonly.valid) {
+            return readonly;
+        }
+        return checkPresetConditions(options, this._schema, document, documentRef, enforceRequired);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {
@@ -408,21 +421,31 @@ export class RequestVcDocumentBlock {
             removePreviewEmptyValues(document);
         }
         const source = actionStatus?.preview ? structuredClone(document) : null;
-
-        const disposeTables = await hydrateTablesInObject(
-            document,
-            async (fileId: string) => loadFileTextById(ref, fileId),
+        const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+            this._schema.fields, document, this._schema.conditions, this._schema
         );
 
+        const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+        const disposeTables = readOnlyDefaults
+            ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+            : await hydrateTablesInObject(document, loadTable);
+
         if (actionStatus?.preview) {
-            const unavailable = collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const collectUnavailable = () => collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const unavailable = readOnlyDefaults ? withSubmittedTableValues(document, collectUnavailable) : collectUnavailable();
             const previewFields = Reflect.get(data, 'previewFields') === true;
             if (previewFields) {
                 fillPreviewPlaceholders(this._schema.fields, document);
             }
             const dependencies: Record<string, string[]> = {};
             const errors: string[] = [];
-            calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            if (readOnlyDefaults) {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields, '', readOnlyDefaults.refresh);
+                disposeTables();
+                readOnlyDefaults.finish(source, previewFields);
+            } else {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            }
             actionStatus.setPreviewSource({
                 schema: this._schema.iri,
                 document: source,
@@ -437,17 +460,27 @@ export class RequestVcDocumentBlock {
                 actionStatus.addPreviewRead(this._schema.iri, path);
             }
             if (errors.length && !previewFields) {
-                disposeTables();
+                if (!readOnlyDefaults) {
+                    disposeTables();
+                }
                 throw new Error(errors[0]);
             }
             for (const error of errors) {
                 actionStatus.addError(new Error(error), ref.blockType);
             }
         } else {
-            PolicyUtils.setAutoCalculateFields(this._schema, document);
+            if (readOnlyDefaults) {
+                PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+            } else {
+                PolicyUtils.setAutoCalculateFields(this._schema, document);
+            }
+            disposeTables();
+            readOnlyDefaults?.finish();
         }
 
-        disposeTables();
+        if (actionStatus?.preview && !readOnlyDefaults) {
+            disposeTables();
+        }
 
         return document;
     }

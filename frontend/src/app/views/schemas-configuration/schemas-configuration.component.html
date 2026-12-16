@@ -1,4 +1,25 @@
-<div class="sc-page">
+<ng-template #defaultReadOnlyOption>
+    @if (selectedFieldAllowsDefaultReadOnly) {
+        <span class="sc-default-read-only-slot">
+            @if (selectedFieldSupportsDefaultReadOnly) {
+                <label class="sc-default-read-only" for="default-read-only"
+                       pTooltip="Users can't change this value; the document always gets the Default"
+                       tooltipPosition="top">
+                    <p-checkbox class="guardian-checkbox" inputId="default-read-only" [binary]="true"
+                                [ngModel]="selectedField?.defaultReadOnly || false"
+                                (ngModelChange)="toggleDefaultReadOnly($event)"></p-checkbox>
+                    <span>Read-only</span>
+                </label>
+            }
+        </span>
+    }
+</ng-template>
+@if (restoringPlace) {
+    <div class="sc-restore-overlay" role="status" aria-label="Opening your place in the schema editor">
+        <p-progressSpinner [style]="{ width: '48px', height: '48px' }"></p-progressSpinner>
+    </div>
+}
+<div class="sc-page" [attr.inert]="restoringPlace ? '' : null">
 
     <header class="sc-topnav">
         <nav class="sc-breadcrumb">
@@ -48,7 +69,7 @@
                 </div>
             }
         } @else if (selectedSchema) {
-            <div class="sc-identity" [class.open]="identityMenu.overlayVisible" (click)="identityMenu.toggle($event)">
+            <div class="sc-identity" [class.open]="identityMenu.overlayVisible" (click)="!isValidatingReferences && identityMenu.toggle($event)">
                 <i class="pi pi-table sc-identity-icon"></i>
                 <div class="sc-identity-text">
                     <span #schemaNameEl class="sc-identity-name"
@@ -145,10 +166,10 @@
         @if (showTopSaveActions) {
             @if (!isTemplateConfigMode && (!isTemplatePreviewMode || selectedSchema)) {
             <div class="sc-nav-tabs">
-                <button class="sc-nav-tab" [class.active]="activeTab === 'builder'" (click)="setActiveTab('builder')">
+                <button class="sc-nav-tab" [class.active]="activeTab === 'builder'" [disabled]="isValidatingReferences" (click)="setActiveTab('builder')">
                     Builder
                 </button>
-                <button class="sc-nav-tab" [class.active]="activeTab === 'preview'" (click)="setActiveTab('preview')">
+                <button class="sc-nav-tab" [class.active]="activeTab === 'preview'" [disabled]="isValidatingReferences" (click)="setActiveTab('preview')">
                     Preview
                 </button>
             </div>
@@ -172,16 +193,18 @@
                     </span>
                 }
                 <span class="sc-save-indicator"
-                      [class.dirty]="hasUnsavedChanges && !isSaving"
-                      [class.saving]="isSaving"
-                      [class.saved]="!hasUnsavedChanges && !isSaving">
+                      [class.dirty]="hasUnsavedChanges && !isSaving && !isSchemaDataLoading"
+                      [class.saving]="isSaving || isSchemaDataLoading"
+                      [class.saved]="!hasUnsavedChanges && !isSaving && !isSchemaDataLoading">
                     <i class="pi"
-                       [class.pi-exclamation-circle]="hasUnsavedChanges && !isSaving"
-                       [class.pi-spin]="isSaving"
-                       [class.pi-spinner]="isSaving"
-                       [class.pi-check-circle]="!hasUnsavedChanges && !isSaving"></i>
+                       [class.pi-exclamation-circle]="hasUnsavedChanges && !isSaving && !isSchemaDataLoading"
+                       [class.pi-spin]="isSaving || isSchemaDataLoading"
+                       [class.pi-spinner]="isSaving || isSchemaDataLoading"
+                       [class.pi-check-circle]="!hasUnsavedChanges && !isSaving && !isSchemaDataLoading"></i>
                     @if (isSaving) {
                         <span>Saving…</span>
+                    } @else if (isSchemaDataLoading) {
+                        <span>Loading schema data...</span>
                     } @else if (hasUnsavedChanges) {
                         <span>Unsaved changes</span>
                     } @else {
@@ -189,23 +212,37 @@
                     }
                 </span>
                 <button class="sc-btn-save-all"
-                        [class.dirty]="hasUnsavedChanges && (isTemplateConfigMode || currentSchemaErrorCount === 0)"
-                        [class.invalid]="hasUnsavedChanges && !isTemplateConfigMode && currentSchemaErrorCount > 0"
-                        [class.clean]="!hasUnsavedChanges"
-                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
+                        [class.dirty]="hasUnsavedChanges && !isSchemaDataLoading && (isTemplateConfigMode || currentSchemaErrorCount === 0)"
+                        [class.invalid]="hasUnsavedChanges && !isSchemaDataLoading && !isTemplateConfigMode && currentSchemaErrorCount > 0"
+                        [class.clean]="!hasUnsavedChanges || isSchemaDataLoading"
+                        [disabled]="isTemplateReadonly || !hasUnsavedChanges || isSaving || isValidatingReferences || isSchemaDataLoading || (!isTemplateConfigMode && currentSchemaErrorCount > 0)"
                         (click)="saveAll()">
                     <i [class]="isNewVersionMode ? 'pi pi-copy' : 'pi pi-save'"></i>
                     {{ isNewVersionMode ? 'New Version' : 'Save all' }}
                 </button>
                 @if (!isTemplateConfigMode) {
                 <button class="sc-btn"
-                    [disabled]="!selectedSchemaId"
+                    [disabled]="!selectedSchema || (!selectedSchema.document && !hasUnsavedChanges) || isTemplateReadonly || isSchemaDataLoading || isSaving || isValidatingReferences || isExporting || isUpgradingIwa || isDeletingSchema || hasOpenDialog || currentSchemaErrorCount > 0"
+                    (click)="validateReferences()">
+                    <i class="pi pi-check-circle"></i>
+                    Validate
+                </button>
+                <button class="sc-btn"
+                    [disabled]="hasUnsavedChanges || isSaving || templateConfigSaving || isUpgradingIwa || isDeletingSchema"
+                    [pTooltip]="hasUnsavedChanges ? 'Save your changes first, then load the latest saved schemas' : 'Load the latest saved schemas'"
+                    (click)="sync.emit()">
+                    <i class="pi pi-refresh"></i>
+                    Sync
+                </button>
+                <button class="sc-btn"
+                    [disabled]="!selectedSchemaId || isValidatingReferences || isExporting"
                     (click)="onExport()">
                     <i class="pi pi-download"></i>
                     Export
                 </button>
                 @if (canUpgradeToIwaV3) {
                 <button class="sc-btn"
+                    [disabled]="isSaving || isValidatingReferences || isUpgradingIwa"
                     pTooltip="Remap every field property from IWA v1 to IWA v3"
                     tooltipStyleClass="guardian-tooltip"
                     tooltipPosition="bottom"
@@ -317,7 +354,7 @@
         </div>
     }
 
-    <div class="sc-main" #schemaLayout>
+    <div class="sc-main" #schemaLayout [attr.inert]="(isSaving || isValidatingReferences) && !isTemplateConfigMode ? '' : null">
 
         <!-- ── Sidebar ──────────────────────────────────────────── -->
         <aside class="sc-sidebar" [appSchemaListResize]="schemaLayout" #sidebarResize="schemaListResize">
@@ -490,8 +527,8 @@
              [attr.aria-valuemax]="sidebarResize.maxWidthPercent"
              [attr.aria-valuenow]="sidebarResize.roundedWidth"
              tabindex="0"
-             (keydown)="sidebarResize.key($event)"
-             (pointerdown)="sidebarResize.start($event)"></div>
+             (keydown)="!isValidatingReferences && sidebarResize.key($event)"
+             (pointerdown)="!isValidatingReferences && sidebarResize.start($event)"></div>
 
         <!-- ═══════════════════════════════════════════════════════ CANVAS -->
         <div class="sc-canvas">
@@ -549,6 +586,7 @@
                                             [class.open]="identityMenu.overlayVisible"
                                             pTooltip="Schema details"
                                             tooltipPosition="bottom"
+                                            [disabled]="isValidatingReferences"
                                             (click)="identityMenu.toggle($event)">
                                         <i class="pi pi-info-circle"></i>
                                     </button>
@@ -792,10 +830,10 @@
                 @if (previewMounted && selectedSchema) {
                     <div class="sc-preview" [class.sc-preview--hidden]="activeTab !== 'preview'">
                         <div class="sc-preview-bar">
-                            <span>View as:</span>
+                            <app-schema-form-rail-toggle></app-schema-form-rail-toggle>
                             <div class="sc-nav-tabs">
-                                <button class="sc-nav-tab" [class.active]="previewPill === 'submitter'" (click)="setPreviewPill('submitter')">Submitter</button>
-                                <button class="sc-nav-tab" [class.active]="previewPill === 'readonly'" (click)="setPreviewPill('readonly')">Read-only</button>
+                                <button class="sc-nav-tab" [class.active]="previewPill === 'submitter'" (click)="setPreviewPill('submitter')">Form</button>
+                                <button class="sc-nav-tab" [class.active]="previewPill === 'readonly'" (click)="setPreviewPill('readonly')">Document</button>
                             </div>
                             <span class="sc-spacer"></span>
                             @let showMeta = formPreferences.showFieldMetadata$ | async;
@@ -811,18 +849,27 @@
                         <div class="sc-preview-viewport">
                             @for (key of [previewKey]; track key) {
                                 @if (previewSchemaRef; as pSchema) {
+                                  @if (previewPill === 'readonly' && previewDocument) {
+                                    <app-document-view
+                                        [preview]="true"
+                                        [type]="'VC'"
+                                        [schemas]="[pSchema]"
+                                        [hideDetails]="true"
+                                        [document]="previewDocument"
+                                        [formulas]="previewFormulas"
+                                        [formulaLinkScope]="previewFormulaLinkScope">
+                                    </app-document-view>
+                                  } @else {
                                     <app-schema-form-root
                                         [schema]="pSchema"
-                                        [preset]="previewPreset"
                                         [formulas]="previewFormulas"
                                         [formulaLinkScope]="previewFormulaLinkScope"
                                         [private-fields]="{}"
-                                        [readonly-fields]="previewReadonlyFields"
-                                        [example]="previewPill !== 'submitter'"
                                         [showOverview]="false"
                                         [layout]="previewLayout"
                                         [showButtons]="false">
                                     </app-schema-form-root>
+                                  }
                                 }
                             }
                         </div>
@@ -1087,7 +1134,7 @@
                                     (ngModelChange)="toggleAdvisoryText($event)"></p-toggleswitch>
                                 @if (advisoryTextEnabled) {
                                     <textarea
-                                        class="sc-rp-input sc-rp-textarea"
+                                        class="sc-rp-input sc-rp-textarea sc-rp-advisory"
                                         rows="3"
                                         aria-label="Advisory text"
                                         [(ngModel)]="selectedField.advisoryText"
@@ -1266,6 +1313,14 @@
                                                 [ngModel]="$any(selectedField).textBold"></p-checkbox>
                                     <div class="sc-check-desc">
                                         <strong>Bold</strong>
+                                    </div>
+                                </div>
+                                <div class="sc-check-item" (click)="$any(selectedField).textItalic = !$any(selectedField).textItalic; markDirty()">
+                                    <p-checkbox class="guardian-checkbox checkbox-24" [binary]="true"
+                                                style="pointer-events:none"
+                                                [ngModel]="$any(selectedField).textItalic"></p-checkbox>
+                                    <div class="sc-check-desc">
+                                        <em>Italic</em>
                                     </div>
                                 </div>
                             </div>
@@ -1614,6 +1669,7 @@
                                 <div class="sc-fv-ref-form">
                                     <app-schema-form-root
                                         [fields]="refPresetFormFields!"
+                                        [editPresets]="true"
                                         [preset]="refPresetValues"
                                         [showButtons]="false"
                                         layout="single"
@@ -1628,6 +1684,7 @@
                                     <div class="sc-fv-item">
                                         <div class="sc-fv-label">
                                             <span class="sc-fv-label-text"><i class="pi pi-map-marker"></i>Default</span>
+                                            <ng-container *ngTemplateOutlet="defaultReadOnlyOption"></ng-container>
                                             @if (!isFormattedPresetField()) {
                                                 <button class="sc-fv-clear" title="Clear" (click)="clearFieldValue('default')">✕</button>
                                             }
@@ -2717,7 +2774,7 @@
         <button class="sc-btn" (click)="showNewSchemaDialog = false">Cancel</button>
         <button
             class="sc-btn sc-btn-primary"
-            [disabled]="!newSchemaName.trim() || newSchemaSaving"
+            [disabled]="!newSchemaName.trim() || newSchemaSaving || isSchemaDataLoading"
             (click)="saveNewSchema()">
             @if (newSchemaSaving) {
                 <p-progressSpinner [style]="{ width: '14px', height: '14px' }"></p-progressSpinner>

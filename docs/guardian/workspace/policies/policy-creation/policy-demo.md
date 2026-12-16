@@ -82,13 +82,15 @@ When you click on Save to file, Policy is exported as a .zip file.
 
 **Note:** While importing tool via file, or policy via file or IPFS, you can change used tools in preview dialog, it will change tools references in schemas and config automatically.
 
-To get complete information about tools, please refer to [Tools](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/CDM/Tools/README.md) section.
+To get complete information about tools, please refer to [Tools](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/Clean%20Development%20Mechanism%20%28CDM%29/Tools/README.md) section.
 
 <figure><img src="../../../../.gitbook/assets/image (587).png" alt=""><figcaption></figcaption></figure>
 
 ### 3. Filtering Policies
 
 On the Policy page, it is now possible to filter the policies list by policy name and tags. All available tags are presented in the dropdown list, which you can create using "Create Tag" for each policy, which makes it easier using the filter.
+
+On the **Local Policies** and **Remote Policies** tabs, the **Status** filter shows only the policies in the selected statuses. It applies as soon as you change it, while the name and tag filters apply with **Apply**. The browser remembers the selected statuses for each user and tab, so they are still applied when you come back to the page.
 
 ### 4. Select and Delete Multiple Policies
 

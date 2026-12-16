@@ -58,7 +58,8 @@ For each field, define its name, description, and type. You can also:
 
 * Mark the field as required, hidden, or optional.
 * Allow multiple answers when the field accepts a list.
-* Set default, suggested, and test values.
+* Set default, suggested, and test values, and lock the default with [Read-only](read-only-default-values/README.md).
+* Add [advisory text](advisory-text/README.md) that the form shows under the field label.
 * Map the field to an IWA dMRV property.
 
 Use **Conditions** to show fields based on other answers. Use **Repeatable links** for repeating related data.

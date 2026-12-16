@@ -8,22 +8,21 @@
 
 [Demo Video](README.md#demo-video)
 
-[Key Objectives and Scope](cdm-ams-iii.av.-low-greenhouse-gas-emitting-safe-drinking-water-production-systems.md#key-objectives-and-scope)
+[Key Objectives and Scope](#key-objectives-and-scope)
 
-[Need and Use for the Verra VM0038 Policy ](README.md#need-and-use-for-the-ams-iii.av-policy)
+[Need and Use for the Verra VM0038 Policy](README.md#need-and-use-for-the-ams-iii.av-policy)
 
-[Policy Workflow ](README.md#policy-workflow)
+[Policy Workflow](README.md#policy-workflow)
 
-[Policy Guide ](README.md#policy-guide)
+[Policy Guide](README.md#policy-guide)
 
-[Available Roles ](README.md#available-roles)
+[Available Roles](README.md#available-roles)
 
 [Important Documents & Schemas](README.md#important-documents-and-schemas)
 
-[Token (Carbon Emission Reduction) ](README.md#token-carbon-emission-reduction)
+[Token (Carbon Emission Reduction)](README.md#token-carbon-emission-reduction)
 
 [Step by Step](README.md#step-by-step)
-
 
 ### Presentation Video
 
@@ -49,7 +48,7 @@ Moreover, this policy provides a clear framework for measuring and evaluating CO
 
 Additionally, this policy marks a milestone as the first in the Guardian focusing on the transportation sector. Finally, the original methodology is an evolution of CDM’s AMS-III.C, which focused on emission reductions by electric and hybrid vehicles.
 
-### Policy Workflow 
+### Policy Workflow
 
 ![workflow-original](https://github.com/hashgraph/guardian/assets/47194071/f4bc9902-34b3-4c8e-afcf-6a3c5832da9b)
 
@@ -61,7 +60,7 @@ This policy is published to Hedera network and can either be imported via Github
 
 Policy:&#x20;
 
-### Available Roles 
+### Available Roles
 
 - Project Participant: Responsible for executing emission reduction projects, adhering to Verra's requirements, and providing evidence of achieved emission reductions. Successful verification results in Certified Emission Reduction (CER) tokens as an incentive.
 
@@ -69,12 +68,12 @@ Policy:&#x20;
 
 - Registry (Verra): Facilitates registration and management of projects within the policy framework.
 
-### Important Documents & Schemas 
+### Important Documents & Schemas
 
 1. Methodological Tool 01- Tool for the demonstration and assessment of additionality&#x20;
 2. Methodological Tool 21- Demonstration of additionality of small-scale project activities
 3. VMD0049 - Activity Method for Determining Additionality of
-Electric Vehicle Charging Systems
+   Electric Vehicle Charging Systems
 4. Project Description - Project Participant information, standard project information, methodology information like baseline emissions, project emissions, etc.
 5. Emissions Reduction – Schema included within the project information form; this is filled out by the project participant to calculate annual emission reductions. These includes 4 different equations with which the emission reductions can be calculated.
 6. Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.

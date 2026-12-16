@@ -1,11 +1,12 @@
 {
     "name": "guardian-e2e-test",
-    "version": "3.8.0-rc",
+    "version": "3.8.0",
     "description": "This a place for quardian e2e automation test suite",
     "main": "index.js",
     "scripts": {
         "api-tests": "npx cypress run --expose \"grepTags=all,grepFilterSpecs=true\" --spec \"cypress/e2e/api-tests/**/*.cy.js\" --browser chromium",
         "e2e": "npx cypress run --browser chromium",
+        "docs:screenshots": "npx cypress run --config-file cypress.docs.config.js --browser chromium ${DOCS_SPEC:+--spec \"cypress/e2e/docs-screenshots/${DOCS_SPEC}/**/*.docs.js\"} && node scripts/docs-screenshots.mjs",
         "guardian:build": "scripts/local-guardian.sh build",
         "guardian:down": "scripts/local-guardian.sh down",
         "guardian:infra:down": "scripts/local-guardian.sh infra-down",
@@ -17,6 +18,7 @@
         "guardian:test": "scripts/local-guardian.sh test",
         "guardian:test:smoke": "scripts/local-guardian.sh smoke",
         "guardian:up": "scripts/local-guardian.sh up",
+        "solo:destroy": "node scripts/solo-network.mjs destroy",
         "solo:down": "node scripts/solo-network.mjs down",
         "solo:up": "node scripts/solo-network.mjs up",
         "test": "npx cypress run --browser chromium",

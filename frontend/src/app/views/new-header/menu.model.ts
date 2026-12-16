@@ -111,6 +111,10 @@ const NAVBAR_MENU_STANDARD_REGISTRY: NavbarMenuItem[] = [
                 routerLink: '/branding'
             },
             {
+                title: 'External Connections',
+                routerLink: '/external-connections'
+            },
+            {
                 title: 'Settings',
                 routerLink: '/admin/settings'
             },
@@ -306,6 +310,7 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
         user.PERMISSIONS_ROLE_UPDATE ||
         user.PERMISSIONS_ROLE_DELETE ||
         user.SETTINGS_SETTINGS_READ ||
+        user.SETTINGS_CONNECTIONS_READ ||
         user.POLICIES_EXTERNAL_POLICY_READ ||
         user.LOG_LOG_READ
     ) {
@@ -353,6 +358,12 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
             childItems.push({
                 title: 'Application Branding',
                 routerLink: '/branding'
+            });
+        }
+        if (user.SETTINGS_CONNECTIONS_READ) {
+            childItems.push({
+                title: 'External Connections',
+                routerLink: '/external-connections'
             });
         }
         if (user.SETTINGS_SETTINGS_READ) {

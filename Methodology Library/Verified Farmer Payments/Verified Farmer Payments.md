@@ -34,10 +34,9 @@ The Verified Farmer Payments Policy digitises farm-gate transactions so cooperat
 * **Compliance hooks** – supports proof-of-payment requirements in fair-trade schemes and buyer ESG audits; doubles as verifiable income evidence for farmer credit scoring.  
 * **Schemas & files** – digital_receipt.policy is provided under Apache-2.0 for audit or extension.
 
-# **Detailed Workflow**
+## **Detailed Workflow**
 
-![][image11]. 
-
+![Workflow][image11].
 
 This workflow converts each payout to a farmer into an on-chain **Digital Receipt Token (DRT)**.
 
@@ -80,9 +79,9 @@ The presence of both signatures (collector \+ farmer) triggers an automated **Fi
 
 * On successful approval Guardian mints a **HIP-412 NFT** – the *Digital Receipt Token (DRT)* – with metadata fields
 
-## **Detailed Workflow**
+### **Detailed Workflow**
 
- ![][image11]
+ ![Workflow][image11]
 
 The policy converts any premium—cash bonus, quality incentive, or community-fund investment—into a cryptographically verifiable record. Two actors participate:
 
@@ -133,38 +132,37 @@ Success ⇒ status **Ready for Tokenisation**.
 
 Mints a **Premium Paid Token (PPT)** (HIP-412 NFT).
 
+#### Login Flow
 
-### Login Flow
-
-Login using credentials and from the policy tab we can see all policies from the list of policies tab.![][image1]
+Login using credentials and from the policy tab we can see all policies from the list of policies tab.![List policies][image1]
 
 Then select the policy Verified Farmer Payments and choose the role
 
-#### This claim has two roles:
+##### This claim has two roles
 
 * Co-Operative  
 * Farmer
 
-![][image2]
+![Choose role][image2]
 
-### 
+####
 
-### Policy Workflow
+#### Policy Workflow
 
 ##### Trace Workflow
 
 A workflow is initiated when a claim is attached from a transaction, provided the transaction originates from a farmer. The details of this transaction are submitted as the initial step. The workflow is initiated as a Co-Operative by the receiver (destination) of the transaction. Then the transaction is auto verified by the farmer(source) of the transaction as role ‘farmer’ in guardian. After the verification the token details like hash value, token amount etc are saved in the database for future reference.  
 \* The verification is set to work after 5 minutes from the time of submission to avoid internal issues while fetching the transaction in the guardian through  API’s.  
-![][image3]
+![Add claim][image3]
 
-![][image4]  
-![][image5]
+![Added claim][image4]  
+![Auto verified][image5]
 
 ##### Guardian Workflow
 
 The user with role ‘Co-Operative’ should login and the details of this transaction are submitted as the initial step.
 
-![][image6]. 
+![Co-op submit data][image6].
 
 The fields include:
 
@@ -192,18 +190,16 @@ Evidence Type Choices:
 * No evidence
 
 The submitted data can be seen in the Verified Farmer Payments tab.  
-![][image7]
+![Co-op view data][image7]
 
 After that the user with role ‘Farmer’ should login and he can see all the transactions submitted by the Co-Operative on the Verified Farmer Payments tab. After that the transaction can be verified or rejected. We can filter the data using the transaction ID. For rejecting the transaction he can also submit the reason for rejection.  
-![][image8]
+![Farmer view][image8]
 
 The Co-Operative can see the status of the transaction from the Verified Farmer Payments tab and if approved can see the token details from the token history tab. We can see the details and the complete flow in the token history and trust chain. The token details are filtered by the document ID.
 
-![][image9]
+![Token history][image9]
 
-![][image10]
-
-
+![Trust chain][image10]
 
 [image1]: <assets/images/list_policies.png>
 [image2]: <assets/images/choose_role.png>
@@ -216,7 +212,3 @@ The Co-Operative can see the status of the transaction from the Verified Farmer 
 [image9]: <assets/images/token_history.png>
 [image10]: <assets/images/trust_chain.png>
 [image11]: <assets/images/workflow.png>
-
-
-
-

@@ -9,7 +9,7 @@
     class="sf-grid"
     >
     @for (item of renderedControls; track item; let i = $index) {
-      @if (item.visibility && i < previewRenderLimit) {
+      @if (item.visibility && !item.valuesHidden && i < previewRenderLimit) {
         <div
           [attr.inert]="previewBusy ? '' : null"
           class="form-field-container"
@@ -49,7 +49,8 @@
                   [attr.data-field-id]="item.id"
                   [ngStyle]="{
                       color: item.textColor,
-                      'font-size': item.textSize
+                      'font-size': item.textSize,
+                      'font-style': item.textItalic ? 'italic' : null
                   }"
                   >
                   @if (ifRequiredField(item)) {
@@ -73,7 +74,7 @@
                   }
                   @if (
                     !isFormForFinishSetup &&
-                    item.suggest &&
+                    !item.defaultReadOnly && item.suggest &&
                     isEmpty(item.control.value)
                     ) {
                     <div
@@ -130,7 +131,7 @@
                         [item]="item"
                         [formulaActions]="getTableFormulaActions(item)"
                         [required]="item.required"
-                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || item.control?.disabled"
                         [policyId]="policyId"
                         [blockId]="blockId"
                       ></table-field>
@@ -187,7 +188,7 @@
                           [autoResize]="scriptAutoResize"
                           class="auto-grow"
                         ></app-form-textarea>
-                        @if (isIPFS(item)) {
+                        @if (isIPFS(item) && !item.defaultReadOnly) {
                           <div>
                             <div class="file-upload">
                               @switch (item.fileUploading) {
@@ -420,7 +421,7 @@
                     }
                     @if (
                       !isFormForFinishSetup &&
-                      item.suggest &&
+                      !item.defaultReadOnly && item.suggest &&
                       isEmpty(item.control.value)
                       ) {
                       <div
@@ -480,7 +481,7 @@
                                   [ownerField]="item.field"
                                   [formulaActions]="getTableFormulaActions(item)"
                                   [required]="item.required"
-                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || listItem.control?.disabled"
                                   [policyId]="policyId"
                                   [blockId]="blockId"
                                 ></table-field>
@@ -518,7 +519,7 @@
                                   [autoResize]="scriptAutoResize"
                                   class="auto-grow"
                                 ></app-form-textarea>
-                                @if (isIPFS(item)) {
+                                @if (isIPFS(item) && !item.defaultReadOnly) {
                                   <div
                                     [attr.readonly-field]="
                                         isEditMode && !item.isUpdatable
@@ -760,7 +761,8 @@
                             @if (
                               item.control &&
                               !item.required &&
-                              !item.control.disabled && (!isEditMode || item?.isUpdatable)
+                              !isPresetLockedGroup(item) &&
+                              canEditContainer(item) && (!isEditMode || item?.isUpdatable)
                               ) {
                               <button
                                 type="button"
@@ -784,7 +786,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
@@ -883,6 +885,7 @@
                       <!-- array of sub schemas -->
                       @if (ifSubSchemaArray(item)) {
                         @let managed = isManagedArray(item);
+                        @let removeLocked = isRemoveLockedArray(item);
                         @let err = showError(item);
                         <div
                           class="sf-card form-field-group schema-form-field-array-group sub-schemas sub-schema-{{ item.customType }}"
@@ -916,7 +919,7 @@
                             <div class="sf-card-body">
                               @if (
             !isFormForFinishSetup &&
-            item.suggest &&
+            !item.defaultReadOnly && item.suggest &&
             isEmptyRef(item.control?.value, item)
             ) {
             <div class="suggestion">
@@ -971,7 +974,7 @@
                                       {{ listItem.open ? 'Close' : 'Edit' }}
                                     </button>
                                     @if (
-                                      !item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)
+                                      canEditContainer(item) && !managed && !removeLocked && (!isEditMode || item?.isUpdatable)
                                       ) {
                                       <button
                                         type="button"
@@ -1040,7 +1043,7 @@
                                   }
                                 </div>
                               }
-                              @if (!item.control.disabled && !managed && (!isEditMode || item?.isUpdatable)) {
+                              @if (canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)) {
                                 <button
               type="button"
               (click)="addItem(item)"

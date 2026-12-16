@@ -1,4 +1,5 @@
 <div class="form-header">
+  <app-schema-form-rail-toggle></app-schema-form-rail-toggle>
   <button type="button" class="form-back" (click)="onClose()">
     <i class="pi pi-arrow-left" aria-hidden="true"></i>
     <span>Back</span>
@@ -321,6 +322,8 @@
               [preset]="presetDocument"
               [private-fields]="hideFields"
               [readonly-fields]="presetReadonlyFields"
+              [preset-conditions]="presetConditions"
+              [preset-source]="presetSource"
               [dryRun]="dryRun"
               [policyId]="policyId"
               [blockId]="id"

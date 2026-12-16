@@ -53,9 +53,29 @@ describe('external entry first-attempt outcomes', () => {
     });
 
     it('keeps successful processing and leaves the step free of errors', async () => {
+        VcHelper.prototype.verifySchema.resolves({ ok: true });
+        sinon.stub(VcHelper.prototype, 'verifyVC').resolves(true);
         await block.receiveData({ document: {} }, step, { recorded: false });
         assert.deepEqual(step.getErrors(), []);
         assert.deepEqual(events, [PolicyOutputEventType.RunEvent, PolicyOutputEventType.ReleaseEvent, PolicyOutputEventType.RefreshEvent]);
+    });
+
+    it('rejects a document whose schema check fails', async () => {
+        await block.receiveData({ document: {} }, step, { recorded: false });
+        assert.match(step.getErrors()[0].message, /not valid/);
+        assert.deepEqual(events, [PolicyOutputEventType.ErrorEvent]);
+        assert.equal(events.includes(PolicyOutputEventType.RunEvent), false);
+        assert.equal(PolicyUtils.createVC.called, false);
+    });
+
+    it('rejects a document whose proof does not verify', async () => {
+        VcHelper.prototype.verifySchema.resolves({ ok: true });
+        sinon.stub(VcHelper.prototype, 'verifyVC').resolves(false);
+        await block.receiveData({ document: {} }, step, { recorded: false });
+        assert.match(step.getErrors()[0].message, /not valid/);
+        assert.equal(events.includes(PolicyOutputEventType.RunEvent), false);
+        assert.equal(events.includes(PolicyOutputEventType.RefreshEvent), false);
+        assert.equal(PolicyUtils.createVC.called, false);
     });
 
     for (const strict of [undefined, false]) {
@@ -74,6 +94,8 @@ describe('external entry first-attempt outcomes', () => {
     });
 
     it('returns after the first failure and preserves the configured automatic retry', async () => {
+        VcHelper.prototype.verifySchema.resolves({ ok: true });
+        sinon.stub(VcHelper.prototype, 'verifyVC').resolves(true);
         const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         block.options.onErrorAction = BlockErrorActions.RETRY;
         block.options.errorTimeout = '1000';

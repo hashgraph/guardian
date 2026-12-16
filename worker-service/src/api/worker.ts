@@ -30,6 +30,7 @@ import { HederaUtils } from './helpers/utils.js';
 import axios from 'axios';
 import process from 'node:process';
 import {MAX_REDIRECTS} from '../constants/index.js';
+import { executeCredentialedRequest } from './helpers/credentialed-request.js';
 
 /**
  * Sleep helper
@@ -538,6 +539,13 @@ export class Worker extends NatsService {
                 }
 
                 case WorkerTaskType.HTTP_REQUEST: {
+                    if (task.data.payload.credential) {
+                        // request through a connection: the key is read here and never travels in the task
+                        result.data = await executeCredentialedRequest(task.data.payload, {
+                            readSecret: (path) => SecretManager.New().getSecrets(path)
+                        });
+                        break;
+                    }
                     const {
                         method,
                         url,

@@ -10,7 +10,7 @@
 - [Policy Guide](#policy-guide)
 - [Important Documents & Schemas](#important-documents--schemas)
 - [Token (Verified Carbon Unit)](#token-verified-carbon-unit)
-- [Step By Step](#step-by-step)
+- [Step By Step](#step-by-step---overview)
 
 ## Introduction
 
@@ -20,7 +20,7 @@ The EcoRegen Alliance represents a pioneering effort to foster carbon sequestrat
 
 The core of our methodology focuses on the carbon absorption capabilities of algae, following its journey from cultivation in open pond systems or modular bioreactor facilities through to the transformation of biomass into biochar and other carbon sequestration products. This process is meticulously tracked and verified using a combination of manual verification, IoT technologies, mass balancing, and satellite imaging to ensure the highest levels of accuracy and integrity in carbon sequestration data.
 
-### Key Innovations:
+### Key Innovations
 
 - **Integration of Advanced Technologies:** Use of IoT, mass spectrometry, and satellite imaging for precise tracking and verification of carbon sequestration.
 - **Transparent and Secure Data Management:** Data captured is securely stored on the Hedera DLT, ensuring transparency and immutability, leveraging the Guardian Managed Service.
@@ -28,7 +28,7 @@ The core of our methodology focuses on the carbon absorption capabilities of alg
 
 ## Demo Video
 
-[https://youtu.be/p7ttrVuw27E](#)
+<https://youtu.be/p7ttrVuw27E>
 
 ## Policy Workflow
 
@@ -56,14 +56,13 @@ In addition, our plans include the minting of a secondary derivative token, the 
 3. **Data Verification and Token Minting:** Collection, verification, and certification of data at each step of the process, culminating in the minting of ECO Tokens to represent sequestered carbon.
 4. **Damage Reporting:** In case of damage detection, the process for submitting a detailed damage report, ensuring accurate identification and documentation of affected biochar batches.
 
-
 ## Step By Step - Detailed
 
-# Algae-based Carbon Sequestration Policy
+## Algae-based Carbon Sequestration Policy
 
 This guide outlines the steps to set up and use the Algae-based Carbon Sequestration Policy.
 
-## Steps
+### Steps
 
 1. **Create a new policy:** Navigate to the policy creation page and enter the required details such as policy name, description, and other relevant information.
 
@@ -114,5 +113,4 @@ This guide outlines the steps to set up and use the Algae-based Carbon Sequestra
 
 By following these steps, you can effectively set up and use the Algae-based Carbon Sequestration Policy to manage carbon sequestration projects, mint tokens, and ensure the integrity of the process.
 
-
-For more information and updates, please visit our [https://www.ecoregen.earth/](#) or contact our support team. This methodology is part of a wider ecosystem of activity, which is still in its early stages of development. You can find out more about it and our longer term vision and roadmap at our git here [https://github.com/EcoRegen-Alliance/DLT-Climate-hackathon-entry](#).
+For more information and updates, please visit our <https://www.ecoregen.earth/> or contact our support team. This methodology is part of a wider ecosystem of activity, which is still in its early stages of development. You can find out more about it and our longer term vision and roadmap at our git here <https://github.com/EcoRegen-Alliance/DLT-Climate-hackathon-entry>.

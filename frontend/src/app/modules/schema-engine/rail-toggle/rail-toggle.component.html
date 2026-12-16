@@ -1,0 +1,15 @@
+<button
+  type="button"
+  class="rail-toggle"
+  [class.rail-toggle-dialog]="size === 'dialog'"
+  [attr.aria-label]="label"
+  [attr.aria-expanded]="expanded"
+  [pTooltip]="label"
+  tooltipPosition="bottom"
+  tooltipStyleClass="guardian-tooltip small-guardian-tooltip"
+  (click)="toggled.emit()">
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
+    <path d="M7.75 3.75v12.5" />
+  </svg>
+</button>

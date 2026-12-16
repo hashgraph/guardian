@@ -1,5 +1,5 @@
-import { EMPTY, Observable, forkJoin, of } from 'rxjs';
-import { catchError, expand, map, reduce, shareReplay, switchMap } from 'rxjs/operators';
+import { EMPTY, NEVER, Observable, forkJoin, of } from 'rxjs';
+import { catchError, expand, map, reduce, shareReplay, switchMap, takeUntil } from 'rxjs/operators';
 import { EntityStatus, IFormula, IFormulaItem, IFormulaLink, Schema, SchemaField, SchemaStatus, UserPermissions } from '@guardian/interfaces';
 import { FormulasService } from 'src/app/services/formulas.service';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
@@ -136,7 +136,9 @@ export class SchemaFieldFormulas {
         private readonly policyEngineService: PolicyEngineService,
         private readonly profileService: ProfileService,
         private readonly reportError: (action: string, error: any) => void,
-        private readonly describeLink: (link: IFormulaLink) => string
+        private readonly describeLink: (link: IFormulaLink) => string,
+        private readonly formulasLoaded: () => void = () => { },
+        private readonly destroyed$: Observable<void> = NEVER
     ) {
     }
 
@@ -163,11 +165,12 @@ export class SchemaFieldFormulas {
                     policies: policies || []
                 })),
                 catchError(() => of({ canEdit: false, policies: [] })),
+                takeUntil(this.destroyed$),
                 shareReplay(1)
             );
         }
         const topicId = this.topic;
-        this.context$.subscribe(({ canEdit, policies }) => {
+        this.context$.pipe(takeUntil(this.destroyed$)).subscribe(({ canEdit, policies }) => {
             if (topicId !== this.topic) {
                 return;
             }
@@ -192,11 +195,12 @@ export class SchemaFieldFormulas {
         }
         this.loading.add(policyId);
         this.version++;
-        this.fetchAll(policyId).subscribe({
+        this.fetchAll(policyId).pipe(takeUntil(this.destroyed$)).subscribe({
             next: (items) => {
                 this.loading.delete(policyId);
                 this.formulas.set(policyId, items);
                 this.version++;
+                this.formulasLoaded();
             },
             error: (error) => {
                 this.loading.delete(policyId);

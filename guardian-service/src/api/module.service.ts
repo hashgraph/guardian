@@ -15,7 +15,7 @@ import { ModuleMessage } from '@guardian/hedera/message/module-message';
 import { TagMessage } from '@guardian/hedera/message/tag-message';
 import { TopicConfig } from '@guardian/hedera/topic';
 import { TopicHelper } from '@guardian/hedera/topic-helper';
-import { GenerateUUIDv4, IOwner, MessageAPI, ModuleStatus, PolicyEvents, SchemaCategory, TagType, TopicType } from '@guardian/interfaces';
+import { GenerateUUIDv4, IOwner, MessageAPI, ModuleStatus, PolicyEvents, SchemaCategory, SchemaHelper, TagType, TopicType } from '@guardian/interfaces';
 import { ISerializedErrors } from '../policy-engine/policy-validation-results-container.js';
 import { importTag } from '../helpers/import-helpers/index.js';
 import { GuardiansService } from '../helpers/guardians.js';
@@ -599,6 +599,11 @@ export async function modulesAPI(logger: PinoLogger): Promise<void> {
                 const preview = await ModuleImportExport.parseZipFile(Buffer.from(zip.data));
 
                 const { module, tags, schemas } = preview;
+                if (Array.isArray(schemas)) {
+                    for (const schema of schemas) {
+                        SchemaHelper.validateReadOnlyDefaults(schema, SchemaCategory.MODULE);
+                    }
+                }
                 delete module._id;
                 delete module.id;
                 delete module.messageId;

@@ -29,6 +29,8 @@ class AppModule { }
 
 const channelName = (process.env.SERVICE_CHANNEL || `worker.${GenerateUUIDv4().substring(26)}`).toUpperCase();
 
+SecretManager.defaultType();
+
 Promise.all([
     MessageBrokerChannel.connect('WORKERS_SERVICE'),
     NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {

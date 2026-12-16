@@ -5,7 +5,7 @@
 #   npm run solo:up                          # once, creates the network and .solo/solo.env
 #   scripts/local-guardian.sh build [PKG...] # installs the Guardian workspace and builds the packages the stack runs
 #   scripts/local-guardian.sh infra-up       # infra containers only (needs docker: run it where docker is)
-#   scripts/local-guardian.sh services-up    # Guardian services only, waits until ready (can run in a dev container)
+#   scripts/local-guardian.sh services-up    # Guardian services only, waits until ready, plus the fake registry (can run in a dev container)
 #   scripts/local-guardian.sh up             # infra-up + services-up
 #   scripts/local-guardian.sh status         # checks the network, the infra and the services, one line each
 #   scripts/local-guardian.sh test [SPEC...] # Cypress, every test; SPECs limit it to spec files or globs
@@ -74,6 +74,8 @@ export_service_environment() {
   export IPFS_TIMEOUT=720 ACCESS_TOKEN_UPDATE_INTERVAL=600000
   export INITIAL_BALANCE=10000 INITIAL_STANDARD_REGISTRY_BALANCE=100000
   export MIN_PASSWORD_LENGTH=4 PASSWORD_COMPLEXITY=easy
+  # external connections may point at the fake registry on this machine (http, loopback); never set outside local and e2e runs
+  export EXTERNAL_CONNECTIONS_ALLOW_LOCAL=true
   # Each queue dispatch round waits this long for free workers; the 300 ms default adds up over a run.
   export WORKER_FREE_RESPONSE_WINDOW=50
   # Contract events are synchronized from the mirror node every 5 s instead of every minute.
@@ -110,7 +112,8 @@ start_infra() {
   docker run -d --name guardian-e2e-nats -p 127.0.0.1:4222:4222 -p 127.0.0.1:8222:8222 nats:2.12-alpine >/dev/null
   docker run -d --name guardian-e2e-mongo -p 127.0.0.1:27017:27017 mongo:7.0.41 >/dev/null
   docker run -d --name guardian-e2e-ipfs --init -e GOLOG_LOG_LEVEL=warn -e IPFS_TELEMETRY=off \
-    -p 127.0.0.1:4001:4001 -p 127.0.0.1:5001:5001 -p 127.0.0.1:8080:8080 ipfs/kubo:v0.43.1 >/dev/null
+    -p 127.0.0.1:4001:4001 -p 127.0.0.1:5001:5001 -p 127.0.0.1:8080:8080 ipfs/kubo:v0.43.1 \
+    daemon --offline --migrate=true --agent-version-suffix=docker >/dev/null
 
   local deadline=$((SECONDS + 180))
   until check_infra 127.0.0.1 >/dev/null; do
@@ -203,6 +206,17 @@ start_service() {            # start_service <service> [instance]
   echo "started $service#$instance (pid $!)"
 }
 
+# The fake registry (scripts/registry-stub.mjs): port and key from cypress.expose.json. It is listed in the pids
+# file, so `status` checks it and `services-down` stops it.
+start_registry_stub() {
+  local port key
+  port=$(node -p "require('$E2E_DIR/cypress.expose.json').registryStubPort")
+  key=$(node -p "require('$E2E_DIR/cypress.expose.json').registryStubKey")
+  (cd "$E2E_DIR" && REGISTRY_STUB_KEY="$key" exec node scripts/registry-stub.mjs "$port") > "$LOG_DIR/registry-stub-1.log" 2>&1 &
+  echo "$! registry-stub#1" >> "$PID_FILE"
+  echo "started registry-stub#1 (pid $!) on port $port"
+}
+
 wait_nats() {
   node "$REPO_ROOT/.github/scripts/wait-for-guardian.mjs" nats "$@"
 }
@@ -232,6 +246,8 @@ start_services() {
 
   start_service api-gateway
   wait_nats API_GATEWAY
+
+  start_registry_stub
 
   node "$REPO_ROOT/.github/scripts/wait-for-guardian.mjs" ready
 }

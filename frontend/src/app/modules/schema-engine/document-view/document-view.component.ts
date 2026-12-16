@@ -6,9 +6,11 @@ import { FormulasService } from 'src/app/services/formulas.service';
 import { SchemaRulesService } from 'src/app/services/schema-rules.service';
 import { SchemaService } from 'src/app/services/schema.service';
 import { equalsLoosely } from '../schema-form-model/field-form';
+import { IFormulaLinkScope } from '../../formulas/models/form-formulas';
 import { FormulasTree } from '../../formulas/models/formula-tree';
 import { IRailBadge, IRailCard, IRailSection } from '../schema-form-rail/schema-form-rail.component';
 import { IOverviewCard, IOverviewTile } from '../schema-form-nav/schema-form-overview.component';
+import { getScrollParent } from '../schema-form-nav/schema-form-nav.component';
 import { IViewSection } from '../schema-form-root/schema-form-sections';
 import { ISubjectView, IViewLocation, IViewStats, IPageBlock, buildSubjectView, collectLocations, fieldStats, isEmptyValue, sectionBlocks, sectionCards, sumStats } from './document-view-pages';
 
@@ -33,6 +35,8 @@ export class DocumentViewComponent implements OnInit {
     @Input('formulas') formulas: FormulasTree | null;
     /** 'form' when the tree comes from a request form and holds no values of this document. */
     @Input() formulasOrigin: 'form' | 'document' = 'document';
+    /** Set when the view shows a sub-schema: its links are stored against the document schema and the path to it. */
+    @Input() formulaLinkScope: IFormulaLinkScope | null = null;
     @Input('hide-fields') hideFields!: { [x: string]: boolean };
     @Input('type') type!: 'VC' | 'VP';
     @Input('schema') schema!: any;
@@ -48,6 +52,10 @@ export class DocumentViewComponent implements OnInit {
 
     @Input('disconnected') disconnected: boolean = false;
     @Input() preview: boolean = false;
+    /** No Document details page: a schema has no id, issuer or proof to show. */
+    @Input() hideDetails: boolean = false;
+    /** Schemas that are already at hand (the schema editor's draft): they are used as they are, with no requests. */
+    @Input() schemas: Schema[] = [];
     @Input() hideNotProvided: boolean = false;
     /** The host draws the navigation (a presentation); this view shows one page. */
     @Input() navHidden: boolean = false;
@@ -151,6 +159,9 @@ export class DocumentViewComponent implements OnInit {
                 this.subjects.push(this.document.verifiableCredential);
             }
         }
+        for (const schema of this.schemas) {
+            this.schemaMap[(schema.iri || '').replace(/^#/, '')] = schema;
+        }
         this.updateFormulasResults();
         this.loadData();
     }
@@ -172,16 +183,30 @@ export class DocumentViewComponent implements OnInit {
             return;
         }
         for (const subject of this.subjects) {
-            const fields = this.formulas.getFields(this.schemaId, {
-                data: subject,
-                anyEntry: true,
-                equalsFn: equalsLoosely
-            });
+            const fields = this.subjectFormulaFields(subject);
             for (const link of Object.values<any>(fields)) {
                 link.origin = this.formulasOrigin;
             }
             this.formulasBySubject.set(subject, fields);
         }
+    }
+
+    private subjectFormulaFields(subject: any): any {
+        const scope = this.formulaLinkScope;
+        if (!scope?.schema) {
+            return this.formulas!.getFields(this.schemaId, { data: subject, anyEntry: true, equalsFn: equalsLoosely });
+        }
+        // Conditions are stored from the document schema, so the data is wrapped under the drill path
+        const data = scope.prefix.reduceRight((value, name) => ({ [name]: value }), subject);
+        const head = scope.prefix.length ? `${scope.prefix.join('.')}.` : '';
+        const result: any = {};
+        const stored = this.formulas!.getFields(scope.schema, { data, anyEntry: true, equalsFn: equalsLoosely });
+        for (const field of Object.values<any>(stored)) {
+            if (field.path.startsWith(head)) {
+                result[`${this.schemaId}/${field.path.slice(head.length)}`] = field;
+            }
+        }
+        return result;
     }
 
     public formulasFor(item: any): any {
@@ -190,6 +215,7 @@ export class DocumentViewComponent implements OnInit {
 
     ngOnDestroy() {
         clearTimeout(this.linkTimer);
+        this.jumpTimers.forEach(clearTimeout);
         if (this.preview && this.previewRendering) this.previewLoadingChange.emit(false);
         if (this.previewRenderTimer !== null) {
             clearTimeout(this.previewRenderTimer);
@@ -262,7 +288,7 @@ export class DocumentViewComponent implements OnInit {
         }
 
         //Load Rules
-        if (this.type === 'VC') {
+        if (this.type === 'VC' && !this.schemas.length) {
             requests.rules = this.schemaRulesService
                 .getSchemaRuleData({
                     policyId: this.policyId,
@@ -393,18 +419,23 @@ export class DocumentViewComponent implements OnInit {
         return this.view.sections.length > 0;
     }
 
+    /** Rail rows before the first section: Document details, unless it is hidden. */
+    private get leading(): number {
+        return this.hideDetails ? 0 : 1;
+    }
+
     /** The section on the open page; null on Overview and on Document details. */
     public get section(): IViewSection | null {
-        return this.screen === 'section' && this.activeIndex > 0 ? this.view.sections[this.activeIndex - 1] ?? null : null;
+        return this.screen === 'section' && this.activeIndex >= this.leading ? this.view.sections[this.activeIndex - this.leading] ?? null : null;
     }
 
     public get sectionStat(): IViewStats | null {
-        return this.section ? this.sectionStats[this.activeIndex - 1] ?? null : null;
+        return this.section ? this.sectionStats[this.activeIndex - this.leading] ?? null : null;
     }
 
     /** The details card is on its own page, or on top of a flat document. */
     public get showDetails(): boolean {
-        return !this.hasSections || (this.screen === 'section' && this.activeIndex === 0);
+        return !this.hideDetails && (!this.hasSections || (this.screen === 'section' && this.activeIndex === 0));
     }
 
     /** The key of the open page; the field view is created again when it changes. */
@@ -414,7 +445,9 @@ export class DocumentViewComponent implements OnInit {
 
     public get barLabel(): string {
         // Document details is the first rail row but not a section
-        return this.screen === 'section' && this.activeIndex > 0 ? `Section ${this.activeIndex} of ${this.railSections.length - 1}` : '';
+        return this.screen === 'section' && this.activeIndex >= this.leading
+            ? `Section ${this.activeIndex - this.leading + 1} of ${this.railSections.length - this.leading}`
+            : '';
     }
 
     /** The link as the open page's field view reads it: without the promoted root's name. */
@@ -433,7 +466,7 @@ export class DocumentViewComponent implements OnInit {
         }
         return [
             { id: OVERVIEW_PAGE, title: 'Overview' },
-            { id: DETAILS_PAGE, title: 'Document details' },
+            ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details' }]),
             ...this.view.sections.map(item => ({ id: item.id, title: item.title })),
         ];
     }
@@ -477,6 +510,7 @@ export class DocumentViewComponent implements OnInit {
         return link.startsWith(block.linkPrefix) && link.length > block.linkPrefix.length ? link.substring(block.linkPrefix.length) : undefined;
     }
 
+    private jumpTimers: ReturnType<typeof setTimeout>[] = [];
     private blocksKey = '';
     private blocksList: IPageBlock[] = [];
     private cardsKey = '';
@@ -485,11 +519,21 @@ export class DocumentViewComponent implements OnInit {
 
     /** Scrolls to the sub-heading of a card the rail reports. */
     public onNavCard(card: IRailCard): void {
-        setTimeout(() => {
-            this.host.nativeElement
-                .querySelector<HTMLElement>(`[field-id="${CSS.escape(card.id)}"]`)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        setTimeout(() => this.fieldElement(card.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+
+    private fieldElement(id: string): HTMLElement | null {
+        return this.host.nativeElement.querySelector<HTMLElement>(`[field-id="${CSS.escape(id)}"]`);
+    }
+
+    /**
+     * Brings a field to the top at once. A smooth scroll over a long page is dropped when the page
+     * lays out again on the way (rows opening, fields rendering), so the jump is made again once it settled.
+     */
+    private jumpTo(id: string): void {
+        const jump = () => this.fieldElement(id)?.scrollIntoView({ block: 'start' });
+        this.jumpTimers.forEach(clearTimeout);
+        this.jumpTimers = [setTimeout(jump), setTimeout(jump, 400)];
     }
 
     public get subjectLabels(): { index: number; text: string }[] {
@@ -503,15 +547,31 @@ export class DocumentViewComponent implements OnInit {
         this.screen = 'section';
         this.activeIndex = index;
         this.ref.detectChanges();
+        this.scrollToTop();
+    }
+
+    /**
+     * A newly opened page starts at the top of the view, whatever the page before it was scrolled to.
+     * Whatever sits above the view in the same container stays where it is.
+     */
+    private scrollToTop(): void {
+        const scroller = getScrollParent(this.host.nativeElement);
+        if (!scroller) {
+            return;
+        }
+        const offset = this.host.nativeElement.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        if (offset < 0) {
+            scroller.scrollTop += offset;
+        }
     }
 
     /** Opens the page of a location's field, opens the row it is in, and scrolls to it. */
     public openLocation(location: IViewLocation): void {
         this.link = location.path;
         this.screen = 'section';
-        this.activeIndex = location.sectionIndex + 1;
+        this.activeIndex = location.sectionIndex + this.leading;
         this.ref.detectChanges();
-        this.onNavCard({ id: location.id });
+        this.jumpTo(location.id);
         // The link only has to open the field once; a later one for the same field must work again
         clearTimeout(this.linkTimer);
         this.linkTimer = setTimeout(() => {
@@ -524,6 +584,7 @@ export class DocumentViewComponent implements OnInit {
         this.screen = 'overview';
         this.activeIndex = 0;
         this.ref.detectChanges();
+        this.scrollToTop();
     }
 
     public onNavSelect(target: number | 'overview'): void {
@@ -554,14 +615,14 @@ export class DocumentViewComponent implements OnInit {
         if (id === OVERVIEW_PAGE) {
             this.screen = 'overview';
             this.activeIndex = 0;
-        } else if (id === DETAILS_PAGE) {
+        } else if (id === DETAILS_PAGE && !this.hideDetails) {
             this.screen = 'section';
             this.activeIndex = 0;
         } else {
             const index = this.view.sections.findIndex(item => item.id === id);
             if (index >= 0) {
                 this.screen = 'section';
-                this.activeIndex = index + 1;
+                this.activeIndex = index + this.leading;
             }
         }
         this.ref.markForCheck();
@@ -588,7 +649,7 @@ export class DocumentViewComponent implements OnInit {
         const index = view.sections.findIndex(item => item.fields.some(field => field.name === parts[0] || field.fullPath === parts[0]));
         if (index >= 0) {
             this.screen = 'section';
-            this.activeIndex = index + 1;
+            this.activeIndex = index + this.leading;
         }
     }
 
@@ -657,7 +718,7 @@ export class DocumentViewComponent implements OnInit {
         const total = sumStats(this.sectionStats);
         this.railSections = view.sections.length
             ? [
-                { id: DETAILS_PAGE, title: 'Document details' },
+                ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details' }]),
                 ...view.sections.map((item, index) => ({ id: item.id, title: item.title, badges: this.badges(this.sectionStats[index]) })),
             ]
             : [];
@@ -675,7 +736,7 @@ export class DocumentViewComponent implements OnInit {
         }
         this.overviewTiles = tiles;
         this.overviewCards = [
-            { id: DETAILS_PAGE, title: 'Document details', meta: 'ID, issuer, issued date, evidence and proof', action: 'Open' },
+            ...(this.hideDetails ? [] : [{ id: DETAILS_PAGE, title: 'Document details', meta: 'ID, issuer, issued date, evidence and proof', action: 'Open' }]),
             ...view.sections.map((item, index): IOverviewCard => {
                 const stats = this.sectionStats[index];
                 const missing = stats.missing ? ` · ${stats.missing} not provided` : '';

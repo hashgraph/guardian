@@ -12,3 +12,4 @@ export * from './import-export/index.js';
 export * from './topic-listener/topic-listener.js';
 export * from './security/index.js';
 export * from './notification/index.js';
+export * from './external-data/index.js';

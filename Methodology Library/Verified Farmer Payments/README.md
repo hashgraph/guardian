@@ -39,10 +39,9 @@ The Digital Receipt Policy digitises farm-gate transactions so cooperatives can 
 * **Compliance hooks** – supports proof-of-payment requirements in fair-trade schemes and buyer ESG audits; doubles as verifiable income evidence for farmer credit scoring.  
 * **Schemas & files** – digital_receipt.policy is provided under Apache-2.0 for audit or extension.
 
-# **Detailed Workflow**
+## **Detailed Workflow**
 
-![][image1]. 
-
+![Workflow][image1].
 
 This workflow converts each payout to a farmer into an on-chain **Digital Receipt Token (DRT)**.
 
@@ -85,7 +84,7 @@ The presence of both signatures (collector \+ farmer) triggers an automated **Fi
 
 * On successful approval Guardian mints a **HIP-412 NFT** – the *Digital Receipt Token (DRT)* – with metadata fields
 
-## **Detailed Workflow**
+### **Detailed Workflow**
 
 The policy converts any premium—cash bonus, quality incentive, or community-fund investment—into a cryptographically verifiable record. Two actors participate:
 
@@ -136,8 +135,7 @@ Success ⇒ status **Ready for Tokenisation**.
 
 Mints a **Premium Paid Token (PPT)** (HIP-412 NFT).
 
-
-## 🏁 Prerequisites
+### 🏁 Prerequisites
 
 In order to use this policy in your Guardian instance, **you must first create a Standard Registry**. The Standard Registry acts as the trusted authority for verifying schema integrity, assigning roles, and approving credentials.
 

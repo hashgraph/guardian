@@ -23,6 +23,8 @@
     "tool_for_compare2": "1780439551.751427000",
     "portApi": "4200/api/v1",
     "portIndexer": "59123/api/v1",
+    "registryStubPort": 4310,
+    "registryStubKey": "stub-key",
     "operatorId": "",
     "contract_for_import": "0.0.3984285",
     "downloadFolder": "cypress/downloads/"

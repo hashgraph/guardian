@@ -545,6 +545,907 @@ describe('@unit exec RequestVcDocumentBlock.checkPreset', () => {
         });
     });
 
+    describe('visibility conditions of the block (presetConditions)', () => {
+        // rows[] { name, parameters { oy, fy } }: `fy` is required by the schema, shown only on the condition
+        const leaf = () => f('v');
+        const schema = {
+            iri: '#S',
+            fields: [f('rows', {
+                isRef: true, isArray: true,
+                fields: [f('name'), f('parameters', {
+                    isRef: true,
+                    fields: [
+                        f('oy', { isRef: true, fields: [leaf()] }),
+                        f('fy', { isRef: true, required: true, fields: [leaf()] }),
+                    ],
+                })],
+            })],
+            conditions: [],
+        };
+        const block = (presetConditions) => {
+            const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions },
+            });
+            result._schema = schema;
+            return result;
+        };
+        const flag = { source: 'q.flag', value: 'true', target: 'rows.parameters.fy' };
+        const perRow = { source: 'rows.flag', value: 'true', target: 'rows.parameters.fy' };
+        const fy = { fy: { v: 'x' } };
+        const docOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters })) });
+
+        it('accepts a document without the hidden field and rejects a value in it', async () => {
+            const ref = source({ q: { flag: false } });
+            assert.equal((await check(block([flag]), docOf({}, {}), ref)).valid, true);
+            const res = await check(block([flag]), docOf({}, fy), ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[1\]\.parameters\.fy\) is not allowed: q\.flag is not true/);
+        });
+
+        it('requires a required field where the condition shows it', async () => {
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(block([flag]), docOf(fy, fy), ref)).valid, true);
+            const res = await check(block([flag]), docOf(fy, {}), ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[1\]\.parameters\.fy\) is required/);
+        });
+
+        it('does not demand a schema-required child while its optional parent object is absent', async () => {
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(block([flag]), { rows: [{ name: 'r0' }] }, ref)).valid, true);
+            const res = await check(block([flag]), { rows: [{ name: 'r0', parameters: {} }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[0\]\.parameters\.fy\) is required/);
+        });
+
+        it('handles deep nesting: any absent optional object above the target skips the demand', async () => {
+            const deep = {
+                iri: '#S',
+                fields: [f('rows', {
+                    isRef: true, isArray: true,
+                    fields: [f('a', { isRef: true, fields: [f('b', { isRef: true, fields: [f('fy', { required: true })] })] })],
+                })],
+                conditions: [],
+            };
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'rows.a.b.fy' }] },
+            });
+            b._schema = deep;
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { rows: [{}, { a: {} }] }, ref)).valid, true);
+            const res = await check(b, { rows: [{}, { a: { b: {} } }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /rows\[1\]\.a\.b\.fy\) is required/);
+            assert.equal((await check(b, { rows: [{ a: { b: { fy: 'x' } } }] }, ref)).valid, true);
+        });
+
+        it('the required toggle does not demand the field while its optional parent is absent', async () => {
+            const ref = source({ q: { flag: true } });
+            const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy', required: true };
+            assert.equal((await check(block([optional]), { rows: [{ name: 'r0' }] }, ref)).valid, true);
+            const res = await check(block([optional]), { rows: [{ name: 'r0', parameters: {} }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /oy\) is required/);
+        });
+
+        it('does not demand a schema-required field that the schema own condition hides', async () => {
+            // `fy` is required but lives in the then branch of `has == yes`
+            const conditional = {
+                iri: '#S',
+                fields: [f('has'), f('fy', { required: true })],
+                conditions: [{
+                    ifCondition: { field: f('has'), fieldValue: 'yes' },
+                    thenFields: [f('fy')],
+                    elseFields: [],
+                }],
+            };
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'fy' }] },
+            });
+            b._schema = conditional;
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { has: 'no' }, ref)).valid, true);
+            const res = await check(b, { has: 'yes' }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(fy\) is required/);
+            assert.equal((await check(b, { has: 'yes', fy: 'x' }, ref)).valid, true);
+        });
+
+        it('applies the schema own condition per entry of a repeatable sub-schema', async () => {
+            const item = f('items', {
+                isRef: true, isArray: true,
+                fields: [f('has'), f('fy', { required: true })],
+                conditions: [{
+                    ifCondition: { field: f('has'), fieldValue: 'yes' },
+                    thenFields: [f('fy')],
+                    elseFields: [],
+                }],
+            });
+            const { block: b } = makeBlock(RequestVcDocumentBlock, {
+                options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'items.fy' }] },
+            });
+            b._schema = { iri: '#S', fields: [item], conditions: [] };
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(b, { items: [{ has: 'no' }, { has: 'yes', fy: 'x' }] }, ref)).valid, true);
+            const res = await check(b, { items: [{ has: 'no' }, { has: 'yes' }] }, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /items\[1\]\.fy\) is required/);
+        });
+
+        describe('chained schema conditions (A reveals B, B reveals C)', () => {
+            const trig = (name, value) => ({ field: f(name), fieldValue: value });
+            const chain = (secondBranch) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'c.text' }] },
+                });
+                result._schema = {
+                    iri: '#S',
+                    fields: [f('a'), f('b'), f('c', { isRef: true, fields: [f('text', { required: true })] })],
+                    conditions: [
+                        { ifCondition: trig('a', 'x'), thenFields: [f('b')], elseFields: [] },
+                        { ifCondition: trig('b', 'y'), thenFields: secondBranch === 'then' ? [f('c')] : [], elseFields: secondBranch === 'else' ? [f('c')] : [] },
+                    ],
+                };
+                return result;
+            };
+            const ref = () => source({ q: { flag: true } });
+
+            it('C under a then branch: demanded only when A and B both open it', async () => {
+                const b = chain('then');
+                assert.equal((await check(b, { a: 'n' }, ref())).valid, true);
+                assert.equal((await check(b, { a: 'x', b: 'z' }, ref())).valid, true);
+                assert.equal((await check(b, { a: 'x', b: 'y', c: {} }, ref())).valid, false);
+                assert.equal((await check(b, { a: 'x', b: 'y', c: { text: 't' } }, ref())).valid, true);
+            });
+
+            it('C under an else branch: not demanded while B was never asked', async () => {
+                const b = chain('else');
+                assert.equal((await check(b, { a: 'n' }, ref())).valid, true);
+                assert.equal((await check(b, { a: 'x', b: 'y' }, ref())).valid, true);
+                assert.equal((await check(b, { a: 'x', b: 'z', c: {} }, ref())).valid, false);
+            });
+        });
+
+        describe('cross-schema target behind a hidden trigger', () => {
+            it('is not demanded by an else branch while its trigger field was never asked', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'c.text' }] },
+                });
+                const f2 = (name, over = {}) => ({ name, title: name, description: name, type: 'string', required: false, isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over });
+                result._schema = {
+                    iri: '#S',
+                    fields: [f2('a'), f2('b'), f2('c', { isRef: true, fields: [f2('note'), f2('text', { required: true })] })],
+                    conditions: [
+                        { ifCondition: { field: f2('a'), fieldValue: 'x' }, thenFields: [f2('b')], elseFields: [] },
+                        { ifCondition: { field: f2('b'), fieldValue: 'y' }, thenFields: [], elseFields: [], elseTargets: [{ field: f2('text'), fieldPath: ['c', 'text'] }] },
+                    ],
+                };
+                const ref = source({ q: { flag: true } });
+                assert.equal((await check(result, { a: 'n', c: { note: 'n' } }, ref)).valid, true);
+                assert.equal((await check(result, { a: 'x', b: 'z', c: { note: 'n' } }, ref)).valid, false);
+            });
+        });
+
+        describe('a list of sub-forms as the target of a condition', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const rowsField = (over = {}) => lf('rows', { isRef: true, isArray: true, fields: [lf('name')], ...over });
+            const listBlock = (fields, extra = {}) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'rows', ...extra }] },
+                });
+                result._schema = { iri: '#S', fields, conditions: [] };
+                return result;
+            };
+            const shown = () => source({ q: { flag: true } });
+            const hiddenRef = () => source({ q: { flag: false } });
+
+            it('rejects a shown required list that is missing, empty or sent as an object', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                for (const doc of [{ title: 't' }, { title: 't', rows: [] }, { title: 't', rows: {} }]) {
+                    const res = await check(b, doc, shown());
+                    assert.equal(res.valid, false, JSON.stringify(doc));
+                    assert.match(res.error, /Field \(rows\) is required/);
+                }
+                assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, shown())).valid, true);
+            });
+
+            it('the Required toggle demands a list the schema leaves optional', async () => {
+                const b = listBlock([lf('title'), rowsField()], { required: true });
+                assert.equal((await check(b, { title: 't', rows: [] }, shown())).valid, false);
+                assert.equal((await check(b, { title: 't' }, shown())).valid, false);
+                assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, shown())).valid, true);
+            });
+
+            it('demands nothing from a hidden list, and rejects a list with data', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                assert.equal((await check(b, { title: 't' }, hiddenRef())).valid, true);
+                assert.equal((await check(b, { title: 't', rows: [] }, hiddenRef())).valid, true);
+                const res = await check(b, { title: 't', rows: [{ name: 'a' }] }, hiddenRef());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(rows\[0\]\) is not allowed/);
+            });
+
+            it('a list governed by a list source hides its entries one by one', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target: 'rows' }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('title'), rowsField()], conditions: [] };
+                const ref = source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+                assert.equal((await check(result, { title: 't', rows: [{ name: 'a' }] }, ref)).valid, true);
+                const res = await check(result, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, ref);
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(rows\[1\]\) is not allowed/);
+            });
+
+            it('a required list governed by a list source is still demanded as a whole', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target: 'rows' }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('title'), rowsField({ required: true })], conditions: [] };
+                const ref = source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+                assert.equal((await check(result, { title: 't', rows: [] }, ref)).valid, false);
+                assert.equal((await check(result, { title: 't', rows: [{ name: 'a' }] }, ref)).valid, true);
+            });
+
+            describe('double check of lists governed by a list source', () => {
+                const withSource = (fields, target = 'rows', required = false) => {
+                    const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                        options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'items.flag', value: 'yes', target, required }] },
+                    });
+                    result._schema = { iri: '#S', fields, conditions: [] };
+                    return result;
+                };
+                const allHidden = () => source({ items: [{ flag: 'no' }, { flag: 'no' }] });
+                const allShown = () => source({ items: [{ flag: 'yes' }, { flag: 'yes' }] });
+                const mixed = () => source({ items: [{ flag: 'yes' }, { flag: 'no' }] });
+
+                it('demands nothing while every entry hides the list, and rejects data in any entry', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await check(b, { title: 't', rows: [] }, allHidden())).valid, true);
+                    assert.equal((await check(b, { title: 't' }, allHidden())).valid, true);
+                    const res = await check(b, { title: 't', rows: [{ name: 'a' }] }, allHidden());
+                    assert.equal(res.valid, false);
+                    assert.match(res.error, /Field \(rows\[0\]\) is not allowed/);
+                });
+
+                it('accepts every entry when all of them are shown, and demands the list', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, allShown())).valid, true);
+                    assert.equal((await check(b, { title: 't', rows: [] }, allShown())).valid, false);
+                });
+
+                it('the Required toggle demands a list the schema leaves optional while one entry shows it', async () => {
+                    const b = withSource([lf('title'), rowsField()], 'rows', true);
+                    assert.equal((await check(b, { title: 't', rows: [] }, mixed())).valid, false);
+                    assert.equal((await check(b, { title: 't', rows: [{ name: 'a' }] }, mixed())).valid, true);
+                });
+
+                it('a draft accepts an empty list but still rejects data in a hidden entry', async () => {
+                    const b = withSource([lf('title'), rowsField({ required: true })]);
+                    assert.equal((await b.checkPreset(b, { title: 't', rows: [] }, mixed(), makeUser(), false)).valid, true);
+                    assert.equal((await b.checkPreset(b, { title: 't', rows: [{ name: 'a' }, { name: 'b' }] }, mixed(), makeUser(), false)).valid, false);
+                });
+
+                it('rejects a hidden list sent as an object', async () => {
+                    const b = withSource([lf('title'), rowsField()]);
+                    const res = await check(b, { title: 't', rows: { name: 'a' } }, allHidden());
+                    assert.equal(res.valid, false);
+                    assert.match(res.error, /is not allowed/);
+                });
+
+                it('a list inside a list is judged by its group index', async () => {
+                    const groups = lf('groups', { isRef: true, isArray: true, fields: [lf('label'), rowsField({ required: true })] });
+                    const b = withSource([groups], 'groups.rows');
+                    const ok = { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [] }] };
+                    assert.equal((await check(b, ok, mixed())).valid, true);
+                    const filledHidden = await check(b, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [{ name: 'y' }] }] }, mixed());
+                    assert.equal(filledHidden.valid, false);
+                    assert.match(filledHidden.error, /Field \(groups\[1\]\.rows\[0\]\) is not allowed/);
+                    const emptyShown = await check(b, { groups: [{ label: 'a', rows: [] }, { label: 'b', rows: [] }] }, mixed());
+                    assert.equal(emptyShown.valid, false);
+                    assert.match(emptyShown.error, /Field \(groups\[0\]\.rows\) is required/);
+                });
+            });
+
+            it('a draft does not demand the list', async () => {
+                const b = listBlock([lf('title'), rowsField({ required: true })]);
+                assert.equal((await b.checkPreset(b, { title: 't' }, shown(), makeUser(), false)).valid, true);
+                assert.equal((await b.checkPreset(b, { title: 't' }, shown(), makeUser(), true)).valid, false);
+            });
+
+            it('a list inside an entry of another list is demanded per entry', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: 'groups.rows' }] },
+                });
+                result._schema = {
+                    iri: '#S',
+                    fields: [lf('groups', { isRef: true, isArray: true, fields: [lf('label'), rowsField({ required: true })] })],
+                    conditions: [],
+                };
+                assert.equal((await check(result, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [{ name: 'y' }] }] }, shown())).valid, true);
+                const res = await check(result, { groups: [{ label: 'a', rows: [{ name: 'x' }] }, { label: 'b', rows: [] }] }, shown());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /Field \(groups\[1\]\.rows\) is required/);
+            });
+        });
+
+        describe('comparators on a list source decide what the submit accepts', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const blockOf = (condition, fields) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ target: 'fy', ...condition }] },
+                });
+                result._schema = { iri: '#S', fields, conditions: [] };
+                return result;
+            };
+            const plain = [lf('fy', { required: true })];
+            const verdict = async (b, preset, doc) => (await check(b, doc, source(preset))).valid;
+
+            it('equals needs every entry, contains needs one entry', async () => {
+                const each = blockOf({ source: 'tags', value: 'a' }, plain);
+                const some = blockOf({ source: 'tags', value: 'a', comparator: 'contains' }, plain);
+                // shown: fy is demanded, hidden: fy is not allowed
+                for (const [tags, eachShown, someShown] of [
+                    [['a', 'a'], true, true],
+                    [['a', 'b'], false, true],
+                    [['b'], false, false],
+                    [[], false, false],
+                ]) {
+                    for (const [name, b, shown] of [['equals', each, eachShown], ['contains', some, someShown]]) {
+                        assert.equal(await verdict(b, { tags }, {}), !shown, `${name} ${JSON.stringify(tags)} without fy`);
+                        assert.equal(await verdict(b, { tags }, { fy: 'x' }), shown, `${name} ${JSON.stringify(tags)} with fy`);
+                    }
+                }
+            });
+
+            it('a source that is absent or null hides the target for both comparators', async () => {
+                for (const comparator of [undefined, 'contains']) {
+                    const b = blockOf({ source: 'tags', value: 'a', ...(comparator ? { comparator } : {}) }, plain);
+                    assert.equal(await verdict(b, {}, { fy: 'x' }), false);
+                    assert.equal(await verdict(b, { tags: null }, { fy: 'x' }), false);
+                    assert.equal(await verdict(b, {}, {}), true);
+                }
+            });
+
+            it('a list source inside a list of sub-forms governs the entry with the same index', async () => {
+                const fields = [lf('rows', { isRef: true, isArray: true, fields: [lf('name'), lf('fy', { required: true })] })];
+                const target = 'rows.fy';
+                const each = blockOf({ source: 'rows.tags', value: 'a', target }, fields);
+                const some = blockOf({ source: 'rows.tags', value: 'a', target, comparator: 'contains' }, fields);
+                const preset = { rows: [{ tags: ['a', 'a'] }, { tags: ['a', 'b'] }, { tags: [] }] };
+                // equals: entry 0 shown only. contains: entries 0 and 1 shown
+                assert.equal(await verdict(each, preset, { rows: [{ fy: 'x' }, {}, {}] }), true);
+                assert.equal(await verdict(each, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, {}] }), false);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, {}] }), true);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, {}, {}] }), false);
+                assert.equal(await verdict(some, preset, { rows: [{ fy: 'x' }, { fy: 'x' }, { fy: 'x' }] }), false);
+            });
+        });
+
+        describe('error texts follow the comparator and print any value', () => {
+            const lf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const messageFor = async (condition, preset, doc) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ target: 'fy', source: 'q.flag', ...condition }] },
+                });
+                result._schema = { iri: '#S', fields: [lf('fy', { required: true })], conditions: [] };
+                return (await check(result, doc, source(preset))).error;
+            };
+
+            it('equals keeps "is" and "is not"', async () => {
+                assert.match(await messageFor({ value: 'yes' }, { q: { flag: 'yes' } }, {}), /fy\) is required: q\.flag is yes\./);
+                assert.match(await messageFor({ value: 'yes' }, { q: { flag: 'no' } }, { fy: 'x' }), /fy\) is not allowed: q\.flag is not yes\./);
+            });
+
+            it('contains says "contains" and "does not contain"', async () => {
+                const contains = { comparator: 'contains', value: 'a' };
+                assert.match(await messageFor(contains, { q: { flag: ['a', 'b'] } }, {}), /is required: q\.flag contains a\./);
+                assert.match(await messageFor(contains, { q: { flag: ['b'] } }, { fy: 'x' }), /is not allowed: q\.flag does not contain a\./);
+            });
+
+            it('an object or array value prints as JSON', async () => {
+                assert.match(await messageFor({ value: ['a', 'b'] }, { q: { flag: 'x' } }, { fy: 'v' }), /q\.flag is not \["a","b"\]\./);
+                const objectMessage = await messageFor({ value: { k: 1 } }, { q: { flag: 'x' } }, { fy: 'v' });
+                assert.match(objectMessage, /q\.flag is not \{"k":1\}\./);
+                assert.doesNotMatch(objectMessage, /\[object Object\]/);
+            });
+        });
+
+        describe('complex schema condition combinations', () => {
+            const sf = (name, over = {}) => ({
+                name, title: name, description: name, type: 'string', required: false,
+                isArray: false, isRef: false, readOnly: false, fields: null, conditions: null, ...over,
+            });
+            const trig = (name, value, fieldPath) => ({ field: sf(name), fieldValue: value, ...(fieldPath ? { fieldPath } : {}) });
+            const to = (...path) => ({ field: sf(path[path.length - 1]), fieldPath: path });
+            const text = () => sf('text', { required: true });
+            const build = (fields, conditions, target, extra = {}) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target, ...extra }] },
+                });
+                result._schema = { iri: '#S', fields, conditions };
+                return result;
+            };
+            const ref = () => source({ q: { flag: true } });
+            const ok = async (b, doc) => assert.equal((await check(b, doc, ref())).valid, true, JSON.stringify(doc));
+            const bad = async (b, doc, pattern) => {
+                const res = await check(b, doc, ref());
+                assert.equal(res.valid, false, JSON.stringify(doc));
+                if (pattern) { assert.match(res.error, pattern); }
+            };
+
+            it('three level chain A > B > C > D', async () => {
+                const b = build(
+                    [sf('a'), sf('b'), sf('c'), sf('d', { isRef: true, fields: [text()] })],
+                    [
+                        { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                        { ifCondition: trig('b', 'y'), thenFields: [sf('c')], elseFields: [] },
+                        { ifCondition: trig('c', 'z'), thenFields: [sf('d')], elseFields: [] },
+                    ],
+                    'd.text'
+                );
+                await ok(b, { a: 'n' });
+                await ok(b, { a: 'x', b: 'n' });
+                await ok(b, { a: 'x', b: 'y', c: 'n' });
+                await bad(b, { a: 'x', b: 'y', c: 'z', d: {} }, /d\.text\) is required/);
+                await ok(b, { a: 'x', b: 'y', c: 'z', d: { text: 't' } });
+            });
+
+            it('AND trigger needs every predicate open and true', async () => {
+                const b = build(
+                    [sf('a'), sf('b'), sf('c', { isRef: true, fields: [text()] })],
+                    [
+                        { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                        { ifCondition: { AND: [trig('a', 'x'), trig('b', 'y')] }, thenFields: [sf('c')], elseFields: [] },
+                    ],
+                    'c.text'
+                );
+                await ok(b, { a: 'n' });
+                await ok(b, { a: 'x', b: 'n' });
+                await bad(b, { a: 'x', b: 'y', c: {} }, /c\.text\) is required/);
+            });
+
+            it('OR trigger stays reachable through the predicate that is asked', async () => {
+                const b = build(
+                    [sf('a'), sf('b'), sf('c', { isRef: true, fields: [text()] })],
+                    [
+                        { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                        { ifCondition: { OR: [trig('a', 'x'), trig('b', 'y')] }, thenFields: [], elseFields: [sf('c')] },
+                    ],
+                    'c.text'
+                );
+                // a is always asked and the OR is false: the else branch shows c
+                await bad(b, { a: 'n', c: {} }, /c\.text\) is required/);
+                await ok(b, { a: 'x', c: { text: 't' } });
+                await ok(b, { a: 'x' });
+            });
+
+            it('else branch of a condition whose trigger is open and false demands the field', async () => {
+                const b = build(
+                    [sf('a'), sf('b'), sf('c', { isRef: true, fields: [text()] })],
+                    [
+                        { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                        { ifCondition: trig('b', 'y'), thenFields: [], elseFields: [sf('c')] },
+                    ],
+                    'c.text'
+                );
+                await ok(b, { a: 'n' });
+                await bad(b, { a: 'x', b: 'z', c: {} }, /c\.text\) is required/);
+                await ok(b, { a: 'x', b: 'y' });
+            });
+
+            it('required toggle on the preset condition is also skipped for a hidden field', async () => {
+                const b = build(
+                    [sf('a'), sf('c', { isRef: true, fields: [sf('text')] })],
+                    [{ ifCondition: trig('a', 'x'), thenFields: [sf('c')], elseFields: [] }],
+                    'c.text',
+                    { required: true }
+                );
+                await ok(b, { a: 'n' });
+                await bad(b, { a: 'x', c: {} }, /c\.text\) is required/);
+            });
+
+            it('a preset condition that hides still rejects a value the schema condition shows', async () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'false', target: 'c' }] },
+                });
+                result._schema = {
+                    iri: '#S',
+                    fields: [sf('a'), sf('c')],
+                    conditions: [{ ifCondition: trig('a', 'x'), thenFields: [sf('c')], elseFields: [] }],
+                };
+                await bad(result, { a: 'x', c: 'v' }, /\(c\) is not allowed/);
+                await ok(result, { a: 'x' });
+            });
+
+            it('chain inside every entry of a repeatable sub-schema', async () => {
+                const b = build(
+                    [sf('rows', {
+                        isRef: true, isArray: true,
+                        fields: [sf('a'), sf('b'), sf('c', { isRef: true, fields: [text()] })],
+                        conditions: [
+                            { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                            { ifCondition: trig('b', 'y'), thenFields: [sf('c')], elseFields: [] },
+                        ],
+                    })],
+                    [],
+                    'rows.c.text'
+                );
+                await ok(b, { rows: [{ a: 'n' }, { a: 'x', b: 'z' }, { a: 'x', b: 'y', c: { text: 't' } }] });
+                await bad(b, { rows: [{ a: 'n' }, { a: 'x', b: 'y', c: {} }] }, /rows\[1\]\.c\.text\) is required/);
+            });
+
+            it('cross target owned by a sub-schema level, relative to that level', async () => {
+                const b = build(
+                    [sf('applicant', {
+                        isRef: true,
+                        fields: [sf('has'), sf('address', { isRef: true, fields: [sf('street'), text()] })],
+                        conditions: [{ ifCondition: trig('has', 'yes'), thenFields: [], elseFields: [], thenTargets: [to('address', 'text')] }],
+                    })],
+                    [],
+                    'applicant.address.text'
+                );
+                await ok(b, { applicant: { has: 'no', address: { street: 's' } } });
+                await bad(b, { applicant: { has: 'yes', address: { street: 's' } } }, /applicant\.address\.text\) is required/);
+            });
+
+            it('cross target revealed by a field that another condition reveals', async () => {
+                const b = build(
+                    [sf('a'), sf('b'), sf('c', { isRef: true, fields: [sf('note'), text()] })],
+                    [
+                        { ifCondition: trig('a', 'x'), thenFields: [sf('b')], elseFields: [] },
+                        { ifCondition: trig('b', 'y'), thenFields: [], elseFields: [], thenTargets: [to('c', 'text')] },
+                    ],
+                    'c.text'
+                );
+                const group = { note: 'n' };
+                await ok(b, { a: 'n', c: group });
+                await ok(b, { a: 'x', b: 'z', c: group });
+                await bad(b, { a: 'x', b: 'y', c: group }, /c\.text\) is required/);
+            });
+
+            it('a target entry the trigger list has no counterpart for is not governed', async () => {
+                const b = build(
+                    [
+                        sf('rows', { isRef: true, isArray: true, fields: [sf('flag')] }),
+                        sf('items', { isRef: true, isArray: true, fields: [sf('note'), text()] }),
+                    ],
+                    [{ ifCondition: trig('flag', 'yes', ['rows', 'flag']), thenFields: [], elseFields: [], elseTargets: [to('items', 'text')] }],
+                    'items.text'
+                );
+                const items = [{ note: 'a' }, { note: 'b' }];
+                // entry 0 pairs with rows[0] (yes: else target hidden); entry 1 has no row, the form never shows it
+                await ok(b, { rows: [{ flag: 'yes' }], items });
+            });
+        });
+
+        describe('cross-schema conditions of the schema (thenTargets, elseTargets)', () => {
+            const target = (...fieldPath) => ({ field: f(fieldPath[fieldPath.length - 1]), fieldPath });
+            const trigger = (name, value, fieldPath) => ({ field: f(name), fieldValue: value, ...(fieldPath ? { fieldPath } : {}) });
+            const blockOf = (schemaFields, schemaConditions, targetPath) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [{ source: 'q.flag', value: 'true', target: targetPath }] },
+                });
+                result._schema = { iri: '#S', fields: schemaFields, conditions: schemaConditions };
+                return result;
+            };
+            const ref = () => source({ q: { flag: true } });
+            const detail = () => f('detail', { required: true });
+
+            it('does not demand a cross target the condition hides, demands it where it shows', async () => {
+                const b = blockOf(
+                    [f('kind'), f('field_1', { isRef: true, fields: [f('note'), detail()] })],
+                    [{ ifCondition: trigger('kind', 'full'), thenFields: [], elseFields: [], thenTargets: [target('field_1', 'detail')] }],
+                    'field_1.detail'
+                );
+                assert.equal((await check(b, { kind: 'short', field_1: { note: 'x' } }, ref())).valid, true);
+                const res = await check(b, { kind: 'full', field_1: { note: 'x' } }, ref());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /field_1\.detail\) is required/);
+                assert.equal((await check(b, { kind: 'full', field_1: { note: 'x', detail: 'd' } }, ref())).valid, true);
+            });
+
+            it('an elseTargets entry is shown when the condition is false', async () => {
+                const b = blockOf(
+                    [f('kind'), f('field_1', { isRef: true, fields: [f('note'), detail()] })],
+                    [{ ifCondition: trigger('kind', 'full'), thenFields: [], elseFields: [], elseTargets: [target('field_1', 'detail')] }],
+                    'field_1.detail'
+                );
+                assert.equal((await check(b, { kind: 'full', field_1: { note: 'x' } }, ref())).valid, true);
+                assert.equal((await check(b, { kind: 'short', field_1: { note: 'x' } }, ref())).valid, false);
+            });
+
+            it('pairs a trigger inside a list with the target entry of the same index', async () => {
+                const b = blockOf(
+                    [
+                        f('rows', { isRef: true, isArray: true, fields: [f('flag')] }),
+                        f('items', { isRef: true, isArray: true, fields: [f('note'), detail()] }),
+                    ],
+                    [{
+                        ifCondition: trigger('flag', 'yes', ['rows', 'flag']),
+                        thenFields: [], elseFields: [],
+                        thenTargets: [target('items', 'detail')],
+                    }],
+                    'items.detail'
+                );
+                const rows = [{ flag: 'no' }, { flag: 'yes' }];
+                assert.equal((await check(b, { rows, items: [{ note: 'a' }, { note: 'b', detail: 'd' }] }, ref())).valid, true);
+                const res = await check(b, { rows, items: [{ note: 'a' }, { note: 'b' }] }, ref());
+                assert.equal(res.valid, false);
+                assert.match(res.error, /items\[1\]\.detail\) is required/);
+            });
+
+            it('a target owned by two conditions is hidden only when neither shows it', async () => {
+                const b = blockOf(
+                    [f('first'), f('second'), f('field_1', { isRef: true, fields: [f('note'), detail()] })],
+                    [
+                        { ifCondition: trigger('first', 'a'), thenFields: [], elseFields: [], thenTargets: [target('field_1', 'detail')] },
+                        { ifCondition: trigger('second', 'b'), thenFields: [], elseFields: [], thenTargets: [target('field_1', 'detail')] },
+                    ],
+                    'field_1.detail'
+                );
+                const group = { note: 'x' };
+                assert.equal((await check(b, { first: 'x', second: 'y', field_1: group }, ref())).valid, true);
+                assert.equal((await check(b, { first: 'a', second: 'y', field_1: group }, ref())).valid, false);
+                assert.equal((await check(b, { first: 'x', second: 'b', field_1: group }, ref())).valid, false);
+            });
+        });
+
+        it('ignores the conditions in edit mode', async () => {
+            const ref = source({ q: { flag: false } });
+            const hiddenWithValue = docOf(fy);
+            const withOptions = (extra) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields: [], presetConditions: [flag], ...extra },
+                });
+                result._schema = schema;
+                return result;
+            };
+            assert.equal((await check(withOptions({}), hiddenWithValue, ref)).valid, false);
+            assert.equal((await check(withOptions({ editType: 'edit' }), hiddenWithValue, ref)).valid, true);
+        });
+
+        it('the required toggle makes a shown optional field mandatory, off leaves it optional', async () => {
+            const ref = source({ q: { flag: true } });
+            const optional = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy' };
+            const oy = { oy: { v: 'x' } };
+            const rowsOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters: { ...fy, ...parameters } })) });
+            assert.equal((await check(block([optional]), rowsOf({}, {}), ref)).valid, true);
+            const res = await check(block([{ ...optional, required: true }]), rowsOf(oy, {}), ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\[1\]\.parameters\.oy\) is required/);
+            assert.equal((await check(block([{ ...optional, required: true }]), rowsOf(oy, oy), ref)).valid, true);
+            // hidden: still not allowed, required or not
+            const off = source({ q: { flag: false } });
+            assert.equal((await check(block([{ ...optional, required: true }]), rowsOf({}, {}), off)).valid, true);
+            assert.equal((await check(block([optional]), rowsOf(oy, {}), off)).valid, false);
+        });
+
+        it('does not demand a field that another condition on it hides', async () => {
+            const ref = source({ q: { flag: true, other: false } });
+            const required = { source: 'q.flag', value: 'true', target: 'rows.parameters.oy', required: true };
+            const hides = { source: 'q.other', value: 'true', target: 'rows.parameters.oy' };
+            const rowsOf = (...params) => ({ rows: params.map((parameters, i) => ({ name: `r${i}`, parameters: { ...fy, ...parameters } })) });
+            assert.equal((await check(block([required, hides]), rowsOf({}, {}), ref)).valid, true);
+        });
+
+        it('an empty source value hides the field', async () => {
+            const ref = source({ q: {} });
+            assert.equal((await check(block([flag]), docOf({}, {}), ref)).valid, true);
+            assert.equal((await check(block([flag]), docOf(fy, {}), ref)).valid, false);
+        });
+
+        it('a source inside an array decides entry by entry', async () => {
+            const ref = source({ rows: [{ flag: true }, { flag: false }] });
+            assert.equal((await check(block([perRow]), docOf(fy, {}), ref)).valid, true);
+            assert.equal((await check(block([perRow]), docOf({}, {}), ref)).valid, false);
+            assert.equal((await check(block([perRow]), docOf(fy, fy), ref)).valid, false);
+        });
+
+        it('a draft or a preview does not demand a field the condition shows', async () => {
+            const ref = source({ q: { flag: true } });
+            const b = block([flag]);
+            assert.equal((await check(b, docOf(fy, {}), ref)).valid, false);
+            assert.equal((await b.checkPreset(b, docOf(fy, {}), ref, makeUser(), false)).valid, true);
+            // a value in a hidden field is still refused
+            const off = source({ q: { flag: false } });
+            assert.equal((await b.checkPreset(b, docOf(fy), off, makeUser(), false)).valid, false);
+        });
+
+        describe('together with readonly mappings into the hidden object', () => {
+            const withMappings = () => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: {
+                        presetSchema: '#P',
+                        presetFields: [
+                            { name: 'rows.name', value: 'rows.name', readonly: true, nameLevel: 1, valueLevel: 1 },
+                            { name: 'rows.parameters.fy.v', value: 'rows.parameters.fy.v', readonly: true, nameLevel: 1, valueLevel: 1 },
+                        ],
+                        presetConditions: [flag],
+                    },
+                });
+                result._schema = schema;
+                return result;
+            };
+            const mr = (flagValue) => source({
+                q: { flag: flagValue },
+                rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }],
+            });
+
+            it('a readonly field the condition hides is not expected in the document', async () => {
+                const doc = { rows: [{ name: 'A', parameters: {} }] };
+                assert.equal((await check(withMappings(), doc, mr(false))).valid, true);
+            });
+
+            it('the same field is still checked where the condition shows it', async () => {
+                const kept = { rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] };
+                const changed = { rows: [{ name: 'A', parameters: { fy: { v: 'y' } } }] };
+                assert.equal((await check(withMappings(), kept, mr(true))).valid, true);
+                const res = await check(withMappings(), changed, mr(true));
+                assert.equal(res.valid, false);
+                assert.match(res.error, /parameters\.fy\.v\) can not be modified/);
+            });
+        });
+
+        describe('readonly mappings next to conditions', () => {
+            const mk = (presetFields, presetConditions) => {
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: { presetSchema: '#P', presetFields, presetConditions },
+                });
+                result._schema = schema;
+                return result;
+            };
+            const mr = (flagValue) => source({ q: { flag: flagValue }, rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] });
+
+            it('a root readonly mapping the condition hides is not expected', async () => {
+                const rootSchema = { iri: '#R', fields: [f('title'), f('fy', { required: true })], conditions: [] };
+                const { block: result } = makeBlock(RequestVcDocumentBlock, {
+                    options: {
+                        presetSchema: '#P',
+                        presetFields: [{ name: 'fy', value: 'fy', readonly: true }],
+                        presetConditions: [{ source: 'q.flag', value: 'true', target: 'fy' }],
+                    },
+                });
+                result._schema = rootSchema;
+                const ref = source({ q: { flag: false }, fy: 'x' });
+                assert.equal((await check(result, { title: 't' }, ref)).valid, true);
+                const shown = source({ q: { flag: true }, fy: 'x' });
+                assert.equal((await check(result, { title: 't', fy: 'x' }, shown)).valid, true);
+                assert.equal((await check(result, { title: 't', fy: 'y' }, shown)).valid, false);
+            });
+
+            it('a readonly mapping of a whole object keeps no child the condition hides', async () => {
+                const fields = [{ name: 'rows.parameters', value: 'rows.parameters', readonly: true, nameLevel: 1, valueLevel: 1 }];
+                const doc = { rows: [{ name: 'A', parameters: { fy: { v: 'x' } } }] };
+                const hiddenDoc = { rows: [{ name: 'A', parameters: {} }] };
+                assert.equal((await check(mk(fields, [flag]), hiddenDoc, mr(false))).valid, true);
+                assert.equal((await check(mk(fields, [flag]), doc, mr(true))).valid, true);
+                assert.equal((await check(mk(fields, [flag]), hiddenDoc, mr(true))).valid, false);
+            });
+        });
+
+        it('ignores a condition whose target is not in the block schema', async () => {
+            const gone = { source: 'q.flag', value: 'true', target: 'rows.parameters.gone', required: true };
+            const ref = source({ q: { flag: true } });
+            assert.equal((await check(block([gone]), docOf(fy, fy), ref)).valid, true);
+            const hidden = source({ q: { flag: false } });
+            assert.equal((await check(block([gone]), docOf({ gone: { v: 'x' }, ...fy }), hidden)).valid, true);
+        });
+
+        it('ignores a condition that has no value, an empty string is a value', async () => {
+            const unfinished = { ...flag, value: undefined };
+            assert.equal((await check(block([unfinished]), docOf(fy), source({ q: { flag: false } }))).valid, true);
+            // compares to an empty string like a schema condition: only a present empty field shows `fy`
+            const empty = { ...flag, value: '' };
+            assert.equal((await check(block([empty]), docOf({}), source({ q: { flag: '' } }))).valid, false);
+            assert.equal((await check(block([empty]), docOf(fy), source({ q: { flag: '' } }))).valid, true);
+            assert.equal((await check(block([empty]), docOf({}), source({ q: {} }))).valid, true);
+            assert.equal((await check(block([empty]), docOf(fy), source({ q: {} }))).valid, false);
+        });
+
+        it('does nothing without a reference document or without conditions', async () => {
+            assert.equal((await check(block([flag]), docOf(fy), null)).valid, true);
+            assert.equal((await check(block([]), docOf(fy), source({ q: { flag: false } }))).valid, true);
+        });
+    });
+
+    describe('entries of an array filled by readonly mappings', () => {
+        // rows[] { name, note }: `note` is the user's own field, only `name` is mapped
+        const schema = {
+            iri: '#S',
+            fields: [f('rows', { isRef: true, isArray: true, fields: [f('name'), f('note')] })],
+            conditions: [],
+        };
+        const mapping = (readonly) => ({ name: 'rows.name', value: 'src.name', readonly, nameLevel: 1, valueLevel: 1 });
+        const ref = source({ src: [{ name: 'A' }, { name: 'B' }] });
+        const same = () => ({ rows: [{ name: 'A', note: 'x' }, { name: 'B', note: 'y' }] });
+
+        it('accepts the same entries with the user fields filled in', async () => {
+            assert.equal((await check(mk([mapping(true)], schema), same(), ref)).valid, true);
+        });
+
+        it('rejects an added entry that has no readonly value', async () => {
+            const doc = same();
+            doc.rows.push({ note: 'z' });
+            const res = await check(mk([mapping(true)], schema), doc, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /\(rows\) entries can not be added or removed/);
+        });
+
+        it('rejects an added empty entry and a removed entry', async () => {
+            const added = same();
+            added.rows.push({});
+            assert.equal((await check(mk([mapping(true)], schema), added, ref)).valid, false);
+            const removed = same();
+            removed.rows.pop();
+            assert.equal((await check(mk([mapping(true)], schema), removed, ref)).valid, false);
+        });
+
+        it('does not lock the array when the mapping is not readonly', async () => {
+            const doc = same();
+            doc.rows.push({ name: 'C', note: 'z' });
+            assert.equal((await check(mk([mapping(false)], schema), doc, ref)).valid, true);
+        });
+
+        it('keeps the longest source when two mappings fill one array', async () => {
+            const two = [
+                mapping(true),
+                { name: 'rows.note', value: 'other.note', readonly: true, nameLevel: 1, valueLevel: 1 },
+            ];
+            const both = source({ src: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], other: [{ note: 'n' }] });
+            const ok = { rows: [{ name: 'A', note: 'n' }, { name: 'B' }, { name: 'C' }] };
+            assert.equal((await check(mk(two, schema), ok, both)).valid, true);
+            const extra = { rows: [...ok.rows, {}] };
+            assert.equal((await check(mk(two, schema), extra, both)).valid, false);
+        });
+    });
+
+    describe('an object the preset document does not have', () => {
+        // rows[] { name, parameters { oy { v }, fy { v } } }: the preset has `oy` only
+        const leaf = () => f('v');
+        const schema = {
+            iri: '#S',
+            fields: [f('rows', {
+                isRef: true, isArray: true,
+                fields: [f('name'), f('parameters', {
+                    isRef: true,
+                    fields: [
+                        f('oy', { isRef: true, fields: [leaf()] }),
+                        f('fy', { isRef: true, fields: [leaf()] }),
+                    ],
+                })],
+            })],
+            conditions: [],
+        };
+        const block = () => mk([
+            { name: 'rows.name', value: 'rows.name', readonly: true, nameLevel: 1, valueLevel: 1 },
+            { name: 'rows.parameters.oy.v', value: 'rows.parameters.oy.v', readonly: true, nameLevel: 1, valueLevel: 1 },
+            { name: 'rows.parameters.fy.v', value: 'rows.parameters.fy.v', readonly: true, nameLevel: 1, valueLevel: 1 },
+        ], schema);
+        const ref = source({ rows: [{ name: 'A', parameters: { oy: { v: 1 } } }] });
+
+        it('accepts a submission that does not have the object either', async () => {
+            const doc = { rows: [{ name: 'A', parameters: { oy: { v: 1 } } }] };
+            assert.equal((await check(block(), doc, ref)).valid, true);
+        });
+
+        it('rejects a value put into it', async () => {
+            const doc = { rows: [{ name: 'A', parameters: { oy: { v: 1 }, fy: { v: 'x' } } }] };
+            const res = await check(block(), doc, ref);
+            assert.equal(res.valid, false);
+            assert.match(res.error, /fy\.v/);
+        });
+    });
+
     describe('conditions inside a sub-schema', () => {
         // applicant { has, name }: `name` is shown only when applicant.has == 'true'
         const applicant = f('applicant', {

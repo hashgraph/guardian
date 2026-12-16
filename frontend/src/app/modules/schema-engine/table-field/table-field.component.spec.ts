@@ -1,7 +1,9 @@
 import { TableFormulaButtonComponent } from '../../common/table-dialog/table-formula-button.component';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FormControl } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Tooltip, TooltipModule } from 'primeng/tooltip';
 import { TableFieldComponent } from './table-field.component';
@@ -17,14 +19,14 @@ describe('TableFieldComponent', () => {
         { name: 'CO2 (tonnes)', key: 'co2_tonnes' },
     ];
 
-    const build = (imports: any[] = []): TableFieldComponent => {
+    const build = (imports: any[] = [], csvService: Partial<CsvService> = {}): TableFieldComponent => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
             imports,
             declarations: [TableFieldComponent],
             providers: [
                 { provide: DialogService, useValue: {} },
-                { provide: CsvService, useValue: {} },
+                { provide: CsvService, useValue: csvService },
                 { provide: ArtifactService, useValue: {} },
                 { provide: IndexedDbRegistryService, useValue: { registerStores: () => Promise.resolve() } },
                 { provide: GzipService, useValue: {} },
@@ -106,11 +108,37 @@ describe('TableFieldComponent', () => {
         expect(component.previewHeaderNameFor('co2_tonnes', 1)).toBe('CO2 (tonnes)');
     });
 
-    it('names a downloaded file after the type and the moment', () => {
-        const component = build();
-        component.item = { name: 'field4', field: {} } as any;
+    describe('CSV download names', () => {
+        afterEach(() => vi.restoreAllMocks());
 
-        expect((component as any).makeDownloadFileName()).toMatch(/^table-\d+\.csv$/);
+        for (const repeated of [false, true]) {
+            it(`uses the form description for a downloaded file with repeated=${repeated}`, async () => {
+                const component = build([], new CsvService());
+                const description = 'BECH4,manure/y: (one row per project instance and year)';
+                const control = { value: JSON.stringify({ type: 'table', columnKeys: ['C1'], rows: [{ C1: '10' }] }) };
+                component.item = repeated
+                    ? { name: 'field4', index: '0', control } as any
+                    : { name: 'field4', title: 'Technical title', description, field: {}, control } as any;
+                component.ownerField = { description: repeated ? description : 'Other description' } as any;
+                const names: string[] = [];
+                vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+                    names.push(this.download);
+                });
+
+                await component.downloadCsv();
+
+                expect(names).toEqual(['BECH4,manure_y_ (one row per project instance and year).csv']);
+                expect(component.importError).toBeUndefined();
+            });
+        }
+
+        it('uses a timestamp when the form description is empty', () => {
+            const component = build();
+            component.item = { name: 'field4', title: 'Title', description: '', field: {} } as any;
+            vi.spyOn(Date, 'now').mockReturnValue(1795624180459);
+
+            expect(component['makeDownloadFileName']()).toBe('table-1795624180459.csv');
+        });
     });
 
     it('shows blank preview rows only when columns are declared', () => {
@@ -183,6 +211,240 @@ describe('TableFieldComponent', () => {
 
         expect(deleted).toEqual([]);
     });
+    describe('opening a table that also carries an older server file', () => {
+        const open = async (hasLocalRecord: boolean, preset?: string) => {
+            const downloads: string[] = [];
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                declarations: [TableFieldComponent],
+                providers: [
+                    { provide: DialogService, useValue: {} },
+                    { provide: CsvService, useValue: {} },
+                    {
+                        provide: ArtifactService,
+                        useValue: {
+                            getFileBlob: (fileId: string) => {
+                                downloads.push(`file:${fileId}`);
+                                return { subscribe: () => undefined };
+                            }
+                        }
+                    },
+                    {
+                        provide: IndexedDbRegistryService,
+                        useValue: {
+                            registerStores: () => Promise.resolve(),
+                            get: async (_db: string, _store: string, key: string) =>
+                                hasLocalRecord && key === 'p1__b1__restored' ? { id: key, blob: new Blob(['x']) } : undefined
+                        }
+                    },
+                    { provide: GzipService, useValue: {} },
+                    {
+                        provide: IPFSService,
+                        useValue: {
+                            getFile: (cid: string) => {
+                                downloads.push(`cid:${cid}`);
+                                return { subscribe: () => undefined };
+                            }
+                        }
+                    },
+                ],
+                schemas: [CUSTOM_ELEMENTS_SCHEMA],
+            });
+            const component = TestBed.createComponent(TableFieldComponent).componentInstance;
+            const value = JSON.stringify({
+                type: 'table',
+                columnKeys: ['v'],
+                columnNames: ['V'],
+                rows: [{ v: '100' }, { v: '200' }],
+                idbKey: 'p1__b1__restored',
+                cid: 'old-cid'
+            });
+            const control = new FormControl<string | null>(value);
+            component.item = { name: 'table', field: {}, control, preset } as any;
+
+            await component.ngOnInit();
+
+            return { downloads, rows: JSON.parse(String(control.value)).rows };
+        };
+
+        it('keeps the rows restored in the browser and does not download the older file', async () => {
+            const preset = JSON.stringify({ type: 'table', cid: 'preset-cid' });
+
+            const result = await open(true, preset);
+
+            expect(result.downloads).toEqual([]);
+            expect(result.rows).toEqual([{ v: '100' }, { v: '200' }]);
+        });
+
+        it('still downloads the server file when the browser has no rows for the table', async () => {
+            const result = await open(false);
+
+            expect(result.downloads).toEqual(['cid:old-cid']);
+        });
+    });
+
+    describe('browser key of an imported table', () => {
+        const importInto = async (value: string | null): Promise<{ idbKey: string; stored: string[] }> => {
+            const stored: string[] = [];
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                declarations: [TableFieldComponent],
+                providers: [
+                    { provide: DialogService, useValue: {} },
+                    { provide: CsvService, useValue: { parseCsvToTable: () => ({ columnKeys: ['C1'], rows: [{ C1: '1' }] }) } },
+                    { provide: ArtifactService, useValue: {} },
+                    {
+                        provide: IndexedDbRegistryService,
+                        useValue: {
+                            registerStores: () => Promise.resolve(),
+                            put: async (_db: string, _store: string, record: { id: string }) => {
+                                stored.push(record.id);
+                            },
+                        },
+                    },
+                    { provide: GzipService, useValue: { gzip: async (file: File) => file } },
+                    { provide: IPFSService, useValue: {} },
+                ],
+                schemas: [CUSTOM_ELEMENTS_SCHEMA],
+            });
+            const component = TestBed.createComponent(TableFieldComponent).componentInstance;
+            const control = new FormControl<string | null>(value);
+            component.item = { name: 'valueAppliedFor', field: {}, control } as any;
+            component.policyId = 'p1';
+            component.blockId = 'b1';
+
+            await component.onFileChange({ target: { files: [new File(['C1\n1'], 'p.csv')], value: '' } } as any);
+
+            return { idbKey: JSON.parse(String(control.value)).idbKey, stored };
+        };
+
+        it('gives two tables with the same field name different keys under the policy prefix', async () => {
+            const first = await importInto(null);
+            const second = await importInto(null);
+
+            expect(first.idbKey.startsWith('p1__b1__')).toBe(true);
+            expect(second.idbKey.startsWith('p1__b1__')).toBe(true);
+            expect(first.idbKey).not.toBe(second.idbKey);
+            expect(first.idbKey).not.toContain('valueAppliedFor');
+            expect(first.stored).toEqual([first.idbKey]);
+        });
+
+        it('keeps the key a table already has', async () => {
+            const existing = JSON.stringify({ type: 'table', columnKeys: ['C1'], rows: [], idbKey: 'p1__b1__valueAppliedFor__0' });
+
+            const result = await importInto(existing);
+
+            expect(result.idbKey).toBe('p1__b1__valueAppliedFor__0');
+            expect(result.stored).toEqual(['p1__b1__valueAppliedFor__0']);
+        });
+    });
+
+    describe('importing a CSV into a table with declared columns', () => {
+        const wideColumns = Array.from({ length: 11 }, (_, index) => ({ name: `Column ${index + 1}`, key: `c${index + 1}` }));
+        const wideCsv = [
+            wideColumns.map((column) => column.key).join(','),
+            wideColumns.map((_, index) => String(index + 1)).join(','),
+        ].join('\n');
+
+        const importWide = async (value: string | null) => {
+            const csvService = new CsvService();
+            const stored: Blob[] = [];
+            const records = new Map<string, { blob: Blob }>();
+            const editor = { rowData: [] as Record<string, string>[], onClose: new Subject<any>() };
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                declarations: [TableFieldComponent],
+                providers: [
+                    { provide: CsvService, useValue: csvService },
+                    { provide: ArtifactService, useValue: {} },
+                    {
+                        provide: IndexedDbRegistryService,
+                        useValue: {
+                            registerStores: () => Promise.resolve(),
+                            put: async (_db: string, _store: string, record: { id: string; blob: Blob }) => {
+                                stored.push(record.blob);
+                                records.set(record.id, record);
+                            },
+                            get: async (_db: string, _store: string, id: string) => records.get(id),
+                        },
+                    },
+                    { provide: GzipService, useValue: { gzip: async (file: File) => file } },
+                    { provide: IPFSService, useValue: {} },
+                ],
+                schemas: [CUSTOM_ELEMENTS_SCHEMA],
+            });
+            TestBed.overrideComponent(TableFieldComponent, {
+                set: {
+                    providers: [{
+                        provide: DialogService,
+                        useValue: {
+                            open: (_component: unknown, config: { data: { rowData: Record<string, string>[] } }) => {
+                                editor.rowData = config.data.rowData;
+                                return { onClose: editor.onClose };
+                            },
+                        },
+                    }],
+                },
+            });
+            const component = TestBed.createComponent(TableFieldComponent).componentInstance;
+            const control = new FormControl<string | null>(value);
+            component.item = { name: 'wide', field: { tableColumns: wideColumns }, control } as any;
+            component.policyId = 'p1';
+            component.blockId = 'b1';
+
+            await component.onFileChange({ target: { files: [new File([wideCsv], 'wide.csv')], value: '' } } as any);
+
+            const saveInEditor = async () => {
+                await component.openModal();
+                editor.onClose.next({ rowData: editor.rowData });
+                await new Promise((resolve) => setTimeout(resolve));
+                return JSON.parse(String(control.value));
+            };
+
+            return { csvService, stored, saveInEditor, table: JSON.parse(String(control.value)) };
+        };
+
+        it('keeps every column key, so the stored file is read back with the columns after ten', async () => {
+            const { csvService, stored, table } = await importWide(null);
+
+            expect(table.columnKeys).toEqual(wideColumns.map((column) => column.key));
+            expect(table.columnNames).toEqual(wideColumns.map((column) => column.name));
+            expect(Object.keys(table.rows[0])).toHaveLength(10);
+
+            const reread = csvService.parseCsvToTable(await stored[0].text(), ',', table.columnKeys);
+            expect(reread.rows[0]['c11']).toBe('11');
+        });
+
+        it('keeps every column key after Save in the table editor, so the columns after ten survive', async () => {
+            const { csvService, stored, saveInEditor } = await importWide(null);
+
+            const saved = await saveInEditor();
+
+            expect(saved.columnKeys).toEqual(wideColumns.map((column) => column.key));
+            expect(saved.columnNames).toEqual(wideColumns.map((column) => column.name));
+            expect(stored).toHaveLength(2);
+
+            const reread = csvService.parseCsvToTable(await stored[1].text(), ',', saved.columnKeys);
+            expect(reread.rows[0]['c11']).toBe('11');
+        });
+
+        it('forgets the server file of the earlier value, so Submit stores a new file', async () => {
+            const earlier = JSON.stringify({
+                type: 'table',
+                columnKeys: ['c1'],
+                columnNames: ['Column 1'],
+                fileId: 'earlier-file',
+                cid: 'earlier-cid',
+            });
+
+            const { table } = await importWide(earlier);
+
+            expect(table.fileId).toBeUndefined();
+            expect(table.cid).toBeUndefined();
+            expect(table.idbKey.startsWith('p1__b1__')).toBe(true);
+        });
+    });
+
     it('exposes declared column actions before data exists and leaves undeclared columns without Fx', () => {
         const component = build();
         component.item = { name: 'table', field: { tableColumns: declared } } as any;
