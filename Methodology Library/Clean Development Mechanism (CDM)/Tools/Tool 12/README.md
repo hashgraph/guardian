@@ -5,6 +5,7 @@
 ## Purpose and Scope
 
 This tool is designed to support the calculation of:
+
 - **Project Emissions:** Emissions directly associated with the transportation of freight within CDM projects.
 - **Leakage Emissions:** Emissions that occur outside the project boundary as a result of project implementation.
 

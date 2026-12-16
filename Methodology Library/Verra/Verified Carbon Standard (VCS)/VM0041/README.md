@@ -1,3 +1,5 @@
+# Verra VM0041
+
 ## Table of content
 <!-- TOC -->
 
@@ -20,7 +22,6 @@
 VM0041 is a methodology aimed at estimating enteric methane (CH4) emission reductions within the context of livestock production. This methodology focuses on suppressing or inhibiting methanogenesis in ruminant diets, specifically targeting emissions originating from enteric fermentation. By structuring a systematic approach to quantify reductions in CH4 emissions through the introduction of specific feed ingredients, VM0041 provides a framework for assessing and mitigating methane production within livestock operations.
 
 The importance of reducing methane emissions cannot be overstated in the global effort to combat climate change. Methane, a potent greenhouse gas, contributes significantly to atmospheric warming, exerting a disproportionate impact on global warming compared to carbon dioxide over shorter time frames. Addressing methane emissions, particularly those stemming from enteric fermentation in livestock, presents a critical opportunity to mitigate climate change. VM0041's focus on targeted intervention through controlled feed ingredient introduction signifies a proactive step towards curbing methane emissions from ruminants, underscoring the methodology's pivotal role in advancing sustainable practices within the agricultural sector while contributing to broader environmental conservation efforts.
-
 
 ## Key Objectives and Scope
 
@@ -82,75 +83,74 @@ Registry (Verra) – With Verra as the registry they take on responsibilities th
 
 ## Important Documents & Schemas
 
-1.	Project Description - Project Participant information, standard project information, methodology information like baseline emissions, project emissions, etc.
+1. Project Description - Project Participant information, standard project information, methodology information like baseline emissions, project emissions, etc.
 
-2.	Emissions Reduction – Schema included within the project information form; this is filled out by the project participant to calculate annual emission reductions.
+2. Emissions Reduction – Schema included within the project information form; this is filled out by the project participant to calculate annual emission reductions.
 
-3.	Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.  
+3. Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.  
 
 ## Token (Verified Carbon Unit)
 
 Verified Carbon Unit (VCU) credits, each equivalent to one tonne of CO2.
 
-### Step By Step 
+### Step By Step
 
 1. Create a new user and assign role as Project Proponent.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/aece4027-69ce-4b9e-a0ad-e987beab63a1">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/aece4027-69ce-4b9e-a0ad-e987beab63a1">
 
 2. Create a New project by clicking on "New Project" button and enter all the required details.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/987fa919-d549-4dd3-9bb4-44a8cb9fcb9b">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/987fa919-d549-4dd3-9bb4-44a8cb9fcb9b">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/eff85f2d-4981-4415-8731-c9ccd531d91e">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/eff85f2d-4981-4415-8731-c9ccd531d91e">
 
 3. Once project details are submitted, Verra adds the project to the project pipeline.
-   
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/a955c2c8-9c97-4fdd-9dbe-513685f7ae57">
+
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/a955c2c8-9c97-4fdd-9dbe-513685f7ae57">
 
 4. Now, we create a new user and assign its role as VVB
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cab28952-d872-49b6-84c1-cb165c08a340">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cab28952-d872-49b6-84c1-cb165c08a340">
 
-5.	We need to set VVB name
+5. We need to set VVB name
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/e9661010-7aed-472d-999a-a4957339b2dc">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/e9661010-7aed-472d-999a-a4957339b2dc">
 
-6.	Once VVB name is set, it waits for SR to approve it.
+6. Once VVB name is set, it waits for SR to approve it.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b1c7e784-dc23-461f-91fc-96dc102e1565">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/b1c7e784-dc23-461f-91fc-96dc102e1565">
 
-7.	Now we login as SR and approve VVB.
+7. Now we login as SR and approve VVB.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/2ed995e9-859c-4786-a8bc-db5d0fa4ccc1">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/2ed995e9-859c-4786-a8bc-db5d0fa4ccc1">
 
-8.	Now we login as the Project Proponent and assign project to VVB.
+8. Now we login as the Project Proponent and assign project to VVB.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/3740dbe2-e4e6-487c-8431-7a171b1cdb37">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/3740dbe2-e4e6-487c-8431-7a171b1cdb37">
 
-9.	Now we login as VVB and validate the project by viewing project document details. Once validated, VVB clicks on Validate button.
+9. Now we login as VVB and validate the project by viewing project document details. Once validated, VVB clicks on Validate button.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8732a210-0dc6-47f4-a345-4757c1f03342">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8732a210-0dc6-47f4-a345-4757c1f03342">
 
-10.	Once validated, we login as Project Proponent and Add Monitoring Report.
+10. Once validated, we login as Project Proponent and Add Monitoring Report.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/879056c8-2dba-4f85-b799-18b9267e9d44">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/879056c8-2dba-4f85-b799-18b9267e9d44">
 
-11.	Once report is submitted, we now login as VVB and validate the monitoring report by clicking on Verify button.
+11. Once report is submitted, we now login as VVB and validate the monitoring report by clicking on Verify button.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/0487cf44-7829-4070-8b6c-cfe8118ecca1">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/0487cf44-7829-4070-8b6c-cfe8118ecca1">
 
-12.	Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
+12. Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/c19a497d-7790-4e96-91e3-2266b491b1e8">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/c19a497d-7790-4e96-91e3-2266b491b1e8">
 
-13.	Once minting is completed, we can view tokens in Token History tab
+13. Once minting is completed, we can view tokens in Token History tab
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/3d263466-d845-4b1f-bd17-eb67f8ac720e">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/3d263466-d845-4b1f-bd17-eb67f8ac720e">
 
-14.	Trustchain can also be viewed by clicking on View TrustChain button
+14. Trustchain can also be viewed by clicking on View TrustChain button
 
 <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/bbe244c6-049c-43ce-96c5-bd7c8853901d">
 
 <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8d7b55b2-352a-4576-bb76-dc57bb335def">
-

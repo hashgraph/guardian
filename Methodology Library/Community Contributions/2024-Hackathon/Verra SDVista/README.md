@@ -1,3 +1,5 @@
+# Verra SD VISta
+
 ## Table of contents
 <!-- TOC -->
 
@@ -31,14 +33,15 @@ This submission is not a policy, but rather a set of reusable [modules](https://
 
 To make life of policy developers easier, it's important to leverage capabilities of [modules](https://docs.hedera.com/guardian/guardian/standard-registry/policies/modules/modules-using-ui) and design new policies in a way where modules are first class citizens.
 
-## SDVista Modules Integration Process 
-   - The SD VISta Program is designed as a modular system on Guardian, allowing seamless integration with other policies.
-   - It offers 4 major outputs(detailed description in next section):
-        - Verra SDG Lifecycle Module
-        - Proponent SDG Lifecycle Module
-        - VVB SDG Lifecycle Module
-        - Customizable schemas for SDG Registration, SDG Monitoring Reports according to policy/project
-   - To integrate the SD VISta modules into an existing policy workflow, following steps are required:
+## SDVista Modules Integration Process
+
+- The SD VISta Program is designed as a modular system on Guardian, allowing seamless integration with other policies.
+- It offers 4 major outputs(detailed description in next section):
+  - Verra SDG Lifecycle Module
+  - Proponent SDG Lifecycle Module
+  - VVB SDG Lifecycle Module
+  - Customizable schemas for SDG Registration, SDG Monitoring Reports according to policy/project
+- To integrate the SD VISta modules into an existing policy workflow, following steps are required:
         1. Import the SDG Registration Schema and SDG Monitoring Report Schema into the policy.
         2. Define the tokens (CLAIM, ASSET or LABEL)
         3. Configure the policy to include the SD VISta modules for Project Proponents, VVBs, and the Verra Registry.
@@ -47,7 +50,7 @@ To make life of policy developers easier, it's important to leverage capabilitie
 
 ## Module Descriptions
 
-**Verra SDG Lifecycle Module**
+### Verra SDG Lifecycle Module
 
 - Input Variables:
   - SDG Registration Schema: Defines the structure and fields for registering a project's SDGs.
@@ -64,7 +67,7 @@ To make life of policy developers easier, it's important to leverage capabilitie
   - SDGs registered and associated to project: Triggered when the SDGs are successfully registered and associated with the project.
   - SDG Tokens Minted: Triggered when the SDG tokens (Claims, Labels, or Assets) are minted for the project.
 
-**Proponent SDG Lifecycle Module**
+### Proponent SDG Lifecycle Module
 
 - Input Variables:
   - VVB Registration Schema: Defines the structure and fields for registering a VVB.
@@ -84,7 +87,7 @@ To make life of policy developers easier, it's important to leverage capabilitie
   - Revoke SDG Registration: Triggered when the Project Proponent revokes the SDG registration.
   - Revoke SDG MR: Triggered when the Project Proponent revokes the SDG monitoring report.
 
-**VVB SDG Lifecycle Module**
+### VVB SDG Lifecycle Module
 
 - Input Variables:
   - VVB Registration Schema: Defines the structure and fields for registering a VVB.
@@ -132,7 +135,7 @@ To make life of policy developers easier, it's important to leverage capabilitie
 
 ## Resources
 
-First version of each module and schema is published to the Hedera network and can be imported via Github (.module/.schema file) or IPFS timestamp. 
+First version of each module and schema is published to the Hedera network and can be imported via Github (.module/.schema file) or IPFS timestamp.
 
 - *Verra SDG Lifecycle Module* - 1712591656.056560003
 - *Proponent SDG Lifecycle Module* - 1712591641.992293012
@@ -141,11 +144,11 @@ First version of each module and schema is published to the Hedera network and c
 <img width="1420" alt="image" src="https://github.com/gautamp8/guardian/assets/9518151/e266f147-c2bf-43f4-866b-3a4cc21baf04">
 
 ## Roles Description
- 
+
 - Project Proponent - The project proponent is responsible for executing the sustainable development project. They must adhere to the requirements outlined by the SD VISta Program and provide evidence of the sustainable development benefits achieved. Upon successful verification, the project proponent can make SD VISta claims, request SD VISta labels, or receive SD VISta assets, depending on the project's specific objectives and outcomes.
   
 - Verification and Validation Body (VVB) - The VVB plays a critical role in independently validating and verifying the project data submitted by the project proponent. They assess the project's compliance with SD VISta principles, criteria, and procedures, ensuring the accuracy and reliability of the claimed sustainable development benefits. Based on their evaluation, the VVB either approves or rejects the project registration and monitoring reports.
-    
+
 - Verra Registry – The Verra Registry acts as the central hub for SD VISta projects. It is responsible for project registration, document management, and the issuance of SD VISta claims, labels, or assets. The registry ensures the integrity and transparency of the SD VISta Program by maintaining a secure and auditable record of all project-related information.
 
 ## Important Documents & Schemas

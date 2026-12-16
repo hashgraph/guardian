@@ -4,11 +4,11 @@ The atma.io connected product cloud from Avery Dennison utilizes this policy to 
 
 MRV data from the production process is received by the policy, which also tracks waiver batches. Once the Scope 2 emissions have been calculated, this subsequent policy should be triggered. The Scope 2 emissions that need to be passed on a UoA (Unit of Analysis) level to this policy can either be retrieved from a dedicated Scope 2 policy or calculated via a different process, depending on the use case.
 
-Currently the following roles exist within the policy: 
+Currently the following roles exist within the policy:
 
 - **Organization**: The organization that is tracking carbon emissions during the inlay production process is referred to as the Organization
 
-# Policy Setup
+## Policy Setup
 
 Information about the product and production process must be recorded within the policy before production data can be captured. This is similar to the Scope 2 policy, where production-related information is first added when setting up the scope 2 policies. The current iteration of the policy is limited to tracking the emissions of only one product. If multiple products need to be tracked, additional policy instances must be created.
 
@@ -18,15 +18,15 @@ The following information is required when setting up a policy:
 2. Definition of GHG sources: Captures information about the GHG sources, such as Ground transport and Supplier PCF Data.
 3. Product information: Information about the product and its production process, such as quantity information and used materials.
 
-# Policy workflow and usage
+## Policy workflow and usage
 
 During the production process, MRV data is sent to the initialized policy on a 'per batch' level. Based on this provided information and emissions from scope 2 (on a per unit of analysis level), a partial scope 3 emission is calculated. Additionally, an emission token is minted, representing the carbon emissions on a per batch level.
 
 The included Postman collection utilizes the Guardian REST API to set up the policy and initialize and populate it with example data. Before the policy can be used, the collection level variables for fields such as guardian instance URL and credentials must be set.
 
-![](policy-architecture.png)
+![Policy architecture](policy-architecture.png)
 
-# Policy Output & Data Fields
+## Policy Output & Data Fields
 
 ```json
 {
@@ -247,6 +247,6 @@ One such sample is outlined below and includes the required data points from our
     }
 ```
 
-[1]: [https://www.carbon-transparency.com/](https://www.carbon-transparency.com/) 
+[1]: [https://www.carbon-transparency.com/](https://www.carbon-transparency.com/)
 
 [2]: [https://wbcsd.github.io/introduction/](https://wbcsd.github.io/introduction/)

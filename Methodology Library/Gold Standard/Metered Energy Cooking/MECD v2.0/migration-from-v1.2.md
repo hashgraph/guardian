@@ -1,7 +1,7 @@
 # MECD v1.2 → v2.0 migration guide
 
 This is the practical version. For full methodology context see the
-[main readme](readme.md).
+[main readme](README.md).
 
 ## Who this is for
 
@@ -14,7 +14,7 @@ This is the practical version. For full methodology context see the
 ## Decision matrix
 
 | Situation | What to do |
-|---|---|
+| --- | --- |
 | New project, listing for the first time | **Use v2.0.** No reason to start on v1.2. |
 | Live v1.2 project, mid-crediting-period | **Stay on v1.2** until the period ends. Contracts and PDDs reference v1.2 baselines; switching mid-period creates more friction than it's worth. |
 | Live v1.2 project, renewing the crediting period | **Migrate to v2.0** at renewal. Treat it as a fresh PDD using v2.0 schemas and the v2.0 conservativeness stack. |
@@ -42,7 +42,7 @@ monitoring period:
 ### New monitoring-report fields you'll need at every period
 
 | Field | What to put |
-|---|---|
+| --- | --- |
 | `ctec_integrity_summary` | Coverage stats: total deployed, total reporting, % coverage. Must be ≥95% or the period is flagged. |
 | `data_gap_summary` | Devices with data gaps and how they were handled (25th-percentile fill or exclusion). |
 | `performance_monitoring_summary` | Last performance test date and next retest due date. Calc fail-fasts if either is missing or the next retest is overdue. |
@@ -99,6 +99,7 @@ NG; charcoal needs a region-specific source).
 ### Verification
 
 For each monitoring period, additionally check:
+
 - **CTEC coverage** — at least 95% of deployed devices reporting data; lower
   coverage means the period is flagged "under_review" and should not mint.
 - **Performance retest dates** — the previous retest must be within 24

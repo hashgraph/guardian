@@ -1,27 +1,30 @@
-## Guardian Policy for Improved Cookstoves
+# Guardian Policy for Improved Cookstoves
 
-**Introduction**
+## Introduction
 
 Currently, there are many different types of cookstoves and several Standards Bodies, each with their own Standard that must be followed in order to prove the quality of a given GHG emission reduction claim. This process is time and labor intensive, creating barriers to those willing to enter the market. Digitization of this manual, paper driven process is a necessary step to scaling at the speed required for climate change.
 
 The Value of Digitizing the Methodology:
 
 1. Creates trust via
-- Traceability and transparency of data
-- Digital quality assurance
-- Immutability of data
-- Transparency of Verifier credentials and approval data
+
+   - Traceability and transparency of data
+   - Digital quality assurance
+   - Immutability of data
+   - Transparency of Verifier credentials and approval data
 
 2. Reduces barriers to entry
-- Accessible and standardized policies and processes inform and encourage suppliers to bring their projects to market
-- Decentralized project management reduces dependency on Standards Bodies and reduces time to market.
+
+   - Accessible and standardized policies and processes inform and encourage suppliers to bring their projects to market
+   - Decentralized project management reduces dependency on Standards Bodies and reduces time to market.
 
 3. Contributes to Climate Goals
+
 - Achieves higher confidence carbon project outcomes, and scales the finance and rollout of carbon projects at the speed required by the climate emergency
 
 This first of its kind Hedera Guardian Improved Cookstove Policy (ICP) was designed per the [Anthropogenic Impact Accounting Ontology](https://wiki.hyperledger.org/display/CASIG/An+ontology+for+anthropogenic+impact+accounting). To this end, the Guardian Policy does not adhere to a specific Standard or approved methodology for carbon offset quantification, rather it abstracts concepts from the most commonly used standards and methodologies, categorizes them, models their relationships, and then instantiates them in the form of this digitally native Guardian Policy and its associated Guardian Schema. This policy issues a non-fungible Improved Cookstove Carbon Credit (ICCC) Token.
 
-**Scope and Applicability**
+## Scope and Applicability
 
 Scope: Quantification of greenhouse gas (GHG) emission reductions from improved biomass cookstoves developed by the Nova Institute and Tolam Earth, Inc.
 
@@ -39,7 +42,7 @@ Required Documents: Project Design Document (PDD), PDD Validation Report, Monito
 
 NFT Owner: The agent fulfilling the 'Project Developer' role.
 
-**Preconditions**
+## Preconditions
 
 1. Standard Registry account on a Guardian instance to import the policy and its subpolicies. See [Guardian documentation](https://docs.hedera.com/guardian/policy-creation-using-the-guardian-apis/prerequesite-steps) for steps to create an account and import a policy.
 2. User accounts within the Guardian to fill the roles defined in the policy and its subpolicies.
@@ -50,38 +53,46 @@ NFT Owner: The agent fulfilling the 'Project Developer' role.
 7. In addition to an HGICP-L-PD, a Project Developer will need to obtain an HGICP PDD Validation Certificate (HGICP-VCERT-PDD, issued by the ICP PDD Validation Subpolicy) to complete the project registration step of the main policy. To apply for an ICCC issuance, a Project Developer will furthermore need to obtain an HGICP MR Verification Certificate (HGICP-VCERT-MR, issued by the ICP MR Verification Subpolicy).
 
 Testnet message IDs:
+
 - Improved Cookstove Policy (main): 1691345307.141431928 (v2.6.1)
 - Improved Cookstove Policy - Agent Application Subpolicy: 1691345646.189561421 (v2.6.0)
 - Improved Cookstove Policy - PDD Validation Subpolicy: 1691346993.825804003 (v2.6.0)
 - Improved Cookstove Policy - MR Verification Subpolicy: 1691346262.475097779 (v2.6.0)
 
-**Policy User Roles**
+## Policy User Roles
 
 Improved Cookstove Policy (main):
+
 1. Project Developer (PROJECT_DEVELOPER): Person responsible for executing the Project Design and collecting Data as per the Project Application. The Project Developer submits Monitoring Reports and is the beneficiary of the Credit Claims.
 2. Public Viewer (VIEWER): Any member of the public who wishes to view the Guardian TrustChain for a specific ICCC issuance.
 3. Standard Body (OWNER): Administrative role that approves Verifiers, approves Project Applications, and manages the issuance of claims.
 
 Improved Cookstove Policy - Agent Application Subpolicy:
+
 1. (Anyone): Any person or legal entity who wishes to fulfil one or more of the following ICP roles:
-- Project Developer (in any of the four policies)
-- PDD Validator (in the PDD Validation Subpolicy)
-- MR Verifier (in the MR Verification Subpolicy)
+
+   - Project Developer (in any of the four policies)
+   - PDD Validator (in the PDD Validation Subpolicy)
+   - MR Verifier (in the MR Verification Subpolicy)
+
 2. Standard Body (OWNER): See Improved Cookstove Policy (main).
 
 Improved Cookstove Policy - PDD Validation Subpolicy:
+
 1. Project Developer (PROJECT_DEVELOPER): See Improved Cookstove Policy (main).
 2. Validator (VALIDATOR): An agent who validates Project Designs by reviewing Project Design Documents.
 3. Public Viewer: Not yet implemented.
 
 Improved Cookstove Policy - MR Verification Subpolicy:
+
 1. Project Developer (PROJECT_DEVELOPER): See Improved Cookstove Policy (main).
 2. Verifier (VERIFIER): Approved, independent person or organization that verifies Claims Data in the form of Monitoring Reports.
 3. Public Viewer: Not yet implemented.
 
-**Schema**
+## Schema
 
 Improved Cookstove Policy (main):
+
 - Presentation Request: Role License (PR-RL)
 - Project Listing Application (PLA)
 - Document Review: Project Listing Application (DR-PLA)
@@ -89,10 +100,12 @@ Improved Cookstove Policy (main):
 - HGICV Token Issuance Request (TIR)
 
 ICP Agent Application Subpolicy:
+
 - Role Application (RA)
 - Agent Details (AD)
 
 ICP PDD Validation Subpolicy:
+
 - Presentation Request: Role License (PR-RL)
 - PDD Section A - Description of Project (PDD-XA)
 - Document Review: PDD Section A (DR-PDD-XA)
@@ -119,16 +132,17 @@ ICP PDD Validation Subpolicy:
 - Monitoring Plan
 
 ICP MR Verification Subpolicy:
+
 - Presentation Request: Role License (PR-RL)
 - Monitoring Report (MR)
 - Table Row: Data/Parameter Monitoring
 - Document Review: Monitoring Report (DR-MR)
 
-**Workflow**
+## Workflow
 
 ![Table showing the workflows of the Improved Cookstove Policy and its subpolicies](https://bafybeib4ms5lkfbcccbpc6tlcs3cilsiqmgszld7mlndllg653ywjhvzyu.ipfs.w3s.link/PolicyWorkflow.png)
 
-**Glossary**
+## Glossary
 
 Claim: The end result of execution of a project, often expressed per unit time, which quantifies the impact of the initiative.
 

@@ -1,20 +1,20 @@
-# EarthRectify 
+# EarthRectify
 
 ![logo](./earthrecimgs/Earthrec-logo-full.png)
-
 
 - Solving climate change by enabling large-scale, verifiable carbon capture through nature-based solutions—particularly algae farming and biomass conversion.
 Our vision is simple: to make fighting climate change profitable, fair, and accessible for everyone.
 
 - We aim to build a transparent, auditable carbon credit ecosystem on the Hedera blockchain, where small-scale farmers, processors, verifiers, and investors all benefit directly. With our innovative ERECO ATM Card, we make these rewards immediately usable in daily life—closing the gap between climate action and economic inclusion.
 
-- EarthRectify Architecture: https://www.canva.com/design/DAGrqEmkVcs/DYnof75lMppskD8WGS0gcg/edit
+- EarthRectify Architecture: <https://www.canva.com/design/DAGrqEmkVcs/DYnof75lMppskD8WGS0gcg/edit>
 
 ## The Problem
 
 - Climate change is driven by rising levels of atmospheric CO₂. The world urgently needs to remove carbon and store it safely.
 
 But the carbon credit industry has big flaws:
+
 - ❌Unverified or fraudulent claims
 - ❌Double counting of credits
 - ❌Exclusion of small farmers and local businesses
@@ -24,6 +24,7 @@ But the carbon credit industry has big flaws:
 Even worse, even when people earn carbon credits, they often can’t easily use the rewards in their daily lives.
 
 ## Our Solution
+
 EarthRectify Carbon Sequestration Limited is building an integrated platform that:
 
 - ✅ Enables scalable algae farming to absorb CO₂
@@ -54,6 +55,7 @@ To avoid surpassing net-zero emissions and inadvertently triggering extreme cool
 ![ethrec-process](./earthrecimgs/eth-process.png)
 
 ## How It Works
+
 - ✅ Step 1: Grow Algae: Algae farms absorb CO₂ as they grow in open ponds or reactors.
 - ✅ Step 2: Convert Biomass: Harvested algae is processed into biochar—a stable, carbon-storing product that can be used in soil for centuries.
 - ✅ Step 3: Track Data: Production data is collected using satellite images, IoT sensors (weight, temperature, CO₂ levels), and manual reporting.
@@ -65,7 +67,7 @@ VERECO tokens reward verifiers who ensure integrity.
 - ✅ Step 7: Distribute Rewards: Tokens are automatically split among all participants based on their contribution and investment.
 - ✅ Step 8: Spend in Real Life with ERECO ATM Card: Participants can use their ERECO rewards for daily purchases on POS & ATM withdrawals—bridging climate action and everyday financial needs.
 
-## What Earthrectify webApp does:
+## What Earthrectify webApp does
 
 - Earthrectify is a web application designed to help farmers easily register their farms, track their carbon credit yields, and manage all farm-related activities in one place. As a farmer, you can sign up, add your farm details, upload necessary documents, and monitor your farm's carbon credit earnings in real time. The platform allows you to update your farm information when needed, interact with verifiers, and view feedback or reports from other users, all while keeping a detailed record of your farm’s performance and credit balance.
 
@@ -73,7 +75,7 @@ VERECO tokens reward verifiers who ensure integrity.
 
 ## ERECO ATM Card – A Real-Life Game Changer
 
-Features of the ERECO ATM Card: 
+Features of the ERECO ATM Card:
 
 - ✅ Spend ERECO tokens at any POS terminal or ATM
 - ✅ Instant, automatic crypto-to-fiat conversion
@@ -90,18 +92,20 @@ Benefits
 ![Ereco-atm-card](./earthrecimgs/Ereco-architecture.png)
 
 ## The Earthrectify Tokens
+
 - ERECO: Certified, blockchain-backed carbon credit. Tradable and spendable.
 - VERECO: Verifier incentive token ensuring system integrity and transparency.
 Tokens Contract Address(with help of playground draft):
 - ERECO: 0x9f6055862d50E8B8C9bD29D59e3A8B0dE9b018A0
 - VERECO: 0x05A5B5f278d8Df7297b128D2C395A372DF7cDAeA
 Minted on the Guardian:
-- ERECO: https://hashscan.io/testnet/token/0.0.6499956
-- VERECO: https://hashscan.io/testnet/token/0.0.6499958
+- ERECO: <https://hashscan.io/testnet/token/0.0.6499956>
+- VERECO: <https://hashscan.io/testnet/token/0.0.6499958>
 
 ![Ereco-token](./earthrecimgs/guradian-view1-ereco-tokens.png)
   
 Technology Stack
+
 - ✅ Frontend: React
 - ✅ Backend: Node.js, Express, Cloudinary
 - ✅ Blockchain: Hedera Hashgraph, Guardian System, Hashpack
@@ -114,7 +118,7 @@ Technology Stack
 EarthRectify Carbon Sequestration Limited aims to become Africa’s leader in blockchain-verified carbon credits—building an ecosystem where fighting climate change is transparent, fair, profitable, and part of daily life.
 We want to empower local farmers, processors, verifiers, and investors to participate in carbon markets easily, while making rewards truly useful with the ERECO ATM Card.
 
-## Key Accomplishments We're Proud Of:
+## Key Accomplishments We're Proud Of
 
 - Launch of a Functional Web Application for Algae Farmers We developed and deployed a live web application that streamlines onboarding and enables algae farmers to monitor their farms and earnings efficiently. The platform enhances transparency and accessibility for users within the carbon farming ecosystem.
 Implementation of the Guardian System for Carbon Accounting We established a robust Guardian system tailored to our company’s needs. This system facilitates accurate calculation of carbon credits and emissions, adhering to standards-based methodologies and supporting our commitment to environmental integrity.
@@ -124,22 +128,15 @@ Implementation of the Guardian System for Carbon Accounting We established a rob
 - Token Minting and Deployment on Hedera We successfully minted our native tokens—ERECO and VERECO—on the Hedera blockchain using the Guildian framework. Additionally, we tested deployment via the standard EVM route using the Hedera Portal Playground, which provided a reliable draft code and confirmed compatibility across environments.
 
 ## Quick Links
-- Demo: https://youtu.be/CtfXJd3VZJk
-- WebApp repo: https://github.com/Tolujoh-n/Earthrectify
-- Live test: https://earthrectify.vercel.app/
+
+- Demo: <https://youtu.be/CtfXJd3VZJk>
+- WebApp repo: <https://github.com/Tolujoh-n/Earthrectify>
+- Live test: <https://earthrectify.vercel.app/>
 
 ## Conclusion
+
 At EarthRectify Carbon Sequestration Limited, we believe sustainability should be simple, fair, and rewarding.
 By harnessing algae farming, blockchain technology, and real-world payment solutions, we’re building a future where saving the planet also means building personal wealth and community resilience.
 Because when the environment wins—we all win
 
-Email: tolujohnofficial@gmail.com
-
-
-
-
-
-
-
-
-
+Email: <tolujohnofficial@gmail.com>

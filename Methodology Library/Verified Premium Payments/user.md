@@ -2,27 +2,25 @@
 
 To create a user, click "Sign Up," then select "Default User" and continue.
 
-![][image1]
+![Account type][image1]
 
 To continue signing up, please enter your username and password.
 
-![][image2]
+![Request access][image2]
 
 Select the standard registry
 
-![][image3]
+![Select SR][image3]
 
 Please provide the Hedera account details to continue.
 
-![][image4]
+![Hedera details][image4]
 
 If you opt to create a new DID document with a guardian, then you can complete the creation process.
 
-![][image5]
+![Create DID][image5]
 
-![][image6]
-
-
+![Connect user][image6]
 
 [image1]: <assets/images/user/account_type.png>
 [image2]: <assets/images/user/request_access.png>

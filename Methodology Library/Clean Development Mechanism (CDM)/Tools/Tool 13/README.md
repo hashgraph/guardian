@@ -5,6 +5,7 @@
 ## Purpose and Scope
 
 The tool aims to support CDM projects in:
+
 - Estimating CH4 and N2O emissions from the composting process.
 - Calculating CO2 emissions from the consumption of fossil fuels and electricity associated with composting activities.
 - Considering methane emissions from run-off wastewater in co-composting scenarios.
@@ -25,6 +26,7 @@ The tool aims to support CDM projects in:
 ## Importance in CDM Projects
 
 This tool is essential for:
+
 - Ensuring accurate and verifiable calculation of GHG emission reductions from composting activities.
 - Supporting the development of sustainable waste management projects within the CDM framework.
 

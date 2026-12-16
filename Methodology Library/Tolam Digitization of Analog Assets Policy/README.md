@@ -1,12 +1,12 @@
-## Tolam Earth Non-Digital General Guardian Policy
+# Tolam Earth Non-Digital General Guardian Policy
 
-**Introduction**: 
+**Introduction**:
 
 In order to increase trust in supply of quality offsets, it is ideal that a Project originate and conclude its Activity within secure, traceable technology such as blockchain. The Tolam Earth Marketplace can not assume that all potential sellers of offsets will have worked with Registries that leverage this technology. This Guardian Policy seeks to initiate a transparent and immutable digital path for offset projects which do not yet utilize the Hedera blockchain.
 
 This Guardian Policy is a general policy which accepts multiple project types and which allows for entering the accepted Standard under which a project may have been developed. The associated Token that offsets are minted under is a Tolam Non-Digital (TND) Token. By default this policy will mint NFT to the account ID entered into the Issue Request or Claim.
 
-**Scope and Applicability**: 
+**Scope and Applicability**:
 
 This Guardian Policy addresses carbon offset projects that originate outside of the Hedera Ecological ecosystem, and from which claims will be tracked or exchanged within the Hedera ecosystem.
 
@@ -24,14 +24,14 @@ Required Documents: Project Design Document (PDD), Validation Report, Monitoring
 
 NFT Owner: Seller
 
-**Preconditions**: 
+**Preconditions**:
 
 1. The Project Developer or Registry must be approved by Tolam Earth, Inc. The Project Developer or Registry shall:
-  a. Ensure a Project adheres to the Standard claimed
-  b. Ensure no Double Counting of claims has occurred
-  c. Ensure rights to sell both within and outside of the Host Country
-  d. Ensure Validation and Verification of the Project has occurred by an accredited Third Party 
-  e. Know Your Customer (KYC) analysis has been completed for all parties to the satisfaction of Tolam Earth, Inc.
+   a. Ensure a Project adheres to the Standard claimed
+   b. Ensure no Double Counting of claims has occurred
+   c. Ensure rights to sell both within and outside of the Host Country
+   d. Ensure Validation and Verification of the Project has occurred by an accredited Third Party
+   e. Know Your Customer (KYC) analysis has been completed for all parties to the satisfaction of Tolam Earth, Inc.
   
 2. A traceable, immutable document storage solution exists to store Project Documentation.
 
@@ -41,21 +41,21 @@ NFT Owner: Seller
 
 **Policy User Roles**:
 
-1.	Administrator: Approves sellers, accepts projects, approves reports, and initiates offset creation. Assumes the Guardian Standard Registry role. This person is the Tolam Earth accountable party.
+1. Administrator: Approves sellers, accepts projects, approves reports, and initiates offset creation. Assumes the Guardian Standard Registry role. This person is the Tolam Earth accountable party.
 
-2. Transcriber: The User who manages Project Documentation outside of the Guardian for Tolam Earth and transcribes into the Guardian. 
+2. Transcriber: The User who manages Project Documentation outside of the Guardian for Tolam Earth and transcribes into the Guardian.
 
-3. Seller: The User who is to be considered the owner of the offsets and who has authority to offer them for sale on the Tolam Earth Marketplace. 
+3. Seller: The User who is to be considered the owner of the offsets and who has authority to offer them for sale on the Tolam Earth Marketplace.
 
-**Guardian Policy Workflow**: 
+**Guardian Policy Workflow**:
 
 <img width="407" alt="image" src="https://user-images.githubusercontent.com/79293833/199070132-10690758-a51e-47e4-9391-0fc7bd5494ee.png">
 
 **Schema**:
 
-1.	Common Attributes: Specific attributes required for pricing and transparency to buyers. Aligned with IWA CCA’s and CCP’s, and according to w3 vocabulary standards.
+1. Common Attributes: Specific attributes required for pricing and transparency to buyers. Aligned with IWA CCA’s and CCP’s, and according to w3 vocabulary standards.
 
-2. Project Information: A subset of the Common Attributes that are specific to a Project. 
+2. Project Information: A subset of the Common Attributes that are specific to a Project.
 
 3. Registry Data: A subset of the Common Attributes that are specific to a Registry.
 
@@ -71,10 +71,9 @@ NFT Owner: Seller
 
 9. Seller: Seller Hedera account ID, contact details, and required attestations.
 
-
 **Glossary**:
 
-Activity: An action entered into by an individual or group of individuals with intent to achieve a defined outcome. 
+Activity: An action entered into by an individual or group of individuals with intent to achieve a defined outcome.
 
 Double Counting: Occurs when an offset is claimed or counted by more than one entity or multiple times by a single entity.
 

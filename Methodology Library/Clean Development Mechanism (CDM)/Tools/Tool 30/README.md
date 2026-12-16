@@ -21,6 +21,7 @@
 ## Importance in CDM Projects
 
 Tool 30 is essential for:
+
 - Ensuring the sustainability and environmental integrity of biomass-based CDM projects.
 - Providing a standardized approach to accounting for the non-renewable fraction of biomass, crucial for accurate emission reduction calculations.
 

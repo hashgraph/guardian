@@ -14,14 +14,14 @@ capturing UI screenshots that show real credit numbers.
 ## Expected ER per curl
 
 | File | Method | Project fuel | ER (tCO2e/yr) | Per-stove (tCO2e/yr) |
-|---|---|---|---:|---:|
+| --- | --- | --- | ---: | ---: |
 | `02-er-method-1-electricity.txt` | M1 (WBT) | Electricity (induction) | 1193 | 0.795 |
-| `02-er-method-1-fossil.txt`      | M1 (WBT) | Fossil fuel (LPG)      | 1256 | 0.838 |
-| `02-er-method-1-renewable.txt`   | M1 (WBT) | Renewable fuel (biogas)| 1608 | 1.072 |
-| `02-er-method-2-electricity.txt` | M2 (CCT) | Electricity (induction)| 1213 | 0.809 |
-| `02-er-method-2-fossil.txt`      | M2 (CCT) | Fossil fuel (LPG)      | 1253 | 0.836 |
-| `02-er-method-2-renewable.txt`   | M2 (CCT) | Renewable fuel (biogas)| 1452 | 0.968 |
-| `02-er-method-3-fossil.txt`      | M3 (KPT) | Fossil fuel (LPG)      | 1515 | 1.010 |
+| `02-er-method-1-fossil.txt` | M1 (WBT) | Fossil fuel (LPG) | 1256 | 0.838 |
+| `02-er-method-1-renewable.txt` | M1 (WBT) | Renewable fuel (biogas) | 1608 | 1.072 |
+| `02-er-method-2-electricity.txt` | M2 (CCT) | Electricity (induction) | 1213 | 0.809 |
+| `02-er-method-2-fossil.txt` | M2 (CCT) | Fossil fuel (LPG) | 1253 | 0.836 |
+| `02-er-method-2-renewable.txt` | M2 (CCT) | Renewable fuel (biogas) | 1452 | 0.968 |
+| `02-er-method-3-fossil.txt` | M3 (KPT) | Fossil fuel (LPG) | 1515 | 1.010 |
 
 (Project: 1500 stoves over 2024 calendar year. Baseline: 80% wood + 11% NG +
 9% LPG. Per-stove ER aligns with the 0.8154 tCO2e/stove/yr value Earthood
@@ -53,7 +53,7 @@ don't read this field.
 ## File order
 
 | File | What it does |
-|---|---|
+| --- | --- |
 | `01-pdd.txt` | Submits the Project Design Document (ATEC PoA GS11815 / VPA02). |
 | `02-er-method-{1,2,3}-{electricity,fossil,renewable}.txt` | Submits a monitoring-period ER for one method × project-fuel combination. |
 
@@ -69,7 +69,7 @@ The seven combinations vary the **project fuel** (electric induction, LPG,
 biogas) and the **quantification method** (M1 WBT, M2 CCT, M3 KPT). The
 baseline is the same multi-fuel ATEC mix in all cases. The minor differences
 in per-stove ER across methods are expected — each PAA method credits a
-slightly different physical accounting basis (see [`../readme.md`](../readme.md)).
+slightly different physical accounting basis (see [`../README.md`](../README.md)).
 
 ## Want to extend or modify these?
 

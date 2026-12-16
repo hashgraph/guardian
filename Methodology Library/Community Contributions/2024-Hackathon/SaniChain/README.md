@@ -1,7 +1,9 @@
 # SaniChain
+
 SaniChain is a methodology that helps people who want to eat healthily find restaurants that promote menus that are friendly to them, with low carbon consumption, and traceable.
 
 ## Policy Description
+
 SaniChain is committed to promoting healthy eating habits while minimizing carbon footprint through its innovative methodology. Our platform facilitates individuals seeking health-conscious dining options by connecting them with restaurants that prioritize sustainable practices, offer low-carbon menu options, and provide traceable ingredients.
 
 Moreover, SaniChain empowers restaurants to effortlessly generate carbon credits through our platform. By implementing sustainable practices and reducing their carbon emissions, restaurants can easily accrue carbon credits, further incentivizing their commitment to environmental responsibility.
@@ -16,9 +18,10 @@ In addition to adhering to established carbon methodologies, SaniChain introduce
 
 Our platform continues to serve as a bridge between individuals and restaurants that prioritize sustainability. By offering a curated selection of eateries committed to eco-friendly practices and low-carbon menus, SaniChain ensures that users can make informed choices that align with their health and environmental values.
 
-# Workflow Description
+## Workflow Description
 
-## Project Boundary
+### Project Boundary
+
 <img width="1516" alt="SaniChain - Project Boundary" src="https://github.com/guizostudios/SaniChain/assets/97633823/0f71f056-e592-4eb7-ac4d-9c95d333619a">
 
 The SaniChain project encompasses the entire lifecycle of a meal, from ingredient sourcing and preparation to consumption and waste management. It involves various stakeholders, including:
@@ -30,19 +33,20 @@ The SaniChain project encompasses the entire lifecycle of a meal, from ingredien
 **3rd Party Data Providers:** Supply additional data for verification and analysis.
 **End Users:** Purchase tokenized carbon credits and redeem them for restaurant discounts.
 
-## Workflow
+### Workflow
+
 <img width="1544" alt="SaniChain - Workflow" src="https://github.com/guizostudios/SaniChain/assets/97633823/131630e1-f0de-4088-8f50-027eae3f10b4">
 
 The SaniChain workflow can be divided into two main phases: Project Development & Verification and Carbon Credit Generation & Utilization.
 
-### Phase 1: Project Development & Verification
+#### Phase 1: Project Development & Verification
 
 **Project Registration:** Restaurants or project developers register their projects with SaniChain, providing details about their sustainability initiatives.
 **Document Submission:** Project developers submit relevant documents, such as supplier certifications, meal production processes, and menu descriptions.
 **Verification Body (VB) Review:** Independent verifiers assess the project documentation and conduct on-site inspections if necessary.
 **Approval/Rejection:** Based on the VB's review, the project is either approved and proceeds to the next phase or rejected with an option to resubmit after addressing the concerns.
 
-### Phase 2: Carbon Credit Generation & Utilization
+#### Phase 2: Carbon Credit Generation & Utilization
 
 **MRV (Measurement, Reporting, Verification):** Once approved, the project undergoes continuous monitoring of carbon emissions and health impacts using established methodologies.
 **Report Issuance:** Based on the MRV data, a report detailing carbon emission reduction and health benefits is issued.
@@ -53,12 +57,13 @@ The SaniChain workflow can be divided into two main phases: Project Development 
 **Coupon Selection and Use:** End users select the desired restaurant and utilize their discount coupons.
 **Token Retirement:** Upon coupon redemption, the corresponding carbon credits are retired, ensuring they are not double-counted.
 
-## Additional Features:
+### Additional Features
+
 **Food Waste Management:** The workflow emphasizes responsible food waste management through recycling and composting.
 **Nutritional Analysis:** SaniChain provides nutritional information about menu items, empowering users to make informed choices.
 **CO2 Capture:** The platform promotes carbon capture technologies to further offset emissions.
 
-## Benefits:
+### Benefits
 
 * Promotes healthy eating habits.
 * Encourages restaurants to adopt sustainable practices.

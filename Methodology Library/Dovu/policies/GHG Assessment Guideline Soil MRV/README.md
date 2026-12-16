@@ -1,8 +1,8 @@
-## GHG Assessment Guideline Soil MRV
+# GHG Assessment Guideline Soil MRV
 
-This MRV is based upon the work by GHG protocol 
+This MRV is based upon the work by GHG protocol
 
-https://ghgprotocol.org/sites/default/files/standards_supporting/GHG%20Assessment%20Guideline%20Volume%20I%20Soil.pdf
+<https://ghgprotocol.org/sites/default/files/standards_supporting/GHG%20Assessment%20Guideline%20Volume%20I%20Soil.pdf>
 
 > For an accurate carbon measurements the document should be used in tandem with a scientific verifier has access to a methodology to verify the submitted data
 

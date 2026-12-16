@@ -1,4 +1,5 @@
 # AM0124
+
 A methodology for Hydrogen production from electrolysis of water in Hedera guardian.
 
 ## Table of contents
@@ -22,10 +23,9 @@ AM0124 addresses the urgent need to transition towards sustainable hydrogen prod
 
 ### Demo video
 
-### Policy workflow 
+### Policy workflow
 
 ![workflow](https://github.com/xylem-soul/AM0124/assets/166328705/b6107755-f8b4-428c-8f27-85551fa9bcb4)
-
 
 The project proponent begins by drafting a project design document (AM0124) detailing the hydrogen production process through water electrolysis using electricity from captive renewable power plants or a combination of renewable and grid electricity. The document includes project description, additionality demonstration, baseline scenario, and estimated emissions reductions. Verra and the Validation/Verification Body (VVB) review the project design document for compliance. Upon approval, Hydrogen Switch Credits (HSC) are issued by Verra. The project is registered and added to the registry, and project activities commence in accordance with AM0124 guidelines. Monitoring of key parameters is conducted as outlined in the methodology. Monitored data is compiled into a monitoring report, which undergoes review by the VVB. Upon successful review, the project progresses through the project pipeline for further processing, potentially leading to additional HSC issuance based on verified emission reductions.
 
@@ -47,8 +47,8 @@ Hydrogen Switch Credit (HSC), each equivalent to (1) tonne of CO2 saved by trans
 
 ### Sources
 
-1. AM0124 - https://cdm.unfccc.int/UserManagement/FileStorage/80J625IB9ZSQWAO7KVFH1TLYRCN4UE
-2. Tool for additionality - https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-01-v7.0.0.pdf
-3. Tool for baseline calculations - https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-02-v7.0.pdf
-4. Tool for emission calculations - https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-03-v3.pdf
-5. Tool for mass flow calculations - https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-08-v3.0.pdf
+1. AM0124 - <https://cdm.unfccc.int/UserManagement/FileStorage/80J625IB9ZSQWAO7KVFH1TLYRCN4UE>
+2. Tool for additionality - <https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-01-v7.0.0.pdf>
+3. Tool for baseline calculations - <https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-02-v7.0.pdf>
+4. Tool for emission calculations - <https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-03-v3.pdf>
+5. Tool for mass flow calculations - <https://cdm.unfccc.int/methodologies/PAmethodologies/tools/am-tool-08-v3.0.pdf>

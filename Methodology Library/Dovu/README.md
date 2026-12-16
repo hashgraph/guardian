@@ -1,6 +1,6 @@
 # DOVU Policy Template Methodologies
 
-DOVU has developed an Audit Trail where the Guardian is a core piece of technology to process our custom policies as well as deal with the identity layer between the different actors. To support a wide range of methodologies and MRV's DOVU utilises a template approach to enable the addition of any MRV schema when required. 
+DOVU has developed an Audit Trail where the Guardian is a core piece of technology to process our custom policies as well as deal with the identity layer between the different actors. To support a wide range of methodologies and MRV's DOVU utilises a template approach to enable the addition of any MRV schema when required.
 
 Firstly here are some details on how our policies can be consumed through our [Middleware API](https://github.com/dovuofficial/guardian-middleware-api), then extended to provide an accessible layer into Guardian technology for any product team.
 
@@ -10,30 +10,30 @@ Please view the policies subdirectory to get an understanding of the policy temp
 
 Every policy requires three different document submissions with three actors, These are represented through:
 
-- A DOVU application 
+- A DOVU application
 - An ecological project submission
 - A given MRV, this final document submission can be approved by a third-party verifier if data is manually-attested.
 
 Alternatively for the final verification approval if MRV data is sourced through third party sources like IOT devices or satellite imagery, the MRV measurement provider can add approval.
 
-In order to consume through the DOVU middleware API: 
+In order to consume through the DOVU middleware API:
 
 - A policy needs to be imported through the Guardian UI it's generated policy identifier stored.
-- The DOVU application for a project needs to be sent to the Guardian instance 
+- The DOVU application for a project needs to be sent to the Guardian instance
 - The Standard Registry will then approve the application document
 - Next an Ecological project document can be sent to the Guardian to represent the project/farm.
 - This is currently approved by the Standard Registry
-- Finally, A document that encapsulates a given MRV can be submitted, this can be approved from a verifier. 
+- Finally, A document that encapsulates a given MRV can be submitted, this can be approved from a verifier.
 
-DOVU will continue to document the process of interacting with the Guardian through the APIs. 
+DOVU will continue to document the process of interacting with the Guardian through the APIs.
 
-## A demo of DOVU's admin panel to generate Guardian credits 
+## A demo of DOVU's admin panel to generate Guardian credits
 
-As an example of how DOVU uses the API and SDKs within their marketplace admin panel, watch this to gain a full understanding of how to fully productise the DOVU toolkit. 
+As an example of how DOVU uses the API and SDKs within their marketplace admin panel, watch this to gain a full understanding of how to fully productise the DOVU toolkit.
 
 [![DOVU Guardian Demo](https://img.youtube.com/vi/VPsfLcY4E8I/maxresdefault.jpg)](https://www.youtube.com/watch?v=VPsfLcY4E8I)
 
---- 
+---
 
 For more information to understand our rationale below is our usecase submission for V2 of the [IWA Voluntary Ecological Markets document](https://gbbcouncil.org/wp-content/uploads/2022/09/Voluntary-Ecological-Markets-Version-2-InterWork-Alliance.pdf) co-ordinated through the [GBBC](https://gbbcouncil.org/).
 
@@ -85,7 +85,6 @@ The first step towards compliance was building a system to support manual attest
 
 ### DOVU Project Example
 
-
 Below is a simple flow of the DOVU onboarding to minting of carbon credits.
 
 ```mermaid
@@ -106,7 +105,7 @@ graph TD
     H --> |On Payment| K[Project Owner]
 ```
 
-## The different actors within DOVU policies 
+## The different actors within DOVU policies
 
 - Standard Registry / Root Authority - Dovu.
 - MRV supplier - 3rd party policy creator, ex. Cool Farm.
@@ -142,7 +141,7 @@ graph TD
     G -->|Trustchain complete| J(Minted tokens) 
 ```
 
-## The Architecture:
+## The Architecture
 
 A given MRV protocol is used in a policy that is set by a standards registry. That standard registry could be anyone from a state actor to a voluntary registry, or a new type of standard being set up. The standard registry also defines what is a CRU, and as part of that lists the different types of measurements that are set up and approved. DOVU utilizes a number of different preset policy templates that end in different resulting MRV methodologies, such as Agrecalc or Cool Farm Tool; this could easily be replaced by Verra, Gold Standard, or other methodology toolsets. MRVs are methodologies which are external to DOVU and are open source. New policy templates can be generated for any additional third-party MRV service per market demands. Once a project starts working with DOVU we assign a specific policy which inherits a given template, all submitted VP data streams through the Guardian, recorded through IPFS and signed off through DIDs resulting in the minting of a tokenized carbon credit.
 

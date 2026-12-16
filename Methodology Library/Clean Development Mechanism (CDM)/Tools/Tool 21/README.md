@@ -5,6 +5,7 @@
 ## Purpose and Scope
 
 Tool 21 is aimed at:
+
 - Offering a simplified approach for small-scale projects to demonstrate additionality.
 - Applicable to a broad spectrum of project types, ensuring inclusivity within the CDM.
 

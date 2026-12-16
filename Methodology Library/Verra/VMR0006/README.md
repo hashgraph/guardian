@@ -1,6 +1,6 @@
 # Verra VMR0006: Energy Efficiency and Fuel Switch Measures in Thermal Applications
 
-## Table of contents 
+## Table of contents
 
 1. Introduction
 2. Need and Use
@@ -33,8 +33,6 @@ Monitoring and evaluating improved cookstove performance is crucial for developi
 
 Overall, improved cookstove performance testing involves balancing logistical complexities and realistic reflection of outcomes. While each test type has strengths and weaknesses, a combination of laboratory and field testing is recommended for comprehensive evaluation. This approach ensures that performance testing accounts for local food preparation and real-world usage, enhancing the reliability of results.
 
-
-
 ### Different Cookstove Methodologies: Pros and Cons
 
 **VMR0006**: VMR0006 provides a cost-effective solution by utilizing default values and less frequent monitoring, which helps reduce project costs while maintaining reliable data. However, this approach may not capture real-time variations in fuel use and emissions as precisely as continuous monitoring methods.
@@ -57,7 +55,6 @@ Various methodologies are used to quantify emissions reductions in cookstove pro
 
 This policy is published to Hedera network and can either be imported via Github (.policy file) or IPFS timestamp.
 
-
 ### Available roles
 
 1. **Project Proponent** - The project proponent is responsible for initiating and executing the energy efficiency or fuel switch project. They must follow the requirements outlined in the VMR0006 methodology and provide evidence of the project activities, such as device distribution, biomass consumption, and emission reductions achieved. Upon successful validation and verification, the project proponent receives Emission Reduction Credits (ERC) as an incentive for their emission reductions.
@@ -74,106 +71,82 @@ Verified Carbon Unit (VCU) credits, each equivalent to one tonne of CO2.
 
 1. Import the policy using IPFS or Policy File. Once imported, you will be redirected to the policy configurator.
 
-![image](https://github.com/user-attachments/assets/8405976a-fb91-404c-8f7a-90b87020d7c6)
+   ![image](https://github.com/user-attachments/assets/8405976a-fb91-404c-8f7a-90b87020d7c6)
 
-![image](https://github.com/user-attachments/assets/beb72cc5-4974-430a-a0c7-05cda6c21cc8)
+   ![image](https://github.com/user-attachments/assets/beb72cc5-4974-430a-a0c7-05cda6c21cc8)
 
-![image](https://github.com/user-attachments/assets/460cafb0-c526-4d5a-8953-330c8629e70b)
+   ![image](https://github.com/user-attachments/assets/460cafb0-c526-4d5a-8953-330c8629e70b)
 
-![image](https://github.com/user-attachments/assets/87cd143c-f787-42d6-b4f7-a70ffdc4a104)
+   ![image](https://github.com/user-attachments/assets/87cd143c-f787-42d6-b4f7-a70ffdc4a104)
 
-![image](https://github.com/user-attachments/assets/5d345bd6-98b6-48e6-80f2-c2ce87a7d422)
+   ![image](https://github.com/user-attachments/assets/5d345bd6-98b6-48e6-80f2-c2ce87a7d422)
 
 2. Set the policy to Dry Run or Publish it using the dropdown. Then select “Go” or “Register”.
 
-![image](https://github.com/user-attachments/assets/781fa162-66b8-40ec-9d09-2ee7193e1eea)
+   ![image](https://github.com/user-attachments/assets/781fa162-66b8-40ec-9d09-2ee7193e1eea)
 
-![image](https://github.com/user-attachments/assets/60929215-ae21-44e4-ab43-0d05dd41646c)
+   ![image](https://github.com/user-attachments/assets/60929215-ae21-44e4-ab43-0d05dd41646c)
 
-![image](https://github.com/user-attachments/assets/e6b8b897-b087-4be9-a67b-ea4ee09f6928)
+   ![image](https://github.com/user-attachments/assets/e6b8b897-b087-4be9-a67b-ea4ee09f6928)
 
 3. Create a new user and assign their role as the Project Proponent.
 
-![image](https://github.com/user-attachments/assets/a02610d8-662a-443e-b462-e63272e02d10)
+   ![image](https://github.com/user-attachments/assets/a02610d8-662a-443e-b462-e63272e02d10)
 
-![image](https://github.com/user-attachments/assets/602d0c31-1cad-4678-92df-f09e6cf27bc3)
+   ![image](https://github.com/user-attachments/assets/602d0c31-1cad-4678-92df-f09e6cf27bc3)
 
-![image](https://github.com/user-attachments/assets/30965b93-0b72-494a-b0e4-1e1ab3ad0cb4)
+   ![image](https://github.com/user-attachments/assets/30965b93-0b72-494a-b0e4-1e1ab3ad0cb4)
 
 4. Create a new project by clicking on the "New Project" button and enter all the required details.
 
-![image](https://github.com/user-attachments/assets/5017720b-910f-4d76-a6a4-d347bf85baa7)
+   ![image](https://github.com/user-attachments/assets/5017720b-910f-4d76-a6a4-d347bf85baa7)
 
 5. Once the project details are submitted, Verra can add it to the project pipeline.
 
-![image](https://github.com/user-attachments/assets/11917d9e-1f42-49b0-b8d9-dac06c6a87c3)
+   ![image](https://github.com/user-attachments/assets/11917d9e-1f42-49b0-b8d9-dac06c6a87c3)
 
 6. The Standard Registry can now add the project to the project pipeline by selecting “Add”.
 
-![image](https://github.com/user-attachments/assets/415cdc76-b794-4455-9662-4d51728ced82)
+   ![image](https://github.com/user-attachments/assets/415cdc76-b794-4455-9662-4d51728ced82)
 
 7. Now, we create a new user and assign its role as the VVB.
 
-![image](https://github.com/user-attachments/assets/86457b66-84a8-4939-b01a-29dd0b307f48)
+   ![image](https://github.com/user-attachments/assets/86457b66-84a8-4939-b01a-29dd0b307f48)
 
 8. The VVB must now give their name. Once the VVB’s name is set, the VVB waits for SR to approve it.
 
-![image](https://github.com/user-attachments/assets/8649d844-7827-4b1f-b45a-c37f501e48da)
+   ![image](https://github.com/user-attachments/assets/8649d844-7827-4b1f-b45a-c37f501e48da)
 
 9. Now we log in as SR and approve the VVB.
 
-![image](https://github.com/user-attachments/assets/509e4b9f-fa45-454d-9417-309c0fb3c75a)
+   ![image](https://github.com/user-attachments/assets/509e4b9f-fa45-454d-9417-309c0fb3c75a)
 
 10. Log in as the Project Proponent and assign the VVB to the project using the dropdown.
 
-![image](https://github.com/user-attachments/assets/f9807530-c0a3-4c94-b8e0-32a46267a395)
+    ![image](https://github.com/user-attachments/assets/f9807530-c0a3-4c94-b8e0-32a46267a395)
 
 11. Once the VVB is assigned, the VVB will now have access to the project for validation/verification.
 
-![image](https://github.com/user-attachments/assets/fbcbb50c-3f6a-4d4b-9fd7-98c01ef86a28)
+    ![image](https://github.com/user-attachments/assets/fbcbb50c-3f6a-4d4b-9fd7-98c01ef86a28)
 
 12. Once validated, we log in as Project Proponent and add a monitoring report.
 
-![image](https://github.com/user-attachments/assets/788b16c1-855c-4b0a-aa5a-0c460a3543e7)
+    ![image](https://github.com/user-attachments/assets/788b16c1-855c-4b0a-aa5a-0c460a3543e7)
 
-![image](https://github.com/user-attachments/assets/5c76049c-e87b-4b22-9088-783126332fe4)
+    ![image](https://github.com/user-attachments/assets/5c76049c-e87b-4b22-9088-783126332fe4)
 
 13. Once the report is submitted, we now log in as the VVB and validate the monitoring report by clicking on the “Verify” button.
 
-![image](https://github.com/user-attachments/assets/0b437ac7-1267-46cc-8113-2a2df5a2f3dd)
+    ![image](https://github.com/user-attachments/assets/0b437ac7-1267-46cc-8113-2a2df5a2f3dd)
 
 14. Once the monitoring report is validated, we log in as the SR and click on “Mint” to mint the tokens.
 
-![image](https://github.com/user-attachments/assets/fa3b7fc0-4604-4a4c-bd01-7b6d663681bc)
+    ![image](https://github.com/user-attachments/assets/fa3b7fc0-4604-4a4c-bd01-7b6d663681bc)
 
 15. Once minting is completed, we can view tokens in the “VPs” tab.
 
-![image](https://github.com/user-attachments/assets/47b23d73-0a35-4c7f-a776-54322b1da2b7)
+    ![image](https://github.com/user-attachments/assets/47b23d73-0a35-4c7f-a776-54322b1da2b7)
 
 16. The Trust Chain can also be viewed by clicking on the “View Trust Chain” button:
 
 ![image](https://github.com/user-attachments/assets/e970cb7e-fe17-4b02-a773-c4cd6190d3d0)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

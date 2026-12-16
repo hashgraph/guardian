@@ -1,3 +1,5 @@
+# Verra PWRM0001
+
 ## Table of content
 <!-- TOC -->
 
@@ -18,7 +20,6 @@
 The Plastic Waste Reduction Methodology (PWRM0001) serves as a structured framework providing guidelines and procedures for estimating and quantifying additional plastic waste removed or diverted from the environment. Its focus lies in both informal and formal activities geared towards preventing plastic waste from persisting or ending up in the environment. PWRM0001 offers a systematic approach to assess the effectiveness of plastic waste collection activities while emphasizing their crucial role in curbing environmental pollution.
 
 In response to the global crisis of plastic waste pollution, PWRM0001 addresses this environmental challenge. It outlines comprehensive measures to quantify plastic waste removal or diversion through both formalized sectors under governmental supervision and informal sectors involved in recycling or waste management activities. By defining specific criteria and methodologies, PWRM0001 aims to foster accountable and transparent practices in handling plastic waste, aligning with sustainable waste management goals and environmental preservation endeavors.
-
 
 ## Need and Use for the PWRM0001 Policy
 
@@ -42,14 +43,13 @@ Verification and Validation Body (VVB) - The VVB plays a critical role in indepe
 
 Registry (Verra) – With Verra as the registry they take on responsibilities that encompass project intake, pipeline management, and final review of project descriptions and monitoring reports. This process ensures that waste reduction projects meet the highest standards before tokens are issued.
 
-
 ## Key Documents & Schemas
 
-1.	Project Description - Project Participant information, standard project information, methodology information like baseline waste collection, project waste collection, etc.
+1. Project Description - Project Participant information, standard project information, methodology information like baseline waste collection, project waste collection, etc.
 
-2.	Plastic Waste Collection – Schema included within the project information form; this is filled out by the project participant to calculate annual project plastic waste collection.
+2. Plastic Waste Collection – Schema included within the project information form; this is filled out by the project participant to calculate annual project plastic waste collection.
 
-3.	Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.  
+3. Monitoring Report – The monitoring report is to be filled out based on the monitoring plan mentioned within the methodology.  
 
 ## Policy Workflow
 
@@ -63,71 +63,70 @@ Waste Collection Credit (WCC), each equivalent to (1) tonne of plastic that has 
 
 Timestamp: 1707206885.406272003
 
-### Step By Step 
+### Step By Step
 
 1. Import policy using IPFS or Policy File.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/0fb14183-df5d-4468-a2d2-54052a0c75a9">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/0fb14183-df5d-4468-a2d2-54052a0c75a9">
 
 2. Create a new user and assign role as Project Proponent.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/05c91bd5-8168-495c-95c2-cf4300480eaf">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/05c91bd5-8168-495c-95c2-cf4300480eaf">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cda784ca-7c79-483c-b249-c82ffa3c7e74">
-
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cda784ca-7c79-483c-b249-c82ffa3c7e74">
 
 3. Create a New project by clicking on "New Project" button and enter all the required details.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cfe4473d-4766-491c-8aab-a4b8480e125e">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cfe4473d-4766-491c-8aab-a4b8480e125e">
 
 4. Once project details are submitted, Verra waits for its approval
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/5880e21e-31f3-4fe3-86fd-6f2252e70450">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/5880e21e-31f3-4fe3-86fd-6f2252e70450">
 
-5.	Now, we create a new user and assign its role as VVB
+5. Now, we create a new user and assign its role as VVB
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cf0604b5-f287-4582-b155-26dc0dd2d4cb">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/cf0604b5-f287-4582-b155-26dc0dd2d4cb">
 
-6.	We need to set VVB name
+6. We need to set VVB name
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/31fef5f6-7317-4266-9b16-8eb88747d18c">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/31fef5f6-7317-4266-9b16-8eb88747d18c">
 
-7.	Once VVB name is set, it waits for SR to approve it.
+7. Once VVB name is set, it waits for SR to approve it.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8fa78dbe-cabf-42a9-98c0-4061fd856bbf">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8fa78dbe-cabf-42a9-98c0-4061fd856bbf">
 
-8.	Now we login as SR and approve VVB.
+8. Now we login as SR and approve VVB.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/72ac38c3-ab53-4d3a-be3c-009af033bc99">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/72ac38c3-ab53-4d3a-be3c-009af033bc99">
 
-9.	Once VVB is approved, SR goes to Project Pipeline tab and click on Add button
+9. Once VVB is approved, SR goes to Project Pipeline tab and click on Add button
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8327ce82-3731-412d-a5e5-b286be092717">
+   <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8327ce82-3731-412d-a5e5-b286be092717">
 
-10.	Once Project is added, it waits for validation from VVB
+10. Once Project is added, it waits for validation from VVB
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/aca65d3c-581e-49a1-a123-fef601d99c12">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/aca65d3c-581e-49a1-a123-fef601d99c12">
 
-11.	Now we login as the Project Proponent and assign project to VVB
+11. Now we login as the Project Proponent and assign project to VVB
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/97acf3ef-de46-4298-99fb-3f12a13890c4">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/97acf3ef-de46-4298-99fb-3f12a13890c4">
 
-12.	Now we login as VVB and validate the project by viewing project document details. Once validated, VVB clicks on Validate button.
+12. Now we login as VVB and validate the project by viewing project document details. Once validated, VVB clicks on Validate button.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/7857ef48-d265-4d40-9bde-7b9bf6587f19">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/7857ef48-d265-4d40-9bde-7b9bf6587f19">
 
-13.	Once validated, we login as Project Proponent and Add Monitoring Report.
+13. Once validated, we login as Project Proponent and Add Monitoring Report.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/bd9b213b-41f9-4759-b9a1-83bfd408184a">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/bd9b213b-41f9-4759-b9a1-83bfd408184a">
 
-14.	Once report is submitted, we now login as VVB and validate the monitoring report by clicking on Verify button.
+14. Once report is submitted, we now login as VVB and validate the monitoring report by clicking on Verify button.
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8bec1608-e933-4553-b8de-e239a2d032eb">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/8bec1608-e933-4553-b8de-e239a2d032eb">
 
-<img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/fe3d4a91-1162-4306-a45e-c8c09d50a83b">
+    <img width="800" alt="image" src="https://github.com/hashgraph/guardian/assets/79293833/fe3d4a91-1162-4306-a45e-c8c09d50a83b">
 
-15.	Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
+15. Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
 
-16.	Once minting is completed, we can view tokens in Token History tab
+16. Once minting is completed, we can view tokens in Token History tab
 
-17.	Trustchain can also be viewed by clicking on View TrustChain button
+17. Trustchain can also be viewed by clicking on View TrustChain button

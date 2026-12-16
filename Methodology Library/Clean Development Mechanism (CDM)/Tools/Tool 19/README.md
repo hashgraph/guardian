@@ -5,6 +5,7 @@ The **United Nations Framework Convention on Climate Change (UNFCCC) Clean Devel
 ## Purpose and Scope
 
 Tool 19 aims to:
+
 - Facilitate a straightforward demonstration of additionality for microscale CDM projects.
 - Ensure small projects contribute to GHG emission reductions and sustainable development.
 
@@ -22,6 +23,7 @@ Tool 19 aims to:
 ## Importance in CDM Projects
 
 Tool 19 is crucial for:
+
 - Enabling microscale projects to participate in the CDM.
 - Supporting sustainable development goals through smaller-scale initiatives.
 

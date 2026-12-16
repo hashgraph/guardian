@@ -5,6 +5,7 @@
 ## Purpose and Scope
 
 This tool facilitates the calculation of:
+
 - **Project Emissions:** Direct emissions from the use of biomass or residues.
 - **Leakage Emissions:** Indirect emissions from activities such as cultivation and transportation of biomass.
 
@@ -24,6 +25,7 @@ This tool facilitates the calculation of:
 ## Importance in CDM Projects
 
 Tool 16 is crucial for:
+
 - Ensuring accurate emission accounting in biomass-related CDM projects.
 - Supporting sustainable biomass utilization practices within the CDM framework.
 

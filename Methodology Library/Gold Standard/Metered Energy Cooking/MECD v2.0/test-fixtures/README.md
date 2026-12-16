@@ -13,8 +13,8 @@ policy mints credits correctly on real-world inputs.
 Running each fixture through the policy's `pp_er_calcs` block:
 
 | Method | BE (tCO2e) | AE (tCO2e) | LE (tCO2e) | ER (tCO2e) | Per-stove ER (tCO2e/yr) |
-|---|---:|---:|---:|---:|---:|
-| **M1 (WBT)** |  503 | 224 | 31 |  248 | 0.165 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **M1 (WBT)** | 503 | 224 | 31 | 248 | 0.165 |
 | **M2 (CCT)** | 1497 | 224 | 51 | 1221 | **0.814** |
 | **M3 (KPT)** | 2222 | 224 | 65 | 1932 | 1.288 |
 
@@ -46,7 +46,7 @@ node run-fixture.js path/to/pp_er_calcs.js atec-gs11817-m2-electric.json
 
 Expected output:
 
-```
+```text
 Method:     method_2_cct
 Period:     2024-01-01 → 2024-12-31
 Devices:    1500
@@ -86,7 +86,7 @@ The fixtures match ATEC's verified v1.2 per-stove ER to ~0.1% on Method 2.
 Tiny remaining differences come from v2.0-only parameters not present in v1.2:
 
 | Parameter | v1.2 | v2.0 default used here |
-|---|---|---|
+| --- | --- | --- |
 | UEF (upstream EF) | not modelled | Wood 1.5, NG 8, LPG 6 tCO2e/TJ |
 | Embodied leakage (deployment year) | not modelled | 0.017 tCO2e × N_disseminated |
 | Market leakage option | 0% (Option 1, justified) | 2% default |
