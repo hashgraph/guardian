@@ -82,7 +82,7 @@ export class ExternalConnectionsPage {
     }
 
     verifyTestResult(text) {
-        cy.contains('.pill', text).should('be.visible');
+        cy.contains('.test-result', text).should('be.visible');
     }
 
     verifyRowExists(name, keyStatus) {
