@@ -6,7 +6,7 @@ import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
 import { findBlocks } from '@guardian/common/helpers/utils';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
-import { DocumentType, MigrationRunStatus, Permissions, PolicyHelper, PolicyStatus, TaskAction, UserRole, PolicyEditableFieldDTO, POLICY_DATA_MAX_PAGE_SIZE, POLICY_DATA_DEFAULT_PAGE_SIZE } from '@guardian/interfaces';
+import { DocumentType, MigrationRunStatus, Permissions, UserPermissions, PolicyHelper, PolicyStatus, TaskAction, UserRole, PolicyEditableFieldDTO, POLICY_DATA_MAX_PAGE_SIZE, POLICY_DATA_DEFAULT_PAGE_SIZE } from '@guardian/interfaces';
 import {
     Body,
     Controller,
@@ -2580,7 +2580,7 @@ export class PolicyApi {
     @Auth(Permissions.POLICIES_POLICY_UPDATE)
     @ApiOperation({
         summary: 'Sends a request of a data source as it is edited.',
-        description: 'Builds the request of an unsaved data source with the sample filter values and sends it through the server with the key of its connection. Draft and dry-run policies only. The answer is never cached; the body is cut to a preview. Requires the permission to update policies.'
+        description: 'Builds the request of an unsaved data source with the sample filter values and sends it through the server with the key of its connection. Draft and dry-run policies only. The answer is never cached; the body is cut to a preview. Requires the permissions to update policies and to read external connections.'
     })
     @ApiParam({
         name: 'policyId',
@@ -2610,6 +2610,11 @@ export class PolicyApi {
         @Body() body: any
     ): Promise<any> {
         try {
+            // The guard accepts any of the listed permissions, so the second one is checked here, before the connection is looked up:
+            // a missing connection and a missing permission give the same answer.
+            if (!UserPermissions.has(user, Permissions.SETTINGS_CONNECTIONS_READ)) {
+                throw new HttpException('Forbidden', HttpStatus.FORBIDDEN);
+            }
             const { dataSource, bindings, filters, page, pageSize } = body || {};
             if (!dataSource || typeof dataSource !== 'object') {
                 throw new HttpException('The data source is required', HttpStatus.UNPROCESSABLE_ENTITY);
