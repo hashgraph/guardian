@@ -17194,6 +17194,74 @@ paths:
       summary: Validates policy.
       tags:
         - policies
+  /policies/{policyId}/data-sources/try:
+    post:
+      description: >-
+        Builds the request of an unsaved data source with the sample filter
+        values and sends it through the server with the key of its connection.
+        Draft and dry-run policies only. The answer is never cached; the body is
+        cut to a preview. Requires the permissions to update policies and to
+        read external connections.
+      operationId: PolicyApi_tryDataSource
+      parameters:
+        - name: policyId
+          required: true
+          in: path
+          description: Policy Identifier
+          schema:
+            example: 69aeb71ef8c5b278e3bab4e5
+            type: string
+      requestBody:
+        required: true
+        description: >-
+          Data source and sample values: { dataSource, bindings?, filters?,
+          page?, pageSize? }.
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: >-
+            Request, status, content type, a preview of the body and the time of
+            the answer.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+              example:
+                statusCode: 500
+                message: Error message
+      security:
+        - bearer: []
+      summary: Sends a request of a data source as it is edited.
+      tags:
+        - policies
   /policies/{policyId}/disconnect:
     put:
       description: >-
