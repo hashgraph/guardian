@@ -1254,28 +1254,37 @@ export const PermissionsArray: {
             category: PermissionCategories.SETTINGS,
             entity: PermissionEntities.CONNECTIONS,
             action: PermissionActions.READ,
-            disabled: true
+            disabled: false
         },
         {
             name: Permissions.SETTINGS_CONNECTIONS_CREATE,
             category: PermissionCategories.SETTINGS,
             entity: PermissionEntities.CONNECTIONS,
             action: PermissionActions.CREATE,
-            disabled: true
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
         },
         {
             name: Permissions.SETTINGS_CONNECTIONS_UPDATE,
             category: PermissionCategories.SETTINGS,
             entity: PermissionEntities.CONNECTIONS,
             action: PermissionActions.UPDATE,
-            disabled: true
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
         },
         {
             name: Permissions.SETTINGS_CONNECTIONS_DELETE,
             category: PermissionCategories.SETTINGS,
             entity: PermissionEntities.CONNECTIONS,
             action: PermissionActions.DELETE,
-            disabled: true
+            disabled: false,
+            dependOn: [
+                Permissions.SETTINGS_CONNECTIONS_READ
+            ]
         },
         //AUDIT
         {

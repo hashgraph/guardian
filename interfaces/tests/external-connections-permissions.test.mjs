@@ -24,6 +24,15 @@ describe('external connections permissions', () => {
             assert.equal(def.entity, PermissionEntities.CONNECTIONS);
         }
     });
+    it('can be granted to any role, and writing needs reading', () => {
+        for (const n of names) {
+            const def = PermissionsArray.find(p => p.name === n);
+            assert.equal(def.disabled, false, n);
+            if (n !== 'SETTINGS_CONNECTIONS_READ') {
+                assert.deepEqual(def.dependOn, [Permissions.SETTINGS_CONNECTIONS_READ], n);
+            }
+        }
+    });
     it('are readable from UserPermissions', () => {
         const user = new UserPermissions({ role: 'STANDARD_REGISTRY', permissions: [Permissions.SETTINGS_CONNECTIONS_READ] });
         assert.equal(user.SETTINGS_CONNECTIONS_READ, true);
