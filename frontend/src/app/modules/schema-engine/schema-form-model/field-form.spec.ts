@@ -1785,3 +1785,49 @@ describe('FieldForm — required flag of a conditional field that keeps its own 
         expect(form.form.get('period.section')).toBeTruthy();
     });
 });
+
+describe('FieldForm — conditions that read a value copied by a repeatable link', () => {
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    // The target schema reveals `note` when the copied `copiedName` is "North".
+    const documentWithCondition = (): any => {
+        const document = documentOf([link]);
+        const target = document.$defs['#inst'];
+        const note = (extra: object = {}): any => ({
+            type: 'string', title: 'note', description: 'Note',
+            $comment: JSON.stringify({ '@id': 'https://www.schema.org/text', ...extra }),
+        });
+        target.properties.note = note({ orderPosition: 1 });
+        target.allOf = [{
+            if: { properties: { copiedName: { const: 'North' } }, required: ['copiedName'] },
+            then: { properties: { note: note({ orderPosition: 0 }) } },
+            else: { properties: { note: false } },
+        }];
+        return document;
+    };
+
+    const noteOf = (root: FieldForm, index: number): IFieldControl<any> | undefined => {
+        const entry = controlOf(root, 'instances').list?.[index]?.model as FieldForm | undefined;
+        return (entry?.controls || []).find((item) => item.name === 'note');
+    };
+
+    it('shows the conditional field as soon as the copied value matches', () => {
+        form = buildForm(documentWithCondition());
+        const source = controlOf(form, 'locations');
+        form.addItem(source);
+        setEntryValue(source, 0, 'instanceName', 'North');
+        expect(entryValue(controlOf(form, 'instances'), 0, 'copiedName')).toBe('North');
+        expect(noteOf(form, 0)?.visibility).toBe(true);
+    });
+
+    it('hides it again when the copied value stops matching', () => {
+        form = buildForm(documentWithCondition());
+        const source = controlOf(form, 'locations');
+        form.addItem(source);
+        setEntryValue(source, 0, 'instanceName', 'North');
+        setEntryValue(source, 0, 'instanceName', 'South');
+        expect(noteOf(form, 0)?.visibility).toBeFalsy();
+    });
+});

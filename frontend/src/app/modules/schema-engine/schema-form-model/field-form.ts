@@ -811,6 +811,7 @@ export class FieldForm {
             ordered.push(...pending.splice(Math.max(next, 0), 1));
         }
         let changed = false;
+        const copiedInto = new Set<FieldForm>();
         let readOnlyLinkSources: WeakMap<AbstractControl, AbstractControl> | undefined;
         const linkedControls = new WeakSet<AbstractControl>();
         for (const dependency of ordered) {
@@ -838,13 +839,27 @@ export class FieldForm {
                     targetControl.setValue(value, { emitEvent: false });
                     targetControl.disable({ emitEvent: false });
                     changed = true;
+                    const entryModel = target.control.list?.[index]?.model;
+                    if (entryModel instanceof FieldForm) { copiedInto.add(entryModel); }
                 }
             }
         }
         this.readOnlyLinkSources = readOnlyLinkSources;
         this.linkedControls = linkedControls;
-        // The writes above are silent, so tell the views that cache required counts.
+        // The writes above are silent, so the conditions that read a copied value are re-checked here.
+        for (const model of copiedInto) { model.refreshConditions(); }
+        // They are silent too, so tell the views that cache required counts.
         if (changed) { this.rootForm.controlsChanged$.next(); }
+    }
+
+    private refreshConditions(): void {
+        this.rebuildConditions(false);
+        for (const item of this.controls || []) {
+            if (item.model instanceof FieldForm) { item.model.refreshConditions(); }
+            for (const entry of item.list || []) {
+                if (entry.model instanceof FieldForm) { entry.model.refreshConditions(); }
+            }
+        }
     }
 
     private subscribeArrayDependencyValues(): void {
