@@ -2,40 +2,55 @@
     gap: 4px !important;
 }
 
-.ext-hint {
-    font-size: 12px;
-    color: var(--guardian-secondary-font-color, #848FA9);
-    padding: 4px 0;
+.properties .propRow .ext-note {
+    // the global rule of the inspector cells keeps one line and cuts the rest
+    height: auto !important;
+    padding: 2px 8px 8px 0;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--guardian-disabled-color, #848FA9);
 }
 
 .ext-warning {
-    font-size: 12px;
     color: #9a6200;
-    padding: 4px 0;
 }
 
-.ext-columns {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.ext-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
 }
 
-.ext-column {
-    display: flex;
+.ext-indent {
+    padding-left: 12px;
+}
+
+.ext-map-head,
+.ext-map {
+    display: grid;
+    grid-template-columns: 1fr 1fr 28px;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+}
 
-    span {
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
+.ext-map-head {
+    font-size: 11px;
+    color: var(--guardian-disabled-color, #848FA9);
+}
 
-    button {
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        color: inherit;
+.ext-map-remove {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--guardian-disabled-color, #848FA9);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--guardian-disabled-background, #EFF3F7);
+        color: var(--guardian-font-color, #23252E);
     }
 }

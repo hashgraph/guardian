@@ -1,6 +1,6 @@
 import { IExternalDataSource } from '@guardian/interfaces';
 import { dataSourceIssues } from './data-source.js';
-import { findExternalReferences } from './references.js';
+import { EXTERNAL_DATA_BLOCK_TYPES, findExternalReferences } from './references.js';
 
 /**
  * Result of the check of the data sources in a policy config
@@ -16,11 +16,6 @@ export interface IExternalValidation {
      */
     connections: string[];
 }
-
-/**
- * Blocks that read from a data source. They exist in policies only (D22)
- */
-export const EXTERNAL_DATA_BLOCK_TYPES = ['externalTableBlock', 'externalLookupAddon'];
 
 /**
  * Blocks the lookup addon can be a child of
@@ -98,6 +93,11 @@ export function validateExternalData(config: any): IExternalValidation {
         }
         if (node.blockType === 'externalLookupAddon' && parentType && !LOOKUP_PARENTS.includes(parentType)) {
             errors.push(`Block "${node.tag || node.blockType}": the External lookup addon belongs under a Request block`);
+        }
+        if (LOOKUP_PARENTS.includes(node.blockType)
+            && Array.isArray(node.children)
+            && node.children.filter((child: any) => child?.blockType === 'externalLookupAddon').length > 1) {
+            errors.push(`Block "${node.tag || node.blockType}": a Request block can have only one External lookup addon`);
         }
         // Other blocks have a `dataSource` option of their own (`hedera`, `database`), so only these blocks are checked.
         if (EXTERNAL_DATA_BLOCK_TYPES.includes(node.blockType) && typeof node.dataSource === 'string' && node.dataSource) {

@@ -32,6 +32,27 @@ describe('RequestLookupStepComponent', () => {
         component.ngOnDestroy();
     });
 
+    it('opens on the search when the user came back to change the record, and tells the form which screen is open', () => {
+        const { component } = create();
+        const modes: string[] = [];
+        component.modeChange.subscribe((mode: string) => modes.push(mode));
+        component.startMode = 'search';
+        component.ngOnInit();
+        expect(component.mode).toBe('search');
+        component.back();
+        component.startSearch();
+        expect(modes).toEqual(['ask', 'search']);
+        component.ngOnDestroy();
+    });
+
+    it('asks the registry again on refresh', () => {
+        const { component, calls } = create();
+        component.ngOnInit();
+        component.refresh();
+        expect(calls[calls.length - 1]).toEqual({ page: 1, refresh: true });
+        component.ngOnDestroy();
+    });
+
     it('hides "Create new" when the addon does not allow it', () => {
         const { component } = create(answer({ allowNew: false }));
         component.ngOnInit();

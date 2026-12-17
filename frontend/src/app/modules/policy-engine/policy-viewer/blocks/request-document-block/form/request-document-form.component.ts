@@ -28,6 +28,7 @@ import { SchemaService } from 'src/app/services/schema.service';
 import { IFormTarget, isIndexSegment, walkFields } from 'src/app/modules/schema-engine/schema-form/schema-form-walk';
 import { IFormCompletion } from 'src/app/modules/schema-engine/schema-form/schema-form-completion';
 import { ToastService } from 'src/app/services/toast.service';
+import { RequestLookupStepComponent } from '../lookup/request-lookup-step.component';
 import { applyMapping, bannerSummary, ILookupData, lookupDraft, lookupTexts, mappedFields, mergeReadonly, restoreLookupDraft } from '../lookup/request-lookup';
 import { PolicyProgressService } from '../../../../services/policy-progress.service';
 import { SchemaFormRailState } from '../../../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
@@ -104,9 +105,10 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         if (!this.lookupFields.length) {
             return base;
         }
+        const tag = this.lookupChosen?.tag;
         let cache = this.readonlyCache;
-        if (!cache || cache.base !== base || cache.fields !== this.lookupFields) {
-            cache = this.readonlyCache = { base, fields: this.lookupFields, merged: mergeReadonly(base, this.lookupFields) };
+        if (!cache || cache.base !== base || cache.fields !== this.lookupFields || cache.tag !== tag) {
+            cache = this.readonlyCache = { base, fields: this.lookupFields, merged: mergeReadonly(base, this.lookupFields, tag), tag };
         }
         return cache.merged;
     }
@@ -151,15 +153,16 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     // External lookup (the first step, when the request block has the addon and a new document is created)
     /** Id of the lookup addon, when the form has the step */
     public lookupId: string | null = null;
+    /** Which screen of the lookup step is open: the footer follows it */
+    public lookupMode: 'ask' | 'search' = 'ask';
     /** What the addon returned last: texts, mapping, columns */
     public lookupData: ILookupData & { [name: string]: any } | null = null;
     /** The record that filled the form */
     public lookupChosen: { banner: string; summary: string; tag: string; change: string } | null = null;
     public lookupFields: { name: string }[] = [];
     private lookupSource = '';
-    private lookupMapping: { field: string; source: string }[] = [];
     private lookupBase: any = null;
-    private readonlyCache?: { base: any; fields: { name: string }[]; merged: any };
+    private readonlyCache?: { base: any; fields: { name: string }[]; merged: any; tag?: string };
     public screen: FormScreen = 'form';
     public issues: IFormIssue[] = [];
     public completion: IFormCompletion | null = null;
@@ -519,6 +522,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     }
 
     @ViewChild('formRoot') formRoot?: SchemaFormRootComponent;
+    @ViewChild(RequestLookupStepComponent) lookupStep?: RequestLookupStepComponent;
 
     constructor(
         private dialogService: DialogService,
@@ -899,7 +903,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             relayerAccount: this.getRelayerAccount(),
             ...(evidence?.length ? { evidence } : {}),
             ...(draft && this.lookupChosen
-                ? { lookup: lookupDraft(this.lookupSource, this.lookupMapping, this.lookupChosen.banner, this.lookupChosen.summary) }
+                ? { lookup: lookupDraft(this.lookupSource, this.lookupFields, this.lookupChosen.banner, this.lookupChosen.summary) }
                 : {})
         };
 
@@ -1205,6 +1209,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         }
         if (!this.parent.draft && !this.parent.presetDocument && !(this.parent as any).restored) {
             this.step = 'lookup';
+            this.lookupMode = 'ask';
         } else {
             // The step is not shown, but its texts name the stepper and the banner
             this.policyEngineService
@@ -1239,20 +1244,25 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     public onLookupUse(event: { item: any; data: any }): void {
         const data = event.data as ILookupData;
         this.lookupData = data;
-        this.lookupMapping = data.mapping || [];
+        const mapping = data.mapping || [];
         this.lookupSource = (data as any).dataSource ?? '';
-        this.lookupFields = mappedFields(this.lookupMapping);
+        this.lookupFields = mappedFields(mapping);
         const texts = lookupTexts(data);
-        this.lookupChosen = this.chosen(texts.banner, bannerSummary(event.item, data.columns));
-        this.parent.preset(applyMapping(event.item, this.lookupMapping));
+        const summary = bannerSummary(event.item, data.columns, this.lookupFields.length);
+        this.lookupChosen = this.chosen(texts.banner, summary);
+        this.parent.preset(applyMapping(event.item, mapping));
         this.step = 'fill';
         this.changeDetectorRef.detectChanges();
     }
 
-    /** "Change …" and the first step of the stepper: back to the choice, the copied values wait until another is chosen */
+    /**
+     * "Change …" and the first step of the stepper: back to the search when a record was picked (the copied values
+     * wait until another is chosen), to the choice otherwise
+     */
     public changeLookup(): void {
         this.screen = 'form';
         this.step = 'lookup';
+        this.lookupMode = this.lookupChosen || this.lookupFields.length ? 'search' : 'ask';
         this.changeDetectorRef.detectChanges();
     }
 

@@ -122,7 +122,9 @@
       [policyId]="policyId"
       [savepointIds]="$any(parent)?.savepointIds"
       [loaded]="lookupData"
+      [startMode]="lookupMode"
       (loadedChange)="onLookupLoaded($event)"
+      (modeChange)="lookupMode = $event"
       (use)="onLookupUse($event)"
       (createNew)="onLookupCreateNew()" />
   }
@@ -326,7 +328,7 @@
         <form (ngSubmit)="onStep()" [formGroup]="dataForm" [attr.visibility]="screen === 'form' && step === 'fill'">
           @if (lookupChosen; as chosen) {
             <div class="form-lookup-banner" role="status">
-              <i class="pi pi-link" aria-hidden="true"></i>
+              <i class="pi pi-globe" aria-hidden="true"></i>
               <div class="form-lookup-text">
                 <b>{{ chosen.banner }}</b>
                 @if (chosen.summary) {
@@ -537,7 +539,20 @@
   </div>
 </div>
 @if (screen === 'form' && step === 'lookup') {
-  <div class="form-footer"></div>
+  <div class="form-footer">
+    <div class="footer-actions">
+      @if (lookupMode === 'search') {
+        <button type="button" class="guardian-button guardian-button-secondary" (click)="lookupStep?.back()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i> Back
+        </button>
+        <div class="footer-spacer"></div>
+        <span class="form-footer-hint">{{ lookupStep?.texts?.pick }}</span>
+        <div class="footer-spacer"></div>
+      } @else {
+        <button type="button" class="guardian-button guardian-button-ghost" (click)="onClose()">Cancel</button>
+      }
+    </div>
+  </div>
 } @else if (screen === 'form') {
   <div class="form-footer" [attr.loading]="loading || null">
     <div class="action-buttons">

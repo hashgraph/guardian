@@ -67,29 +67,30 @@ export function pruneBindings(ds: IExternalDataSource | null | undefined, bindin
 }
 
 /**
- * Moves a column. An empty list means all fields, so it is left as it is.
+ * Is the field a column of the block. An empty list means all fields.
  * @param columns Chosen columns
- * @param index Position
- * @param delta -1 up, 1 down
+ * @param path Field path
  */
-export function moveColumn(columns: string[], index: number, delta: number): string[] {
-    const target = index + delta;
-    if (target < 0 || target >= columns.length || index < 0 || index >= columns.length) {
-        return columns;
-    }
-    const result = columns.slice();
-    [result[index], result[target]] = [result[target], result[index]];
-    return result;
+export function columnOn(columns: string[] | undefined, path: string): boolean {
+    return !columns?.length || columns.includes(path);
 }
 
 /**
- * Fields of the data source that are not columns yet
+ * Turns a field on or off as a column. The chosen order stays, a new column goes last, and when every field is on the list
+ * is emptied (empty means all fields). The last column cannot be turned off: a table needs one.
  * @param ds Data source
  * @param columns Chosen columns
+ * @param path Field path
+ * @param on On or off
  */
-export function freeFields(ds: IExternalDataSource | null | undefined, columns: string[] | undefined): { path: string; label: string }[] {
-    const chosen = new Set(columns || []);
-    return (ds?.fields || []).filter((field) => !chosen.has(field.path));
+export function toggleColumn(ds: IExternalDataSource | null | undefined, columns: string[] | undefined, path: string, on: boolean): string[] {
+    const all = (ds?.fields || []).map((field) => field.path);
+    const current = columns?.length ? columns.slice() : all;
+    const next = on ? (current.includes(path) ? current : [...current, path]) : current.filter((item) => item !== path);
+    if (!next.length) {
+        return current;
+    }
+    return all.every((item) => next.includes(item)) ? [] : next;
 }
 
 /**

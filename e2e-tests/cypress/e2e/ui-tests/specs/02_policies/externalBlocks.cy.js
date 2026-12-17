@@ -214,14 +214,15 @@ context('Policy external blocks', { tags: ['ui', 'ui-all', 'all'] }, () => {
         blocks.useRecord('1000');
 
         blocks.verifyBanner([`Filled from ${sourceName}`, '1000']);
-        blocks.verifyFieldValue('verraId', '1000');
-        blocks.verifyFieldReadonly('verraId', true);
-        blocks.verifyFieldReadonly('notes', false);
+        blocks.verifyFieldLocked('verraId', '1000');
+        blocks.verifyFieldEditable('notes');
 
+        // Changing the record returns to the search, the choice is one step back
         blocks.changeRecord(recordName);
+        blocks.backToChoice();
         blocks.chooseNew(recordName);
         blocks.verifyNoBanner();
         blocks.verifyFieldValue('verraId', '');
-        blocks.verifyFieldReadonly('verraId', false);
+        blocks.verifyFieldEditable('verraId');
     });
 });

@@ -6,7 +6,6 @@ import { PolicyComponentsUtils } from '../../../dist/policy-engine/policy-compon
 import { ExternalDataService } from '../../../dist/policy-engine/helpers/external-data-service.js';
 
 const origGetRef = PolicyComponentsUtils.GetBlockRef;
-after(() => { PolicyComponentsUtils.GetBlockRef = origGetRef; });
 
 const ds = {
     id: 'ds1', name: 'Projects', schemaVersion: 1, connection: 'verra', method: 'GET', path: '/projects',
@@ -17,6 +16,8 @@ const ds = {
 };
 
 describe('ExternalLookupAddon.getData', () => {
+    // a root-level hook would keep the stub until the whole run ends and break the specs that run after this one
+    afterEach(() => { PolicyComponentsUtils.GetBlockRef = origGetRef; });
     const user = { id: 'u1', did: 'did:u1', location: 'local' };
     let tasks;
 
@@ -51,9 +52,22 @@ describe('ExternalLookupAddon.getData', () => {
         assert.equal(tasks[0].descriptor.query.search, 'abc');
     });
 
+    it('names the data source fields the mapping copies, by their labels', async () => {
+        const data = await call(create({ mapping: [{ field: 'verraId', source: 'projectId' }, { field: 'x', source: 'unknown' }] }));
+        assert.deepEqual(data.mappedLabels, [ds.fields.find((f) => f.path === 'projectId')?.label ?? 'projectId', 'x']);
+    });
+
     it('allows a new record unless the designer turned it off', async () => {
         assert.equal((await call(create({ allowNew: false }))).allowNew, false);
         assert.equal((await call(create({ allowNew: undefined }))).allowNew, true);
+    });
+
+    it('does not let a refresh loop reach the registry again and again', async () => {
+        const addon = create();
+        await call(addon, {});
+        await call(addon, { refresh: 'true' });
+        await call(addon, { refresh: true });
+        assert.equal(tasks.length, 1);
     });
 
     it('lists only the fixed bindings the user should know about', async () => {

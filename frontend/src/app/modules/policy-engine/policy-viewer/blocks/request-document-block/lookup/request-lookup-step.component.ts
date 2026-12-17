@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { Subject, Subscription, debounceTime } from 'rxjs';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
-import { errorTitle } from '../../../../policy-configuration/data-sources/external-block-form';
+import { errorTitle, updatedAgo } from '../../../../policy-configuration/data-sources/external-block-form';
 import { ILookupTexts, lookupTexts } from './request-lookup';
 
 /**
@@ -20,9 +20,13 @@ export class RequestLookupStepComponent implements OnInit, OnDestroy {
     @Input() savepointIds?: string[] | null = null;
     /** The data the step has already loaded, when the user came back to it */
     @Input() loaded: any = null;
+    /** The screen to open: the search when the user came back to change the record */
+    @Input() startMode: 'ask' | 'search' = 'ask';
     @Output() use = new EventEmitter<{ item: any; data: any }>();
     @Output() createNew = new EventEmitter<void>();
     @Output() loadedChange = new EventEmitter<any>();
+    /** The form shows the footer of the step: Back on the search, Cancel on the first screen */
+    @Output() modeChange = new EventEmitter<'ask' | 'search'>();
 
     public mode: 'ask' | 'search' = 'ask';
     public loading = false;
@@ -38,6 +42,7 @@ export class RequestLookupStepComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.mode = this.startMode;
         this.typingSubscription = this.typing.pipe(debounceTime(300)).subscribe(() => this.search());
         if (this.loaded) {
             this.data = this.loaded;
@@ -96,14 +101,24 @@ export class RequestLookupStepComponent implements OnInit, OnDestroy {
         return this.to < (this.data?.total || 0);
     }
 
+    public get updated(): string {
+        return updatedAgo(this.data?.fetchedAt);
+    }
+
     public startSearch(): void {
         if (!this.unavailable) {
             this.mode = 'search';
+            this.modeChange.emit(this.mode);
         }
     }
 
     public back(): void {
         this.mode = 'ask';
+        this.modeChange.emit(this.mode);
+    }
+
+    public refresh(): void {
+        this.load(true);
     }
 
     public onFilterInput(): void {
@@ -140,8 +155,11 @@ export class RequestLookupStepComponent implements OnInit, OnDestroy {
     /**
      * The filled filters, long enough, as `filter.<name>`
      */
-    public query(): { [name: string]: string | number | boolean } {
+    public query(refresh = false): { [name: string]: string | number | boolean } {
         const query: { [name: string]: string | number | boolean } = { page: this.page };
+        if (refresh) {
+            query['refresh'] = true;
+        }
         for (const filter of this.filters) {
             const value = this.values[filter.name];
             if (value === undefined || value === null || value === '') {
@@ -155,11 +173,11 @@ export class RequestLookupStepComponent implements OnInit, OnDestroy {
         return query;
     }
 
-    private load(): void {
+    private load(refresh = false): void {
         this.loading = true;
         this.request?.unsubscribe();
         this.request = this.policyEngineService
-            .getBlockData(this.id, this.policyId, this.savepointIds, this.query())
+            .getBlockData(this.id, this.policyId, this.savepointIds, this.query(refresh))
             .subscribe((data: any) => {
                 this.data = data;
                 this.loading = false;

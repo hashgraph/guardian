@@ -14,18 +14,28 @@
       <td class="propRowCol"></td>
       <td class="propRowCell cellName">Data source</td>
       <td class="propRowCell">
-        <select class="prop-input" id="ext-data-source" [(ngModel)]="properties.dataSource" [disabled]="readonly" (change)="onDataSource()">
-          <option value="">Not selected</option>
-          @for (ds of dataSources; track ds.id) {
-            <option [value]="ds.id">{{ ds.name }}</option>
-          }
-        </select>
+        <p-select
+          panelStyleClass="pc-select-panel"
+          [(ngModel)]="properties.dataSource"
+          [disabled]="readonly"
+          (onChange)="onDataSource()"
+          placeholder="Not selected"
+          [options]="dataSourceOptions"
+          optionLabel="label"
+          optionValue="value"
+          [appendTo]="'body'"
+        ></p-select>
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.source">
+      <td class="propRowCol"></td>
+      <td class="propRowCell ext-note" colspan="2">
         @if (missing) {
-          <div class="ext-warning">The selected data source no longer exists in the policy.</div>
+          <span class="ext-warning">The selected data source no longer exists in the policy.</span>
         } @else if (!dataSources.length) {
-          <div class="ext-hint">The policy has no data sources yet. Add one in Policy details – Data sources.</div>
+          The policy has no data sources yet. Add one in Policy details – Data sources.
         } @else {
-          <div class="ext-hint">Data sources are edited in Policy details – Data sources.</div>
+          Data sources are edited in Policy details – Data sources.
         }
       </td>
     </tr>
@@ -42,18 +52,29 @@
       @for (row of rows; track row.name) {
         <tr class="propRow" [attr.collapse]="propHidden.parameters">
           <td class="propRowCol"></td>
-          <td class="propRowCell cellName">{{ row.label }}</td>
+          <td class="propRowCell cellName ext-mono" [title]="row.label">{{ row.name }}</td>
           <td class="propRowCell">
-            <select class="prop-input" [id]="'ext-mode-' + row.name" [ngModel]="row.mode" [disabled]="readonly" (ngModelChange)="onMode(row, $event)">
-              @for (option of modeOptions; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
-            @if (row.mode === 'fixed') {
-              <input class="prop-input" [id]="'ext-value-' + row.name" placeholder="Value" [(ngModel)]="row.value" [readonly]="readonly" (blur)="onValue(row)">
-            }
+            <p-select
+              panelStyleClass="pc-select-panel"
+              [ngModel]="row.mode"
+              [disabled]="readonly"
+              (onChange)="onMode(row, $event.value)"
+              [options]="modeOptions"
+              optionLabel="label"
+              optionValue="value"
+              [appendTo]="'body'"
+            ></p-select>
           </td>
         </tr>
+        @if (row.mode === 'fixed') {
+          <tr class="propRow" [attr.collapse]="propHidden.parameters">
+            <td class="propRowCol"></td>
+            <td class="propRowCell cellName ext-indent">value</td>
+            <td class="propRowCell">
+              <input class="prop-input" [id]="'ext-value-' + row.name" [placeholder]="row.label" [(ngModel)]="row.value" [readonly]="readonly" (blur)="onValue(row)">
+            </td>
+          </tr>
+        }
       }
 
       <tr class="propHeader" (click)="onHide(propHidden, 'mapping')">
@@ -62,78 +83,72 @@
           <i class="pi pi-chevron-down chevron-icon"></i>
           <span>Field mapping</span>
         </td>
-        <td class="propHeaderCell"></td>
+        <td class="propHeaderCell">
+          @if (!readonly && freeFormFields.length) {
+            <div class="propAdd" (click)="$event.stopPropagation(); addMapping()">
+              <i class="pi pi-plus"></i>
+              <span>Add field</span>
+            </div>
+          }
+        </td>
       </tr>
+      @if (properties.mapping.length) {
+        <tr class="propRow" [attr.collapse]="propHidden.mapping">
+          <td class="propRowCol"></td>
+          <td class="propRowCell" colspan="2">
+            <div class="ext-map-head">
+              <span>Form field</span>
+              <span>Source field</span>
+              <span></span>
+            </div>
+          </td>
+        </tr>
+      }
+      @for (row of properties.mapping; track row.field; let i = $index) {
+        <tr class="propRow" [attr.collapse]="propHidden.mapping">
+          <td class="propRowCol"></td>
+          <td class="propRowCell" colspan="2">
+            <div class="ext-map">
+              <p-select
+                panelStyleClass="pc-select-panel"
+                [(ngModel)]="row.field"
+                [disabled]="readonly"
+                (onChange)="onSave()"
+                [options]="fieldOptions(row)"
+                optionLabel="label"
+                optionValue="value"
+                [appendTo]="'body'"
+              ></p-select>
+              <p-select
+                panelStyleClass="pc-select-panel"
+                [(ngModel)]="row.source"
+                [disabled]="readonly"
+                (onChange)="onSave()"
+                placeholder="Pick a source field"
+                [options]="sourceOptions"
+                optionLabel="label"
+                optionValue="value"
+                [appendTo]="'body'"
+              ></p-select>
+              @if (!readonly) {
+                <button type="button" class="ext-map-remove" title="Remove" (click)="removeMapping(i)"><i class="pi pi-times"></i></button>
+              } @else {
+                <span></span>
+              }
+            </div>
+          </td>
+        </tr>
+      }
       <tr class="propRow" [attr.collapse]="propHidden.mapping">
         <td class="propRowCol"></td>
-        <td class="propRowCell cellName">Form field ← source field</td>
-        <td class="propRowCell">
-          <div class="ext-columns">
-            @for (row of properties.mapping; track row.field; let i = $index) {
-              <div class="ext-column">
-                <span>{{ titleOf(row.field) }}</span>
-                <select class="prop-input" [id]="'ext-source-' + row.field" [(ngModel)]="row.source" [disabled]="readonly" (change)="onSave()">
-                  @for (field of dataSource.fields; track field.path) {
-                    <option [value]="field.path">{{ field.label }}</option>
-                  }
-                </select>
-                @if (!readonly) {
-                  <button type="button" title="Remove" (click)="removeMapping(i)"><i class="pi pi-times"></i></button>
-                }
-              </div>
-            }
-          </div>
+        <td class="propRowCell ext-note" colspan="2">
           @if (!properties.mapping.length) {
-            <div class="ext-hint">Only the fields you add are filled. The other fields of the form stay editable.</div>
+            No fields mapped yet.
           }
-          @if (!readonly && freeFormFields.length) {
-            <select class="prop-input" id="ext-add-mapping" #addMap (change)="addMapping(addMap.value); addMap.value = ''">
-              <option value="">Add field</option>
-              @for (field of freeFormFields; track field.name) {
-                <option [value]="field.name">{{ field.title }}</option>
-              }
-            </select>
-          }
+          Form fields come from the request block’s schema. Mapped fields are copied from the picked record and read-only in the form; the others stay editable.
         </td>
       </tr>
 
-      <tr class="propHeader" (click)="onHide(propHidden, 'columns')">
-        <td class="propRowCol"></td>
-        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.columns">
-          <i class="pi pi-chevron-down chevron-icon"></i>
-          <span>Result columns</span>
-        </td>
-        <td class="propHeaderCell"></td>
-      </tr>
-      <tr class="propRow" [attr.collapse]="propHidden.columns">
-        <td class="propRowCol"></td>
-        <td class="propRowCell cellName">Columns</td>
-        <td class="propRowCell">
-          <div class="ext-columns">
-            @for (path of properties.columns; track path; let i = $index) {
-              <div class="ext-column">
-                <span>{{ labelOf(path) }}</span>
-                @if (!readonly) {
-                  <button type="button" title="Move up" (click)="moveColumn(i, -1)"><i class="pi pi-arrow-up"></i></button>
-                  <button type="button" title="Move down" (click)="moveColumn(i, 1)"><i class="pi pi-arrow-down"></i></button>
-                  <button type="button" title="Remove" (click)="removeColumn(i)"><i class="pi pi-times"></i></button>
-                }
-              </div>
-            }
-          </div>
-          @if (!properties.columns.length) {
-            <div class="ext-hint">All fields of the data source are shown.</div>
-          }
-          @if (!readonly && freeFields.length) {
-            <select class="prop-input" id="ext-add-column" #add (change)="addColumn(add.value); add.value = ''">
-              <option value="">Add a column</option>
-              @for (field of freeFields; track field.path) {
-                <option [value]="field.path">{{ field.label }}</option>
-              }
-            </select>
-          }
-        </td>
-      </tr>
     }
 
     <tr class="propHeader" (click)="onHide(propHidden, 'texts')">
@@ -148,7 +163,7 @@
       <td class="propRowCol"></td>
       <td class="propRowCell cellName">Source name</td>
       <td class="propRowCell">
-        <input class="prop-input" id="ext-source-name" placeholder="e.g. Verra Project Hub" [(ngModel)]="properties.sourceName" [readonly]="readonly" (blur)="onSave()">
+        <input class="prop-input" id="ext-source-name" placeholder="e.g. the registry name" [(ngModel)]="properties.sourceName" [readonly]="readonly" (blur)="onSave()">
       </td>
     </tr>
     <tr class="propRow" [attr.collapse]="propHidden.texts">
@@ -156,16 +171,38 @@
       <td class="propRowCell cellName">Record name</td>
       <td class="propRowCell">
         <input class="prop-input" id="ext-record-name" placeholder="singular, e.g. project" [(ngModel)]="properties.recordName" [readonly]="readonly" (blur)="onSave()">
-        <div class="ext-hint">The texts of the step are built from these two names, the filters and the mapping.</div>
       </td>
     </tr>
     <tr class="propRow" [attr.collapse]="propHidden.texts">
       <td class="propRowCol"></td>
-      <td class="propRowCell cellName">New record</td>
+      <td class="propRowCell ext-note" colspan="2">All texts of the step are built from these two names, the filters and the mapping: the step title, the question, both choices, the search heading, the banner and the tag on read-only fields.</td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.texts">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Allow new record</td>
       <td class="propRowCell">
-        <input type="checkbox" id="ext-allow-new" [(ngModel)]="properties.allowNew" [disabled]="readonly" (change)="onSave()">
-        <label for="ext-allow-new">Allow creating a new record</label>
+        <p-toggleswitch [(ngModel)]="properties.allowNew" [disabled]="readonly" (onChange)="onSave()"></p-toggleswitch>
       </td>
     </tr>
+
+    @if (dataSource) {
+      <tr class="propHeader" (click)="onHide(propHidden, 'columns')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.columns">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Result columns</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      @for (field of dataSource.fields; track field.path) {
+        <tr class="propRow" [attr.collapse]="propHidden.columns">
+          <td class="propRowCol"></td>
+          <td class="propRowCell cellName" [title]="field.path">{{ field.label }}</td>
+          <td class="propRowCell">
+            <p-toggleswitch [ngModel]="isColumn(field.path)" [disabled]="readonly" (onChange)="setColumn(field.path, $event.checked)"></p-toggleswitch>
+          </td>
+        </tr>
+      }
+    }
   </table>
 }

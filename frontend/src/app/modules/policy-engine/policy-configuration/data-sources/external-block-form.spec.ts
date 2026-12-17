@@ -1,4 +1,4 @@
-import { addMappingRow, errorTitle, freeFields, moveColumn, parameterRows, pruneBindings, setBinding, unmappedFields, updatedAgo } from './external-block-form';
+import { addMappingRow, columnOn, errorTitle, parameterRows, pruneBindings, setBinding, toggleColumn, unmappedFields, updatedAgo } from './external-block-form';
 import { emptyDataSource } from './data-source-form';
 
 describe('external block form', () => {
@@ -38,15 +38,17 @@ describe('external block form', () => {
         expect(pruneBindings(ds(), bindings)).toEqual({ search: { source: 'filter' } });
     });
 
-    it('moves a column and stays inside the list', () => {
-        expect(moveColumn(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
-        expect(moveColumn(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
-        expect(moveColumn(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
+    it('shows every field as a column while the list is empty', () => {
+        expect(columnOn([], 'name')).toBe(true);
+        expect(columnOn(['id'], 'name')).toBe(false);
+        expect(columnOn(['id'], 'id')).toBe(true);
     });
 
-    it('offers the fields that are not columns yet', () => {
-        expect(freeFields(ds(), ['name']).map((f) => f.path)).toEqual(['id', 'country']);
-        expect(freeFields(ds(), undefined).length).toBe(3);
+    it('turns a column off and on, keeping the order of the list and an empty list for all fields', () => {
+        expect(toggleColumn(ds(), [], 'name', false)).toEqual(['id', 'country']);
+        expect(toggleColumn(ds(), ['country'], 'id', true)).toEqual(['country', 'id']);
+        expect(toggleColumn(ds(), ['id', 'country'], 'name', true)).toEqual([]);
+        expect(toggleColumn(ds(), ['id'], 'id', false)).toEqual(['id']);
     });
 
     it('says how long ago the data was fetched', () => {

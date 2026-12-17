@@ -2,8 +2,8 @@ import { Component, EventEmitter, Input, OnInit, Output, SimpleChanges, ViewEnca
 import { IExternalDataSource } from '@guardian/interfaces';
 import { PolicyBlock } from '../../../../structures';
 import {
-    BindingMode, IMappingRow, IParameterRow, addMappingRow, freeFields, moveColumn, parameterRows, pruneBindings, setBinding,
-    unmappedFields
+    BindingMode, IMappingRow, IParameterRow, addMappingRow, columnOn, parameterRows, pruneBindings, setBinding,
+    toggleColumn, unmappedFields
 } from '../../../data-sources/external-block-form';
 
 /**
@@ -77,8 +77,32 @@ export class ExternalLookupConfigComponent implements OnInit {
         return !!this.properties?.dataSource && !this.dataSource;
     }
 
-    public get freeFields() {
-        return freeFields(this.dataSource, this.properties.columns);
+    /**
+     * The data sources of the policy for the select: the name, the method and the path
+     */
+    public get dataSourceOptions(): { label: string; value: string }[] {
+        return this.dataSources.map((ds) => ({ label: `${ds.name} · ${ds.method} ${ds.path}`, value: ds.id }));
+    }
+
+    public get sourceOptions(): { label: string; value: string }[] {
+        return (this.dataSource?.fields || []).map((field) => ({ label: field.label, value: field.path }));
+    }
+
+    /**
+     * The form fields a mapping row can choose: its own and the ones not mapped yet
+     */
+    public fieldOptions(row: IMappingRow): { label: string; value: string }[] {
+        const free = this.freeFormFields.map((field) => ({ label: field.title, value: field.name }));
+        return [{ label: this.titleOf(row.field), value: row.field }, ...free];
+    }
+
+    public isColumn(path: string): boolean {
+        return columnOn(this.properties.columns, path);
+    }
+
+    public setColumn(path: string, on: boolean) {
+        this.properties.columns = toggleColumn(this.dataSource, this.properties.columns, path, on);
+        this.onSave();
     }
 
     public get freeFormFields() {
@@ -115,7 +139,8 @@ export class ExternalLookupConfigComponent implements OnInit {
         }
     }
 
-    public addMapping(field: string) {
+    public addMapping() {
+        const field = this.freeFormFields[0]?.name;
         if (field) {
             this.properties.mapping = addMappingRow(this.properties.mapping, field, this.dataSource?.fields[0]?.path || '');
             this.onSave();
@@ -124,23 +149,6 @@ export class ExternalLookupConfigComponent implements OnInit {
 
     public removeMapping(index: number) {
         this.properties.mapping = this.properties.mapping.filter((_: IMappingRow, i: number) => i !== index);
-        this.onSave();
-    }
-
-    public addColumn(path: string) {
-        if (path) {
-            this.properties.columns = [...this.properties.columns, path];
-            this.onSave();
-        }
-    }
-
-    public removeColumn(index: number) {
-        this.properties.columns = this.properties.columns.filter((_: string, i: number) => i !== index);
-        this.onSave();
-    }
-
-    public moveColumn(index: number, delta: number) {
-        this.properties.columns = moveColumn(this.properties.columns, index, delta);
         this.onSave();
     }
 

@@ -27,6 +27,17 @@ describe('validateExternalData', () => {
             ['Block "lookup": the External lookup addon belongs under a Request block']);
     });
 
+    it('refuses a second lookup addon under one request block', () => {
+        const addon = (tag) => ({ blockType: 'externalLookupAddon', tag, dataSource: 'ds1' });
+        const request = (children) => ({
+            blockType: 'interfaceContainerBlock', tag: 'root', externalDataSources: [ds()],
+            children: [{ blockType: 'requestVcDocumentBlock', tag: 'request', children }]
+        });
+        assert.deepEqual(validateExternalData(request([addon('one')])).errors, []);
+        assert.deepEqual(validateExternalData(request([addon('one'), addon('two')])).errors,
+            ['Block "request": a Request block can have only one External lookup addon']);
+    });
+
     it('checks the field mapping of a lookup addon', () => {
         const config = (mapping) => ({
             blockType: 'interfaceContainerBlock', tag: 'root', externalDataSources: [ds()],
@@ -46,6 +57,8 @@ describe('validateExternalData', () => {
     it('ignores the dataSource option of other blocks, such as "hedera" or "database"', () => {
         const config = policy();
         config.children.push(
+            { blockType: 'sendToGuardianBlock', tag: 'send(hedera)', dataSource: 'hedera' },
+            { blockType: 'sendToGuardianBlock', tag: 'send(auto)', dataSource: 'auto' },
             { blockType: 'requestVcDocumentBlock', tag: 'save(hedera)', dataSource: 'hedera' },
             { blockType: 'requestVcDocumentBlock', tag: 'create(db)', dataSource: 'database' }
         );

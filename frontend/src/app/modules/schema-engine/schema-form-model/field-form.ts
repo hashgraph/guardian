@@ -52,6 +52,8 @@ export interface IFieldControl<T extends UntypedFormControl | UntypedFormGroup |
     displayRequired?: boolean;
     previewNamed?: boolean;
     readonly?: boolean;
+    /** A tag shown next to the label of a field that a preset made read-only, naming where its value came from */
+    readonlyTag?: string;
     list?: IFieldIndexControl<any>[];
     open: boolean;
     autocalculate: boolean;
@@ -113,7 +115,7 @@ export class FieldForm {
     private conditions: SchemaCondition[] | null;
 
     private privateFields: { [x: string]: boolean; };
-    private readonlyFields: { name: string }[];
+    private readonlyFields: { name: string; tag?: string }[];
     private presetConditions: IPresetCondition[] | null = null;
     private presetSource: any = null;
     private readonly defaultReadOnlyControls = new WeakSet<AbstractControl>();
@@ -1603,6 +1605,9 @@ export class FieldForm {
             item.model = null;
         }
 
+        const readonlyPreset = this.readonlyFields?.find((readonlyItem) =>
+            readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
+        );
         if (defaultReadOnly) {
             if (item.control) {
                 this.rootForm.defaultReadOnlyControls.add(item.control);
@@ -1610,10 +1615,9 @@ export class FieldForm {
             }
             item.readonly = true;
             item.control?.disable({ emitEvent: false });
-        } else if (this.readonlyFields?.find((readonlyItem) =>
-            readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
-        )) {
+        } else if (readonlyPreset) {
             item.readonly = true;
+            item.readonlyTag = readonlyPreset.tag;
             if (item.control) { this.rootForm.presetReadOnlyControls.add(item.control); }
             setTimeout(() => {
                 item.control?.disable();

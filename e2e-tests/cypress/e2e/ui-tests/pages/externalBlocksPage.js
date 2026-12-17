@@ -1,10 +1,10 @@
 const Locators = {
     table: 'app-external-table-block',
-    tableFilter: 'app-external-table-block .et-input',
+    tableFilter: 'app-external-table-block input.xd-input',
     tableRow: 'app-external-table-block tbody tr',
     lookupChoice: 'app-request-lookup-step .lk-choice',
-    lookupInput: 'app-request-lookup-step .lk-input',
-    lookupRow: 'app-request-lookup-step .lk-table tbody tr',
+    lookupInput: 'app-request-lookup-step input.xd-input',
+    lookupRow: 'app-request-lookup-step .xd-table tbody tr',
     banner: '.form-lookup-banner',
     stepperStep: '.form-step',
     formField: 'app-schema-form-root',
@@ -50,6 +50,11 @@ export class ExternalBlocksPage {
         cy.contains(Locators.lookupChoice, `I have a ${recordName} in ${sourceName}`).click();
     }
 
+    // The footer of the search step
+    backToChoice() {
+        cy.contains('.form-footer button', 'Back').click();
+    }
+
     chooseNew(recordName) {
         cy.contains(Locators.lookupChoice, `Create a new ${recordName}`).click();
     }
@@ -74,7 +79,7 @@ export class ExternalBlocksPage {
     }
 
     changeRecord(recordName) {
-        cy.contains(Locators.banner, `Change ${recordName}`).click();
+        cy.contains(`${Locators.banner} button`, `Change ${recordName}`).click();
     }
 
     verifyFieldValue(label, value) {
@@ -82,8 +87,18 @@ export class ExternalBlocksPage {
             .find('input, textarea').first().should('have.value', value);
     }
 
-    verifyFieldReadonly(label, readonly) {
-        cy.contains('.sf-label-text', new RegExp(`^${label}$`)).closest('.form-field')
-            .find('input, textarea').first().should(readonly ? 'have.attr' : 'not.have.attr', 'readonly');
+    // A field copied from the record is shown as a locked row with the value, not as an input
+    verifyFieldLocked(label, value) {
+        cy.contains('.sf-label-text', new RegExp(`^${label}$`)).closest('.form-field').within(() => {
+            cy.get('.sf-lock code').should('have.text', value);
+            cy.get('input, textarea').should('not.exist');
+        });
+    }
+
+    verifyFieldEditable(label) {
+        cy.contains('.sf-label-text', new RegExp(`^${label}$`)).closest('.form-field').within(() => {
+            cy.get('.sf-lock').should('not.exist');
+            cy.get('input, textarea').first().should('not.have.attr', 'readonly');
+        });
     }
 }

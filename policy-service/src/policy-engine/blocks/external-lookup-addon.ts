@@ -65,6 +65,7 @@ export class ExternalLookupAddon {
             fixed: [],
             dataSource: options?.dataSource || '',
             mapping: Array.isArray(options?.mapping) ? options.mapping : [],
+            mappedLabels: [],
             sourceName: options?.sourceName || '',
             recordName: options?.recordName || '',
             allowNew: options?.allowNew !== false
@@ -72,6 +73,9 @@ export class ExternalLookupAddon {
         const ds = resolveDataSource(ref, options?.dataSource);
         if (ds) {
             result.fixed = fixedBindings(ds, options.parameters);
+            // the step names the copied fields for the user ("Project ID"), not by the names of the form fields
+            result.mappedLabels = result.mapping.map((row: any) =>
+                (ds.fields || []).find((field) => field.path === row?.source)?.label || row?.field || '');
         }
         await readExternalPage(this.service ?? sharedExternalDataService(), ref, options, query, result);
         return result;

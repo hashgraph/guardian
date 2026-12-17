@@ -13,6 +13,8 @@ export interface ILookupData {
     fixed?: { name: string; value: string }[];
     filters?: { name: string }[];
     mapping?: ILookupMappingRow[];
+    /** Labels of the data source fields the mapping copies, in the order of the mapping */
+    mappedLabels?: string[];
     columns?: { path: string; label: string }[];
 }
 
@@ -42,7 +44,12 @@ export function lookupTexts(data: ILookupData): ILookupTexts {
     if (data.filters?.length) {
         parts.push('Search by ID or name.');
     }
-    if (data.mapping?.length) {
+    if (data.mappedLabels?.length) {
+        // "Project ID" reads as "project ID" in the middle of a sentence, "ID" stays as it is
+        const names = data.mappedLabels.map((label) => /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
+        const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+        parts.push(`Its ${list} ${names.length > 1 ? 'are' : 'is'} copied into the form.`);
+    } else if (data.mapping?.length) {
         parts.push(`Its ${data.mapping.map((row) => row.field).join(', ')} are copied into the form.`);
     }
     return {
@@ -91,26 +98,30 @@ export function mappedFields(mapping: ILookupMappingRow[] | null | undefined): {
  * The read-only list of the block together with the mapped fields
  * @param preset Read-only fields of the block
  * @param mapped Mapped fields
+ * @param tag Tag shown next to the label of a mapped field
  */
-export function mergeReadonly(preset: any[] | null | undefined, mapped: { name: string }[]): any[] | null {
+export function mergeReadonly(preset: any[] | null | undefined, mapped: { name: string }[], tag?: string): any[] | null {
     if (!preset?.length && !mapped.length) {
         return preset ?? null;
     }
     const names = new Set((preset || []).map((item) => item.name));
-    return [...(preset || []), ...mapped.filter((item) => !names.has(item.name))];
+    return [...(preset || []), ...mapped.filter((item) => !names.has(item.name)).map((item) => (tag ? { ...item, tag } : item))];
 }
 
 /**
  * Names the record in the banner by the values of the first two result columns
  * @param item Record
  * @param columns Result columns
+ * @param readonlyCount How many form fields the record made read-only
  */
-export function bannerSummary(item: { fields?: { [path: string]: any } }, columns: { path: string }[] | null | undefined): string {
-    return (columns || [])
+export function bannerSummary(item: { fields?: { [path: string]: any } }, columns: { path: string }[] | null | undefined, readonlyCount = 0): string {
+    const record = (columns || [])
         .slice(0, 2)
         .map((column) => item?.fields?.[column.path])
         .filter((value) => value !== undefined && value !== null && value !== '')
         .join(' – ');
+    const note = readonlyCount ? `${readonlyCount} ${readonlyCount === 1 ? 'field is' : 'fields are'} read-only.` : '';
+    return record && note ? `${record}. ${note}` : record || note;
 }
 
 /**
@@ -123,8 +134,8 @@ export interface ILookupDraft {
     summary: string;
 }
 
-export function lookupDraft(dataSource: string, mapping: ILookupMappingRow[], banner: string, summary: string): ILookupDraft {
-    return { dataSource, fields: mapping.map((row) => row.field), banner, summary };
+export function lookupDraft(dataSource: string, fields: { name: string }[], banner: string, summary: string): ILookupDraft {
+    return { dataSource, fields: fields.map((field) => field.name), banner, summary };
 }
 
 /**

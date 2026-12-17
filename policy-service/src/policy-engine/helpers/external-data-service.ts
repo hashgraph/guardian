@@ -10,6 +10,11 @@ import { project } from '@guardian/common/external-data/response';
  */
 export const CACHE_TTL_MS = 60 * 1000;
 /**
+ * How old an answer must be before a refresh asks the registry again, ms. A refresh of a younger answer is served from
+ * the cache, so that nobody can use up the rate limit of the shared key by refreshing in a loop.
+ */
+export const REFRESH_MIN_AGE_MS = 10 * 1000;
+/**
  * How many answers are kept
  */
 export const CACHE_MAX_ENTRIES = 200;
@@ -19,7 +24,7 @@ export const CACHE_MAX_ENTRIES = 200;
  */
 export interface IExternalContext {
     /**
-     * Skip the cache (the refresh button)
+     * Skip the cache (the refresh button), unless the answer is younger than REFRESH_MIN_AGE_MS
      */
     refresh?: boolean;
 }
@@ -78,7 +83,8 @@ export class ExternalDataService {
     ): Promise<IExternalResult> {
         const key = descriptorKey(buildRequest(ds, bindings, input));
         const cached = this.cache.get(key);
-        if (!context.refresh && cached && cached.expires > this.now()) {
+        const now = this.now();
+        if (cached && cached.expires > now && !(context.refresh && now - (cached.expires - CACHE_TTL_MS) >= REFRESH_MIN_AGE_MS)) {
             return cached.result;
         }
         const result = await executeExternalRequest(ds, bindings, input, this.send);

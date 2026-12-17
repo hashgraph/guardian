@@ -2,11 +2,10 @@ import { assert } from 'chai';
 import { ExternalTableBlock } from '../../../dist/policy-engine/blocks/external-table-block.js';
 import { ExternalTableBlock as ExternalTableValidator } from '../../../dist/policy-engine/block-validators/blocks/external-table-block.js';
 import { PolicyComponentsUtils } from '../../../dist/policy-engine/policy-components-utils.js';
-import { ExternalDataService } from '../../../dist/policy-engine/helpers/external-data-service.js';
+import { ExternalDataService, REFRESH_MIN_AGE_MS } from '../../../dist/policy-engine/helpers/external-data-service.js';
 import { ExternalDataError } from '@guardian/common/external-data/errors';
 
 const origGetRef = PolicyComponentsUtils.GetBlockRef;
-after(() => { PolicyComponentsUtils.GetBlockRef = origGetRef; });
 
 const ds = (over = {}) => ({
     id: 'ds1', name: 'Projects', schemaVersion: 1, connection: 'verra', method: 'GET', path: '/projects',
@@ -23,14 +22,18 @@ const answer = (items, total) => ({
 });
 
 describe('ExternalTableBlock.getData', () => {
+    // a root-level hook would keep the stub until the whole run ends and break the specs that run after this one
+    afterEach(() => { PolicyComponentsUtils.GetBlockRef = origGetRef; });
     let tasks;
     let reply;
+    let clock;
     const user = { id: 'u1', did: 'did:u1', location: 'local' };
 
     function create(options = {}, source = ds()) {
         tasks = [];
+        clock = 1000;
         reply = answer([{ id: '1', name: 'A' }], 1);
-        const service = new ExternalDataService(async (task) => { tasks.push(task); return reply; });
+        const service = new ExternalDataService(async (task) => { tasks.push(task); return reply; }, () => clock);
         const block = Object.create(ExternalTableBlock.prototype);
         block.service = service;
         const root = { options: { externalDataSources: [source] }, parent: null };
@@ -55,6 +58,15 @@ describe('ExternalTableBlock.getData', () => {
         assert.isNull(data.error);
     });
 
+    it('returns the title and the description of the block, empty when there are none', async () => {
+        const titled = await call(create({ title: 'Verra registry projects', description: 'Read-only.' }).block);
+        assert.equal(titled.title, 'Verra registry projects');
+        assert.equal(titled.description, 'Read-only.');
+        const plain = await call(create().block);
+        assert.equal(plain.title, '');
+        assert.equal(plain.description, '');
+    });
+
     it('sends the filters of the user, the page and the block page size to the registry', async () => {
         const { block } = create({ parameters: { search: { source: 'filter' } } });
         await call(block, { 'filter.search': 'abc', page: '3' });
@@ -73,6 +85,9 @@ describe('ExternalTableBlock.getData', () => {
         await call(block, {});
         await call(block, {});
         assert.equal(tasks.length, 1);
+        await call(block, { refresh: 'true' });
+        assert.equal(tasks.length, 1);
+        clock += REFRESH_MIN_AGE_MS;
         await call(block, { refresh: 'true' });
         assert.equal(tasks.length, 2);
     });

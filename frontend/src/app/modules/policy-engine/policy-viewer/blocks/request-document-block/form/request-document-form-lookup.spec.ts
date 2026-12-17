@@ -130,7 +130,18 @@ describe('RequestDocumentFormComponent external lookup step', () => {
         expect(preset).toHaveBeenCalledWith({ verraId: '6841', projectName: 'Río Cuarto' });
         expect(component.step).toBe('fill');
         expect(component.presetReadonlyFields.map((item: any) => item.name)).toEqual(['other', 'verraId', 'projectName']);
-        expect(component.lookupChosen).toEqual(expect.objectContaining({ banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto', change: 'Change project' }));
+        expect(component.presetReadonlyFields.slice(1).map((item: any) => item.tag)).toEqual(['From Verra Project Hub', 'From Verra Project Hub']);
+        expect(component.lookupChosen).toEqual(expect.objectContaining({ banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto. 2 fields are read-only.', change: 'Change project' }));
+        fixture.destroy();
+    });
+
+    it('"Change" goes back to the search of a picked record, the stepper to the choice when nothing was picked', () => {
+        const { fixture, component } = create({ lookup: { id: 'lookup-1' }, preset: vi.fn() });
+        component.changeLookup();
+        expect(component.lookupMode).toBe('ask');
+        component.onLookupUse({ item: record, data: addon });
+        component.changeLookup();
+        expect(component.lookupMode).toBe('search');
         fixture.destroy();
     });
 
@@ -164,7 +175,7 @@ describe('RequestDocumentFormComponent external lookup step', () => {
         component.onLookupUse({ item: record, data: addon });
         await target.onSubmit(true);
         expect(apiCall.mock.calls[0][2].lookup).toEqual({
-            dataSource: 'ds1', fields: ['verraId', 'projectName'], banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto'
+            dataSource: 'ds1', fields: ['verraId', 'projectName'], banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto. 2 fields are read-only.'
         });
         apiCall.mockClear();
         await target.onSubmit(false);
@@ -181,6 +192,23 @@ describe('RequestDocumentFormComponent external lookup step', () => {
         expect(component.presetReadonlyFields.map((item: any) => item.name)).toEqual(['verraId']);
         expect(component.lookupChosen?.summary).toBe('6841 – Río Cuarto');
         expect(component.lookupChosen?.change).toBe('Change project');
+        fixture.destroy();
+    });
+
+    it('keeps the copied fields when a restored draft is saved again', async () => {
+        apiCall.mockReturnValue(of({ response: {} }));
+        const { fixture, component } = create({
+            lookup: { id: 'lookup-1' }, draft: true,
+            ref: { option: { lookup: { dataSource: 'ds1', fields: ['verraId'], banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto' } } }
+        });
+        const target = component as any;
+        target.storage = { delete: async () => undefined };
+        target.tablePersist = { persistTablesInDocument: async () => undefined, rollbackIpfsUploads: async () => undefined };
+        target.geoFilePersist = { persistGeoFilesInDocument: async () => undefined, rollbackGridFsUploads: async () => undefined };
+        await target.onSubmit(true);
+        expect(apiCall.mock.calls[0][2].lookup).toEqual({
+            dataSource: 'ds1', fields: ['verraId'], banner: 'Filled from Verra Project Hub', summary: '6841 – Río Cuarto'
+        });
         fixture.destroy();
     });
 });

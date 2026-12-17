@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, SimpleChanges, ViewEnca
 import { IExternalDataSource } from '@guardian/interfaces';
 import { PolicyBlock } from '../../../../structures';
 import {
-    BindingMode, IParameterRow, freeFields, moveColumn, parameterRows, pruneBindings, setBinding
+    BindingMode, IParameterRow, columnOn, parameterRows, pruneBindings, setBinding, toggleColumn
 } from '../../../data-sources/external-block-form';
 
 /**
@@ -61,12 +61,20 @@ export class ExternalTableConfigComponent implements OnInit {
         return !!this.properties?.dataSource && !this.dataSource;
     }
 
-    public get freeFields() {
-        return freeFields(this.dataSource, this.properties.columns);
+    /**
+     * The data sources of the policy for the select: the name, the method and the path
+     */
+    public get dataSourceOptions(): { label: string; value: string }[] {
+        return this.dataSources.map((ds) => ({ label: `${ds.name} · ${ds.method} ${ds.path}`, value: ds.id }));
     }
 
-    public labelOf(path: string): string {
-        return this.dataSource?.fields.find((field) => field.path === path)?.label || path;
+    public isColumn(path: string): boolean {
+        return columnOn(this.properties.columns, path);
+    }
+
+    public setColumn(path: string, on: boolean) {
+        this.properties.columns = toggleColumn(this.dataSource, this.properties.columns, path, on);
+        this.onSave();
     }
 
     public onDataSource() {
@@ -88,23 +96,6 @@ export class ExternalTableConfigComponent implements OnInit {
             this.properties.parameters = setBinding({ ...this.properties.parameters }, row.name, 'fixed', row.value);
             this.onSave();
         }
-    }
-
-    public addColumn(path: string) {
-        if (path) {
-            this.properties.columns = [...this.properties.columns, path];
-            this.onSave();
-        }
-    }
-
-    public removeColumn(index: number) {
-        this.properties.columns = this.properties.columns.filter((_: string, i: number) => i !== index);
-        this.onSave();
-    }
-
-    public moveColumn(index: number, delta: number) {
-        this.properties.columns = moveColumn(this.properties.columns, index, delta);
-        this.onSave();
     }
 
     public onHide(item: any, prop: any) {

@@ -65,6 +65,8 @@ export class ExternalTableBlock {
             error: null,
             columns: [],
             filters: [],
+            title: typeof options?.title === 'string' ? options.title : '',
+            description: typeof options?.description === 'string' ? options.description : '',
             showRefresh: !!options?.showRefresh,
             emptyText: options?.emptyText || ''
         };
