@@ -23,7 +23,7 @@ export interface IExternalReference {
  */
 export interface IExternalReferences {
     /**
-     * Data sources defined in the config (root lists of the policy, its tools and modules)
+     * Data sources defined in the config (the root list of the policy)
      */
     dataSources: IExternalDataSource[];
     /**
@@ -37,7 +37,7 @@ export interface IExternalReferences {
 }
 
 /**
- * Finds data sources, the connections they use and the references to them in a policy, tool or module config (E9).
+ * Finds data sources, the connections they use and the references to them in a policy config (E9).
  * Blocks are found by the shape of their options (`dataSource: "<id>"`), never by block type,
  * so a block that gets a data source option later is covered without changes.
  * @param config Config

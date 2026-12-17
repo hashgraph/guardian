@@ -1072,6 +1072,7 @@
       </div>
       <policy-settings-drawer
         [(visible)]="openPolicySettings"
+        (saveRequested)="savePolicy()"
         [rootType]="rootType"
         [policy]="policyTemplate"
         [module]="openFolder"

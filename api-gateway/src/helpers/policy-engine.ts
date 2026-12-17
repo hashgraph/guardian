@@ -324,6 +324,16 @@ export class PolicyEngine extends NatsService {
     }
 
     /**
+     * Sends a request of an unsaved data source through the server (Try it)
+     * @param owner
+     * @param policyId
+     * @param body
+     */
+    public async tryDataSource(owner: IOwner, policyId: string, body: any): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.TRY_DATA_SOURCE, { owner, policyId, ...body });
+    }
+
+    /**
      * Get policy blocks
      * @param user
      * @param policyId

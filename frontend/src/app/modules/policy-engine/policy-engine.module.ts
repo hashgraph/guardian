@@ -136,6 +136,9 @@ import { TooltipModule } from 'primeng/tooltip';
 import { TabsModule } from 'primeng/tabs';
 import { DialogModule } from 'primeng/dialog';
 import { DeleteDialogComponent } from './dialogs/delete-dialog/delete-dialog.component';
+import { DataSourceDeleteDialogComponent } from './policy-configuration/data-sources/data-source-delete-dialog.component';
+import { DataSourceDialogComponent } from './policy-configuration/data-sources/data-source-dialog.component';
+import { PolicyDataSourcesComponent } from './policy-configuration/data-sources/policy-data-sources.component';
 import { PolicyDocumentationDialogComponent } from './dialogs/policy-documentation-dialog/policy-documentation-dialog.component';
 import { PolicyApiConfigDialogComponent } from './dialogs/policy-api-config-dialog/policy-api-config-dialog.component';
 import { ProgressTrackerComponent } from './policy-viewer/progress-tracker/progress-tracker.component';
@@ -297,6 +300,9 @@ import { ManageSchemaTemplatesDialog } from './dialogs/manage-schema-templates-d
         SearchBlocksComponent,
         DeleteDialogComponent,
         PolicyDocumentationDialogComponent,
+        DataSourceDeleteDialogComponent,
+        DataSourceDialogComponent,
+        PolicyDataSourcesComponent,
         PolicyApiConfigDialogComponent,
         ProgressTrackerComponent,
         RecordControllerComponent,

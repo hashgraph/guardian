@@ -114,12 +114,14 @@ describe('external connections handlers', () => {
                 { id: 'p2', name: 'Published', status: 'PUBLISH', owner: 'did:b', ownerId: 'user-b', config: withDataSource('verra') },
                 { id: 'p3', name: 'Other', status: 'PUBLISH', owner: 'did:b', ownerId: 'user-b', config: withDataSource('other') },
             ];
+            // data sources exist in policies only (D22): a tool or module that has them is not a user
             db.sink.find.PolicyTool = [{ id: 't1', name: 'Tool', status: 'DRAFT', owner: 'did:a', config: withDataSource('verra') }];
+            db.sink.find.PolicyModule = [{ id: 'm1', name: 'Module', status: 'DRAFT', owner: 'did:a', config: withDataSource('verra') }];
         };
         it('lists connections with the policies that use them, published first, without owner ids', async () => {
             setup();
             const r = await handlers[MessageAPI.GET_CONNECTIONS]({ user });
-            assert.deepEqual(r.body[0].usedBy.map(u => u.id), ['p2', 'p1', 't1']);
+            assert.deepEqual(r.body[0].usedBy.map(u => u.id), ['p2', 'p1']);
             assert.equal(JSON.stringify(r.body).includes('user-a'), false);
         });
         it('deletes without blocking, overwrites the key and notifies the policy owners', async () => {
@@ -127,14 +129,14 @@ describe('external connections handlers', () => {
             secrets['apikey/connections/verra'] = { key: 'SECRET-KEY', baseUrl: 'https://x', auth: input().auth };
             const r = await handlers[MessageAPI.DELETE_CONNECTION]({ user, name: 'verra' });
             assert.equal(r.type, 'response');
-            assert.equal(r.body.usedBy.length, 3);
+            assert.equal(r.body.usedBy.length, 2);
             assert.equal(db.sink.removed.length, 1);
             assert.equal(secrets['apikey/connections/verra'].key, '');
             assert.deepEqual(notifications.map(n => n.userId).sort(), ['user-a', 'user-b']);
             assert.match(notifications.find(n => n.userId === 'user-b').message, /Published/);
             assert.match(notifications[0].title, /verra/);
         });
-        it('only asks tools and modules for fields they have', async () => {
+        it('reads policies only and asks them for the fields it needs', async () => {
             setup();
             const seen = {};
             for (const entity of ['Policy', 'PolicyTool', 'PolicyModule']) {
@@ -143,8 +145,8 @@ describe('external connections handlers', () => {
             const r = await handlers[MessageAPI.GET_CONNECTIONS]({ user });
             assert.equal(r.type, 'response');
             assert.ok(seen.Policy.includes('ownerId'));
-            assert.equal(seen.PolicyTool.includes('ownerId'), false);
-            assert.equal(seen.PolicyModule.includes('ownerId'), false);
+            assert.equal(seen.PolicyTool, undefined);
+            assert.equal(seen.PolicyModule, undefined);
         });
         it('deletes a connection nobody uses without notifications', async () => {
             db.sink.findOne.ExternalConnection = { id: 'c1', name: 'verra' };

@@ -91,7 +91,7 @@ export interface IExternalConnection {
 }
 
 /**
- * Policy (or tool, module) that uses a connection
+ * Policy that uses a connection
  */
 export interface IExternalConnectionUsage {
     /**
@@ -110,10 +110,6 @@ export interface IExternalConnectionUsage {
      * Owner
      */
     owner?: string;
-    /**
-     * Kind
-     */
-    type?: 'policy' | 'tool' | 'module';
 }
 
 /**

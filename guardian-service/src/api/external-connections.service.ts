@@ -2,8 +2,6 @@ import { ApiResponse } from '../api/helpers/api-response.js';
 import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
 import { ExternalConnection } from '@guardian/common/entity/external-connection';
 import { Policy } from '@guardian/common/entity/policy';
-import { PolicyTool } from '@guardian/common/entity/tool';
-import { PolicyModule } from '@guardian/common/entity/module';
 import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
 import { NotificationHelper } from '@guardian/common/notification/notification-helper';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
@@ -39,11 +37,11 @@ function toDTO(row: ExternalConnection, usedBy?: IExternalConnectionUsage[]): IE
 }
 
 /**
- * Policies, tools and modules that use each connection
+ * Policies that use each connection (data sources exist in policies only, D22)
  */
 async function findUsages(): Promise<Map<string, (IExternalConnectionUsage & { ownerId?: string })[]>> {
     const usages = new Map<string, (IExternalConnectionUsage & { ownerId?: string })[]>();
-    const add = (type: 'policy' | 'tool' | 'module', items: any[]) => {
+    const add = (items: any[]) => {
         for (const item of items) {
             let connections: string[];
             try {
@@ -60,23 +58,14 @@ async function findUsages(): Promise<Map<string, (IExternalConnectionUsage & { o
                     name: item.name,
                     status: item.status,
                     owner: item.owner,
-                    ownerId: item.ownerId,
-                    type
+                    ownerId: item.ownerId
                 });
             }
         }
     };
     // Only the fields that are read. The scan has no filter on the config: data sources are found
-    // by walking it (`findExternalReferences`), wherever they are. Only policies have `ownerId`.
-    const fields = ['id', 'name', 'status', 'owner', 'config'];
-    const [policies, tools, modules] = await Promise.all([
-        new DataBaseHelper(Policy).find({}, { fields: [...fields, 'ownerId'] as any }),
-        new DataBaseHelper(PolicyTool).find({}, { fields: fields as any }),
-        new DataBaseHelper(PolicyModule).find({}, { fields: fields as any })
-    ]);
-    add('policy', policies);
-    add('tool', tools);
-    add('module', modules);
+    // by walking it (`findExternalReferences`), wherever they are.
+    add(await new DataBaseHelper(Policy).find({}, { fields: ['id', 'name', 'status', 'owner', 'config', 'ownerId'] as any }));
     // published first
     const order = (u: IExternalConnectionUsage) => (u.status === 'PUBLISH' ? 0 : 1);
     for (const list of usages.values()) {
@@ -210,7 +199,7 @@ export async function externalConnectionsAPI(logger: PinoLogger): Promise<void> 
 
             const owners = new Map<string, string[]>();
             for (const item of used) {
-                if (item.type === 'policy' && item.ownerId) {
+                if (item.ownerId) {
                     if (!owners.has(item.ownerId)) {
                         owners.set(item.ownerId, []);
                     }
