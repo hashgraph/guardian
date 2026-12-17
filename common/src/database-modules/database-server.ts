@@ -5487,6 +5487,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
         const model = await new DataBaseHelper(Policy).findOne(policyId);
         model.config = data.config;
         model.name = data.name;
+        model.policyTag = data.policyTag;
         model.version = data.version;
         model.description = data.description;
         model.topicDescription = data.topicDescription;
