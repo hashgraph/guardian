@@ -9,7 +9,7 @@ const Locators = {
     path: '#ds-path',
     items: '#ds-items',
     total: '#ds-total',
-    parameterRow: '.ds-main .ds-table tbody tr:not(.ds-options-row)',
+    parameterRow: '.ds-main .ds-params tbody tr:not(.ds-options-row)',
     optionRow: '.ds-option',
     treeKey: '.ds-key',
     status: '.ds-status .pill',

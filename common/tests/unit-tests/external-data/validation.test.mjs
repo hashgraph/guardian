@@ -16,6 +16,15 @@ const policy = (block = {}, sources = [ds()]) => ({
 });
 
 describe('validateExternalData', () => {
+    it('ignores the dataSource option of other blocks, such as "hedera" or "database"', () => {
+        const config = policy();
+        config.children.push(
+            { blockType: 'requestVcDocumentBlock', tag: 'save(hedera)', dataSource: 'hedera' },
+            { blockType: 'requestVcDocumentBlock', tag: 'create(db)', dataSource: 'database' }
+        );
+        assert.deepEqual(validateExternalData(config).errors, []);
+    });
+
     it('accepts a valid policy and lists its connections', () => {
         const r = validateExternalData(policy({ columns: ['projectId'], parameters: { search: { source: 'filter' }, program: { source: 'fixed', value: 'VM0047' } } }));
         assert.deepEqual(r.errors, []);

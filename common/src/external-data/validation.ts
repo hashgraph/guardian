@@ -62,7 +62,7 @@ export function externalDataOutsidePolicy(config: any, root: 'policy' | 'tool' |
  * Checks the data sources of a config and the blocks that use them: the data sources are valid and have
  * unique ids, each reference points to one of them, columns are fields of the data source, bindings name declared
  * parameters and use only values that exist (`fixed`, `filter`).
- * Blocks are found by the shape of their options (`dataSource: "<id>"`), as in `findExternalReferences`.
+ * Only the blocks of `EXTERNAL_DATA_BLOCK_TYPES` are checked: other blocks have a `dataSource` option with another meaning.
  * @param config Config
  */
 export function validateExternalData(config: any): IExternalValidation {
@@ -91,7 +91,8 @@ export function validateExternalData(config: any): IExternalValidation {
             node.forEach(walk);
             return;
         }
-        if (typeof node.dataSource === 'string' && node.dataSource) {
+        // Other blocks have a `dataSource` option of their own (`hedera`, `database`), so only these blocks are checked.
+        if (EXTERNAL_DATA_BLOCK_TYPES.includes(node.blockType) && typeof node.dataSource === 'string' && node.dataSource) {
             checkBlock(node);
         }
         for (const key of Object.keys(node)) {
