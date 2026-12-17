@@ -6,11 +6,8 @@ import { PolicyUser } from '../policy-user.js';
 import { LocationType } from '@guardian/interfaces';
 import { IPolicyGetData } from '@policy-engine/policy-engine.interface.js';
 import {
-    ExternalDataService, errorState, filtersFromQuery, resolveDataSource, sharedExternalDataService, viewFilters
+    ExternalDataService, pageSizeOf, readExternalPage, sharedExternalDataService
 } from '../helpers/external-data-service.js';
-import { ExternalDataError } from '@guardian/common/external-data/errors';
-
-const DEFAULT_PAGE_SIZE = 10;
 
 /**
  * External table block: a table of records read from an external API through a data source
@@ -62,7 +59,7 @@ export class ExternalTableBlock {
             ),
             items: [],
             page: 1,
-            pageSize: this.pageSize(options, query),
+            pageSize: pageSizeOf(options, query),
             total: 0,
             fetchedAt: null,
             error: null,
@@ -72,45 +69,7 @@ export class ExternalTableBlock {
             emptyText: options?.emptyText || ''
         };
 
-        const ds = resolveDataSource(ref, options?.dataSource);
-        if (!ds) {
-            result.error = errorState(new ExternalDataError('invalid-request', 'The data source of the block does not exist'));
-            return result;
-        }
-        const paths = Array.isArray(options.columns) && options.columns.length
-            ? options.columns
-            : (ds.fields || []).map((field) => field.path);
-        result.columns = paths.map((path: string) => ({
-            path,
-            label: (ds.fields || []).find((field) => field.path === path)?.label || path
-        }));
-        result.filters = viewFilters(ds, options.parameters);
-        const page = Number.parseInt(query.page, 10);
-        result.page = Number.isInteger(page) && page > 0 ? page : 1;
-
-        try {
-            const service = this.service ?? sharedExternalDataService();
-            const answer = await service.execute(ds, options.parameters, {
-                filters: filtersFromQuery(query),
-                page: result.page,
-                pageSize: result.pageSize
-            }, { refresh: query.refresh === 'true' || query.refresh === true });
-            const { items, total } = service.project(ds, answer.parsed);
-            result.items = items;
-            result.total = total;
-            result.fetchedAt = answer.fetchedAt;
-        } catch (error) {
-            result.error = errorState(error);
-        }
+        await readExternalPage(this.service ?? sharedExternalDataService(), ref, options, query, result);
         return result;
-    }
-
-    private pageSize(options: any, query: any): number {
-        const wanted = Number.parseInt(query.pageSize, 10);
-        const configured = Number.parseInt(options?.pageSize, 10);
-        if (Number.isInteger(wanted) && wanted > 0) {
-            return wanted;
-        }
-        return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_PAGE_SIZE;
     }
 }

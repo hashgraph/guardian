@@ -126,3 +126,35 @@ export function errorTitle(code: string | null | undefined): string {
             return 'The registry is unavailable';
     }
 }
+
+/**
+ * A row of the field mapping of the lookup addon: a form field filled from a field of the record
+ */
+export interface IMappingRow {
+    field: string;
+    source: string;
+}
+
+/**
+ * Fields of the form that are not mapped yet
+ * @param fields Fields of the form
+ * @param mapping Rows of the mapping
+ */
+export function unmappedFields<T extends { name: string }>(fields: T[], mapping: IMappingRow[] | undefined): T[] {
+    const mapped = new Set((mapping || []).map((row) => row.field));
+    return fields.filter((field) => !mapped.has(field.name));
+}
+
+/**
+ * Adds a row to the mapping. A form field is mapped once.
+ * @param mapping Rows of the mapping
+ * @param field Form field
+ * @param source Field of the record
+ */
+export function addMappingRow(mapping: IMappingRow[] | undefined, field: string, source: string): IMappingRow[] {
+    const rows = (mapping || []).slice();
+    if (field && !rows.some((row) => row.field === field)) {
+        rows.push({ field, source });
+    }
+    return rows;
+}

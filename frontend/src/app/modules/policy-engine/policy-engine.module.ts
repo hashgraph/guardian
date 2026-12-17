@@ -56,6 +56,7 @@ import { ButtonBlockAddonComponent } from './policy-viewer/blocks/button-block-a
 import { DropdownBlockAddonComponent } from './policy-viewer/blocks/dropdown-block-addon/dropdown-block-addon.component';
 import { ExternalTableBlockComponent } from './policy-viewer/blocks/external-table-block/external-table-block.component';
 import { ExternalTableConfigComponent } from './policy-configuration/blocks/main/external-table-config/external-table-config.component';
+import { ExternalLookupConfigComponent } from './policy-configuration/blocks/main/external-lookup-config/external-lookup-config.component';
 import { RequestAddonConfigComponent } from './policy-configuration/blocks/documents/request-addon-config/request-addon-config.component';
 import { RequestDocumentBlockAddonComponent } from './policy-viewer/blocks/request-document-block-addon/request-document-block-addon.component';
 //Viewer
@@ -323,6 +324,7 @@ import { ManageSchemaTemplatesDialog } from './dialogs/manage-schema-templates-d
         DropdownBlockAddonComponent,
         ExternalTableBlockComponent,
         ExternalTableConfigComponent,
+        ExternalLookupConfigComponent,
         RequestAddonConfigComponent,
         RequestDocumentBlockAddonComponent,
         RequestDocumentFormComponent,

@@ -63,6 +63,7 @@ import { GlobalEventsWriterBlockComponent } from "../policy-viewer/blocks/global
 import { IpfsTransformationUIAddonCode } from '../policy-viewer/code/ipfs-transformation-ui-addon';
 import { ExternalTableBlockComponent } from '../policy-viewer/blocks/external-table-block/external-table-block.component';
 import { ExternalTableConfigComponent } from '../policy-configuration/blocks/main/external-table-config/external-table-config.component';
+import { ExternalLookupConfigComponent } from '../policy-configuration/blocks/main/external-lookup-config/external-lookup-config.component';
 
 const Container: IBlockSetting = {
     type: BlockType.Container,
@@ -210,6 +211,16 @@ const ExternalTable: IBlockSetting = {
     code: null
 }
 
+const ExternalLookupAddon: IBlockSetting = {
+    type: BlockType.ExternalLookupAddon,
+    icon: BlockIcons[BlockType.ExternalLookupAddon],
+    group: BlockGroup.Documents,
+    header: BlockHeaders.Addons,
+    factory: null,
+    property: ExternalLookupConfigComponent,
+    code: null
+}
+
 const Action: IBlockSetting = {
     type: BlockType.Action,
     icon: BlockIcons[BlockType.Action],
@@ -323,6 +334,9 @@ const RequestBlockAddon: IBlockSetting = {
     allowedChildren: [{
         type: BlockType.DocumentValidatorBlock,
         group: BlockGroup.UnGrouped,
+    }, {
+        type: BlockType.ExternalLookupAddon,
+        group: BlockGroup.UnGrouped,
     }],
 }
 
@@ -428,6 +442,9 @@ const Request: IBlockSetting = {
         group: BlockGroup.UnGrouped
     }, {
         type: BlockType.DocumentValidatorBlock,
+        group: BlockGroup.UnGrouped
+    }, {
+        type: BlockType.ExternalLookupAddon,
         group: BlockGroup.UnGrouped
     }]
 }
@@ -969,6 +986,7 @@ export default [
     ButtonBlockAddon,
     DropdownBlockAddon,
     ExternalTable,
+    ExternalLookupAddon,
     RequestBlockAddon,
     DataTransformationAddon,
     TransformationButtonBlock,

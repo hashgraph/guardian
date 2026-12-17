@@ -16,6 +16,33 @@ const policy = (block = {}, sources = [ds()]) => ({
 });
 
 describe('validateExternalData', () => {
+    it('allows the lookup addon under a request block and its addon only', () => {
+        const under = (type) => ({
+            blockType: 'interfaceContainerBlock', tag: 'root', externalDataSources: [ds()],
+            children: [{ blockType: type, tag: 'p', children: [{ blockType: 'externalLookupAddon', tag: 'lookup', dataSource: 'ds1' }] }]
+        });
+        assert.deepEqual(validateExternalData(under('requestVcDocumentBlock')).errors, []);
+        assert.deepEqual(validateExternalData(under('requestVcDocumentBlockAddon')).errors, []);
+        assert.deepEqual(validateExternalData(under('interfaceContainerBlock')).errors,
+            ['Block "lookup": the External lookup addon belongs under a Request block']);
+    });
+
+    it('checks the field mapping of a lookup addon', () => {
+        const config = (mapping) => ({
+            blockType: 'interfaceContainerBlock', tag: 'root', externalDataSources: [ds()],
+            children: [{ blockType: 'requestVcDocumentBlock', tag: 'r', children: [
+                { blockType: 'externalLookupAddon', tag: 'lookup', dataSource: 'ds1', mapping }
+            ] }]
+        });
+        assert.deepEqual(validateExternalData(config([{ field: 'verraId', source: 'projectId' }])).errors, []);
+        assert.deepEqual(validateExternalData(config([{ field: 'x', source: 'nope' }])).errors,
+            ['Block "lookup": mapping source "nope" is not a field of data source "Projects"']);
+        assert.deepEqual(validateExternalData(config([{ field: '', source: 'projectId' }])).errors,
+            ['Block "lookup": a mapping row has no form field']);
+        assert.deepEqual(validateExternalData(config([{ field: 'a', source: 'projectId' }, { field: 'a', source: 'name' }])).errors,
+            ['Block "lookup": form field "a" is mapped more than once']);
+    });
+
     it('ignores the dataSource option of other blocks, such as "hedera" or "database"', () => {
         const config = policy();
         config.children.push(

@@ -1,4 +1,4 @@
-import { errorTitle, freeFields, moveColumn, parameterRows, pruneBindings, setBinding, updatedAgo } from './external-block-form';
+import { addMappingRow, errorTitle, freeFields, moveColumn, parameterRows, pruneBindings, setBinding, unmappedFields, updatedAgo } from './external-block-form';
 import { emptyDataSource } from './data-source-form';
 
 describe('external block form', () => {
@@ -60,5 +60,20 @@ describe('external block form', () => {
         expect(errorTitle('connection-missing')).toContain('not connected');
         expect(errorTitle('rate-limited')).toContain('busy');
         expect(errorTitle('something-new')).toContain('unavailable');
+    });
+});
+
+describe('field mapping rows', () => {
+    it('lists the form fields that are not mapped yet', () => {
+        const fields = [{ name: 'verraId' }, { name: 'projectName' }];
+        expect(unmappedFields(fields, [{ field: 'verraId', source: 'projectId' }])).toEqual([{ name: 'projectName' }]);
+        expect(unmappedFields(fields, undefined)).toEqual(fields);
+    });
+
+    it('adds a row once per form field', () => {
+        const rows = addMappingRow([], 'verraId', 'projectId');
+        expect(rows).toEqual([{ field: 'verraId', source: 'projectId' }]);
+        expect(addMappingRow(rows, 'verraId', 'name')).toEqual(rows);
+        expect(addMappingRow(rows, '', 'name')).toEqual(rows);
     });
 });

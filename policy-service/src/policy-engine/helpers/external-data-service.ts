@@ -178,3 +178,76 @@ export function errorState(error: any): { code: string; message: string } {
     }
     return { code: ExternalDataErrorCode.Unavailable, message: 'The request failed' };
 }
+
+const DEFAULT_PAGE_SIZE = 10;
+
+/**
+ * Page size of a request: the one asked for, else the one of the block
+ * @param options Options of the block
+ * @param query Query of the request
+ */
+export function pageSizeOf(options: any, query: any): number {
+    const wanted = Number.parseInt(query?.pageSize, 10);
+    const configured = Number.parseInt(options?.pageSize, 10);
+    if (Number.isInteger(wanted) && wanted > 0) {
+        return wanted;
+    }
+    return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_PAGE_SIZE;
+}
+
+/**
+ * Reads a page of a data source for a block and fills the common part of the answer of `getData`: the columns, the
+ * filters, the page, the items and the total, or the typed error (E11). Shared by the blocks that show records.
+ * @param service Service of requests
+ * @param ref Block reference
+ * @param options Options of the block: `dataSource`, `parameters`, `columns`, `pageSize`
+ * @param query Query of the request
+ * @param result Answer, changed in place
+ */
+export async function readExternalPage(service: ExternalDataService, ref: any, options: any, query: any, result: any): Promise<void> {
+    const ds = resolveDataSource(ref, options?.dataSource);
+    if (!ds) {
+        result.error = errorState(new ExternalDataError('invalid-request', 'The data source of the block does not exist'));
+        return;
+    }
+    const paths = Array.isArray(options.columns) && options.columns.length
+        ? options.columns
+        : (ds.fields || []).map((field) => field.path);
+    result.columns = paths.map((path: string) => ({
+        path,
+        label: (ds.fields || []).find((field) => field.path === path)?.label || path
+    }));
+    result.filters = viewFilters(ds, options.parameters);
+    const page = Number.parseInt(query?.page, 10);
+    result.page = Number.isInteger(page) && page > 0 ? page : 1;
+    try {
+        const answer = await service.execute(ds, options.parameters, {
+            filters: filtersFromQuery(query),
+            page: result.page,
+            pageSize: result.pageSize
+        }, { refresh: query?.refresh === 'true' || query?.refresh === true });
+        const { items, total } = service.project(ds, answer.parsed);
+        result.items = items;
+        result.total = total;
+        result.fetchedAt = answer.fetchedAt;
+    } catch (error) {
+        result.error = errorState(error);
+    }
+}
+
+/**
+ * The lookup addon among the children of a request block, if it has one
+ * @param ref Block reference of the request block
+ */
+export function lookupAddonOf(ref: any): any | null {
+    return (ref?.children || []).find((child: any) => child?.blockType === 'externalLookupAddon') || null;
+}
+
+/**
+ * What a request block tells its form about the lookup addon: only its id, the form asks the addon for the rest
+ * @param ref Block reference of the request block
+ */
+export function lookupInfo(ref: any): { lookup?: { id: string } } {
+    const addon = lookupAddonOf(ref);
+    return addon ? { lookup: { id: addon.uuid } } : {};
+}

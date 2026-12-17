@@ -23,6 +23,11 @@ export interface IExternalValidation {
 export const EXTERNAL_DATA_BLOCK_TYPES = ['externalTableBlock', 'externalLookupAddon'];
 
 /**
+ * Blocks the lookup addon can be a child of
+ */
+const LOOKUP_PARENTS = ['requestVcDocumentBlock', 'requestVcDocumentBlockAddon'];
+
+/**
  * Data sources and their blocks exist in policies only (D22). Finds them where they are not allowed:
  * in a config that is a tool or a module of its own (`root: 'tool' | 'module'`), or, for a policy,
  * under a tool or module block.
@@ -82,14 +87,17 @@ export function validateExternalData(config: any): IExternalValidation {
     }
 
     const seen = new Set<any>();
-    const walk = (node: any) => {
+    const walk = (node: any, parentType?: string) => {
         if (!node || typeof node !== 'object' || seen.has(node)) {
             return;
         }
         seen.add(node);
         if (Array.isArray(node)) {
-            node.forEach(walk);
+            node.forEach((item) => walk(item, parentType));
             return;
+        }
+        if (node.blockType === 'externalLookupAddon' && parentType && !LOOKUP_PARENTS.includes(parentType)) {
+            errors.push(`Block "${node.tag || node.blockType}": the External lookup addon belongs under a Request block`);
         }
         // Other blocks have a `dataSource` option of their own (`hedera`, `database`), so only these blocks are checked.
         if (EXTERNAL_DATA_BLOCK_TYPES.includes(node.blockType) && typeof node.dataSource === 'string' && node.dataSource) {
@@ -97,7 +105,7 @@ export function validateExternalData(config: any): IExternalValidation {
         }
         for (const key of Object.keys(node)) {
             if (key !== 'externalDataSources') {
-                walk(node[key]);
+                walk(node[key], node.blockType || parentType);
             }
         }
     };
@@ -114,6 +122,21 @@ export function validateExternalData(config: any): IExternalValidation {
             for (const column of block.columns) {
                 if (!fields.has(column)) {
                     errors.push(`${label}: column "${column}" is not a field of data source "${ds.name}"`);
+                }
+            }
+        }
+        if (Array.isArray(block.mapping)) {
+            const mapped = new Set<string>();
+            for (const row of block.mapping) {
+                if (!row?.field) {
+                    errors.push(`${label}: a mapping row has no form field`);
+                } else if (mapped.has(row.field)) {
+                    errors.push(`${label}: form field "${row.field}" is mapped more than once`);
+                } else {
+                    mapped.add(row.field);
+                }
+                if (row?.source && !fields.has(row.source)) {
+                    errors.push(`${label}: mapping source "${row.source}" is not a field of data source "${ds.name}"`);
                 }
             }
         }
