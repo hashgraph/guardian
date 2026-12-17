@@ -200,7 +200,7 @@ export class LargePayloadContainer {
         try {
             await JwtServicesValidator.verify(token);
             const payload = jwt.decode(token);
-            return typeof payload === 'object' && payload?.subject === objectID;
+            return typeof payload === 'object' && payload?.payloadId === objectID;
         } catch {
             return false;
         }

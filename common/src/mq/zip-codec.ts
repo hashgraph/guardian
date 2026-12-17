@@ -20,7 +20,7 @@ export async function downloadLargePayload<T>(directLink: string, verifyDownload
             url.username || url.password || !PAYLOAD_ID.test(objectID)) {
             throw new Error('Invalid large payload URL');
         }
-        const token = await JwtServicesValidator.sign(objectID);
+        const token = await JwtServicesValidator.sign(objectID, { payloadId: objectID });
         options.headers = { Authorization: `Bearer ${token}` };
         options.maxRedirects = 0;
     }
