@@ -54,6 +54,7 @@ import { ToolBlock } from './blocks/tool.js';
 import { ExtractDataBlock } from './blocks/extract-data.js';
 import { ButtonBlockAddon } from './blocks/button-block-addon.js';
 import { DropdownBlockAddon } from './blocks/dropdown-block-addon.js';
+import { ExternalTableBlock } from './blocks/external-table-block.js';
 import { RequestVcDocumentBlockAddon } from './blocks/request-vc-document-block-addon.js';
 import { DataTransformationAddon } from './blocks/data-transformation-addon.js';
 import { TransformationButtonBlock } from './blocks/transformation-button-block.js';
@@ -116,6 +117,7 @@ export const validators = [
     ExtractDataBlock,
     ButtonBlockAddon,
     DropdownBlockAddon,
+    ExternalTableBlock,
     RequestVcDocumentBlockAddon,
     DataTransformationAddon,
     HttpRequestUIAddon,

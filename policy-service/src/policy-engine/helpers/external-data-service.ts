@@ -1,4 +1,5 @@
-import { WorkerTaskType, IExternalBindings, IExternalDataSource } from '@guardian/interfaces';
+import { WorkerTaskType, IExternalBindings, IExternalDataSource, ExternalDataErrorCode } from '@guardian/interfaces';
+import { ExternalDataError } from '@guardian/common/external-data/errors';
 import { Workers } from '@guardian/common/helpers/workers';
 import { executeExternalRequest, assertSuccessful, ExternalSender, IExternalResult } from '@guardian/common/external-data/execute';
 import { buildRequest, descriptorKey, IRequestInput } from '@guardian/common/external-data/request';
@@ -102,4 +103,78 @@ export class ExternalDataService {
             this.cache.delete(this.cache.keys().next().value);
         }
     }
+}
+
+let shared: ExternalDataService | null = null;
+
+/**
+ * The service of this policy process. Blocks share it, so that the cache is shared and refresh has something to skip.
+ */
+export function sharedExternalDataService(): ExternalDataService {
+    return shared || (shared = new ExternalDataService());
+}
+
+/**
+ * A filter a block shows to users
+ */
+export interface IExternalFilter {
+    name: string;
+    label: string;
+    type: string;
+    minLength?: number;
+    options?: { value: string; label: string }[];
+}
+
+/**
+ * The parameters of a data source that a block shows as filters: the ones the block binds as `filter`, and the ones
+ * it does not bind that the data source itself marks as filters (E6)
+ * @param ds Data source
+ * @param bindings Block bindings
+ */
+export function viewFilters(ds: IExternalDataSource, bindings: IExternalBindings | null | undefined): IExternalFilter[] {
+    const filters: IExternalFilter[] = [];
+    for (const parameter of ds.parameters || []) {
+        const source = bindings?.[parameter.name]?.source ?? parameter.mode;
+        if (source === 'filter') {
+            filters.push({
+                name: parameter.name,
+                label: parameter.label || parameter.name,
+                type: parameter.type || 'text',
+                minLength: parameter.minLength,
+                options: parameter.options
+            });
+        }
+    }
+    return filters;
+}
+
+/**
+ * Reads the filter values of a request: `filter.<name>=value`, or `filter[name]=value` parsed to an object
+ * @param query Query of the request
+ */
+export function filtersFromQuery(query: any): { [name: string]: string } {
+    const filters: { [name: string]: string } = {};
+    for (const key of Object.keys(query || {})) {
+        if (key.startsWith('filter.')) {
+            filters[key.slice('filter.'.length)] = query[key];
+        }
+    }
+    if (query?.filter && typeof query.filter === 'object') {
+        for (const key of Object.keys(query.filter)) {
+            filters[key] = query.filter[key];
+        }
+    }
+    return filters;
+}
+
+/**
+ * The typed state of an error for the browser (E11). Anything that is not a typed error is `unavailable`,
+ * and its text is not passed on.
+ * @param error Error
+ */
+export function errorState(error: any): { code: string; message: string } {
+    if (error instanceof ExternalDataError) {
+        return { code: error.code, message: error.message };
+    }
+    return { code: ExternalDataErrorCode.Unavailable, message: 'The request failed' };
 }

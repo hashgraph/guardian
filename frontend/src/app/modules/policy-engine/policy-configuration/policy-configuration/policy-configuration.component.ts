@@ -1,3 +1,4 @@
+import { libraryBlocks } from '../../services/policy-only-blocks';
 import { CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectorRef, Component, HostListener, Inject, OnInit, ViewChild } from '@angular/core';
 import { CodemirrorComponent } from '@ctrl/ngx-codemirror';
@@ -1003,7 +1004,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private updateComponents() {
         const all = this.registeredService.getAll();
-        this._allBlocks = all.filter((block: any) => !block?.deprecated);
+        this._allBlocks = libraryBlocks(all, this.rootType).filter((block: any) => !block?.deprecated);
         this.componentsList.favorites = [];
         this.componentsList.uiComponents = [];
         this.componentsList.serverBlocks = [];

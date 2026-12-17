@@ -1,0 +1,129 @@
+@if (properties) {
+  <table class="properties external-table-properties" [attr.readonly]="readonly">
+    <colgroup><col class="col-toggle"><col class="col-name"><col class="col-value"></colgroup>
+
+    <tr class="propHeader" (click)="onHide(propHidden, 'source')">
+      <td class="propRowCol"></td>
+      <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.source">
+        <i class="pi pi-chevron-down chevron-icon"></i>
+        <span>Data source</span>
+      </td>
+      <td class="propHeaderCell"></td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.source">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Data source</td>
+      <td class="propRowCell">
+        <select class="prop-input" id="ext-data-source" [(ngModel)]="properties.dataSource" [disabled]="readonly" (change)="onDataSource()">
+          <option value="">Not selected</option>
+          @for (ds of dataSources; track ds.id) {
+            <option [value]="ds.id">{{ ds.name }}</option>
+          }
+        </select>
+        @if (missing) {
+          <div class="ext-warning">The selected data source no longer exists in the policy.</div>
+        } @else if (!dataSources.length) {
+          <div class="ext-hint">The policy has no data sources yet. Add one in Policy details – Data sources.</div>
+        } @else {
+          <div class="ext-hint">Data sources are edited in Policy details – Data sources.</div>
+        }
+      </td>
+    </tr>
+
+    @if (dataSource) {
+      <tr class="propHeader" (click)="onHide(propHidden, 'parameters')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.parameters">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Parameters</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      @for (row of rows; track row.name) {
+        <tr class="propRow" [attr.collapse]="propHidden.parameters">
+          <td class="propRowCol"></td>
+          <td class="propRowCell cellName">{{ row.label }}</td>
+          <td class="propRowCell">
+            <select class="prop-input" [id]="'ext-mode-' + row.name" [ngModel]="row.mode" [disabled]="readonly" (ngModelChange)="onMode(row, $event)">
+              @for (option of modeOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (row.mode === 'fixed') {
+              <input class="prop-input" [id]="'ext-value-' + row.name" placeholder="Value" [(ngModel)]="row.value" [readonly]="readonly" (blur)="onValue(row)">
+            }
+          </td>
+        </tr>
+      }
+
+      <tr class="propHeader" (click)="onHide(propHidden, 'columns')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.columns">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Columns</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      <tr class="propRow" [attr.collapse]="propHidden.columns">
+        <td class="propRowCol"></td>
+        <td class="propRowCell cellName">Columns</td>
+        <td class="propRowCell">
+          <div class="ext-columns">
+            @for (path of properties.columns; track path; let i = $index) {
+              <div class="ext-column">
+                <span>{{ labelOf(path) }}</span>
+                @if (!readonly) {
+                  <button type="button" title="Move up" (click)="moveColumn(i, -1)"><i class="pi pi-arrow-up"></i></button>
+                  <button type="button" title="Move down" (click)="moveColumn(i, 1)"><i class="pi pi-arrow-down"></i></button>
+                  <button type="button" title="Remove" (click)="removeColumn(i)"><i class="pi pi-times"></i></button>
+                }
+              </div>
+            }
+          </div>
+          @if (!properties.columns.length) {
+            <div class="ext-hint">All fields of the data source are shown.</div>
+          }
+          @if (!readonly && freeFields.length) {
+            <select class="prop-input" id="ext-add-column" #add (change)="addColumn(add.value); add.value = ''">
+              <option value="">Add a column</option>
+              @for (field of freeFields; track field.path) {
+                <option [value]="field.path">{{ field.label }}</option>
+              }
+            </select>
+          }
+        </td>
+      </tr>
+    }
+
+    <tr class="propHeader" (click)="onHide(propHidden, 'ui')">
+      <td class="propRowCol"></td>
+      <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.ui">
+        <i class="pi pi-chevron-down chevron-icon"></i>
+        <span>UI</span>
+      </td>
+      <td class="propHeaderCell"></td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Page size</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-page-size" type="number" min="1" [(ngModel)]="properties.pageSize" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Refresh button</td>
+      <td class="propRowCell">
+        <input type="checkbox" id="ext-refresh" [(ngModel)]="properties.showRefresh" [disabled]="readonly" (change)="onSave()">
+        <label for="ext-refresh">Show the refresh button</label>
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Empty state text</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-empty-text" [(ngModel)]="properties.emptyText" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+  </table>
+}

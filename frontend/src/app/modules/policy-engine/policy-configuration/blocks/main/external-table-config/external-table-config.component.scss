@@ -1,0 +1,41 @@
+.properties .propHeader .ext-section-header {
+    gap: 4px !important;
+}
+
+.ext-hint {
+    font-size: 12px;
+    color: var(--guardian-secondary-font-color, #848FA9);
+    padding: 4px 0;
+}
+
+.ext-warning {
+    font-size: 12px;
+    color: #9a6200;
+    padding: 4px 0;
+}
+
+.ext-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ext-column {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    span {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    button {
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        color: inherit;
+    }
+}

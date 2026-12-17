@@ -1,0 +1,84 @@
+<div class="content" [hidden]="!isActive" [attr.readonly-block]="readonly">
+  @if (data) {
+    <div class="pv-table-card et-card">
+      @if (filters.length || (data.showRefresh && !error)) {
+        <div class="et-filters">
+          @for (filter of filters; track filter.name) {
+            <div class="et-filter">
+              <label [for]="'et-' + id + '-' + filter.name">{{ filter.label }}</label>
+              @if (filter.type === 'select') {
+                <select [id]="'et-' + id + '-' + filter.name" class="et-input" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterChange()">
+                  <option value="">Not selected</option>
+                  @for (option of filter.options || []; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              } @else if (filter.type === 'date') {
+                <input [id]="'et-' + id + '-' + filter.name" class="et-input" type="date" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterChange()"/>
+              } @else {
+                <input [id]="'et-' + id + '-' + filter.name" class="et-input" type="text" autocomplete="off" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterInput()"/>
+              }
+            </div>
+          }
+          <div class="et-sync">
+            @if (updated) {
+              <span class="et-updated">{{ updated }}</span>
+            }
+            @if (data.showRefresh) {
+              <button type="button" class="et-refresh" (click)="refresh()" [disabled]="loading">
+                <i class="pi pi-refresh" aria-hidden="true"></i> Refresh
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @if (error) {
+        <div class="pv-state pv-state--error et-error" role="alert">
+          <div class="pv-state__icon"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i></div>
+          <div class="pv-state__title">{{ errorTitle }}</div>
+          @if (error.code !== 'unauthorized' && error.code !== 'unavailable') {
+            <div class="pv-state__text">{{ error.message }}</div>
+          }
+          <button type="button" class="et-refresh" (click)="refresh()">Try again</button>
+        </div>
+      } @else if (!items.length) {
+        <div class="pv-empty">
+          <div class="pv-empty__icon"><i class="pi pi-inbox" aria-hidden="true"></i></div>
+          <div class="pv-empty__title">{{ data.emptyText || 'No records found' }}</div>
+        </div>
+      } @else {
+        <div class="table-container">
+          <p-table [value]="items" class="table no-hover" [rowHover]="false" [selectionMode]="null" [responsiveLayout]="'scroll'">
+            <ng-template pTemplate="header">
+              <tr>
+                @for (column of columns; track column.path) {
+                  <th>{{ column.label }}</th>
+                }
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr>
+                @for (column of columns; track column.path) {
+                  <td>{{ item.fields[column.path] }}</td>
+                }
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+        <div class="et-foot">
+          <span>{{ from }}–{{ to }} of {{ data.total }}</span>
+          <div class="et-pager">
+            <button type="button" class="et-refresh" (click)="previous()" [disabled]="page <= 1 || loading">Previous</button>
+            <button type="button" class="et-refresh" (click)="next()" [disabled]="!hasNext || loading">Next</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (loading && !data) {
+  <div class="loading">
+    <div class="preloader-image preloader-image-l-size"></div>
+  </div>
+}

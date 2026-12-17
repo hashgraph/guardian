@@ -14,6 +14,7 @@ BlockIcons[BlockType.DropdownBlockAddon] = 'list';
 BlockIcons[BlockType.Switch] = 'sliders-h';
 BlockIcons[BlockType.HttpRequest] = 'globe';
 BlockIcons[BlockType.DocumentsViewer] = 'table';
+BlockIcons[BlockType.ExternalTableBlock] = 'cloud';
 BlockIcons[BlockType.Request] = 'file';
 BlockIcons[BlockType.RequestBlockAddon] = 'file';
 BlockIcons[BlockType.Upload] = 'upload';
