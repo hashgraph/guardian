@@ -4336,9 +4336,16 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
                             ? JSON.parse(data.schema.document) : data.schema.document;
                         subSchema.arrayDependencies = loaded.arrayDependencies;
                     }
-                    if (!subSchema.fields?.length) {
+                    const seededWithoutConditions = !subSchema.conditions?.length && !!loaded.conditions?.length
+                        && !this.dirtySchemaIds.has(id);
+                    if (!subSchema.fields?.length || seededWithoutConditions) {
+                        const previousFields = subSchema.fields;
                         subSchema.fields = loaded.fields;
                         subSchema.conditions = loaded.conditions;
+                        const selected = this.selectedField;
+                        if (selected && previousFields?.includes(selected)) {
+                            this.selectedField = subSchema.fields.find(f => f.name === selected.name) ?? null;
+                        }
                     }
                     if (subSchema.iri) { this._subSchemasByIri.set(subSchema.iri, subSchema); }
                     const referencedSchemas = new Set(Object.keys(subSchema.document?.$defs || {}));
