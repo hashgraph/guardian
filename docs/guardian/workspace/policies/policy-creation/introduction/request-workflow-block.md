@@ -145,6 +145,12 @@ Choose the **Preset Schema** first. The **Preset conditions** section then lists
 Make a field that a condition can hide optional in its schema, and use **Required** to demand it while it is shown. A required field is also required by any other check of the stored document, such as a plain schema validation outside the request block, and a document that hides it would fail there.
 {% endhint %}
 
+### External lookup
+
+The [externalLookupAddon](external-lookup-addon.md) (**External lookup**) can be placed under the block in a policy. It is not available when the block is inside a tool or module. When it is, a new document starts with the lookup step of the form, where the user copies a record from an external registry into the form. See [Fill a Request Form from an External Record](../../external-data-sources/fill-a-request-form-from-an-external-record.md).
+
+The block's `GET` response has `lookup.id` when the block has the addon.
+
 ### Events
 
 | Property Name | Name in JSON | Property Value                                                    | Value in JSON                          | Description                                                                                                                     |

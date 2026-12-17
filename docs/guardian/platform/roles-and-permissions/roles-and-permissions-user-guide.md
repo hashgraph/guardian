@@ -14,6 +14,7 @@ Roles and permissions allow for precise configuration of user access rights to G
 * _**TOKENS\_TOKEN\_EXECUTE**_ – Controls access to viewing tokens (balance, associate, disassociate)
 * _**POLICIES\_POLICY\_MANAGE**_ – Controls access to running policy as an OWNER.
 * _**TOKENS\_TOKEN\_MANAGE**_ – Controls access to managing tokens (balance, grant-kyc, freeze, unfreeze)
+* _**SETTINGS\_CONNECTIONS\_READ**_, _**SETTINGS\_CONNECTIONS\_CREATE**_, _**SETTINGS\_CONNECTIONS\_UPDATE**_ and _**SETTINGS\_CONNECTIONS\_DELETE**_ – Control access to [external connections](../external-connections/README.md): list them and choose one in a data source, create them, edit them, replace the key and test them, and delete them. All four are granted to every Standard Registry by default. `SETTINGS_CONNECTIONS_READ` is also needed to use **Try it** in a data source: a role that edits policies but cannot read connections cannot use it. See the [External Connections Reference](../external-connections/external-connections-reference.md).
 
 ## **1. Managing roles**
 
