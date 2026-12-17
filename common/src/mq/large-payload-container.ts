@@ -4,6 +4,14 @@ import { hostname } from 'node:os';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
 import { Singleton } from '../decorators/singleton.js';
 
+const UNFETCHED_PAYLOAD_TTL = 5 * 60 * 1000;
+const FETCHED_PAYLOAD_TTL = 60 * 1000;
+
+interface StoredPayload {
+    body: Buffer | Uint8Array;
+    unfetchedTimer?: NodeJS.Timeout;
+}
+
 /**
  * Large objects container
  */
@@ -33,7 +41,7 @@ export class LargePayloadContainer {
      * Objects map
      * @private
      */
-    private readonly objectsMap: Map<string, Buffer | Uint8Array>;
+    private readonly objectsMap: Map<string, StoredPayload>;
 
     /**
      * Protocol
@@ -109,20 +117,22 @@ export class LargePayloadContainer {
         }
         const requestListener: http.RequestListener = (req, res) => {
             const objectID = this.parseObjectId(req);
-            const buf = objectID && this.objectsMap.get(objectID);
-            if (!buf) {
+            const payload = objectID && this.objectsMap.get(objectID);
+            if (!payload) {
                 res.writeHead(404, { 'Content-Type': 'text/plain' });
                 res.end('Not Found');
                 return;
             }
-            setTimeout(() => {
-                this.objectsMap.delete(objectID);
-            }, 60 * 1000);
+            if (payload.unfetchedTimer) {
+                clearTimeout(payload.unfetchedTimer);
+                payload.unfetchedTimer = undefined;
+                this.expireObject(objectID, FETCHED_PAYLOAD_TTL);
+            }
             res.writeHead(200, {
                 'Content-Type': 'application/octet-stream',
-                'Content-Length': String(buf.byteLength)
+                'Content-Length': String(payload.body.byteLength)
             });
-            res.end(buf);
+            res.end(payload.body);
         };
 
         let s: http.Server | https.Server;
@@ -163,8 +173,13 @@ export class LargePayloadContainer {
      */
     public addObject(o: Buffer | Uint8Array): URL {
         const objectID = GenerateUUIDv4();
-        this.objectsMap.set(objectID, o);
+        const unfetchedTimer = this.expireObject(objectID, UNFETCHED_PAYLOAD_TTL);
+        this.objectsMap.set(objectID, { body: o, unfetchedTimer });
         return new URL(`/${objectID}`, `${this.PROTOCOL}://${this.DOMAIN}:${this.PORT}`);
+    }
+
+    private expireObject(objectID: string, ttl: number): NodeJS.Timeout {
+        return setTimeout(() => this.objectsMap.delete(objectID), ttl).unref();
     }
 
     /**
