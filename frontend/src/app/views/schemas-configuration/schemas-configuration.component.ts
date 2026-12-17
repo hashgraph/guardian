@@ -3299,6 +3299,12 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
         return !!this.selectedField && !this.isDrilling && this.selectedSchema?.entity === SchemaEntity.EVC;
     }
 
+    /** Explains why Private is missing for a field of a drilled sub-schema under an Encrypted VC. */
+    public get showNestedPrivateHint(): boolean {
+        return !!this.selectedField && this.isDrilling
+            && [this.selectedSchema, this.drilledSchema].some(s => s?.entity === SchemaEntity.EVC);
+    }
+
     /**
      * True when the field type has no Parameter value at all. Otherwise the control that edits it
      * carries the label "Parameter: <name>".

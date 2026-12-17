@@ -1618,7 +1618,7 @@
                             }
                         }
 
-                        @if (selectedFieldCanBeArray || selectedFieldCanBeUpdatable || selectedFieldCanBePrivate) {
+                        @if (selectedFieldCanBeArray || selectedFieldCanBeUpdatable || selectedFieldCanBePrivate || showNestedPrivateHint) {
                             <div class="sc-rp-divider"></div>
                             <div class="sc-rp-label">Other</div>
                             <div class="sc-check-list">
@@ -1652,6 +1652,15 @@
                                         <div class="sc-check-desc">
                                             <strong>Private field</strong>
                                             <span>Value is stored encrypted</span>
+                                        </div>
+                                    </div>
+                                }
+                                @if (showNestedPrivateHint) {
+                                    <div class="sc-check-item">
+                                        <i class="pi pi-info-circle"></i>
+                                        <div class="sc-check-desc">
+                                            <strong>Private field</strong>
+                                            <span>Not available for sub-schema fields. To hide this whole object, mark the root schema field that contains it as Private.</span>
                                         </div>
                                     </div>
                                 }
