@@ -34,13 +34,13 @@
 
   <rect class="key" x="330" y="135" width="300" height="95" rx="8"/>
   <text class="title" x="480" y="161" text-anchor="middle">DID root key  #did-root-key</text>
-  <text class="how" x="480" y="183" text-anchor="middle">same key bytes as the account key</text>
+  <text class="how" x="480" y="183" text-anchor="middle">Ed25519: account key; ECDSA: derived key</text>
   <text class="id" x="480" y="203" text-anchor="middle">Ed25519VerificationKey2018</text>
-  <text class="text" x="480" y="221" text-anchor="middle">DID id = base58(SHA-256(public key))</text>
+  <text class="text" x="480" y="221" text-anchor="middle">DID id = base58(SHA-256(DID public key))</text>
 
   <rect class="key" x="330" y="250" width="300" height="95" rx="8"/>
   <text class="title" x="480" y="276" text-anchor="middle">BBS key  #did-root-key-bbs</text>
-  <text class="how" x="480" y="298" text-anchor="middle">derived: seed = account key (DER)</text>
+  <text class="how" x="480" y="298" text-anchor="middle">derived: seed = DID root key (DER)</text>
   <text class="id" x="480" y="318" text-anchor="middle">Bls12381G2Key2020</text>
   <text class="text" x="480" y="336" text-anchor="middle">BLS12-381 G2 key pair</text>
 

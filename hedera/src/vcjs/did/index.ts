@@ -2,6 +2,7 @@ export * from './common-did.js';
 export * from './common-did-document.js';
 export * from './hedera-did.js';
 export * from './hedera-did-document.js';
+export * from './did-root-key.js';
 export * from './types/did-document.js';
 export * from './types/did-document-properties.js';
 export * from './types/service-properties.js';
