@@ -1627,7 +1627,7 @@ export class PolicyConfigurationComponent implements OnInit {
         } catch (error: any) {
             this.errors = [error?.message || String(error)];
         } finally {
-            this.hideLoadingWhenReady(type);
+            this.hideLoadingWhenReady(this.currentView);
         }
     }
 
@@ -1645,24 +1645,18 @@ export class PolicyConfigurationComponent implements OnInit {
         requestAnimationFrame(() => this.hideLoadingWhenReady(type, tries + 1));
     }
 
-    private getCodeScrollEl(): HTMLElement | null {
-        const wrapper = this.codeEditor?.codeMirror?.getWrapperElement() as HTMLElement | undefined;
-        return (wrapper?.closest('.pc-tabs-content') as HTMLElement) || null;
-    }
-
     private saveCodeViewPosition(view: string): void {
-        const el = this.getCodeScrollEl();
-        if ((view === 'json' || view === 'yaml') && el) {
-            this.codeViewPosition[view] = { left: el.scrollLeft, top: el.scrollTop };
+        const editor = this.codeEditor?.codeMirror;
+        if ((view === 'json' || view === 'yaml') && editor) {
+            const { left, top } = editor.getScrollInfo();
+            this.codeViewPosition[view] = { left, top };
         }
     }
 
     private restoreCodeViewPosition(view: string): void {
-        const el = this.getCodeScrollEl();
         const pos = this.codeViewPosition[view];
-        if ((view === 'json' || view === 'yaml') && el && pos) {
-            el.scrollTop = pos.top;
-            el.scrollLeft = pos.left;
+        if (pos) {
+            this.codeEditor?.codeMirror?.scrollTo(pos.left, pos.top);
         }
     }
 

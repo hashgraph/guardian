@@ -66,6 +66,7 @@ const L = {
     validation: "div[title='Validation']",
     errorCount: '.error-count',
     jsonContainer: '.textarea-code',
+    codeEditor: '.pc-tabs-content > .textarea-code .CodeMirror',
     treeContainer: '.tree-container',
     componentsContainer: '.components-container:not(:hidden)',
     componentBtn: '.component-btn',
@@ -702,6 +703,15 @@ export class PoliciesPage {
 
     verifyIfContainerJsonIsDisplayed() {
         cy.get(L.jsonContainer).should('be.visible');
+    }
+
+    verifyCodeEditorFitsPanel(format) {
+        cy.get(L.viewSegmentItem).contains(format).should('have.class', 'active');
+        cy.get(L.loadingOverlay, { timeout: TIMEOUTS.backend }).should('not.exist');
+        cy.get(L.codeEditor).should('be.visible').and(($editor) => {
+            const panel = $editor.closest('.pc-tabs-content');
+            expect($editor.height()).to.be.closeTo(panel.height(), 1);
+        });
     }
 
     verifyIfTreeContainerIsDisplayed() {

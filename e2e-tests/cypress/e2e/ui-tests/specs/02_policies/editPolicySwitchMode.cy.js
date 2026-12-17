@@ -19,7 +19,7 @@ context('Edit Policy. Switch mode flow', { tags: ['ui', 'ui-all', 'all'] }, () =
         policiesPage.openPoliciesTab();
     });
 
-    it('Verify if it possible to switch to json mode', () => {
+    it('Keeps the JSON and YAML editors within the policy panel', () => {
         policiesPage.createPolicy();
         policiesPage.fillNewPolicyForm(name);
         policiesPage.backToPoliciesList();
@@ -28,6 +28,9 @@ context('Edit Policy. Switch mode flow', { tags: ['ui', 'ui-all', 'all'] }, () =
         policiesPage.switchView('Tree');
         policiesPage.switchView('JSON');
         policiesPage.verifyIfContainerJsonIsDisplayed();
+        policiesPage.verifyCodeEditorFitsPanel('JSON');
+        policiesPage.switchView('YAML');
+        policiesPage.verifyCodeEditorFitsPanel('YAML');
     });
 
     it('Verify if it possible to switch to tree mode', () => {

@@ -317,18 +317,15 @@
     background-size: 24px 24px;
 }
 
+// Keep scrolling inside CodeMirror. An auto-height editor renders every policy line.
 .textarea-code {
-    position: absolute;
-    left: 0px;
-    top: 0px;
-    bottom: 0px;
-    right: 0px;
-    resize: none;
-    overflow: scroll;
-    width: 100%;
-    margin: 0px;
-    border: none;
-    padding: 0;
+    height: 100%;
+    overflow: hidden;
+
+    ngx-codemirror {
+        display: block;
+        height: 100%;
+    }
 }
 
 .right-toolbar {
