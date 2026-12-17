@@ -1,4 +1,4 @@
-# DLT Earth Methodology Bounty Program
+# DLT Earth Methodology Bounty Programme
 
 Methodologies of the [DLT Earth Methodologies Bounty Programme](https://www.dltearth.com/bounty-programme), grouped by standard body.
 
