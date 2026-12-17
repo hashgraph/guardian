@@ -2,7 +2,9 @@ import http from 'node:http'
 import https from 'node:https'
 import { hostname } from 'node:os';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
+import jwt from 'jsonwebtoken';
 import { Singleton } from '../decorators/singleton.js';
+import { JwtServicesValidator } from '../security/jwt-services-validator.js';
 
 const UNFETCHED_PAYLOAD_TTL = 5 * 60 * 1000;
 const FETCHED_PAYLOAD_TTL = 60 * 1000;
@@ -115,8 +117,13 @@ export class LargePayloadContainer {
         if (this.started) {
             return;
         }
-        const requestListener: http.RequestListener = (req, res) => {
+        const requestListener: http.RequestListener = async (req, res) => {
             const objectID = this.parseObjectId(req);
+            if (objectID && this.objectsMap.has(objectID) && !await this.authorizeDownload(req, objectID)) {
+                res.writeHead(401, { 'Content-Type': 'text/plain' });
+                res.end('Unauthorized');
+                return;
+            }
             const payload = objectID && this.objectsMap.get(objectID);
             if (!payload) {
                 res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -180,6 +187,23 @@ export class LargePayloadContainer {
 
     private expireObject(objectID: string, ttl: number): NodeJS.Timeout {
         return setTimeout(() => this.objectsMap.delete(objectID), ttl).unref();
+    }
+
+    private async authorizeDownload(req: http.IncomingMessage, objectID: string): Promise<boolean> {
+        if (process.env.QM_VERIFICATION === 'false') {
+            return true;
+        }
+        const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+        if (!token) {
+            return false;
+        }
+        try {
+            await JwtServicesValidator.verify(token);
+            const payload = jwt.decode(token);
+            return typeof payload === 'object' && payload?.subject === objectID;
+        } catch {
+            return false;
+        }
     }
 
     /**
