@@ -148,12 +148,15 @@
     let rvsDecayFactor = 1; // Π(1 − RVS,n)
     let rnDecayFactor = 1;  // Π(1 − RN,n)
     stages.forEach(function (stage) {
+        if (!stage || typeof stage !== 'object') {
+            throw new Error('baseline stage entries must be objects');
+        }
         const rvs = stage.volatileSolidsReductionFraction !== undefined ? stage.volatileSolidsReductionFraction : 0;
         const rn = stage.relativeNitrogenReduction !== undefined ? stage.relativeNitrogenReduction : 0;
-        if (rvs < 0 || rvs > 1) {
+        if (typeof rvs !== 'number' || !isFinite(rvs) || rvs < 0 || rvs > 1) {
             throw new Error('volatileSolidsReductionFraction must be within [0, 1]');
         }
-        if (rn < 0 || rn > 1) {
+        if (typeof rn !== 'number' || !isFinite(rn) || rn < 0 || rn > 1) {
             throw new Error('relativeNitrogenReduction must be within [0, 1]');
         }
         rvsDecayFactor *= (1 - rvs);
@@ -177,9 +180,31 @@
     // LEBL,N2O,y = GWP_N2O × CF_N2O-N,N × 1/1000 × (LEN2O,land,y + LEN2O,runoff,y + LEN2O,vol,y)
     const leblN2o = gwpN2o * n2oNToN2o * (1 / 1000) * (len2oLand + len2oRunoff + len2oVol);
 
-    // Project leakage N2O uses the same structure with project-specific inputs
-    // For simplicity, we use the same values as baseline unless project-specific inputs are provided
-    const lepjN2o = leblN2o; // TODO: implement project-specific inputs if needed
+    // ---- Project leakage N2O (LEPJ,N2O,y, Eqs 24-26 with project inputs) ----
+    // Optional overrides under leakageActivity; each falls back to the
+    // baseline value, preserving LEPJ = LEBL when none are supplied.
+    let rnDecayFactorPj = rnDecayFactor;
+    if (leakage.projectStages !== undefined) {
+        if (!Array.isArray(leakage.projectStages) || leakage.projectStages.length < 1) {
+            throw new Error('leakageActivity.projectStages must be a non-empty array when supplied');
+        }
+        rnDecayFactorPj = 1;
+        leakage.projectStages.forEach(function (stage) {
+            if (!stage || typeof stage !== 'object') {
+                throw new Error('leakageActivity.projectStages entries must be objects');
+            }
+            const rn = stage.relativeNitrogenReduction !== undefined ? stage.relativeNitrogenReduction : 0;
+            if (typeof rn !== 'number' || !(rn >= 0 && rn <= 1)) {
+                throw new Error('leakageActivity.projectStages.relativeNitrogenReduction must be within [0, 1]');
+            }
+            rnDecayFactorPj *= (1 - rn);
+        });
+    }
+    const totalNitrogenExcretionKgPj = leakage.projectTotalNitrogenExcretionKg !== undefined ? leakage.projectTotalNitrogenExcretionKg : totalNitrogenExcretionKg;
+    if (typeof totalNitrogenExcretionKgPj !== 'number' || !isFinite(totalNitrogenExcretionKgPj) || !(totalNitrogenExcretionKgPj >= 0)) {
+        throw new Error('leakageActivity.projectTotalNitrogenExcretionKg must be a finite number >= 0');
+    }
+    const lepjN2o = gwpN2o * n2oNToN2o * (1 / 1000) * (ef1 * rnDecayFactorPj * totalNitrogenExcretionKgPj + ef5 * fLeach * rnDecayFactorPj * totalNitrogenExcretionKgPj + ef4 * rnDecayFactorPj * fGasm * totalNitrogenExcretionKgPj);
 
     // ---- Leakage CH4 (baseline and project) ----
     // LEBL,CH4,y = GWP_CH4 × D_CH4 × MCF_d × [Π(1 − RVS,n)] × Σ(B0_LT × N_LT × VSLT_y × MS%_j)
@@ -205,8 +230,34 @@
     // LEBL,CH4,y = GWP_CH4 × D_CH4 × MCF_d × [Π(1 − RVS,n)] × Σ(B0_LT × N_LT × VSLT_y × MS%_j)
     const leblCh4 = gwpCh4 * dCh4 * mcfD * rvsDecayFactor * totalCh4Potential * msFraction;
 
-    // Project leakage CH4 uses the same structure with project-specific inputs
-    const lepjCh4 = leblCh4; // TODO: implement project-specific inputs if needed
+    // ---- Project leakage CH4 (LEPJ,CH4,y, Eq 32 with project inputs) ----
+    let rvsDecayFactorPj = rvsDecayFactor;
+    if (leakage.projectStages !== undefined) {
+        rvsDecayFactorPj = 1;
+        leakage.projectStages.forEach(function (stage) {
+            if (!stage || typeof stage !== 'object') {
+                throw new Error('leakageActivity.projectStages entries must be objects');
+            }
+            const rvs = stage.volatileSolidsReductionFraction !== undefined ? stage.volatileSolidsReductionFraction : 0;
+            if (typeof rvs !== 'number' || !(rvs >= 0 && rvs <= 1)) {
+                throw new Error('leakageActivity.projectStages.volatileSolidsReductionFraction must be within [0, 1]');
+            }
+            rvsDecayFactorPj *= (1 - rvs);
+        });
+    }
+    const totalCh4PotentialPj = leakage.projectTotalCh4Potential !== undefined ? leakage.projectTotalCh4Potential : totalCh4Potential;
+    if (typeof totalCh4PotentialPj !== 'number' || !isFinite(totalCh4PotentialPj) || !(totalCh4PotentialPj >= 0)) {
+        throw new Error('leakageActivity.projectTotalCh4Potential must be a finite number >= 0');
+    }
+    const msFractionPj = leakage.projectMsFraction !== undefined ? leakage.projectMsFraction : msFraction;
+    if (typeof msFractionPj !== 'number' || !(msFractionPj >= 0 && msFractionPj <= 1)) {
+        throw new Error('leakageActivity.projectMsFraction must be within [0, 1]');
+    }
+    const mcfDPj = leakage.projectMcfD !== undefined ? leakage.projectMcfD : mcfD;
+    if (typeof mcfDPj !== 'number' || !(mcfDPj >= 0 && mcfDPj <= 1)) {
+        throw new Error('leakageActivity.projectMcfD must be within [0, 1]');
+    }
+    const lepjCh4 = gwpCh4 * dCh4 * mcfDPj * rvsDecayFactorPj * totalCh4PotentialPj * msFractionPj;
 
     // ---- LEAD,y (anaerobic digester leakage, TOOL14 v03.0) ----
     // Prefer TOOL14-computed LEAD from anaerobicDigesterActivity if provided; else leakageActivity.leadYTCo2e.

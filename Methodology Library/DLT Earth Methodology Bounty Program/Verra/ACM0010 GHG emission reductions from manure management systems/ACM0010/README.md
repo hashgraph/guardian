@@ -1,7 +1,7 @@
 # ACM0010 — Vertical Slice
 
 **Status:** isolated architecture proof for [Guardian issue #5945](https://github.com/hashgraph/guardian/issues/5945).
-**Not** a bounty submission. Nothing here is published, committed or pushed.
+**Not yet submitted.** Nothing here is published, committed or pushed; bounty packages are built locally only.
 
 ## What this slice proves
 
@@ -9,8 +9,8 @@
 2. A Guardian `customLogicBlock` can express ACM0010 baseline methane quantification (`BE_CH4,y`) and emit a signed VC payload.
 3. A Guardian `dataTransformationAddon` can emit a Verra Project Hub CUSTOM Project Description payload carrying the **VCS**, **CCB** and **SDVISta** program sub-objects required by acceptance criterion 1.
 4. The mapping stays structurally consistent with the only existing Project Hub reference in the repository (`VM0033.policy`).
-5. All 250 offline unit tests pass (0 fail, 0 skip) with the compiled Guardian `SchemaImportExportHelper.validateDefs`.
-6. Eight packaged schemas (4 roots + 4 companions) are internally consistent, all `$ref`s resolve, and UUID remapping works end-to-end.
+5. All 262 offline unit tests pass (0 fail, 0 skip, 2026-12-13) with the compiled Guardian `SchemaImportExportHelper.validateDefs`.
+6. Ten packaged schemas (4 roots + 6 companions) are internally consistent, all `$ref`s resolve, and UUID remapping works end-to-end.
 
 ## Scope (updated this session)
 
@@ -19,38 +19,50 @@
 | `BE_CH4,y`, `BE_N2O,y` (Eqs 6-8), staged AWMS/VS decay, direct VS, herd-derived VS (existing Option 3-style scaling path; Eq 4 PDF layout ambiguous), `VSLT` Option 2 dietary intake Eq (3), `VSLT` Option 4 IPCC rate Eq (5) | VSLT Eq (4) exact authoritative term selection/mapping — extracted v09 p.14 layout ambiguous (**REQUIRES EXTERNAL CLARIFICATION**) |
 | `PE_Aer,y`, `PE_N2O,y` (Options 1 & 2) | `PE_AD` / anaerobic digester emissions — requires complete implementable TOOL14 equations; local CDM Tool 14 `.tool` is a Guardian tool package, not methodology equation text (**REQUIRES EXTERNAL CLARIFICATION**) |
 | Leakage `LE_y` Eq (22), N2O leakage Eqs (23)-(26), CH4 leakage Eqs (31)-(32), `LEAD_y` input support | Full UNFCCC tool formulas (TOOL02/03/05/06/12/14 as applicable) beyond what is implementable from ACM0010 v09 draft (**REQUIRES EXTERNAL CLARIFICATION**) |
-| `MD_y` Eq (35), `ER_y` Eq (33), `ER_y,ex post` Eq (34) | Partially validated offline (250/250 tests pass); VM0050 workflow parity proof (VM0050 not in repo), live Project Hub/runtime evidence |
+| `MD_y` Eq (35), `ER_y` Eq (33), `ER_y,ex post` Eq (34) | Partially validated offline (262/262 tests pass, 2026-12-13); VM0050 workflow parity proof (VM0050 not in repo), live Project Hub/runtime evidence |
 | `PE_flare,y`, `PE_transport,y`, `PE_elec/heat,y` (implemented/wired/tested) | Guardian runtime import/preview execution, end-to-end workflow, screenshots/video (**BLOCKED**: environment/auth/profile state) |
 
 ## Provenance
 
-ACM0010 v09.0 draft (CDM-MP98-A01) `ACM0010_v09_draft.pdf` + `ACM0010_v09_text.txt` (pp.14-15 extracted for Eq 3/4/5). Tests (this session): **250 pass / 0 fail / 0 skip**. Artifact: `ACM0010.policy` **58,128 bytes, SHA-256 `1363230E5522C75FA9A3BD0407707888E89AFE6CE70B00B665F3878ACF8051D6`**. Runtime (read-only): `127.0.0.1:3301` up; unauth preview → 401, authorized SR bearer → preview 422 `User is not registered` (SR `confirmed=false`, no DID/Hedera account) — no DID provisioning/import performed.
+ACM0010 v09.0 draft (CDM-MP98-A01) `ACM0010_v09_draft.pdf` + `ACM0010_v09_text.txt` (pp.14-15 extracted for Eq 3/4/5). Tests (2026-12-13): **262 pass / 0 fail / 0 skip**. Artifact: `ACM0010.policy` **65,215 bytes, 22 entries, SHA-256 `9D61E0DD4D8A1C275EC93783663FE4BE4F47C3D0ACF2BD98CC311E1353AED80D`** (supersedes the 65,150 B / `71BE2E04…E2928` artifact of re-review #3; see ACCEPTANCE-MATRIX.md addenda). Runtime (job001 stack): SR login OK; preview/import (incl. demo mode) → 422 `User is not registered`; supported `POST /accounts/register` created a synthetic SR user (201) but `push/onboard` failed in `AccountCreateTransaction` because job001 configures no Hedera operator (`OPERATOR_ID`/`OPERATOR_KEY` empty) — no DID fabricated, no import performed (see `WS1-LIVE-ACCEPTANCE-ATTEMPT-20261213.md` in the consolidation pack).
 
 ## Layout
 
 ```
 ACM0010/
-├── ACM0010.policy                                              generated artifact (58,128 bytes, 20 entries, SHA-256: 1363230E5522C75FA9A3BD0407707888E89AFE6CE70B00B665F3878ACF8051D6)
+├── ACM0010.policy                                              generated artifact (65,215 bytes, 22 entries, SHA-256: 9D61E0DD4D8A1C275EC93783663FE4BE4F47C3D0ACF2BD98CC311E1353AED80D)
 ├── build-policy.mjs                                           zero-dependency builder
 ├── policy.config.json                                         block tree
 ├── logic/
-│   ├── calculate-baseline-ch4.js                              BE_CH4,y
+│   ├── calculate-baseline-ch4.js                              BE_CH4,y / BE_N2O,y
+│   ├── calculate-er.js                                        ER_y / ER_y,ex post incl. leakage PJ overrides
+│   ├── calculate-leakage.js                                   LE_y incl. leakage PJ overrides
+│   ├── calculate-pe-ad.js                                     PE_AD,y (TOOL14)
+│   ├── calculate-pe-elec-heat.js                              PE_elec/heat,y
+│   ├── calculate-pe-flare.js                                  PE_flare,y
+│   ├── calculate-pe-transport.js                              PE_transport,y
+│   ├── monitoring-report-project-description-custom.js        monitoring report mapping
 │   └── project-hub-project-description-custom.js              Project Hub CUSTOM mapping
 ├── schemas/
+│   ├── baseline-emission-reduction-calculation.schema.json
+│   ├── monitoring-report.schema.json
 │   ├── project-description.schema.json
-│   └── baseline-emission-reduction-calculation.schema.json
-└── test/
+│   └── vvb.schema.json
+└── test/                                                      16 test files, 262 tests (node --test)
     ├── _artifact.mjs                                          ZIP reader + vm sandbox
+    ├── _schema-validator.mjs                                  dependency-free validator
     ├── load-artifact.test.mjs
     ├── calculate-baseline-ch4.test.mjs
     ├── calculate-leakage-er.test.mjs
-    ├── calculate-pe-ad-eq6.test.mjs
-    ├── vslt-option3-eq4.test.mjs
-    ├── vslt-options-2-4.test.mjs
+    ├── calculate-pe-ad.test.mjs / calculate-pe-ad-eq6.test.mjs
+    ├── mathblock-md-eq35.test.mjs
+    ├── vslt-option3-eq4.test.mjs / vslt-options-2-4.test.mjs
     ├── project-hub-mapping.test.mjs
     ├── workflow-shell.test.mjs
     ├── block-validator-parity.test.mjs
-    └── schema-validation.test.mjs
+    ├── policy-builder-determinism.test.mjs
+    ├── schema-validation.test.mjs
+    └── vvb-state-machine.test.mjs / vvb-workflow.test.mjs / new-calculation-modules.test.mjs
 ```
 
 ## Build and test
@@ -109,3 +121,11 @@ Each item is unconfirmed upstream and is labelled deliberately. None is a claime
 - Policy preview (ACM0010/VM0010, raw zip, bearer) → **422 `User is not registered`** (`EntityOwner/importPolicyFromFilePreview`). No DID registration/import/Hedera tx performed.
 - **Owner approval required:** complete StandardRegistry profile/DID registration via supported Guardian flow (dedicated SR/account separation), then re-run preview/import and live E2E. **Security:** exposed operator key must not be used for new transactions (key rotation deferred ≠ authorization). No placeholder DID/DB bypass/password reset/account reuse.
 - Existing DRAFT policy `6afc85edcfeefebf926aaaf6` was preserved; no import/publish/delete/reset performed against it.
+
+## Live acceptance addendum (2026-12-13 - supersedes the runtime bullets above)
+
+The owner-approved live programme has since executed on Hedera testnet (job001): the existing HelpfulCo operator was reused (no new Portal account), IPFS was switched to the bundled local node, contract FILE_IDs were verified, and one synthetic DID-bearing StandardRegistry owner was onboarded through the supported flow. The bullets above describe the pre-approval read-only state and are superseded by the consolidation report §16.
+
+- Final artifact: `ACM0010.policy` 65,794 B, 22 entries, SHA-256 `832733A7ACED42E66B5488F75C76433C46C14C34273B40AA98070E3A88AD97D4`; suites 267/267.
+- Live defects fixed red-first: role-name strings in packaged `policyRoles`; longest-IRI-first schema zip ordering; root `policyRolesBlock`; subject-schema bindings; Guardian system fields (`policyId`/`ref`/`guardianVersion`) declared on bound subjects; PD -> quantification-calculator `RunEvent` events.
+- Evidence: import 201 -> validate 200 -> publish terminal `PUBLISH` (`isValid:true`, 0 invalid blocks, 64 blocks); mocked dry-run: virtual user -> choose Project Proponent (200) -> PD submission 200 (VC issued) -> all seven quantification calculators recorded dry-run history. Non-mocked multi-actor PP/VVB operation and Project Hub delivery remain owner-gated; see ACCEPTANCE-MATRIX.md addendum.

@@ -94,13 +94,23 @@ test('policy.json carries the keys Guardian expects', () => {
         assert.ok(key in policy, `policy.json missing ${key}`);
     }
     assert.ok(Array.isArray(policy.policyRoles) && policy.policyRoles.length === 2);
-    assert.deepEqual(policy.policyRoles.map((r) => r.name).sort(), ['Project Proponent', 'VVB']);
+    // Guardian exports carry policyRoles as role-name strings (Policy entity:
+    // string[]); the publish-time validator checks block permissions against
+    // these strings. Role objects (uuid/default) live only in the authoring
+    // policy.config.json. Found live 2026-12-13: the object form imported fine
+    // but publish failed with "Permission ... not exist" on 49 blocks.
+    assert.ok(policy.policyRoles.every((r) => typeof r === 'string'), 'policyRoles must be role-name strings (Guardian export format)');
+    assert.deepEqual([...policy.policyRoles].sort(), ['Project Proponent', 'VVB']);
     assert.equal(policy.config.blockType, 'interfaceContainerBlock');
 });
 
-test('four policy schemas and their four subject schemas are IRI-wired consistently', () => {
+test('four policy schemas and their subject schemas are IRI-wired consistently', () => {
+    // 2026-12-13: 10 (not 8) — the project-description subject's nested objects
+    // (methaneCapture, parameters) are now $defs packaged as their own schema
+    // files, so Guardian Schema.getDeepFields() exposes methaneCapture.* and
+    // parameters.* as deep paths for MathBlock validation (C1/M1 fix).
     const schemaEntries = [...entries.entries()].filter(([n]) => n.startsWith('schemas/'));
-    assert.equal(schemaEntries.length, 8);
+    assert.equal(schemaEntries.length, 10);
     const iris = new Set();
     for (const [name, data] of schemaEntries) {
         const doc = JSON.parse(data.toString('utf8'));
@@ -152,6 +162,18 @@ test('every blockType used is a real Guardian blockType', () => {
     }
 });
 
+
+test('custom logic blocks expose formula/help metadata for UI', () => {
+    const cls=[];
+    walkBlocks(policy.config, (n) => { if (n.blockType === 'customLogicBlock') cls.push(n); });
+    assert.ok(cls.length >= 1);
+    for (const b of cls) {
+        assert.ok(b.uiMetaData && typeof b.uiMetaData === 'object', `${b.tag} uiMetaData`);
+        assert.ok(String(b.uiMetaData.title || '').length > 0, `${b.tag} title`);
+        assert.ok(String(b.uiMetaData.description || '').length > 0, `${b.tag} description`);
+        assert.ok(String(b.uiMetaData.equation || b.uiMetaData.description).length > 0, `${b.tag} equation/desc`);
+    }
+});
 test('embedded logic expressions survived packaging byte-for-byte', () => {
     const calc = readFileSync(join(SLICE_DIR, 'logic', 'calculate-baseline-ch4.js'), 'utf8');
     const leakage = readFileSync(join(SLICE_DIR, 'logic', 'calculate-leakage.js'), 'utf8');
@@ -174,4 +196,67 @@ test('embedded logic expressions survived packaging byte-for-byte', () => {
     assert.ok(embedded.includes(peAd), 'calculate-pe-ad.js embedded verbatim');
     assert.ok(embedded.includes(hub), 'project-hub-project-description-custom.js embedded verbatim');
     assert.ok(embedded.includes(mr), 'monitoring-report-project-description-custom.js embedded verbatim');
+});
+
+test('every array-typed schema property declares items (Guardian import assumption)', () => {
+    // Guardian SchemaHelper.parseProperty unwraps oneOf[0], then for arrays
+    // unconditionally reads _property.items.$ref; an items-less array crashes
+    // import with "Cannot read properties of undefined (reading '$ref')"
+    // (found live 2026-12-13 on VM0010 annualStockGainDetails).
+    const offenders = [];
+    const visit = (node, where) => {
+        if (Array.isArray(node)) { node.forEach((v, i) => visit(v, `${where}[${i}]`)); return; }
+        if (!node || typeof node !== 'object') return;
+        const eff = Array.isArray(node.oneOf) && node.oneOf.length ? node.oneOf[0] : node;
+        if (eff && typeof eff === 'object' && eff.type === 'array' && !('items' in eff)) offenders.push(where);
+        for (const [k, v] of Object.entries(node)) visit(v, `${where}/${k}`);
+    };
+    for (const [name, data] of entries) {
+        if (!name.endsWith('.json')) continue;
+        visit(JSON.parse(data.toString('utf8')), name);
+    }
+    assert.deepEqual(offenders, [], `array properties without items: ${offenders.join(', ')}`);
+});
+
+test('Guardian import ID remapping cannot corrupt $refs (substring-safe entry order)', () => {
+    // Guardian's SchemaImport assigns a fresh UUID per schema, then rewrites
+    // every document with replaceValueRecursive: a global RegExp replace of
+    // each old IRI slug, in import (zip entry) order. If a short slug that is
+    // a substring of a longer IRI is replaced first, it corrupts the longer
+    // IRI and validateDefs fails with "Invalid defs" (found live 2026-12-13
+    // on VM0010: 'fire-disturbance-822' inside 'nonfire-disturbance-822-
+    // subject', 'project-description' inside 'vm0010-project-description-
+    // subject'). ACM0010 slug pairs ('project-description' inside
+    // 'acm0010-project-description-subject', 'vvb' inside 'vvb-subject') were
+    // safe only by alphabetical accident; schema entries are therefore
+    // ordered longest-IRI-first. This test replays the importer algorithm.
+    const schemas = [];
+    for (const [name, data] of entries) {
+        if (!name.startsWith('schemas/') || !name.endsWith('.json')) continue;
+        schemas.push(JSON.parse(data.toString('utf8')));
+    }
+    const mapping = new Map();
+    schemas.forEach((s, i) => {
+        const oldUUID = s.iri.startsWith('#') ? s.iri.substring(1) : s.iri;
+        const newUUID = `remapped-uuid-${i}`;
+        mapping.set(oldUUID, newUUID);
+        s.iri = `#${newUUID}`;
+    });
+    const iriSet = new Set(schemas.map((s) => s.iri));
+    const broken = [];
+    for (const s of schemas) {
+        let text = JSON.stringify(s.document);
+        for (const [oldVal, newVal] of mapping) text = text.replace(new RegExp(oldVal, 'g'), newVal);
+        const doc = JSON.parse(text);
+        const visit = (node) => {
+            if (Array.isArray(node)) { node.forEach(visit); return; }
+            if (!node || typeof node !== 'object') return;
+            if (typeof node.$ref === 'string' && node.$ref.startsWith('#') && !node.$ref.startsWith('#/') && !iriSet.has(node.$ref)) {
+                broken.push(`${s.name}: ${node.$ref}`);
+            }
+            Object.values(node).forEach(visit);
+        };
+        visit(doc);
+    }
+    assert.deepEqual(broken, [], `import remapping corrupts $refs: ${broken.join('; ')}`);
 });

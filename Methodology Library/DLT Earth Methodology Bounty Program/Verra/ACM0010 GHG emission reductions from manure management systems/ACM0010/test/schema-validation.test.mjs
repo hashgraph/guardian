@@ -101,6 +101,14 @@ test('every packaged schema is internally consistent', () => {
         const isRoot = !!schema.document.properties?.credentialSubject;
         if (isRoot) assert.ok(schema.document.$defs, `${iri}: must declare Guardian $defs`);
         assert.equal(schema.document.defs, undefined, `${iri}: no legacy defs in ZIP`);
+        // Guardian's checkForCircularDependency rejects a schema whose $defs
+        // contain its own $id at import. Regression (review C1, 2026-12-13):
+        // builders previously embedded the full defsMap, self included, into
+        // every companion — unimportable despite green MathBlock validation.
+        assert.ok(
+            !Object.prototype.hasOwnProperty.call(schema.document.$defs || {}, schema.document.$id),
+            `${iri}: $defs must not contain own $id (circular dependency)`,
+        );
 
         const def = isRoot ? subjectDefs(schema) : schema.document;
         for (const key of def.required || []) {
@@ -145,10 +153,39 @@ test('REGRESSION: Guardian import validator can resolve every subject ref as a s
         assert.equal(companion.iri, ref);
         assert.equal(companion.document.$id, ref);
         assert.equal(companion.entity, 'NONE', `${iri}: companion must not be a VC wrapper`);
-        assert.deepEqual(companion.document, doc.$defs[ref], `${iri}: companion and $defs differ`);
+        // 2026-12-13 (review C1/H1): companions embed only the $defs they
+        // reach (Guardian-native, as in VM0033: 0/902 self-embedding), never
+        // their own IRI — Guardian import rejects self-in-$defs as circular.
+        // SchemaHelper.parseFields still resolves nested $refs locally, which
+        // MathBlock validateSchemaPaths needs for methaneCapture.* deep paths.
+        const { $defs: _embedded, ...companionBody } = companion.document;
+        assert.deepEqual(companionBody, doc.$defs[ref], `${iri}: companion and $defs differ`);
+        const embedded = _embedded || {};
+        assert.ok(
+            !Object.prototype.hasOwnProperty.call(embedded, ref),
+            `${iri}: companion $defs must not contain its own $id`,
+        );
+        for (const [embeddedRef, embeddedDoc] of Object.entries(embedded)) {
+            assert.deepEqual(embeddedDoc, doc.$defs[embeddedRef], `${iri}: embedded $defs ${embeddedRef} must equal the wrapper entry`);
+        }
+        const reachable = new Set();
+        (function collect(node) {
+            if (!node || typeof node !== 'object') return;
+            if (typeof node.$ref === 'string' && node.$ref !== ref && !reachable.has(node.$ref)) {
+                reachable.add(node.$ref);
+                collect(doc.$defs[node.$ref]);
+            }
+            for (const child of Object.values(node)) collect(child);
+        })(companionBody);
+        assert.deepEqual(
+            Object.keys(embedded).sort(),
+            [...reachable].sort(),
+            `${iri}: embedded $defs must be exactly the reachable set`,
+        );
     }
     assert.equal(roots, 4);
-    assert.equal(schemas.size, 8);
+    // 2026-12-13: 10 (not 8) — nested-object companions for methaneCapture/parameters.
+    assert.equal(schemas.size, 10);
 });
 
 // ---------------------------------------------------------------------------
@@ -177,22 +214,49 @@ test('calculation output from the embedded expression validates against its sche
 // ---------------------------------------------------------------------------
 
 test('every property read by the embedded logic is declared in the schema', () => {
-    const source = readFileSync(join(SLICE_DIR, 'logic', 'calculate-baseline-ch4.js'), 'utf8');
-
-    // properties read off the submitted project document, e.g. "project.strata"
-    const read = new Set();
-    for (const m of source.matchAll(/\bproject\.([A-Za-z_][A-Za-z0-9_]*)/g)) {
-        read.add(m[1]);
-    }
-    assert.ok(read.size > 0, 'calculate-baseline-ch4.js: expected to read project properties');
-
+    // Extended 2026-12-13 (review M2) to the authoritative calculate-er.js.
+    // Its inputs (methaneCapture, leakageActivity, flareActivity,
+    // transportActivity, energyActivity, exPostCalculation) are now declared
+    // in the project-description subject.
     const def = subjectDefs(schemas.get('#project-description'));
-    for (const prop of read) {
+    for (const file of ['calculate-baseline-ch4.js', 'calculate-er.js']) {
+        const source = readFileSync(join(SLICE_DIR, 'logic', file), 'utf8');
+
+        // properties read off the submitted project document, e.g. "project.strata"
+        const read = new Set();
+        for (const m of source.matchAll(/\bproject\.([A-Za-z_][A-Za-z0-9_]*)/g)) {
+            read.add(m[1]);
+        }
+        assert.ok(read.size > 0, `${file}: expected to read project properties`);
+
+        for (const prop of read) {
+            assert.ok(
+                Object.prototype.hasOwnProperty.call(def.properties, prop),
+                `${file} reads project.${prop} but it is not declared in project-description.schema.json`,
+            );
+        }
+    }
+
+    // M-NEW-1 (re-review #3): the nested PJ overrides under leakageActivity
+    // must be declared with ranges so Guardian forms can enter them; without
+    // declarations they would exist only in raw VC payloads.
+    const leakageProps = def.properties.leakageActivity?.properties;
+    assert.ok(leakageProps, 'leakageActivity must declare nested properties in project-description.schema.json');
+    for (const field of ['projectStages', 'projectTotalNitrogenExcretionKg', 'projectTotalCh4Potential', 'projectMsFraction', 'projectMcfD']) {
         assert.ok(
-            Object.prototype.hasOwnProperty.call(def.properties, prop),
-            `calculate-baseline-ch4.js reads project.${prop} but it is not declared in project-description.schema.json`,
+            Object.prototype.hasOwnProperty.call(leakageProps, field),
+            `leakageActivity.${field} must be declared in project-description.schema.json`,
         );
     }
+    const stageItemProps = leakageProps.projectStages.items.properties;
+    for (const field of ['volatileSolidsReductionFraction', 'relativeNitrogenReduction']) {
+        assert.equal(stageItemProps[field].minimum, 0, `leakageActivity.projectStages[].${field} minimum must be 0`);
+        assert.equal(stageItemProps[field].maximum, 1, `leakageActivity.projectStages[].${field} maximum must be 1`);
+    }
+    assert.equal(leakageProps.projectTotalNitrogenExcretionKg.minimum, 0);
+    assert.equal(leakageProps.projectTotalCh4Potential.minimum, 0);
+    assert.equal(leakageProps.projectMsFraction.maximum, 1);
+    assert.equal(leakageProps.projectMcfD.maximum, 1);
 });
 
 // ---------------------------------------------------------------------------

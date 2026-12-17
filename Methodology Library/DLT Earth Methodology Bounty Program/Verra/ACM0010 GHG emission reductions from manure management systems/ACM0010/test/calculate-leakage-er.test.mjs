@@ -353,3 +353,129 @@ test('ER: invalid biogasVolumeM3PerYear is rejected', () => {
     });
     assert.throws(() => runExpression(erLogic, { documents: [asDocument(project)] }));
 });
+
+// ---- Project leakage (LEPJ) overrides, Eqs (24)-(26) PJ / (32) ----
+// PJ uses the same structures as BL with project-specific inputs. When no
+// PJ override is supplied the historical fallback LEPJ = LEBL is preserved
+// (zero net N2O/CH4 leakage), so existing anchors above are unchanged.
+
+const LEAKAGE_DEFAULTS = {
+    ef1KgN2ONPerKgN: 0.01,
+    ef4KgN2ONPerKgNH3NAndNOxN: 0.01,
+    ef5KgN2ONPerKgN: 0.001,
+    fLeach: 0.3,
+    fGasm: 0.3,
+    mcfD: 1.0,
+    msFraction: 1.0,
+    leadYTCo2e: 0,
+};
+
+test('leakage PJ: projectStages decay factors scale LEPJ below LEBL', () => {
+    const project = leakageProject({
+        leakageActivity: {
+            ...LEAKAGE_DEFAULTS,
+            projectStages: [{ volatileSolidsReductionFraction: 0.5, relativeNitrogenReduction: 0.5 }],
+        },
+    });
+    const result = runExpression(leakageLogic, { documents: [asDocument(project)] });
+    // Baseline stage fractions are 0 (decay 1); PJ decay is 0.5 for both gases.
+    assert.ok(Math.abs(result.lepjN2oTCo2e - 0.5 * result.leblN2oTCo2e) < 1e-9);
+    assert.ok(Math.abs(result.lepjCh4TCo2e - 0.5 * result.leblCh4TCo2e) < 1e-9);
+    assert.equal(result.n2oLeakageTCo2e, 0);
+    assert.equal(result.ch4LeakageTCo2e, 0);
+    assert.equal(result.leakageTCo2e, 0);
+});
+
+test('leakage PJ: project totals above baseline create positive net leakage', () => {
+    const project = leakageProject({
+        leakageActivity: {
+            ...LEAKAGE_DEFAULTS,
+            projectTotalNitrogenExcretionKg: 200000, // 2x baseline sum (100,000)
+            projectTotalCh4Potential: 48000, // 2x baseline sum (0.24 x 1000 x 100)
+        },
+    });
+    const result = runExpression(leakageLogic, { documents: [asDocument(project)] });
+    assert.ok(Math.abs(result.lepjN2oTCo2e - 2 * result.leblN2oTCo2e) < 1e-6);
+    assert.ok(Math.abs(result.lepjCh4TCo2e - 2 * result.leblCh4TCo2e) < 1e-9);
+    assert.ok(Math.abs(result.n2oLeakageTCo2e - result.leblN2oTCo2e) < 1e-6);
+    assert.ok(Math.abs(result.ch4LeakageTCo2e - result.leblCh4TCo2e) < 1e-9);
+    assert.ok(Math.abs(result.leakageTCo2e - (result.leblN2oTCo2e + result.leblCh4TCo2e)) < 1e-6);
+});
+
+test('leakage PJ: invalid project override inputs are rejected', () => {
+    const bad = [
+        { projectStages: [{ volatileSolidsReductionFraction: 1.5 }] },
+        { projectStages: [{ relativeNitrogenReduction: -0.1 }] },
+        { projectMsFraction: 1.5 },
+        { projectTotalNitrogenExcretionKg: -1 },
+        { projectTotalCh4Potential: -1 },
+        { projectMcfD: 2 },
+        // L-NEW-1 (re-review #3): Infinity must not pass the "finite" guards.
+        { projectTotalNitrogenExcretionKg: Infinity },
+        { projectTotalCh4Potential: Infinity },
+        // L-NEW-2: null stage entries reject with a domain error.
+        { projectStages: [null] },
+    ];
+    for (const extra of bad) {
+        const project = leakageProject({ leakageActivity: { ...LEAKAGE_DEFAULTS, ...extra } });
+        assert.throws(() => runExpression(leakageLogic, { documents: [asDocument(project)] }));
+    }
+});
+
+test('leakage baseline: invalid AWMS stage fractions are rejected (L-NEW-2/L-NEW-4)', () => {
+    const goodStage = {
+        name: 'Anaerobic Lagoon',
+        methaneConversionFactor: 0.1,
+        volatileSolidsReductionFraction: 0,
+        relativeNitrogenReduction: 0,
+        manureFraction: 1,
+        directN2OEmissionFactorKgN2ONPerKgN: 0.001,
+    };
+    const withStages = (stages) => leakageProject({
+        baselineAwms: { name: 'Anaerobic Lagoon', methaneConversionFactor: 0.1, stages },
+    });
+    // NaN slips past bare `<`/`>` range comparisons; strings coerce. Both must
+    // reject under the same typeof/finite guards as the PJ overrides.
+    assert.throws(
+        () => runExpression(leakageLogic, { documents: [asDocument(withStages([{ ...goodStage, volatileSolidsReductionFraction: NaN }]))] }),
+        /volatileSolidsReductionFraction must be within \[0, 1\]/,
+    );
+    assert.throws(
+        () => runExpression(leakageLogic, { documents: [asDocument(withStages([{ ...goodStage, relativeNitrogenReduction: '0.5' }]))] }),
+        /relativeNitrogenReduction must be within \[0, 1\]/,
+    );
+    assert.throws(
+        () => runExpression(leakageLogic, { documents: [asDocument(withStages([null]))] }),
+        /stage entries must be objects/,
+    );
+    // The ER module's baseline CH4-leakage decay loop applies the same guards.
+    assert.throws(
+        () => runExpression(erLogic, { documents: [asDocument(withStages([{ ...goodStage, volatileSolidsReductionFraction: '0.5' }]))] }),
+        /volatileSolidsReductionFraction/,
+    );
+    // ER main BE loops: null stages and coercible-string fractions reject with
+    // domain errors rather than raw TypeErrors or silent coercion (F4).
+    assert.throws(
+        () => runExpression(erLogic, { documents: [asDocument(withStages([null]))] }),
+        /stage entries must be objects/,
+    );
+    assert.throws(
+        () => runExpression(erLogic, { documents: [asDocument(withStages([{ ...goodStage, manureFraction: '0.5' }]))] }),
+        /manureFraction must be within/,
+    );
+});
+
+test('ER integration: PJ totals above baseline reduce emission reductions by net leakage', () => {
+    const withLeakage = (extra) => baseProject({
+        leakageActivity: { ...LEAKAGE_DEFAULTS, ...extra },
+    });
+    const base = runExpression(erLogic, { documents: [asDocument(withLeakage({}))] });
+    const doubled = runExpression(erLogic, { documents: [asDocument(withLeakage({
+        projectTotalNitrogenExcretionKg: 200000,
+        projectTotalCh4Potential: 48000,
+    }))] });
+    const leak = runExpression(leakageLogic, { documents: [asDocument(withLeakage({}))] });
+    const expectedLeakage = leak.leblN2oTCo2e + leak.leblCh4TCo2e;
+    assert.ok(Math.abs(doubled.leakageTCo2e - base.leakageTCo2e - expectedLeakage) < 1e-6);
+    assert.ok(Math.abs(doubled.emissionReductionsTCo2e - (base.emissionReductionsTCo2e - expectedLeakage)) < 1e-6);
+});

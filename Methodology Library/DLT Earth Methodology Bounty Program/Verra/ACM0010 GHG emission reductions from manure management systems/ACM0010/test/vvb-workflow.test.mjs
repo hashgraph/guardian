@@ -133,12 +133,12 @@ test('VVB status sources read monitoring reports, filter options read project de
     const statusSources = sources.filter((s) => /^acm0010_vvb_(waiting|verified|rejected)_reports$/.test(s.tag));
     assert.equal(statusSources.length, 3, 'VVB stage must expose the three status sources');
     for (const source of statusSources) {
-        assert.equal(source.schema, '#monitoring-report',
-            `VVB source ${source.tag} must read #monitoring-report`);
+        assert.equal(source.schema, '#monitoring-report-subject',
+            `VVB source ${source.tag} must read #monitoring-report-subject`);
     }
     const optionSources = sources.filter((s) => s.tag === 'acm0010_vvb_project_filter_source');
     assert.equal(optionSources.length, 1, 'the project filter must have one option source');
-    assert.equal(optionSources[0].schema, '#project-description',
+    assert.equal(optionSources[0].schema, '#acm0010-project-description-subject',
         'the project filter options must come from project descriptions');
 });
 

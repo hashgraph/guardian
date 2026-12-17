@@ -156,8 +156,12 @@ const logicByFile = new Map(LOGIC_FILES.map((f) => [f, readFileSync(join(HERE, f
 const schemaDir = join(HERE, 'schemas');
 const schemaEntries = [];
 const iriByName = new Map();
+// Wrapper (VC) IRI -> subject-schema IRI, derived from each wrapper's
+// credentialSubject items $ref while packing. Used by resolveBlock to bind
+// input/output blocks to subject schemas (see the comment there).
+const subjectIriByWrapper = new Map();
 
-for (const file of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json'))) {
+for (const file of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json')).sort()) {
     const name = file.replace(/\.schema\.json$/, '');
     const iri = `#${name}`;
     const doc = JSON.parse(readFileSync(join(schemaDir, file), 'utf8'));
@@ -173,6 +177,56 @@ for (const file of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json
             throw new Error(`invalid subject definition ${subjectIri} in ${file}`);
         }
         const subjectDocument = { ...value, $id: subjectIri, title: value.title || `${doc.name} Subject` };
+        return [subjectIri, subjectDocument];
+    });
+    const defsMap = Object.fromEntries(convertedDefs);
+    // The wrapper's credentialSubject items $ref names its subject companion;
+    // record the wrapper -> subject mapping resolveBlock binds blocks through.
+    const csProp = doc.document?.properties?.credentialSubject;
+    const subjectRef = csProp?.items?.$ref ?? csProp?.$ref;
+    if (!subjectRef || !defsMap[subjectRef]) {
+        throw new Error(`wrapper ${iri} in ${file} has no resolvable credentialSubject subject $ref`);
+    }
+    subjectIriByWrapper.set(iri, subjectRef);
+    // Declare Guardian's system fields on the true subject (never on nested
+    // object defs). The policy engine stamps policyId/ref/guardianVersion
+    // onto every credential subject before VcHelper.verifySubject
+    // (request-vc-document-block.ts createCredentialSubject; custom-logic-
+    // block.ts createVC), and the importer sets additionalProperties:false,
+    // so an undeclared system field fails live validation with 422
+    // "additionalProperties: policyId" (found live 2026-12-13). Mirror
+    // DefaultFieldDictionary.vcDefaultFields / VM0033 native subjects:
+    // optional readOnly strings, added only where absent. Required lists
+    // are unchanged (the server always stamps policyId itself).
+    const subjectProps = defsMap[subjectRef].properties;
+    for (const [field, title] of [['policyId', 'Policy Id'], ['ref', 'Relationships'], ['guardianVersion', 'Guardian Version']]) {
+        if (!subjectProps[field]) {
+            subjectProps[field] = { title, description: title, readOnly: true, type: 'string' };
+        }
+    }
+    // Embed only the $defs a companion actually references (transitive closure
+    // over $ref targets), and never the companion's own IRI: Guardian import
+    // rejects a schema whose $defs contain its own $id as a circular
+    // dependency (checkForCircularDependency), and VM0033-native companions
+    // (0/902 self-embedding) carry only their nested defs. SchemaHelper.
+    // parseFields resolves nested $refs via document.$defs, which is what
+    // MathBlock publish validation (validateSchemaPaths) relies on.
+    function reachableDefs(root, selfIri) {
+        const out = {};
+        const seen = new Set();
+        (function visit(node) {
+            if (!node || typeof node !== 'object') return;
+            if (typeof node.$ref === 'string' && node.$ref !== selfIri && defsMap[node.$ref] && !seen.has(node.$ref)) {
+                seen.add(node.$ref);
+                out[node.$ref] = defsMap[node.$ref];
+                visit(defsMap[node.$ref]);
+            }
+            for (const child of Object.values(node)) visit(child);
+        })(root);
+        return out;
+    }
+    for (const [subjectIri, subjectDocument] of convertedDefs) {
+        const embeddedDefs = reachableDefs(subjectDocument, subjectIri);
         const companion = {
             name: subjectDocument.title,
             description: doc.description || '',
@@ -181,12 +235,13 @@ for (const file of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json
             sourceVersion: doc.sourceVersion || '1.0.0',
             iri: subjectIri,
             contextURL: `schema:${subjectIri.slice(1)}`,
-            document: subjectDocument,
+            document: Object.keys(embeddedDefs).length
+                ? { ...subjectDocument, $defs: embeddedDefs }
+                : subjectDocument,
         };
         schemaEntries.push({ name: `schemas/${subjectIri}.json`, data: Buffer.from(JSON.stringify(companion), 'utf8') });
-        return [subjectIri, subjectDocument];
-    });
-    doc.document.$defs = Object.fromEntries(convertedDefs);
+    }
+    doc.document.$defs = defsMap;
     delete doc.document.defs;
     function checkRefs(node) {
         if (!node || typeof node !== 'object') return;
@@ -204,11 +259,22 @@ for (const file of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json
     iriByName.set(name, iri);
     schemaEntries.push({ name: `schemas/${iri}.json`, data: Buffer.from(JSON.stringify(doc), 'utf8') });
 }
+// Order schema entries by descending IRI length (then name, for determinism).
+// Guardian's importer remaps ids in zip order via global RegExp substitution
+// of each old IRI slug (replaceValueRecursive): if a short slug that is a
+// substring of another IRI is replaced first, it corrupts the longer IRI
+// and import fails with "Invalid defs" (found live 2026-12-13 on VM0010;
+// ACM0010 pairs such as 'project-description' inside
+// 'acm0010-project-description-subject' were safe only by alphabetical
+// accident). Longest-first guarantees every superstring is remapped before
+// any slug it contains.
+schemaEntries.sort((a, b) => (b.name.length - a.name.length) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
 const reference = readZipEntries(readFileSync(VM0033));
 const systemSchemaEntries = [...reference.entries()]
     .filter(([name]) => name.startsWith('systemSchemas/') && name.endsWith('.json'))
-    .map(([name, data]) => ({ name, data }));
+    .map(([name, data]) => ({ name, data }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
 /**
  * policy.config.json uses symbolic schema names and file paths, because
@@ -238,6 +304,28 @@ function resolveBlock(node) {
         if (!iri) throw new Error(`unknown schema ${copy.schema}`);
         copy.schema = iri;
     }
+    // Guardian binds request/source/output blocks to SUBJECT schemas, not VC
+    // wrappers. RequestVcDocumentBlock treats the submitted document as the
+    // credential subject and validates it against the bound schema
+    // (VcHelper.verifySubject): with a wrapper binding every flat submission
+    // fails live with 422 "missingProperty: credentialSubject" (found live
+    // 2026-12-13 on ACM0010 + VM0010 dry-runs). DocumentsSourceAddon filters
+    // VcDocuments by schema IRI and customLogicBlock stamps created VCs with
+    // outputSchema.iri, so producer and consumer bindings must move together
+    // (VM0033 precedent: all three block kinds bind subject schemas). Map
+    // wrapper IRIs to their subject companions for these binding kinds; the
+    // wrapper schemas themselves stay packaged (import/VC-shape evidence).
+    if (copy.blockType === 'requestVcDocumentBlock'
+        || copy.blockType === 'requestVcDocumentBlockAddon'
+        || copy.blockType === 'documentsSourceAddon'
+        || copy.blockType === 'customLogicBlock'
+        || copy.blockType === 'mathBlock') {
+        for (const key of ['schema', 'outputSchema', 'inputSchema']) {
+            if (typeof copy[key] === 'string' && subjectIriByWrapper.has(copy[key])) {
+                copy[key] = subjectIriByWrapper.get(copy[key]);
+            }
+        }
+    }
     if (Array.isArray(copy.children)) copy.children = copy.children.map(resolveBlock);
     return copy;
 }
@@ -249,7 +337,10 @@ const policy = {
     topicDescription: spec.topicDescription,
     creator: 'did:hedera:testnet:0.0.0',
     owner: 'did:hedera:testnet:0.0.0',
-    policyRoles: spec.policyRoles,
+    // Guardian's Policy entity/policy.json export carries role-name strings;
+    // the authoring config's role objects (uuid/default) must not leak into
+    // the package or publish-time permission checks fail (found live 2026-12-13).
+    policyRoles: spec.policyRoles.map((r) => (typeof r === 'string' ? r : r.name)),
     policyNavigation: spec.policyNavigation ?? [
         { role: 'NO_ROLE', steps: [] },
         { role: 'Project Proponent', steps: [] },

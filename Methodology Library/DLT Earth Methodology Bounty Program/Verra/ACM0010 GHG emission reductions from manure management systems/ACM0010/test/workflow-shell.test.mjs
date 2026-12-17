@@ -141,8 +141,121 @@ test('every schema referenced by a block exists in the container', () => {
     });
 });
 
+test('input/output blocks bind subject schemas, not VC wrappers (live dry-run 422, 2026-12-13)', () => {
+    // Live job001 dry-run evidence: submitting a flat Project Description to
+    // the requestVcDocumentBlock failed with 422 JSON_SCHEMA_VALIDATION_ERROR
+    // "missingProperty: credentialSubject". Guardian's RequestVcDocumentBlock
+    // treats the submitted document as the credential *subject* and validates
+    // it (VcHelper.verifySubject) against the schema bound to the block, so a
+    // VC-wrapper binding (whose document requires credentialSubject) can never
+    // accept a flat submission. Every Guardian-native precedent binds these
+    // blocks to the subject schema (VM0033 census: requestVcDocumentBlock 5/5
+    // subject, documentsSourceAddon 40/40 subject; Hello World likewise);
+    // the builder therefore maps wrapper IRIs to their subject companion
+    // (the credentialSubject items $ref) for these block types. This test is
+    // the regression guard; the older binding assertions updated alongside it
+    // pin the same new behaviour on purpose.
+    const boundTypes = new Set(['requestVcDocumentBlock', 'documentsSourceAddon', 'requestVcDocumentBlockAddon']);
+    walkBlocks(policy.config, (n) => {
+        const keys = [];
+        if (boundTypes.has(n.blockType)) keys.push('schema');
+        if (n.blockType === 'customLogicBlock' || n.blockType === 'mathBlock') keys.push('outputSchema');
+        for (const key of keys) {
+            const iri = n[key];
+            assert.ok(typeof iri === 'string' && iri.startsWith('#'), `${n.blockType} ${n.tag} must bind a schema IRI via ${key}`);
+            const raw = entries.get(`schemas/${iri}.json`);
+            assert.ok(raw, `${n.blockType} ${n.tag} binds unpackaged schema ${iri}`);
+            const doc = JSON.parse(raw.toString('utf8')).document;
+            assert.ok(!(doc.required || []).includes('credentialSubject'),
+                `${n.blockType} ${n.tag} binds VC wrapper ${iri}; must bind its subject schema`);
+        }
+    });
+    assert.equal(byTag.get(PD_TAG).schema, '#acm0010-project-description-subject');
+    assert.equal(byTag.get(MONITORING_TAG).schema, '#monitoring-report-subject');
+    assert.equal(byTag.get(RECORD_TAG).schema, '#acm0010-baseline-calculation-subject');
+    assert.equal(byTag.get(CALC_TAG).outputSchema, '#acm0010-baseline-calculation-subject');
+
+    // Guardian injects policyId/ref/guardianVersion into every credential
+    // subject before verifySubject (request-vc-document-block.ts:422,424 and
+    // custom-logic-block.ts:673-679; DefaultFieldDictionary.vcDefaultFields),
+    // and its importer stamps additionalProperties:false on schema documents.
+    // A bound subject that does not declare the trio therefore rejects its
+    // own server-stamped subjects: live 2026-12-13 PD submission failed with
+    // 422 additionalProperties "policyId" (after the wrapper-binding fix).
+    // VM0033's native subject schemas declare all three (readOnly strings).
+    const boundIris = new Set();
+    walkBlocks(policy.config, (n) => {
+        if (boundTypes.has(n.blockType) && typeof n.schema === 'string') boundIris.add(n.schema);
+        if ((n.blockType === 'customLogicBlock' || n.blockType === 'mathBlock') && typeof n.outputSchema === 'string') boundIris.add(n.outputSchema);
+    });
+    assert.ok(boundIris.size >= 4, `expected at least 4 bound subject schemas, got ${boundIris.size}`);
+    for (const iri of boundIris) {
+        const doc = JSON.parse(entries.get(`schemas/${iri}.json`).toString('utf8')).document;
+        for (const field of ['policyId', 'ref', 'guardianVersion']) {
+            assert.ok(doc.properties && doc.properties[field],
+                `bound subject ${iri} must declare Guardian system field "${field}"`);
+            assert.equal(doc.properties[field].type, 'string', `${iri}.${field} must be a string`);
+        }
+    }
+});
+
+test('project description submission cascades into baseline quantification (live dry-run history, 2026-12-13)', () => {
+    // Live job001 evidence: after the subject-binding + system-field fixes the
+    // PD submission returned 200, but NO calculation ever executed (history 0
+    // for every calc tag; direct tag POSTs answered 422 "Block is not
+    // supporting set data functions"). Guardian's default event wiring links
+    // a block only to its next sibling (RegisterDefaultEvent:
+    // instance -> instance.next), and the PD request block is the sole child
+    // of the identification container while the calculations live in the
+    // quantification container, so no default link reaches them (containers
+    // have no runAction to forward RunEvents to their children). VM0010's
+    // flat root-level chain cascaded correctly in the same run, and VM0033
+    // keeps request+calc blocks in one container chain. The explicit
+    // RunEvent link below is the smallest wiring that connects them; the
+    // sibling chain inside the quantification container then carries
+    // baseline -> leakage -> ER.
+    const pd = byTag.get(PD_TAG);
+    assert.ok(pd, `packaged policy must contain ${PD_TAG}`);
+    const link = (pd.events || []).find((e) => e && !e.disabled
+        && e.source === PD_TAG && e.target === CALC_TAG
+        && e.input === 'RunEvent' && e.output === 'RunEvent');
+    assert.ok(link, `PD block ${PD_TAG} must declare an enabled RunEvent->RunEvent event targeting ${CALC_TAG} so submission cascades across containers`);
+    const calc = byTag.get(CALC_TAG);
+    assert.ok(calc && calc.blockType === 'customLogicBlock', `event target ${CALC_TAG} must be the baseline customLogicBlock`);
+
+    // Every quantification calculator has the same input contract: its logic
+    // reads the project description from documents[last] (e.g.
+    // calculate-er.js:21, calculate-leakage.js:35). The sibling chain inside
+    // the quantification container instead feeds each block the previous
+    // block's calculation-shaped output (no parameters/leakageActivity), so
+    // downstream blocks gate to null or throw and the chain dies at leakage
+    // (proven live 2026-12-13 on the cascade-fix artifact: baseline and
+    // leakage executed, ER history stayed 0). Direct PD events give each
+    // calculator its designed input; the sibling chain remains as a
+    // harmless secondary trigger (leakage's null gate absorbs the
+    // baseline-shaped execution).
+    const quantificationTags = [
+        'acm0010_calculate_baseline_ch4', 'acm0010_calculate_leakage',
+        'acm0010_calculate_er', 'acm0010_calculate_pe_flare',
+        'acm0010_calculate_pe_transport', 'acm0010_calculate_pe_elec_heat',
+        'acm0010_calculate_pe_ad',
+    ];
+    for (const tag of quantificationTags) {
+        const ev = (pd.events || []).find((e) => e && !e.disabled
+            && e.source === PD_TAG && e.target === tag
+            && e.input === 'RunEvent' && e.output === 'RunEvent');
+        assert.ok(ev, `PD block ${PD_TAG} must declare an enabled RunEvent->RunEvent event targeting ${tag} (logic reads PD from documents[last])`);
+        const target = byTag.get(tag);
+        assert.ok(target && target.blockType === 'customLogicBlock', `event target ${tag} must be a customLogicBlock`);
+    }
+});
+
 test('the container holds exactly the four implemented schemas', () => {
-    assert.equal(SCHEMA_IRIS.length, 8);
+    // 2026-12-13: 10 (not 8) — two extra nested-object companions
+    // (#acm0010-methane-capture-object, #acm0010-parameters-object) from the
+    // $defs restructure that lets Guardian resolve methaneCapture.* /
+    // parameters.* deep paths for MathBlock publish validation.
+    assert.equal(SCHEMA_IRIS.length, 10);
     assert.ok(SCHEMA_IRIS.includes('#project-description'));
     assert.ok(SCHEMA_IRIS.includes('#baseline-emission-reduction-calculation'));
     assert.ok(SCHEMA_IRIS.includes('#monitoring-report'));
@@ -157,11 +270,11 @@ test('the calculation block reads the project description and emits the calculat
     const calc = byTag.get(CALC_TAG);
     assert.ok(calc, 'calculation block must exist');
     assert.equal(calc.blockType, 'customLogicBlock');
-    assert.equal(calc.outputSchema, '#baseline-emission-reduction-calculation');
+    assert.equal(calc.outputSchema, '#acm0010-baseline-calculation-subject');
 
     const source = (calc.children || []).find((c) => c.blockType === 'documentsSourceAddon');
     assert.ok(source, 'calculation block must declare an input document source');
-    assert.equal(source.schema, '#project-description');
+    assert.equal(source.schema, '#acm0010-project-description-subject');
 });
 
 test('the calculation block is fail-closed', () => {
@@ -220,7 +333,7 @@ test('the monitoring report step requests the monitoring report schema', () => {
     const mr = byTag.get(MONITORING_TAG);
     assert.ok(mr, 'monitoring report step must exist');
     assert.equal(mr.blockType, 'requestVcDocumentBlock');
-    assert.equal(mr.schema, '#monitoring-report');
+    assert.equal(mr.schema, '#monitoring-report-subject');
     assert.deepEqual(mr.permissions, ['Project Proponent']);
 });
 
@@ -244,7 +357,7 @@ test('the VVB verification block references the monitoring report schema', () =>
     // monitoring-report schema.
     let foundSource = false;
     walkBlocks(vvb, (n) => {
-        if (n.blockType === 'documentsSourceAddon' && n.schema === '#monitoring-report') {
+        if (n.blockType === 'documentsSourceAddon' && n.schema === '#monitoring-report-subject') {
             foundSource = true;
         }
     });
@@ -273,20 +386,40 @@ test('the workflow uses only block types that exist in real repository policies'
 });
 
 test('roles declared in the policy match the repository reference shape', () => {
-    assert.deepEqual(policy.policyRoles.map((r) => r.name).sort(), ['Project Proponent', 'VVB']);
-    // Exactly one default role, so a newly created user is usable.
-    assert.equal(policy.policyRoles.filter((r) => r.default === true).length, 1);
+    // Packaged policy.json uses Guardian's export shape: role-name strings.
+    // (The single-default-role marker lives in the authoring config only.)
+    assert.ok(policy.policyRoles.every((r) => typeof r === 'string'), 'policyRoles must be role-name strings (Guardian export format)');
+    assert.deepEqual([...policy.policyRoles].sort(), ['Project Proponent', 'VVB']);
 });
 
 // ---------------------------------------------------------------------------
 // Document flow
 // ---------------------------------------------------------------------------
 
+test('a policyRolesBlock lets a user choose the Project Proponent/VVB role (live dry-run finding, 2026-12-13)', () => {
+    // Live job001 dry-run (2026-12-13): with no policyRolesBlock in the
+    // policy, no user can ever acquire the 'Project Proponent' role — the
+    // PD block (permissions ['Project Proponent']) stayed unavailable
+    // (HTTP 422 "Block Unavailable") for SR and virtual users alike, and
+    // GET /policies/{id}/groups returned []. Guardian assigns roles only
+    // through a policyRolesBlock (cf. VM0033 tag "Choose_Roles"), so the
+    // slice carries one as the root's first child, offering exactly the
+    // policyRoles names to users with NO_ROLE.
+    const chooseRoles = byTag.get('acm0010_choose_roles');
+    assert.ok(chooseRoles, 'policyRolesBlock (tag acm0010_choose_roles) must exist');
+    assert.equal(chooseRoles.blockType, 'policyRolesBlock');
+    assert.equal(chooseRoles.defaultActive, true);
+    assert.deepEqual(chooseRoles.permissions, ['NO_ROLE']);
+    assert.deepEqual([...chooseRoles.roles].sort(), [...policy.policyRoles].sort());
+    assert.deepEqual([...chooseRoles.roles].sort(), ['Project Proponent', 'VVB']);
+    assert.equal(policy.config.children[0].tag, 'acm0010_choose_roles', 'role choice must precede every stage');
+});
+
 test('the Project Description step requests the project description schema', () => {
     const pd = byTag.get(PD_TAG);
     assert.ok(pd, 'project description step must exist');
     assert.equal(pd.blockType, 'requestVcDocumentBlock');
-    assert.equal(pd.schema, '#project-description');
+    assert.equal(pd.schema, '#acm0010-project-description-subject');
     assert.deepEqual(pd.permissions, ['Project Proponent']);
 });
 
@@ -294,7 +427,7 @@ test('the Calculation Record step requests the emitted calculation schema', () =
     const record = byTag.get(RECORD_TAG);
     assert.ok(record, 'calculation record step must exist');
     assert.equal(record.blockType, 'requestVcDocumentBlock');
-    assert.equal(record.schema, '#baseline-emission-reduction-calculation');
+    assert.equal(record.schema, '#acm0010-baseline-calculation-subject');
     assert.deepEqual(record.permissions, ['Project Proponent']);
 });
 

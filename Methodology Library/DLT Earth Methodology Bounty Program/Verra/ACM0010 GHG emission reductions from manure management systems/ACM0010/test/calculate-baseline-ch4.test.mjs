@@ -51,12 +51,12 @@ test('customLogicBlock is wired to the right schemas and role', () => {
     walkBlocks(policy.config, (n) => { if (n.blockType === 'customLogicBlock') block = n; });
     assert.ok(block, 'policy must contain a customLogicBlock');
     assert.deepEqual(block.permissions, ['Project Proponent']);
-    assert.equal(block.outputSchema, '#baseline-emission-reduction-calculation');
+    assert.equal(block.outputSchema, '#acm0010-baseline-calculation-subject');
     assert.equal(block.documentSigner, 'owner');
     assert.equal(block.onErrorAction, 'stop', 'calculation failures must halt the flow');
     assert.equal(block.children.length, 1);
     assert.equal(block.children[0].blockType, 'documentsSourceAddon');
-    assert.equal(block.children[0].schema, '#project-description');
+    assert.equal(block.children[0].schema, '#acm0010-project-description-subject');
 });
 
 test('BE_CH4,y matches an independent recomputation', () => {

@@ -94,7 +94,7 @@ test('dataTransformationAddon is attached to the project description block', () 
     })(policy.config);
     assert.ok(addon, 'policy must contain a dataTransformationAddon');
     assert.equal(parent.blockType, 'requestVcDocumentBlock');
-    assert.equal(parent.schema, '#project-description');
+    assert.equal(parent.schema, '#acm0010-project-description-subject');
     assert.equal(addon.tag, 'project-description', 'tag mirrors the VM0033 precedent');
     assert.deepEqual(addon.permissions, ['Project Proponent']);
 });
@@ -241,7 +241,7 @@ test('monitoring-report dataTransformationAddon is attached to the monitoring re
     })(policy.config);
     assert.ok(addon, 'policy must contain a monitoring-report dataTransformationAddon');
     assert.equal(parent.blockType, 'requestVcDocumentBlock');
-    assert.equal(parent.schema, '#monitoring-report');
+    assert.equal(parent.schema, '#monitoring-report-subject');
     assert.equal(addon.tag, 'monitoring-report', 'tag mirrors the project-description precedent');
     assert.deepEqual(addon.permissions, ['Project Proponent']);
 });

@@ -91,7 +91,7 @@ test('the VVB grid exposes status sources as direct children (runtime fetch path
         (child) => child.tag === 'acm0010_vvb_project_filter_source'
     );
     assert.ok(optionSource, 'the project filter must declare its option source');
-    assert.equal(optionSource.schema, '#project-description');
+    assert.equal(optionSource.schema, '#acm0010-project-description-subject');
 });
 
 test('the Project Proponent VVB assignment persists assignedTo through DropdownEvent', () => {
@@ -212,7 +212,7 @@ test('the Project Proponent assigns a VVB from the packaged VVB registry schema'
 
     const source = (assign.children || []).find((c) => c.blockType === 'documentsSourceAddon');
     assert.ok(source, 'assign action must have a document source');
-    assert.equal(source.schema, '#vvb');
+    assert.equal(source.schema, '#vvb-subject');
     const approved = (source.filters || []).find((f) => f.field === 'option.status');
     assert.ok(approved, 'the VVB assignment source must filter on option.status');
     assert.equal(approved.value, 'APPROVED');
