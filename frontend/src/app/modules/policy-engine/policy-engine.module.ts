@@ -54,6 +54,7 @@ import { CommonPropertyComponent } from './policy-configuration/common-property/
 import { GroupManagerConfigComponent } from './policy-configuration/blocks/main/group-manager-config/group-manager-config.component';
 import { ButtonBlockAddonComponent } from './policy-viewer/blocks/button-block-addon/button-block-addon.component';
 import { DropdownBlockAddonComponent } from './policy-viewer/blocks/dropdown-block-addon/dropdown-block-addon.component';
+import { RequestLookupStepComponent } from './policy-viewer/blocks/request-document-block/lookup/request-lookup-step.component';
 import { ExternalTableBlockComponent } from './policy-viewer/blocks/external-table-block/external-table-block.component';
 import { ExternalTableConfigComponent } from './policy-configuration/blocks/main/external-table-config/external-table-config.component';
 import { ExternalLookupConfigComponent } from './policy-configuration/blocks/main/external-lookup-config/external-lookup-config.component';
@@ -323,6 +324,7 @@ import { ManageSchemaTemplatesDialog } from './dialogs/manage-schema-templates-d
         ButtonBlockAddonComponent,
         DropdownBlockAddonComponent,
         ExternalTableBlockComponent,
+        RequestLookupStepComponent,
         ExternalTableConfigComponent,
         ExternalLookupConfigComponent,
         RequestAddonConfigComponent,

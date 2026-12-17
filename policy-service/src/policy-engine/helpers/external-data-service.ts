@@ -251,3 +251,20 @@ export function lookupInfo(ref: any): { lookup?: { id: string } } {
     const addon = lookupAddonOf(ref);
     return addon ? { lookup: { id: addon.uuid } } : {};
 }
+
+/**
+ * What a draft keeps of the lookup step: the data source, the copied form fields and the banner texts.
+ * Anything else the browser sent is dropped, and a value that is not in this shape yields nothing.
+ * @param value Value sent with the draft
+ */
+export function sanitizeLookupDraft(value: any): { dataSource: string; fields: string[]; banner: string; summary: string } | null {
+    if (!value || typeof value !== 'object' || typeof value.dataSource !== 'string' || !Array.isArray(value.fields)) {
+        return null;
+    }
+    return {
+        dataSource: value.dataSource.slice(0, 200),
+        fields: value.fields.filter((name: any) => typeof name === 'string').slice(0, 200).map((name: string) => name.slice(0, 200)),
+        banner: typeof value.banner === 'string' ? value.banner.slice(0, 500) : '',
+        summary: typeof value.summary === 'string' ? value.summary.slice(0, 500) : ''
+    };
+}

@@ -1,7 +1,7 @@
 import { assert } from 'chai';
 import { ExternalLookupAddon } from '../../../dist/policy-engine/blocks/external-lookup-addon.js';
 import { ExternalLookupAddon as LookupValidator } from '../../../dist/policy-engine/block-validators/blocks/external-lookup-addon.js';
-import { lookupAddonOf, lookupInfo } from '../../../dist/policy-engine/helpers/external-data-service.js';
+import { lookupAddonOf, lookupInfo, sanitizeLookupDraft } from '../../../dist/policy-engine/helpers/external-data-service.js';
 import { PolicyComponentsUtils } from '../../../dist/policy-engine/policy-components-utils.js';
 import { ExternalDataService } from '../../../dist/policy-engine/helpers/external-data-service.js';
 
@@ -107,5 +107,26 @@ describe('lookupInfo', () => {
     it('tells the form the id of the addon, and nothing when there is none', () => {
         assert.deepEqual(lookupInfo({ children: [{ blockType: 'externalLookupAddon', uuid: 'l' }] }), { lookup: { id: 'l' } });
         assert.deepEqual(lookupInfo({ children: [] }), {});
+    });
+});
+
+describe('sanitizeLookupDraft', () => {
+    it('keeps the data source, the copied fields and the banner texts', () => {
+        assert.deepEqual(
+            sanitizeLookupDraft({ dataSource: 'ds1', fields: ['verraId', 5, 'projectName'], banner: 'Filled from X', summary: '1 – A', extra: { a: 1 } }),
+            { dataSource: 'ds1', fields: ['verraId', 'projectName'], banner: 'Filled from X', summary: '1 – A' }
+        );
+    });
+
+    it('yields nothing for a value of another shape', () => {
+        assert.isNull(sanitizeLookupDraft(undefined));
+        assert.isNull(sanitizeLookupDraft('x'));
+        assert.isNull(sanitizeLookupDraft({ dataSource: 1, fields: [] }));
+        assert.isNull(sanitizeLookupDraft({ dataSource: 'ds1', fields: 'verraId' }));
+    });
+
+    it('limits the size of what is stored', () => {
+        const result = sanitizeLookupDraft({ dataSource: 'd', fields: [], banner: 'b'.repeat(2000), summary: '' });
+        assert.equal(result.banner.length, 500);
     });
 });

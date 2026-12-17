@@ -63,6 +63,7 @@ export class ExternalLookupAddon {
             columns: [],
             filters: [],
             fixed: [],
+            dataSource: options?.dataSource || '',
             mapping: Array.isArray(options?.mapping) ? options.mapping : [],
             sourceName: options?.sourceName || '',
             recordName: options?.recordName || '',

@@ -1,0 +1,94 @@
+<div class="lk">
+  @if (!data && loading) {
+    <div class="lk-loading"><div class="preloader-image preloader-image-l-size"></div></div>
+  } @else if (mode === 'ask') {
+    <h2 class="lk-title">{{ texts.question }}</h2>
+    <p class="lk-lead">If you do, pick it and the form is filled in for you.</p>
+    <div class="lk-choices">
+      <button type="button" class="lk-choice lk-have" [disabled]="unavailable" (click)="startSearch()">
+        <b>{{ texts.have }}</b>
+        @if (unavailable) {
+          <span>{{ errorTitle }}</span>
+        } @else if (texts.haveHint) {
+          <span>{{ texts.haveHint }}</span>
+        }
+      </button>
+      @if (allowNew) {
+        <button type="button" class="lk-choice lk-new" (click)="createNew.emit()">
+          <b>{{ texts.create }}</b>
+          <span>Fill in the form yourself.</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <h2 class="lk-title">{{ texts.searchHeading }}</h2>
+    @if (texts.searchHint) {
+      <p class="lk-lead">{{ texts.searchHint }}</p>
+    }
+    @if (filters.length) {
+      <div class="lk-filters">
+        @for (filter of filters; track filter.name) {
+          <div class="lk-filter">
+            <label [for]="'lk-' + id + '-' + filter.name">{{ filter.label }}</label>
+            @if (filter.type === 'select') {
+              <select [id]="'lk-' + id + '-' + filter.name" class="lk-input" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterChange()">
+                <option value="">Not selected</option>
+                @for (option of filter.options || []; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            } @else if (filter.type === 'date') {
+              <input [id]="'lk-' + id + '-' + filter.name" class="lk-input" type="date" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterChange()"/>
+            } @else {
+              <input [id]="'lk-' + id + '-' + filter.name" class="lk-input" type="text" autocomplete="off" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterInput()"/>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (error) {
+      <div class="lk-state lk-error" role="alert">
+        <b>{{ errorTitle }}</b>
+        @if (error.code !== 'unauthorized' && error.code !== 'unavailable') {
+          <span>{{ error.message }}</span>
+        }
+      </div>
+    } @else if (!items.length) {
+      <div class="lk-state">{{ loading ? 'Searching…' : texts.empty }}</div>
+    } @else {
+      <table class="lk-table">
+        <thead>
+          <tr>
+            @for (column of columns; track column.path) {
+              <th>{{ column.label }}</th>
+            }
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items; track $index) {
+            <tr>
+              @for (column of columns; track column.path) {
+                <td>{{ item.fields[column.path] }}</td>
+              }
+              <td class="lk-action">
+                <button type="button" class="lk-use" (click)="pick(item)">Use</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="lk-foot">
+        <span>{{ from }}–{{ to }} of {{ data.total }}</span>
+        <div class="lk-pager">
+          <button type="button" class="lk-link" (click)="previous()" [disabled]="page <= 1 || loading">Previous</button>
+          <button type="button" class="lk-link" (click)="next()" [disabled]="!hasNext || loading">Next</button>
+        </div>
+      </div>
+    }
+    <div class="lk-bottom">
+      <button type="button" class="lk-link" (click)="back()">Back</button>
+      <span class="lk-pick">{{ texts.pick }}</span>
+    </div>
+  }
+</div>
