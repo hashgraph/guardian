@@ -1,4 +1,5 @@
 import { assert } from 'chai';
+import sinon from 'sinon';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,12 +54,15 @@ describe('LargePayloadContainer server', () => {
     const base = 'http://127.0.0.1:51234';
 
     before(async () => {
+        sinon.stub(process, 'env').value({ ...process.env, QM_VERIFICATION: 'false' });
         const container = new LargePayloadContainer();
         container.runServer();
         while (!container.started) {
             await new Promise((resolve) => setTimeout(resolve, 10));
         }
     });
+
+    after(() => sinon.restore());
 
     it('serves a stored object by its id', async () => {
         const url = new LargePayloadContainer().addObject(Buffer.from('payload'));
