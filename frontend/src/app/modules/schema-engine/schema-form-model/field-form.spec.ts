@@ -1621,3 +1621,167 @@ describe('FieldForm — fields hidden by the preset conditions of the block', ()
         }
     });
 });
+
+describe('FieldForm — required flag of a conditional field that keeps its own position', () => {
+    let form: FieldForm;
+
+    afterEach(() => form?.destroy());
+
+    const comment = (extra: object): string => JSON.stringify({ '@id': 'https://www.schema.org/text', ...extra });
+
+    // The child schema as a template stores it: the base copy has no required flag, only the copy inside `then` has it.
+    const parentDocument = (): any => ({
+        $id: '#parent&1.0.0',
+        title: 'Parent',
+        description: 'Parent',
+        type: 'object',
+        properties: { period: { $ref: '#child&1.0.0', title: 'period', description: 'Period', $comment: comment({ customType: 'subSchema' }) } },
+        required: ['period'],
+        $defs: {
+            '#child&1.0.0': {
+                $id: '#child&1.0.0',
+                title: 'Child',
+                description: 'Child',
+                type: 'object',
+                properties: {
+                    kind: { type: 'string', title: 'kind', description: 'Kind', $comment: comment({ orderPosition: 0 }) },
+                    years: { type: 'number', title: 'years', description: 'Years', $comment: comment({ conditionUserOrdered: true, orderPosition: 1 }) },
+                },
+                required: ['kind'],
+                allOf: [{
+                    if: { properties: { kind: { const: 'custom' } }, required: ['kind'] },
+                    then: {
+                        properties: {
+                            years: { type: 'number', title: 'years', description: 'Years', $comment: comment({ conditionUserOrdered: true, conditionRequired: true, orderPosition: 0 }) },
+                        },
+                    },
+                    else: { properties: { years: false } },
+                }],
+            },
+        },
+    });
+
+    const buildParent = (): FieldForm => {
+        const document = parentDocument();
+        const schema = new Schema({ iri: document.$id, document });
+        const built = new FieldForm(new UntypedFormGroup({}));
+        built.setData({ schema });
+        built.build();
+        return built;
+    };
+
+    const yearsOf = (root: FieldForm): IFieldControl<any> =>
+        ((controlOf(root, 'period').model as FieldForm).controls || []).find((item) => item.name === 'years') as IFieldControl<any>;
+
+    it('marks the field required in a nested schema', () => {
+        form = buildParent();
+        expect(yearsOf(form).required).toBe(true);
+    });
+
+    it('does not block the form while the condition is not met', () => {
+        form = buildParent();
+        form.form.get('period.kind')!.setValue('standard');
+        expect(form.form.get('period')!.valid).toBe(true);
+    });
+
+    it('requires a value once the condition is met', () => {
+        form = buildParent();
+        form.form.get('period.kind')!.setValue('custom');
+        expect(form.form.get('period')!.valid).toBe(false);
+        form.form.get('period.years')!.setValue(25);
+        expect(form.form.get('period')!.valid).toBe(true);
+    });
+
+    const buildFrom = (document: any): FieldForm => {
+        const schema = new Schema({ iri: document.$id, document });
+        const built = new FieldForm(new UntypedFormGroup({}));
+        built.setData({ schema });
+        built.build();
+        return built;
+    };
+
+    it('requires a value when only the else branch carries the required flag', () => {
+        const document = parentDocument();
+        const condition = document.$defs['#child&1.0.0'].allOf[0];
+        const years = condition.then.properties.years;
+        condition.then = { properties: { years: false } };
+        condition.else = { properties: { years } };
+        form = buildFrom(document);
+        expect(yearsOf(form).required).toBe(true);
+        form.form.get('period.kind')!.setValue('custom');
+        expect(form.form.get('period')!.valid).toBe(true);
+        form.form.get('period.kind')!.setValue('standard');
+        expect(form.form.get('period')!.valid).toBe(false);
+        form.form.get('period.years')!.setValue(25);
+        expect(form.form.get('period')!.valid).toBe(true);
+    });
+
+    it('requires an item in a conditional array once the condition is met', () => {
+        const document = parentDocument();
+        const child = document.$defs['#child&1.0.0'];
+        const array = (extra: object): any => ({
+            type: 'array', items: { type: 'string' }, title: 'years', description: 'Years',
+            $comment: comment({ conditionUserOrdered: true, ...extra }),
+        });
+        child.properties.years = array({ orderPosition: 1 });
+        child.allOf[0].then.properties.years = array({ conditionRequired: true, orderPosition: 0 });
+        form = buildFrom(document);
+        const years = yearsOf(form);
+        expect(years.required).toBe(true);
+        expect(years.list?.length).toBe(1);
+    });
+
+    it('does not mark a conditional field required when no branch requires it', () => {
+        const document = parentDocument();
+        const child = document.$defs['#child&1.0.0'];
+        child.allOf[0].then.properties.years.$comment = comment({ conditionUserOrdered: true, orderPosition: 0 });
+        form = buildFrom(document);
+        expect(yearsOf(form).required).toBe(false);
+        form.form.get('period.kind')!.setValue('custom');
+        expect(form.form.get('period')!.valid).toBe(true);
+    });
+
+    const buildWithSection = (): FieldForm => {
+        const document = parentDocument();
+        const child = document.$defs['#child&1.0.0'];
+        document.$defs['#extra&1.0.0'] = {
+            $id: '#extra&1.0.0', title: 'Extra', description: 'Extra', type: 'object',
+            properties: { note: { type: 'string', title: 'note', description: 'Note' } }, required: [],
+        };
+        const section = { $ref: '#extra&1.0.0', title: 'section', description: 'Section' };
+        child.properties.section = { ...section, $comment: comment({ customType: 'subSchema', conditionUserOrdered: true, orderPosition: 2 }) };
+        child.allOf[0].then.properties.section = { ...section, $comment: comment({ customType: 'subSchema', conditionUserOrdered: true, conditionRequired: true, orderPosition: 1 }) };
+        child.allOf[0].else.properties.section = false;
+        const schema = new Schema({ iri: document.$id, document });
+        const built = new FieldForm(new UntypedFormGroup({}));
+        built.setData({ schema });
+        built.build();
+        return built;
+    };
+
+    const sectionOf = (root: FieldForm): IFieldControl<any> =>
+        ((controlOf(root, 'period').model as FieldForm).controls || []).find((item) => item.name === 'section') as IFieldControl<any>;
+
+    it('marks a conditional section as required and builds its fields', () => {
+        form = buildWithSection();
+        const section = sectionOf(form);
+        expect(section.required).toBe(true);
+        expect(section.control).toBeTruthy();
+        expect(section.model instanceof FieldForm).toBe(true);
+        expect(((section.model as FieldForm).controls || []).map((item) => item.name)).toEqual(['note']);
+    });
+
+    it('does not block the form with a required conditional section while the condition is not met', () => {
+        form = buildWithSection();
+        form.form.get('period.kind')!.setValue('standard');
+        expect(sectionOf(form).visibility).toBe(false);
+        expect(form.form.get('period')!.valid).toBe(true);
+    });
+
+    it('shows a required conditional section once the condition is met', () => {
+        form = buildWithSection();
+        form.form.get('period.kind')!.setValue('custom');
+        expect(sectionOf(form).visibility).toBe(true);
+        expect(form.form.get('period.section')).toBeTruthy();
+    });
+});

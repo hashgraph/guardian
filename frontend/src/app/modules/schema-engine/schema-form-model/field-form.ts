@@ -135,6 +135,7 @@ export class FieldForm {
     private readonly conditionFields: Set<string>;
     /** Every then/else field name, including user-ordered ones that conditionFields skips. */
     private readonly conditionalNames: Set<string>;
+    private readonly conditionRequiredNames = new Set<string>();
     private ownParentControlledFields: Set<string>;
     private readonly childControlledFields: Map<string, Set<string>>;
     private readonly ancestorChildPaths: Map<string, Set<string>>;
@@ -330,11 +331,15 @@ export class FieldForm {
 
         this.conditionFields.clear();
         this.conditionalNames.clear();
+        this.conditionRequiredNames.clear();
         this.childControlledFields.clear();
         if (conditions) {
             for (const condition of conditions) {
                 for (const field of [...(condition.thenFields || []), ...(condition.elseFields || [])]) {
                     this.conditionalNames.add(field.name);
+                    if (field.required && field.conditionUserOrdered) {
+                        this.conditionRequiredNames.add(field.name);
+                    }
                     if (!field.conditionUserOrdered) { this.conditionFields.add(field.name); }
                 }
                 const allTargets: SchemaConditionTarget[] = [
@@ -1379,10 +1384,14 @@ export class FieldForm {
         return conditions.some((item) => item.required && item.target === name && PresetPath.isCondition(item));
     }
 
+    private isSchemaRequired(field: SchemaField): boolean {
+        return !!field.required || (!!field.conditionUserOrdered && this.conditionRequiredNames.has(field.name));
+    }
+
     private isFieldRequired(field: SchemaField, parentPath: string = this.previewPath()): boolean {
         const requiredFields = this.rootForm.requiredFields;
         if (!requiredFields) {
-            return !!field.required || this.isRequiredByPreset(field, parentPath);
+            return this.isSchemaRequired(field) || this.isRequiredByPreset(field, parentPath);
         }
         if (field.hidden || field.autocalculate) {
             return false;
@@ -1515,7 +1524,7 @@ export class FieldForm {
         if (!field.isArray && field.isRef) {
             item.fields = field.fields;
             item.displayRequired = item.fields?.some((refField: any) => this.isFieldRequired(refField));
-            if (field.required || this.isRequiredByPreset(field) || item.preset) {
+            if (this.isSchemaRequired(field) || this.isRequiredByPreset(field) || item.preset) {
                 item.control = this.createSubSchemaControl(item);
                 item.model = this.createSubForm(
                     item.customType,
@@ -1546,7 +1555,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required || this.isRequiredByPreset(field)) {
+            } else if (this.isSchemaRequired(field) || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item);
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
@@ -1569,7 +1578,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required || this.isRequiredByPreset(field)) {
+            } else if (this.isSchemaRequired(field) || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item); //todo
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
