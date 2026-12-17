@@ -37,7 +37,7 @@ const EXTRA_CA_POLL_INTERVAL_MS = 500;
 export const CONSENSUS_HOST = '127.0.0.1';
 export const CONSENSUS_PORT = 35211;
 export const MIRROR_REST_URL = 'http://127.0.0.1:38081';
-const CONSENSUS_NODE_ACCOUNT = '0.0.3';
+export const CONSENSUS_NODE_ACCOUNT = '0.0.3';
 
 // Same funding as the operator the CI action creates; HBAR is free on a local network.
 const OPERATOR_HBAR = 50_000_000;
