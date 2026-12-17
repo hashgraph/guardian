@@ -1,0 +1,56 @@
+{
+  "name": "VM0010 Section 8.2.3 Project Net Change (Eqs 38-39)",
+  "description": "Slice-scoped output of logic/calculate-project-net-823.js. Carries Equation (38) annual DC_NET,t|PRJ rows and the Equation (39) cumulative total, in tCO2e, from reconciled annual bucket inputs. Downstream baseline comparison remains HOLD B05.",
+  "entity": "VC",
+  "system": false,
+  "sourceVersion": "1.0.0",
+  "document": {
+    "$id": "#project-net-823",
+    "title": "VM0010 Section 8.2.3 Project Net Change (Eqs 38-39)",
+    "type": "object",
+    "required": ["@context", "type", "credentialSubject"],
+    "properties": {
+      "@context": { "type": "array", "items": { "type": "string" }, "readOnly": true },
+      "type": { "type": "array", "items": { "type": "string" }, "readOnly": true },
+      "credentialSubject": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#project-net-823-subject" },
+        "description": "Field credentialSubject (see VM0010 equation/schema definition)."
+      }
+    },
+    "defs": {
+      "project-net-823-subject": {
+        "type": "object",
+        "required": ["ref", "year", "rows", "totalDCNetPrjTCo2e"],
+        "properties": {
+          "ref": { "type": "string", "title": "Project ID", "description": "Field ref (see VM0010 equation/schema definition)." },
+          "year": { "type": "integer", "title": "Monitoring Year", "description": "Monitoring period/year value." },
+          "rows": {
+            "type": "array",
+            "title": "Annual Net Change Rows (t)",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["year", "dcAbTPrj", "dcDistFrTPrj", "dcDistTPrj", "dcDistIlTPrj", "dcNetTPrj"],
+              "properties": {
+                "year": { "type": "integer", "title": "t (Year)", "description": "Annual accounting bucket year." },
+                "dcAbTPrj": { "type": "number", "title": "DC_AB,t|PRJ (tCO2e)", "description": "Input. Eq. (32) annual stock gain for the bucket." },
+                "dcDistFrTPrj": { "type": "number", "title": "DC_DIST-FR,t|PRJ (tCO2e)", "description": "Input. Eq. (33) fire emissions for the bucket.", "minimum": 0 },
+                "dcDistTPrj": { "type": "number", "title": "DC_DIST,t|PRJ (tCO2e)", "description": "Input. Eq. (35) non-fire disturbance for the bucket.", "minimum": 0 },
+                "dcDistIlTPrj": { "type": "number", "title": "DC_DIST-IL,t|PRJ (tCO2e)", "description": "Input. Eqs. (36)/(37) illegal-logging emissions for the bucket.", "minimum": 0 },
+                "dcNetTPrj": { "type": "number", "title": "DC_NET,t|PRJ (tCO2e) - Equation 38", "description": "Annual project net change; signed." }
+              }
+            },
+            "description": "Field rows (see VM0010 equation/schema definition)."
+          },
+          "totalDCNetPrjTCo2e": {
+            "type": "number",
+            "title": "DC_NET|PRJ cumulative (tCO2e) - Equation 39",
+            "description": "Sum of annual DC_NET,t|PRJ since project start."
+          }
+        }
+      }
+    }
+  }
+}
