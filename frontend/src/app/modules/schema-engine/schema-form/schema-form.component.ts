@@ -541,7 +541,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         if (this.previewValidation && !item.control) {
             return item.required;
         }
-        return item.required && !item.control.disabled;
+        return item.required && !!item.control && !item.control.disabled;
     }
 
     public isRules(item: IFieldControl<any>) {

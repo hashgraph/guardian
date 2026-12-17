@@ -1493,6 +1493,108 @@ describe('SchemasConfigurationComponent', () => {
             expect(component.hasUnsavedChanges).toBe(true);
         });
 
+        describe('a drilled sub-schema seeded from the parent clone', () => {
+            const text = (extra: object = {}): string =>
+                JSON.stringify({ '@id': 'https://www.schema.org/text', ...extra });
+            const property = (name: string, extra: object): any =>
+                ({ title: name, description: name, readOnly: false, type: 'string', $comment: text({ term: name, ...extra }) });
+
+            const setup = (withCondition: boolean = true) => {
+                const sub: any = makeSchema({ id: 'sub', iri: '#sub' });
+                sub.fields = undefined;
+                sub.document = undefined;
+                const refField = makeField({
+                    name: 'ref', type: '#sub', isRef: true,
+                    fields: [makeField({ name: 'field_2' }), makeField({ name: 'field_3', conditionUserOrdered: true })],
+                });
+                const root: any = makeSchema({ id: 'root', iri: '#root', fields: [refField] });
+                const component = createComponent({ schemas: [root, sub], selectedSchema: root });
+                stubDrillPlumbing(component);
+                component.arrayDependencyDataVersion = 0;
+                component.getCategory = () => 'policy';
+                const response = new Subject<any>();
+                component.schemaService.getSchemaWithSubSchemas = () => response;
+                const document: any = {
+                    $id: '#u-sub', title: 'Sub', description: '', type: 'object',
+                    properties: {
+                        field_2: property('field_2', { orderPosition: 0 }),
+                        field_3: property('field_3', { orderPosition: 1, conditionUserOrdered: true }),
+                    },
+                    required: ['field_2'], additionalProperties: false, $defs: {}
+                };
+                if (withCondition) {
+                    document.allOf = [{
+                        if: { properties: { field_2: { const: '1' } }, required: ['field_2'] },
+                        then: {
+                            properties: {
+                                field_3: property('field_3', { orderPosition: 0, conditionUserOrdered: true, conditionRequired: true }),
+                            },
+                        },
+                        else: { properties: { field_3: false } },
+                    }];
+                }
+                const loaded = {
+                    schema: { id: 'sub', _id: 'sub', uuid: 'u-sub', status: 'DRAFT', topicId: 'topic-1', name: 'Sub', document },
+                    subSchemas: [],
+                };
+                const enter = () => component.enterSubSchema(refField, { stopPropagation: () => { } } as any);
+                const finish = () => { response.next(loaded); response.complete(); };
+                return { component, sub, enter, finish };
+            };
+
+            it('brings the conditions and the required flag of its conditional fields', () => {
+                const { component, sub, enter, finish } = setup();
+                enter();
+                finish();
+
+                expect(sub.conditions.length).toBe(1);
+                expect(component.drillCurrentFields.find((field: any) => field.name === 'field_3')?.required).toBe(true);
+                expect(component.hasUnsavedChanges).toBe(false);
+            });
+
+            it('keeps the seeded fields when the loaded schema has no conditions', () => {
+                const { component, sub, enter, finish } = setup(false);
+                enter();
+                const seeded = sub.fields;
+                finish();
+
+                expect(sub.fields).toBe(seeded);
+                expect(component.drillCurrentFields).toBe(seeded);
+                expect(component.hasUnsavedChanges).toBe(false);
+            });
+
+            it('does not overwrite a schema that was edited before the load finished', () => {
+                const { component, sub, enter, finish } = setup();
+                enter();
+                const seeded = sub.fields;
+                component.dirtySchemaIds.add('sub');
+                finish();
+
+                expect(sub.fields).toBe(seeded);
+                expect(sub.conditions.length).toBe(0);
+            });
+
+            it('points the selected field at the field of the loaded list', () => {
+                const { component, sub, enter, finish } = setup();
+                enter();
+                component.selectedField = sub.fields.find((field: any) => field.name === 'field_3');
+                finish();
+
+                expect(component.selectedField).toBe(sub.fields.find((field: any) => field.name === 'field_3'));
+                expect(component.selectedField?.required).toBe(true);
+            });
+
+            it('clears a selected field that the loaded schema no longer has', () => {
+                const { component, sub, enter, finish } = setup();
+                enter();
+                sub.fields.push({ ...sub.fields[0], name: 'only_in_clone' });
+                component.selectedField = sub.fields[sub.fields.length - 1];
+                finish();
+
+                expect(component.selectedField).toBeNull();
+            });
+        });
+
         it('drops the sub-schema key when the search does not return it', () => {
             const root: any = makeSchema({ id: 'root', iri: '#root', fields: [makeField()] });
             const sub: any = makeSchema({ id: 'sub', iri: '#sub', fields: [makeField({ name: 'f_sub' })] });
