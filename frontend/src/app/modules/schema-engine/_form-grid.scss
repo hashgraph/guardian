@@ -57,6 +57,19 @@
         background: var(--guardian-warning-background);
     }
 
+    &.sf-chip-source {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--guardian-primary-color);
+        background: var(--guardian-primary-background);
+        font-weight: 600;
+
+        .pi {
+            font-size: 10px;
+        }
+    }
+
     &.sf-chip-ok {
         color: var(--guardian-success-color);
         background: var(--guardian-success-background);

@@ -147,11 +147,14 @@ export class PolicyEngineService {
         return this.http.get<any>(`${this.url}/${policyId}/blocks`, { params });
     }
 
-    public getBlockData<T>(blockId: string, policyId: string, savepointIds?: string[] | null): Observable<T> {
+    public getBlockData<T>(blockId: string, policyId: string, savepointIds?: string[] | null, query?: { [name: string]: string | number | boolean }): Observable<T> {
         let params = new HttpParams();
 
         if (savepointIds) {
             params = params.set('savepointIds', JSON.stringify(savepointIds));
+        }
+        for (const name of Object.keys(query || {})) {
+            params = params.set(name, String(query![name]));
         }
 
         return this.http.get<T>(`${this.url}/${policyId}/blocks/${blockId}`, { params });

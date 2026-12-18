@@ -1,0 +1,143 @@
+@if (properties) {
+  <table class="properties external-table-properties" [attr.readonly]="readonly">
+    <colgroup><col class="col-toggle"><col class="col-name"><col class="col-value"></colgroup>
+
+    <tr class="propHeader" (click)="onHide(propHidden, 'source')">
+      <td class="propRowCol"></td>
+      <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.source">
+        <i class="pi pi-chevron-down chevron-icon"></i>
+        <span>Data source</span>
+      </td>
+      <td class="propHeaderCell"></td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.source">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Data source</td>
+      <td class="propRowCell">
+        <p-select
+          panelStyleClass="pc-select-panel"
+          [(ngModel)]="properties.dataSource"
+          [disabled]="readonly"
+          (onChange)="onDataSource()"
+          placeholder="Not selected"
+          [options]="dataSourceOptions"
+          optionLabel="label"
+          optionValue="value"
+          [appendTo]="'body'"
+        ></p-select>
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.source">
+      <td class="propRowCol"></td>
+      <td class="propRowCell ext-note" colspan="2">
+        @if (missing) {
+          <span class="ext-warning">The selected data source no longer exists in the policy.</span>
+        } @else if (!dataSources.length) {
+          The policy has no data sources yet. Add one in Policy details – Data sources.
+        } @else {
+          Data sources are edited in Policy details – Data sources.
+        }
+      </td>
+    </tr>
+
+    @if (dataSource) {
+      <tr class="propHeader" (click)="onHide(propHidden, 'parameters')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.parameters">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Parameters</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      @for (row of rows; track row.name) {
+        <tr class="propRow" [attr.collapse]="propHidden.parameters">
+          <td class="propRowCol"></td>
+          <td class="propRowCell cellName ext-mono" [title]="row.label">{{ row.name }}</td>
+          <td class="propRowCell">
+            <p-select
+              panelStyleClass="pc-select-panel"
+              [ngModel]="row.mode"
+              [disabled]="readonly"
+              (onChange)="onMode(row, $event.value)"
+              [options]="modeOptions"
+              optionLabel="label"
+              optionValue="value"
+              [appendTo]="'body'"
+            ></p-select>
+          </td>
+        </tr>
+        @if (row.mode === 'fixed') {
+          <tr class="propRow" [attr.collapse]="propHidden.parameters">
+            <td class="propRowCol"></td>
+            <td class="propRowCell cellName ext-indent">value</td>
+            <td class="propRowCell">
+              <input class="prop-input" [id]="'ext-value-' + row.name" [placeholder]="row.label" [(ngModel)]="row.value" [readonly]="readonly" (blur)="onValue(row)">
+            </td>
+          </tr>
+        }
+      }
+
+      <tr class="propHeader" (click)="onHide(propHidden, 'columns')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.columns">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Columns</span>
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      @for (field of dataSource.fields; track field.path) {
+        <tr class="propRow" [attr.collapse]="propHidden.columns">
+          <td class="propRowCol"></td>
+          <td class="propRowCell cellName" [title]="field.path">{{ field.label }}</td>
+          <td class="propRowCell">
+            <p-toggleswitch [ngModel]="isColumn(field.path)" [disabled]="readonly" (onChange)="setColumn(field.path, $event.checked)"></p-toggleswitch>
+          </td>
+        </tr>
+      }
+    }
+
+    <tr class="propHeader" (click)="onHide(propHidden, 'ui')">
+      <td class="propRowCol"></td>
+      <td class="propHeaderCell cellName ext-section-header" [attr.collapse]="propHidden.ui">
+        <i class="pi pi-chevron-down chevron-icon"></i>
+        <span>UI</span>
+      </td>
+      <td class="propHeaderCell"></td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Title</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-title" [(ngModel)]="properties.title" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Description</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-description" [(ngModel)]="properties.description" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Page size</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-page-size" type="number" min="1" [(ngModel)]="properties.pageSize" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Refresh button</td>
+      <td class="propRowCell">
+        <p-toggleswitch [(ngModel)]="properties.showRefresh" [disabled]="readonly" (onChange)="onSave()"></p-toggleswitch>
+      </td>
+    </tr>
+    <tr class="propRow" [attr.collapse]="propHidden.ui">
+      <td class="propRowCol"></td>
+      <td class="propRowCell cellName">Empty text</td>
+      <td class="propRowCell">
+        <input class="prop-input" id="ext-empty-text" [(ngModel)]="properties.emptyText" [readonly]="readonly" (blur)="onSave()">
+      </td>
+    </tr>
+  </table>
+}

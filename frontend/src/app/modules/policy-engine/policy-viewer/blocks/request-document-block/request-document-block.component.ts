@@ -32,6 +32,8 @@ interface IRequestDocumentData {
     draft: boolean;
     draftEnabled?: boolean;
     editType: 'new' | 'edit';
+    /** The external lookup addon of this block, when it has one */
+    lookup?: { id: string };
     uiMetaData: {
         type: string;
         title: string;
@@ -85,6 +87,9 @@ export class RequestDocumentBlockComponent
     public presetReadonlyFields: any;
     public presetConditions: any[] | null = null;
     public presetSource: any = null;
+    public lookup: { id: string } | null = null;
+    /** The form opens with values of an autosave or a duplicate: nothing is searched first */
+    public restored = false;
     public dialogTitle: any;
     public dialogClass: any;
     public hideWhenDiscontinued: any;
@@ -228,6 +233,7 @@ export class RequestDocumentBlockComponent
             this.ref = row;
             this.type = uiMetaData.type;
             this.edit = data.editType === 'edit';
+            this.lookup = data.lookup ?? null;
             this.schema = new Schema(schema);
             this.hideFields = {};
             this.relayerAccount = !!data.relayerAccount && !this.dryRun;
@@ -366,6 +372,7 @@ export class RequestDocumentBlockComponent
     }
 
     public onDialog() {
+        this.restored = false;
         if (this.needPreset && this.rowDocument) {
             this.preset(this.rowDocument);
         } else {
@@ -457,6 +464,7 @@ export class RequestDocumentBlockComponent
     }
 
     private async openWithValues(doc: any, duplicatedFrom: string | null = null, skipSavepoint = false) {
+        this.restored = true;
         this.preset(doc);
 
         await this.tablePersist.restoreTablesFromDraft(doc);

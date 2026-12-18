@@ -6,6 +6,7 @@ import { ActionCallback, StateField } from '../helpers/decorators/index.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyGetData, IPolicyRequestBlock, IPolicyValidatorBlock } from '../policy-engine.interface.js';
 import { IPolicyEvent, PolicyInputEventType, PolicyOutputEventType } from '../interfaces/index.js';
 import { ChildrenType, ControlType } from '../interfaces/block-about.js';
+import { lookupInfo, sanitizeLookupDraft } from '../helpers/external-data-service.js';
 import { EventBlock } from '../helpers/decorators/event-block.js';
 import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
 import { VcHelper } from '@guardian/hedera/vc-helper';
@@ -184,6 +185,7 @@ export class RequestVcDocumentBlock {
             data: sources && sources.length && sources[0] || null,
             restoreData,
             draftEnabled,
+            ...lookupInfo(ref),
         };
     }
 
@@ -291,6 +293,10 @@ export class RequestVcDocumentBlock {
             item.draftId = draftId;
             if (draft) {
                 item.draftRef = credentialSubject?.ref;
+                const lookup = sanitizeLookupDraft(Reflect.get(data, 'lookup'));
+                if (lookup) {
+                    item.option = { ...(item.option || {}), lookup };
+                }
             }
             if (editType === 'edit') {
                 item.startMessageId = documentRef?.startMessageId;

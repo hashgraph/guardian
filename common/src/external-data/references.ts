@@ -1,6 +1,11 @@
 import { IExternalDataSource } from '@guardian/interfaces';
 
 /**
+ * Blocks that read from a data source. They exist in policies only (D22)
+ */
+export const EXTERNAL_DATA_BLOCK_TYPES = ['externalTableBlock', 'externalLookupAddon'];
+
+/**
  * Reference from a block to a data source
  */
 export interface IExternalReference {
@@ -38,8 +43,8 @@ export interface IExternalReferences {
 
 /**
  * Finds data sources, the connections they use and the references to them in a policy config (E9).
- * Blocks are found by the shape of their options (`dataSource: "<id>"`), never by block type,
- * so a block that gets a data source option later is covered without changes.
+ * References are taken from the blocks of `EXTERNAL_DATA_BLOCK_TYPES` only: other blocks have a `dataSource`
+ * option with another meaning (`hedera`, `database`).
  * @param config Config
  */
 export function findExternalReferences(config: any): IExternalReferences {
@@ -68,7 +73,7 @@ export function findExternalReferences(config: any): IExternalReferences {
                 }
             }
         }
-        if (typeof node.dataSource === 'string' && node.dataSource) {
+        if (EXTERNAL_DATA_BLOCK_TYPES.includes(node.blockType) && typeof node.dataSource === 'string' && node.dataSource) {
             result.references.push({ dataSourceId: node.dataSource, tag: node.tag, blockType: node.blockType });
         }
         for (const key of Object.keys(node)) {
