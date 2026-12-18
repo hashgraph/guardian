@@ -471,17 +471,6 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     &:hover { filter: brightness(0.95); }
 }
 
-.sc-btn-icon {
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    box-sizing: border-box;
-    user-select: none;
-
-    i { font-size: 14px; }
-}
-
 .sc-more-menu {
     display: flex;
     flex-direction: column;
@@ -5506,6 +5495,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
         width: 40px;
         padding: 0;
         cursor: pointer;
+        user-select: none;
 
         i { font-size: 18px; }
     }
