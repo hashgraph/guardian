@@ -64,6 +64,14 @@ export function selectGenesisAccount(accounts) {
     return { accountId: genesis.accountId, privateKey: genesis.privateKey };
 }
 
+export function soloClientEndpoints(infraHost, inContainer = fs.existsSync('/.dockerenv')) {
+    const host = infraHost || (inContainer ? 'host.docker.internal' : CONSENSUS_HOST);
+    return {
+        network: { [`${host}:${CONSENSUS_PORT}`]: CONSENSUS_NODE_ACCOUNT },
+        mirrorUrl: MIRROR_REST_URL.replace(CONSENSUS_HOST, host),
+    };
+}
+
 export function overrideVariables() {
     return {
         OVERRIDE_NETWORK_CONFIGURATION: 'true',

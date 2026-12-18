@@ -185,8 +185,9 @@ module.exports = defineConfig({
                         mirrorUrl = 'https://testnet.mirrornode.hedera.com';
                     } else if (network === 'localnode') {
                         const solo = await import('./scripts/solo-network.mjs');
-                        client = Client.forNetwork({ [`${solo.CONSENSUS_HOST}:${solo.CONSENSUS_PORT}`]: solo.CONSENSUS_NODE_ACCOUNT });
-                        mirrorUrl = solo.MIRROR_REST_URL;
+                        const endpoints = solo.soloClientEndpoints(process.env.INFRA_HOST);
+                        client = Client.forNetwork(endpoints.network);
+                        mirrorUrl = endpoints.mirrorUrl;
                     } else {
                         throw new Error(`createEcdsaAccount supports hederaNet testnet and localnode, got "${network}"`);
                     }
