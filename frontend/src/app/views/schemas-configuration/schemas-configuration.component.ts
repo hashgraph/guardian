@@ -413,11 +413,15 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             this.selectedSchema?.status !== SchemaStatus.PUBLISHED;
     }
 
-    public get canPublishTemplate(): boolean {
+    /** Publish is offered for a draft template; it is enabled only once edits are saved. */
+    public get showTemplatePublish(): boolean {
         if (!this.isTemplateConfigMode || !this.schemaTemplate?.id) { return false; }
-        if (this.hasUnsavedChanges) { return false; }
         const status = this.schemaTemplate.status;
         return status === ModuleStatus.DRAFT || status === ModuleStatus.PUBLISH_ERROR;
+    }
+
+    public get canPublishTemplate(): boolean {
+        return this.showTemplatePublish && !this.hasUnsavedChanges;
     }
 
     public get canExportTemplate(): boolean {
@@ -3297,6 +3301,12 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
     /** Private applies to top-level fields of an Encrypted VC schema, not to sub-schema fields. */
     public get selectedFieldCanBePrivate(): boolean {
         return !!this.selectedField && !this.isDrilling && this.selectedSchema?.entity === SchemaEntity.EVC;
+    }
+
+    /** Explains why Private is missing for a field of a drilled sub-schema under an Encrypted VC. */
+    public get showNestedPrivateHint(): boolean {
+        return !!this.selectedField && this.isDrilling
+            && [this.selectedSchema, this.drilledSchema].some(s => s?.entity === SchemaEntity.EVC);
     }
 
     /**
