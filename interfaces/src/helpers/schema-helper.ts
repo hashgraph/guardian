@@ -782,6 +782,69 @@ export class SchemaHelper {
     }
 
     /**
+     * Repeatable ancestors of a condition path: every field on the path, the last one excluded,
+     * that can hold several entries. Each result is the path from the document root to that field.
+     * @param fields fields of the schema the path starts at
+     * @param path condition path, the last segment being the field the condition reads or sets
+     */
+    public static getConditionPathArrays(fields: SchemaField[], path: string[]): string[][] {
+        const arrays: string[][] = [];
+        let current = fields || [];
+        for (let i = 0; i < (path?.length || 0) - 1; i++) {
+            const hop = current.find((field) => field.name === path[i]);
+            if (!hop) {
+                break;
+            }
+            if (hop.isArray) {
+                arrays.push(path.slice(0, i + 1));
+            }
+            current = hop.fields || [];
+        }
+        return arrays;
+    }
+
+    /**
+     * True when a trigger reads through repeatable fields that a repeatable link ties to a
+     * repeatable field on the target side. Such a condition is decided entry by entry.
+     * @param dependencies repeatable links of the schema
+     * @param triggerArrays repeatable ancestors of the trigger path
+     * @param targetArrays repeatable ancestors of the target paths
+     */
+    public static isLinkedArrayPair(
+        dependencies: ISchemaArrayDependency[],
+        triggerArrays: string[][],
+        targetArrays: string[][]
+    ): boolean {
+        if (!dependencies?.length || !triggerArrays?.length || !targetArrays?.length) {
+            return false;
+        }
+        const parent = new Map<string, string>();
+        const find = (key: string): string => {
+            let root = key;
+            while (parent.get(root) !== root) {
+                root = parent.get(root) as string;
+            }
+            return root;
+        };
+        for (const dependency of dependencies) {
+            const a = (dependency.on || []).join('.');
+            const b = (dependency.field || []).join('.');
+            for (const key of [a, b]) {
+                if (!parent.has(key)) {
+                    parent.set(key, key);
+                }
+            }
+            parent.set(find(a), find(b));
+        }
+        const groups = (arrays: string[][]) => arrays
+            .map((array) => array.join('.'))
+            .filter((key) => parent.has(key))
+            .map(find);
+        const triggerGroups = new Set(groups(triggerArrays));
+        return groups(targetArrays).some((group) => triggerGroups.has(group));
+    }
+
+    /**
      * Which condition branch reveals each field, by field name.
      *
      * A name revealed by more than one condition is ambiguous — there is no way to tell
@@ -1001,6 +1064,47 @@ export class SchemaHelper {
     }
 
     /**
+     * Values a predicate path points at when the path runs through repeatable fields that no
+     * entry scopes: every entry of every such array is visited and the values are flattened
+     * into one list. `crossed` is false when no unscoped array was met.
+     * @param data document
+     * @param path field path
+     * @param entries array path to entry index
+     */
+    public static resolveAggregatedConditionValues(
+        data: any,
+        path: string[],
+        entries?: Record<string, number> | null
+    ): { values: any[]; crossed: boolean } {
+        let crossed = false;
+        let nodes: any[] = [data];
+        for (let i = 0; i < path.length; i++) {
+            const next: any[] = [];
+            for (const node of nodes) {
+                if (node === null || node === undefined || typeof node !== 'object') {
+                    next.push(undefined);
+                    continue;
+                }
+                if (i > 0 && Array.isArray(node)) {
+                    const key = path.slice(0, i).join('.');
+                    if (entries && Object.prototype.hasOwnProperty.call(entries, key)) {
+                        next.push(node[entries[key]]?.[path[i]]);
+                        continue;
+                    }
+                    crossed = true;
+                    for (const element of node) {
+                        next.push(element !== null && typeof element === 'object' ? element[path[i]] : undefined);
+                    }
+                    continue;
+                }
+                next.push(node[path[i]]);
+            }
+            nodes = next;
+        }
+        return { values: crossed ? nodes.flat(Infinity) : nodes, crossed };
+    }
+
+    /**
      * Resolve the value(s) a predicate path points at in a document.
      * Arrays met mid-path are indexed by `entries` (array path, dot-joined, to entry index);
      * with `anyEntry` every element is visited; otherwise the array is not traversed.
@@ -1067,6 +1171,14 @@ export class SchemaHelper {
             const path = (p?.fieldPath?.length > 1) ? p.fieldPath : [p?.field?.name];
             if (!path[0]) {
                 return false;
+            }
+            // A comparator on a path through repeatable fields means the whole list of values is
+            // tested; without one the path keeps its entry-by-entry meaning.
+            if (p?.comparator !== undefined && path.length > 1) {
+                const aggregated = SchemaHelper.resolveAggregatedConditionValues(data, path, options?.entries);
+                if (aggregated.crossed) {
+                    return SchemaHelper.testPredicateValue(p.comparator, aggregated.values, p.fieldValue, equalsFn);
+                }
             }
             const candidates = SchemaHelper.resolveConditionValues(
                 data, path, options?.entries, !!options?.anyEntry
@@ -1257,16 +1369,23 @@ export class SchemaHelper {
                             ...(leaf.comparator ? { comparator: leaf.comparator } : {}),
                         });
                     }
-                } else if (rule.properties) {
+                } else if (rule.properties || rule.items?.properties || rule.contains?.properties) {
+                    // A repeatable ancestor reads as `items` (each entry) or `contains` (some entry).
+                    const aggregate: SchemaPredicateComparator | undefined = rule.properties ? undefined
+                        : (rule.items?.properties ? 'equals' : 'contains');
+                    const properties = rule.properties || rule.items?.properties || rule.contains?.properties;
                     const refField = currentFields.find(x => x.name === key && x.isRef);
                     const childFields = refFieldsOf(refField);
                     if (childFields.length) {
-                        preds.push(...predicatesFromProperties(
-                            rule.properties, childFields, [...pathSoFar, key], subSchemas?.[refField.type] ?? null, unresolved
-                        ));
+                        const nested = predicatesFromProperties(
+                            properties, childFields, [...pathSoFar, key], subSchemas?.[refField.type] ?? null, unresolved
+                        );
+                        preds.push(...(aggregate
+                            ? nested.map((pred) => ({ ...pred, comparator: pred.comparator ?? aggregate }))
+                            : nested));
                     } else if (references) {
                         predicatesFromProperties(
-                            rule.properties, childFields, [...pathSoFar, key],
+                            properties, childFields, [...pathSoFar, key],
                             subSchemas?.[refField?.type] ?? null, unresolved || (!!refField && !subSchemas?.[refField.type])
                         );
                     }
@@ -1659,6 +1778,18 @@ export class SchemaHelper {
             allOf: []
         };
 
+        // For each segment but the last: does it hold a list of entries.
+        const pathArrayFlags = (path: string[]): boolean[] => {
+            const flags: boolean[] = [];
+            let level: SchemaField[] = fields;
+            for (let i = 0; i < path.length - 1; i++) {
+                const hop = level.find(f => f.name === path[i]);
+                flags.push(!!hop?.isArray);
+                level = hop?.fields || [];
+            }
+            return flags;
+        };
+
         const serializeIf = (cond: SchemaCondition): any => {
             const ic = cond.ifCondition;
             if (!ic) {
@@ -1671,6 +1802,8 @@ export class SchemaHelper {
                     : [p.field.name];
                 const comparator: SchemaPredicateComparator | undefined = (p as SchemaFieldPredicate).comparator;
                 const isArrayField = !!(p.field?.isArray && !p.field?.isRef);
+                const hopIsArray = comparator !== undefined && path.length > 1
+                    ? pathArrayFlags(path) : [];
                 let node: any;
                 if (comparator === 'contains' && isArrayField) {
                     node = { contains: { const: p.fieldValue } };
@@ -1681,6 +1814,10 @@ export class SchemaHelper {
                 }
                 for (let i = path.length - 1; i >= 0; i--) {
                     node = { properties: { [path[i]]: node }, required: [path[i]] };
+                    // The value of the previous segment is a list of such objects.
+                    if (i > 0 && hopIsArray[i - 1]) {
+                        node = comparator === 'contains' ? { contains: node } : { items: node, minItems: 1 };
+                    }
                 }
                 return node;
             };
@@ -1769,20 +1906,35 @@ export class SchemaHelper {
             return node;
         };
 
-        // An IF read through a list (or an unresolved hop) compiles to a vacuous `if`, so its
-        // targets must not be wrapped in `items`: only the form pairs entries.
+        // An IF read through a list (or an unresolved hop) without a comparator compiles to a
+        // vacuous `if`, so its targets must not be wrapped in `items`: only the form pairs entries.
+        const rowCrossesList = (path: string[]): boolean => {
+            let level: SchemaField[] = fields;
+            for (let i = 0; i < path.length - 1; i++) {
+                const hop = level.find(f => f.name === path[i]);
+                if (!hop || hop.isArray) { return true; }
+                level = hop.fields || [];
+            }
+            return false;
+        };
+
         const triggerCrossesList = (cond: SchemaCondition): boolean => {
             const rows: any[] = SchemaHelper.getConditionTriggerPredicates(cond.ifCondition);
             return rows.some(row => {
                 const path = row?.fieldPath;
-                if (!Array.isArray(path) || path.length < 2) { return false; }
-                let level: SchemaField[] = fields;
-                for (let i = 0; i < path.length - 1; i++) {
-                    const hop = level.find(f => f.name === path[i]);
-                    if (!hop || hop.isArray) { return true; }
-                    level = hop.fields || [];
-                }
-                return false;
+                return Array.isArray(path) && path.length >= 2 && rowCrossesList(path);
+            });
+        };
+
+        // True when every predicate that reads through a list carries a comparator: the `if`
+        // then holds a real `items`/`contains` test instead of a vacuous one.
+        const triggerIsAggregated = (cond: SchemaCondition): boolean => {
+            const rows: any[] = SchemaHelper.getConditionTriggerPredicates(cond.ifCondition);
+            return rows.every(row => {
+                const path = row?.fieldPath;
+                if (!Array.isArray(path) || path.length < 2) { return true; }
+                if (!rowCrossesList(path)) { return true; }
+                return row.comparator !== undefined && pathArrayFlags(path).some(Boolean);
             });
         };
 
@@ -1852,7 +2004,7 @@ export class SchemaHelper {
                 return Object.keys(props).length ? { properties: props } : undefined;
             };
 
-            const wrapItems = !triggerCrossesList(cond);
+            const wrapItems = !triggerCrossesList(cond) || triggerIsAggregated(cond);
             const thenObj = deepMergeSchemaObj(
                 deepMergeSchemaObj(
                     deepMergeSchemaObj(buildSub(cond.thenFields), buildCrossRequired(cond.thenTargets, wrapItems)),

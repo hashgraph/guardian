@@ -1233,6 +1233,73 @@ describe('FieldForm — a plain field governing a repeatable sub-schema', () => 
     });
 });
 
+describe('FieldForm — a comparator on a repeatable trigger governing a plain sub-schema', () => {
+    let form: FieldForm;
+
+    // if list[].kind == 'go' then box.detail is revealed
+    const build = (comparator?: 'equals' | 'contains'): FieldForm => buildFieldsForm(
+        [
+            plainField('list', {
+                type: '#list',
+                isArray: true,
+                isRef: true,
+                required: true,
+                fields: [plainField('kind')],
+            }),
+            plainField('box', {
+                type: '#box',
+                isRef: true,
+                required: true,
+                fields: [plainField('name')],
+            }),
+        ],
+        [{
+            ifCondition: {
+                field: plainField('kind'),
+                fieldValue: 'go',
+                fieldPath: ['list', 'kind'],
+                ...(comparator ? { comparator } : {}),
+            },
+            thenFields: [],
+            elseFields: [],
+            thenTargets: [{ field: plainField('detail'), fieldPath: ['box', 'detail'] }],
+        }]
+    );
+
+    const kindOf = (index: number) => controlOf(form, 'list').list![index].control.get('kind')!;
+    const detail = () => (controlOf(form, 'box').model as FieldForm).form.get('detail');
+    const withKinds = (...kinds: string[]): void => {
+        while (controlOf(form, 'list').list!.length < kinds.length) {
+            form.addItem(controlOf(form, 'list'));
+        }
+        kinds.forEach((kind, index) => kindOf(index).setValue(kind));
+    };
+
+    afterEach(() => form?.destroy());
+
+    it('each reveals the target only when every entry matches', () => {
+        form = build('equals');
+        withKinds('go', 'other');
+        expect(detail()).toBeNull();
+        kindOf(1).setValue('go');
+        expect(detail()).not.toBeNull();
+    });
+
+    it('contains reveals the target when one entry matches', () => {
+        form = build('contains');
+        withKinds('other', 'go');
+        expect(detail()).not.toBeNull();
+        kindOf(1).setValue('other');
+        expect(detail()).toBeNull();
+    });
+
+    it('does not evaluate a condition without a comparator', () => {
+        form = build();
+        withKinds('go');
+        expect(detail()).toBeNull();
+    });
+});
+
 describe('FieldForm — a plain field governing nested repeatable sub-schemas', () => {
     let form: FieldForm;
 
