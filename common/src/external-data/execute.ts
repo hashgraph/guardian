@@ -91,7 +91,9 @@ function typed(error: any): ExternalDataError {
     if (error instanceof ExternalDataError) {
         return error;
     }
-    const match = /^([a-z-]+): ([\s\S]*)$/.exec(String(error?.message || ''));
+    // the worker queue rejects with the text of the error, other callers throw an Error
+    const text = typeof error === 'string' ? error : error?.message;
+    const match = /^([a-z-]+): ([\s\S]*)$/.exec(String(text || ''));
     if (match && KNOWN.has(match[1])) {
         return new ExternalDataError(match[1], match[2]);
     }

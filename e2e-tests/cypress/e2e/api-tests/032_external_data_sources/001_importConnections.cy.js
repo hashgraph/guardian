@@ -44,27 +44,26 @@ context('External data sources: import and connections', { tags: ['externalDataS
     };
 
     const importPlain = () =>
-        Cypress.Blob.binaryStringToBlob(archive).then((file) => cy.request({
+        cy.request({
             method: METHOD.POST,
             url: `${API.ApiServer}${API.PolicisImportFile}`,
-            body: file,
+            body: Cypress.Blob.binaryStringToBlob(archive),
             headers: { 'content-type': 'binary/octet-stream', authorization },
             timeout: TIMEOUTS.longOperation,
-        }));
-
-    const importWithMetadata = (metadata) =>
-        Cypress.Blob.binaryStringToBlob(archive).then((file) => {
-            const form = new FormData();
-            form.append('policyFile', file, 'policy.policy');
-            form.append('metadata', metadataPart(metadata), 'metadata.json');
-            return cy.request({
-                method: METHOD.POST,
-                url: `${API.ApiServer}${API.PolicisImportFileMetadata}`,
-                body: form,
-                headers: { authorization },
-                timeout: TIMEOUTS.longOperation,
-            });
         });
+
+    const importWithMetadata = (metadata) => {
+        const form = new FormData();
+        form.append('policyFile', Cypress.Blob.binaryStringToBlob(archive), 'policy.policy');
+        form.append('metadata', metadataPart(metadata), 'metadata.json');
+        return cy.request({
+            method: METHOD.POST,
+            url: `${API.ApiServer}${API.PolicisImportFileMetadata}`,
+            body: form,
+            headers: { authorization },
+            timeout: TIMEOUTS.longOperation,
+        });
+    };
 
     const connectionOf = (policyId) =>
         request(METHOD.GET, `${policiesUrl}${policyId}`).then((response) => response.body.config.externalDataSources.map((ds) => ds.connection));
@@ -118,13 +117,13 @@ context('External data sources: import and connections', { tags: ['externalDataS
     });
 
     it('lists the connection of the policy as found when it exists here', () => {
-        Cypress.Blob.binaryStringToBlob(archive).then((file) => cy.request({
+        cy.request({
             method: METHOD.POST,
             url: `${API.ApiServer}policies/import/file/preview`,
-            body: file,
+            body: Cypress.Blob.binaryStringToBlob(archive),
             headers: { 'content-type': 'binary/octet-stream', authorization },
             timeout: TIMEOUTS.longOperation,
-        })).then((response) => {
+        }).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.OK);
             expect(response.body.connections).to.deep.eq([{ name: original, dataSources: 1, blocks: 0, exists: true }]);
         });
@@ -146,13 +145,13 @@ context('External data sources: import and connections', { tags: ['externalDataS
     });
 
     it('shows the connection as missing in the preview', () => {
-        Cypress.Blob.binaryStringToBlob(archive).then((file) => cy.request({
+        cy.request({
             method: METHOD.POST,
             url: `${API.ApiServer}policies/import/file/preview`,
-            body: file,
+            body: Cypress.Blob.binaryStringToBlob(archive),
             headers: { 'content-type': 'binary/octet-stream', authorization },
             timeout: TIMEOUTS.longOperation,
-        })).then((response) => {
+        }).then((response) => {
             expect(response.body.connections[0]).to.deep.include({ name: original, exists: false });
         });
     });
