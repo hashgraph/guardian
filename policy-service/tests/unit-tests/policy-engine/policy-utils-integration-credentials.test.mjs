@@ -1,16 +1,8 @@
 import assert from 'node:assert/strict';
-
-let PolicyUtils, IntegrationType;
-try {
-    ({ PolicyUtils } = await import('../../../dist/policy-engine/helpers/utils.js'));
-    ({ IntegrationType } = await import('@guardian/interfaces'));
-} catch (e) {
-    console.warn('[policy-utils-integration-credentials.test] dist import failed:', e.message);
-}
+import { PolicyUtils } from '../../../dist/policy-engine/helpers/utils.js';
+import { IntegrationType } from '@guardian/interfaces';
 
 describe('@unit PolicyUtils.getIntegrationUserCredentials', () => {
-    if (!PolicyUtils || !IntegrationType) { it.skip('dist not available', () => {}); return; }
-
     const user = { did: 'did:user', userId: 'user-id' };
     let walletValue;
     let originalUsers;
