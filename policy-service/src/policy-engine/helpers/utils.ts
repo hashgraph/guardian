@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, SERVICE_CREDENTIAL_SCHEMAS, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -2636,7 +2636,7 @@ export class PolicyUtils {
     /**
      * Get integration credentials for a user and service type.
      * Priority: policyId-specific first, then global (null policyId).
-     * Returns token string or null if not found.
+     * Returns the service token (see `extractIntegrationToken`) or null if not found.
      */
     public static async getIntegrationUserCredentials(
         ref: AnyBlockType,
@@ -2675,9 +2675,40 @@ export class PolicyUtils {
             const token = await PolicyUtils.getAccountKey(
                 ref, record.ownerId, KeyType.INTEGRATION_KEY, keyPath, user.userId
             );
-            return token || null;
+            return PolicyUtils.extractIntegrationToken(serviceType, token);
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Get the token of a service from the value stored in the wallet.
+     * The credential service stores the credential fields as a JSON object
+     * (`{"bearerToken": "..."}`); the token is the first field of the service schema.
+     * A value that is not a JSON object is a plain token and is returned as it is.
+     * @param serviceType
+     * @param raw
+     */
+    private static extractIntegrationToken(serviceType: string, raw: string | null): string | null {
+        if (!raw) {
+            return null;
+        }
+
+        let fields: any;
+        try {
+            fields = JSON.parse(raw);
+        } catch (e) {
+            return raw;
+        }
+        if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+            return raw;
+        }
+
+        const schema = SERVICE_CREDENTIAL_SCHEMAS.find(s => s.serviceType === serviceType);
+        if (!schema) {
+            return raw;
+        }
+        const token = fields[schema.fields[0].name];
+        return (typeof token === 'string' && token) || null;
     }
 }
