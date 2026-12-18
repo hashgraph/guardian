@@ -1,10 +1,12 @@
+import { randomInt } from '../../../support/random';
 import { METHOD } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
 context('Profiles', { tags: ['profiles', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
-    const username = `ecdsaRegistry${Date.now()}`;
+    // Each run leaves a Standard Registry and a funded Hedera account behind: the product cannot delete either.
+    const username = `ecdsaRegistry${randomInt(1000000)}`;
 
     it('Sets up a Standard Registry profile with an ECDSA Hedera account', () => {
         cy.env(['Password']).then(({ Password }) => {
