@@ -4,6 +4,7 @@ import { ISession, IStandardRegistryResponse, IUser, UserCategory, UserRole } fr
 import { Observable, of, Subject, Subscription, throwError } from 'rxjs';
 import { API_BASE_URL } from './api';
 import { SILENT_HTTP_ERRORS, SKIP_AUTH_REFRESH } from '../constants';
+import { isGuardianRequest } from '../utils/guardian-request';
 import { catchError, finalize, map, shareReplay, switchMap, timeout } from 'rxjs/operators';
 
 /**
@@ -205,7 +206,7 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     private addToken(req: HttpRequest<any>): HttpRequest<any> {
-        if (req.headers.has('Authorization')) {
+        if (req.headers.has('Authorization') || !isGuardianRequest(req.url)) {
             return req;
         }
         const token = localStorage.getItem('accessToken');
@@ -230,6 +231,7 @@ export class AuthInterceptor implements HttpInterceptor {
     private shouldAttemptRefresh(error: any, req: HttpRequest<any>): boolean {
         return (
             error?.status === 401 &&
+            isGuardianRequest(req.url) &&
             !req.context.get(SKIP_AUTH_REFRESH) &&
             !!localStorage.getItem('accessToken') &&
             !!localStorage.getItem('refreshToken')
