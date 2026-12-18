@@ -1,6 +1,7 @@
 import { PrivateKey } from '@hiero-ledger/sdk';
 import { Bls12381G2KeyPair } from '@mattrglobal/jsonld-signatures-bbs';
 import { VerificationMethod } from './verification-method.js';
+import { toDidRootKey } from '../did-root-key.js';
 
 /**
  * DID document method (Bls12381G2Key2020)
@@ -64,7 +65,7 @@ export class HederaBBSMethod extends VerificationMethod {
         if (!key) {
             throw new Error('DID root key cannot be ' + key);
         }
-        const privateKey = typeof key === 'string' ? PrivateKey.fromString(key) : key;
+        const privateKey = toDidRootKey(key);
         return await Bls12381G2KeyPair.generate({
             id: did + HederaBBSMethod.DID_ROOT_KEY_NAME,
             controller: did,
