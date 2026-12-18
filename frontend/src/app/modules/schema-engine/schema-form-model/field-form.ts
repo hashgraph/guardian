@@ -387,6 +387,15 @@ export class FieldForm {
             const path = p.path && entryIndex !== null
                 ? this.injectEntryIndex(p.path, entryIndex)
                 : p.path;
+            // A comparator on a path through repeatable fields tests every entry together.
+            if (p.path && p.comparator !== undefined) {
+                const aggregated = SchemaHelper.resolveAggregatedConditionValues(
+                    this.form.getRawValue(), p.path.split('.')
+                );
+                if (aggregated.crossed) {
+                    return SchemaHelper.testAggregatedValues(p.comparator, aggregated, p.value, equalsLoosely);
+                }
+            }
             const c = path ? this.form.get(path) : this.form.controls[p.name];
             if (!c) return false;
             return SchemaHelper.testPredicateValue(p.comparator, c.value, p.value, equalsLoosely);
@@ -458,7 +467,10 @@ export class FieldForm {
 
     private getEntryIndexes(item: ICrossSchemaConditionItem): (number | null)[] {
         const targetSize = this.getGroupSize(item.fieldPath);
+        // A row with a comparator tests the whole list of entries together, so it does not pair
+        // an entry of its array with an entry of the target.
         const ifSizes = item.expr.pairs
+            .filter(p => p.comparator === undefined)
             .map(p => this.getGroupSize(p.path ? p.path.split('.') : []))
             .filter((size): size is number => size !== null);
         // A condition that reads no repeatable entry (a plain field of this form) governs every

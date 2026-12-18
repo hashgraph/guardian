@@ -2510,6 +2510,7 @@
                         [resolveField]="condResolveField"
                         [resolveFieldPath]="condResolveFieldPath"
                         [firstEntry]="condFirstEntry"
+                        [arrayContext]="arrayContextFor(cond)"
                         [disabled]="isConditionLocked(cond)">
                         <!-- Block header: IF / IF ALL / IF ANY toggle + lock / delete (toggle lives in the shared editor) -->
                         @if (isTemplateConfigMode) {

@@ -4,7 +4,7 @@ import { xlsxToBoolean, xlsxToEntity, xlsxToFont, xlsxToPresetArray, xlsxToPrese
 import { Table } from './models/table.js';
 import * as mathjs from 'mathjs';
 import { XlsxSchemaConditions } from './models/schema-condition.js';
-import { isAncestorType, isRelationType, ISchemaArrayDependency, IwaVersion, ModelHelper, relationParent, SchemaCategory, SchemaEntity, SchemaField, SchemaHelper } from '@guardian/interfaces';
+import { isAncestorType, isRelationType, ISchemaArrayDependency, IwaVersion, ModelHelper, relationParent, SchemaCategory, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper } from '@guardian/interfaces';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { XlsxResult } from './models/xlsx-result.js';
 import { XlsxEnum } from './models/xlsx-enum.js';
@@ -500,6 +500,7 @@ export class XlsxToJson {
 
             // Create schemas for inline sub-schema fields
             const seenSchemaNames = new Map<string, SchemaField[]>();
+            const inlineSchemas = new Map<string, XlsxSchema>();
             const createInlineSchemas = (schemaFields: SchemaField[]) => {
                 for (const field of schemaFields) {
                     if (field.isRef && field.customType === 'subSchema') {
@@ -522,6 +523,7 @@ export class XlsxToJson {
                             syntheticSchema.name = name;
                             syntheticSchema.update(childFields, [], new XlsxExpressions());
                             xlsxResult.addInlineSchema(syntheticSchema, worksheet.name);
+                            inlineSchemas.set(name, syntheticSchema);
                             if (childFields.length) {
                                 createInlineSchemas(childFields);
                             }
@@ -626,7 +628,12 @@ export class XlsxToJson {
                     isUpdatable: false,
                 });
             }
-            const conditions = conditionCache.map(c => c.toJson());
+            const conditions = XlsxToJson.moveInlineConditions(
+                conditionCache.map(c => c.toJson()),
+                fields,
+                inlineSchemas
+            );
+            XlsxToJson.markRepeatableConditions(conditions, fields);
             schema.schema.arrayDependencies = arrayDependencies;
             schema.update(fields, conditions, expressions);
             return schema;
@@ -1454,6 +1461,166 @@ export class XlsxToJson {
                 col: table.getCol(Dictionary.VISIBILITY),
             }, field);
             return;
+        }
+    }
+
+    /**
+     * The conditions of an inline sub-schema are written on its nested rows, so the sheet read
+     * gives them back as root conditions with paths like `box.kind`. A condition whose trigger
+     * and targets all sit inside one inline sub-schema belongs to that sub-schema: it is moved
+     * there with paths relative to it. A condition that also touches the root, or another
+     * sub-schema, stays at the root.
+     * @returns the conditions that stay at the root
+     */
+    private static moveInlineConditions(
+        conditions: SchemaCondition[],
+        fields: SchemaField[],
+        inlineSchemas: Map<string, XlsxSchema>
+    ): SchemaCondition[] {
+        const remaining: SchemaCondition[] = [];
+        const moved = new Map<XlsxSchema, { condition: SchemaCondition; key: string }[]>();
+        for (const condition of conditions) {
+            const home = XlsxToJson.inlineHome(condition, fields);
+            const name = home && (XlsxToJson.subSchemaNames.get(home.field) || home.field.description);
+            const owner = name ? inlineSchemas.get(name) : undefined;
+            if (!home || !owner) {
+                remaining.push(condition);
+                continue;
+            }
+            const relative = XlsxToJson.relativeCondition(condition, home.prefix.length);
+            const key = XlsxToJson.conditionKey(relative);
+            const list = moved.get(owner) || [];
+            if (!list.some(item => item.key === key)) {
+                list.push({ condition: relative, key });
+            }
+            moved.set(owner, list);
+        }
+        for (const [owner, list] of moved) {
+            const own = list.map(item => item.condition);
+            XlsxToJson.markRepeatableConditions(own, owner.schema.fields);
+            owner.update(owner.schema.fields, own, owner.expressions || new XlsxExpressions());
+        }
+        return remaining;
+    }
+
+    /**
+     * The inline sub-schema that holds a whole condition, or null when the condition touches
+     * anything outside one sub-schema.
+     */
+    private static inlineHome(
+        condition: SchemaCondition,
+        fields: SchemaField[]
+    ): { prefix: string[]; field: SchemaField } | null {
+        if (condition.thenFields?.length || condition.elseFields?.length) {
+            return null;
+        }
+        const triggers: any[] = SchemaHelper.getConditionTriggerPredicates(condition.ifCondition);
+        const targets = [...(condition.thenTargets || []), ...(condition.elseTargets || [])];
+        if (!triggers.length || !targets.length) {
+            return null;
+        }
+        // The sub-schema that holds the whole condition is the deepest one that contains the
+        // trigger and every target, however deep each of them sits inside it.
+        const paths: string[][] = [];
+        for (const trigger of triggers) {
+            if (!Array.isArray(trigger?.fieldPath) || trigger.fieldPath.length < 2) {
+                return null;
+            }
+            paths.push(trigger.fieldPath);
+        }
+        for (const target of targets) {
+            if (!Array.isArray(target.fieldPath) || target.fieldPath.length < 2) {
+                return null;
+            }
+            paths.push(target.fieldPath);
+        }
+        let prefix: string[] = paths[0].slice(0, -1);
+        for (const path of paths) {
+            const parent = path.slice(0, -1);
+            let length = 0;
+            while (length < prefix.length && length < parent.length && prefix[length] === parent[length]) {
+                length++;
+            }
+            prefix = prefix.slice(0, length);
+        }
+        if (!prefix.length) {
+            return null;
+        }
+        let level = fields;
+        let hop: SchemaField | undefined;
+        for (const name of prefix) {
+            hop = level.find(field => field.name === name);
+            if (!hop?.isRef || hop.customType !== 'subSchema') {
+                return null;
+            }
+            level = hop.fields || [];
+        }
+        return hop ? { prefix, field: hop } : null;
+    }
+
+    /**
+     * The same condition with its paths made relative to a sub-schema `cut` segments deep. A
+     * target directly in the sub-schema becomes one of its fields.
+     */
+    private static relativeCondition(condition: SchemaCondition, cut: number): SchemaCondition {
+        const predicate = (item: any): any => {
+            const { fieldPath, ...rest } = item;
+            return fieldPath.length - cut > 1 ? { ...rest, fieldPath: fieldPath.slice(cut) } : rest;
+        };
+        const ic: any = condition.ifCondition;
+        const ifCondition = Array.isArray(ic?.AND) ? { AND: ic.AND.map(predicate) }
+            : Array.isArray(ic?.OR) ? { OR: ic.OR.map(predicate) }
+                : predicate(ic);
+        const split = (targets: any[] | undefined) => {
+            const fieldsOut: SchemaField[] = [];
+            const targetsOut: { field: SchemaField; fieldPath: string[] }[] = [];
+            for (const target of targets || []) {
+                const rest = target.fieldPath.slice(cut);
+                if (rest.length === 1) {
+                    fieldsOut.push(target.field);
+                } else {
+                    targetsOut.push({ ...target, fieldPath: rest });
+                }
+            }
+            return { fieldsOut, targetsOut };
+        };
+        const thenPart = split(condition.thenTargets);
+        const elsePart = split(condition.elseTargets);
+        return {
+            ifCondition,
+            thenFields: thenPart.fieldsOut,
+            elseFields: elsePart.fieldsOut,
+            ...(thenPart.targetsOut.length ? { thenTargets: thenPart.targetsOut } : {}),
+            ...(elsePart.targetsOut.length ? { elseTargets: elsePart.targetsOut } : {}),
+        } as SchemaCondition;
+    }
+
+    private static conditionKey(condition: SchemaCondition): string {
+        const predicate = (p: any) => [p.field?.name, p.fieldPath, p.fieldValue, p.comparator];
+        const ic: any = condition.ifCondition;
+        return JSON.stringify([
+            Array.isArray(ic?.AND) ? ['AND', ic.AND.map(predicate)] : Array.isArray(ic?.OR) ? ['OR', ic.OR.map(predicate)] : predicate(ic),
+            condition.thenFields?.map(f => f.name), condition.elseFields?.map(f => f.name),
+            condition.thenTargets?.map(t => t.fieldPath), condition.elseTargets?.map(t => t.fieldPath),
+        ]);
+    }
+
+    /**
+     * A formula cannot say "each" for a path through a repeatable sub-schema, so a condition
+     * read from the sheet without a comparator on such a path means each. The `contains`
+     * formula is read as `contains` already.
+     */
+    private static markRepeatableConditions(conditions: SchemaCondition[], fields: SchemaField[]): void {
+        for (const condition of conditions) {
+            for (const predicate of SchemaHelper.getConditionTriggerPredicates(condition?.ifCondition)) {
+                const path = (predicate as any)?.fieldPath;
+                if ((predicate as any)?.comparator || !Array.isArray(path) || path.length < 2) {
+                    continue;
+                }
+                if (SchemaHelper.getConditionPathArrays(fields, path).length) {
+                    (predicate as any).comparator = 'equals';
+                }
+            }
         }
     }
 

@@ -706,6 +706,15 @@ export class VCJS {
                 if (type) { val.items.const = coerceConditionValue(val.items.const, type); }
                 return;
             }
+            // A repeatable sub-schema on the path of a condition: `items` (each entry) or `contains`
+            // (some entry) holds the nested properties that carry the consts.
+            const entries = val.items?.properties ? val.items : (val.contains?.properties ? val.contains : null);
+            if (entries) {
+                const ref = this.readRef(contextProp);
+                const subContext = ref ? (context.$defs?.[ref] ?? rootDefs[ref]) : null;
+                if (subContext) { walkIfNode(entries, subContext); }
+                return;
+            }
             if (val.properties) {
                 const ref = this.readRef(contextProp);
                 const subContext = ref ? (context.$defs?.[ref] ?? rootDefs[ref]) : null;
