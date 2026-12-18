@@ -5206,10 +5206,11 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
 
     private _rowArrayContext(schema: Schema | null, cond: SchemaCondition, row: any): { crossesArray: boolean; linked: boolean } {
         const path: string[] = row?.fieldPath?.length > 1 ? row.fieldPath : [row?.field?.name];
-        const triggerArrays = SchemaHelper.getConditionPathArrays(schema?.fields ?? [], path);
+        const resolveFields = (hop: SchemaField) => this._schemaByIri.get(hop.type)?.fields;
+        const triggerArrays = SchemaHelper.getConditionPathArrays(schema?.fields ?? [], path, resolveFields);
         if (!triggerArrays.length) { return { crossesArray: false, linked: false }; }
         const targetArrays = [...(cond.thenTargets ?? []), ...(cond.elseTargets ?? [])]
-            .flatMap(target => SchemaHelper.getConditionPathArrays(schema?.fields ?? [], target.fieldPath ?? []));
+            .flatMap(target => SchemaHelper.getConditionPathArrays(schema?.fields ?? [], target.fieldPath ?? [], resolveFields));
         return {
             crossesArray: true,
             linked: SchemaHelper.isLinkedArrayPair(schema?.arrayDependencies ?? [], triggerArrays, targetArrays),

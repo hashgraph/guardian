@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, DoCheck, EventEmitter, Input, Output } from '@angular/core';
 import { SchemaField } from '@guardian/interfaces';
 import { updateOverflowTitle } from 'src/app/utils/overflow-title';
 
@@ -38,7 +38,7 @@ export interface ConditionFieldGroup {
     styleUrls: ['./condition-if-editor.component.scss'],
     standalone: false
 })
-export class ConditionIfEditorComponent {
+export class ConditionIfEditorComponent implements DoCheck {
     @Input() ifCondition: any;
     @Input() fieldGroups: ConditionFieldGroup[] = [];
     @Input() resolveField!: (pathStr: string) => SchemaField | null;
@@ -116,8 +116,21 @@ export class ConditionIfEditorComponent {
     /** Value of the option that keeps a comparator-less condition on a path through repeatable fields. */
     private static readonly INACTIVE = 'inactive';
 
+    private arrayContextCache = new WeakMap<object, ConditionRowArrayContext>();
+
+    public ngDoCheck(): void {
+        this.arrayContextCache = new WeakMap();
+    }
+
     private rowArrayContext(row: any): ConditionRowArrayContext {
-        return this.arrayContext?.(row) ?? { crossesArray: false, linked: false };
+        if (!this.arrayContext) { return { crossesArray: false, linked: false }; }
+        if (!row || typeof row !== 'object') { return this.arrayContext(row); }
+        let context = this.arrayContextCache.get(row);
+        if (!context) {
+            context = this.arrayContext(row);
+            this.arrayContextCache.set(row, context);
+        }
+        return context;
     }
 
     /**

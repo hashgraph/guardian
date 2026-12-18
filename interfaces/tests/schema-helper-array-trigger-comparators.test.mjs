@@ -98,3 +98,63 @@ describe('SchemaHelper.buildDocument through repeatable fields', () => {
         });
     }
 });
+
+describe('SchemaHelper.getConditionPathArrays with a hop whose fields are missing', () => {
+    const bare = field('holder', { isRef: true, type: '#H' });
+    const deep = field('list', { isRef: true, isArray: true, type: '#L', fields: [flag] });
+
+    it('counts a hop that cannot be resolved as repeatable', () => {
+        assert.deepEqual(SchemaHelper.getConditionPathArrays([], ['holder', 'list', 'flag']), [['holder']]);
+    });
+    it('looks the fields of a bare reference up through the resolver', () => {
+        const resolve = (hop) => (hop.name === 'holder' ? [deep] : undefined);
+        assert.deepEqual(SchemaHelper.getConditionPathArrays([bare], ['holder', 'list', 'flag'], resolve), [['holder', 'list']]);
+    });
+    it('finds no array behind a plain reference that resolves', () => {
+        const plain = field('holder', { isRef: true, type: '#H', fields: [flag] });
+        assert.deepEqual(SchemaHelper.getConditionPathArrays([plain], ['holder', 'flag']), []);
+    });
+});
+
+describe('SchemaHelper.evaluateIfCondition each over a list inside repeatable entries', () => {
+    const tags = field('tags', { isArray: true });
+    const predicate = (comparator) => ({ field: tags, fieldValue: 'a', fieldPath: ['rows', 'tags'], comparator });
+    const rowsOf = (...lists) => ({ rows: lists.map((list) => ({ tags: list })) });
+
+    it('ignores an entry that holds no values, as the exported schema does', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(predicate('equals'), rowsOf(['a'], [])), true);
+        assert.equal(SchemaHelper.evaluateIfCondition(predicate('equals'), rowsOf([])), true);
+    });
+    it('needs at least one entry', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(predicate('equals'), { rows: [] }), false);
+    });
+    it('still fails when a value differs', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(predicate('equals'), rowsOf(['a'], ['b'])), false);
+    });
+    it('exports no minItems on the list under a repeatable entry, and keeps it on a flat list', () => {
+        const rows = field('rows', { isRef: true, isArray: true, type: '#R', fields: [tags] });
+        const build = (fields, path) => SchemaHelper.buildDocument(baseSchema(), fields, [{
+            ifCondition: { field: tags, fieldValue: 'a', fieldPath: path, comparator: 'equals' },
+            thenFields: [field('revealed')], elseFields: [], thenTargets: [], elseTargets: [],
+        }]).allOf?.[0]?.if;
+        const nested = build([rows, target], ['rows', 'tags']);
+        assert.deepEqual(nested.properties.rows.items.properties.tags, { items: { const: 'a' } });
+        const flat = build([tags], undefined);
+        assert.equal(flat.properties.tags.minItems, 1);
+    });
+});
+
+describe('SchemaHelper.describeIfCondition through repeatable fields', () => {
+    it('names an each condition', () => {
+        const node = { properties: { quantification: { items: { properties: { flag: { const: true } }, required: ['flag'] }, minItems: 1 } } };
+        assert.equal(SchemaHelper.describeIfCondition(node), "each entry of quantification: flag = 'true'");
+    });
+    it('names a contains condition', () => {
+        const node = { properties: { quantification: { contains: { properties: { flag: { const: true } }, required: ['flag'] } } } };
+        assert.equal(SchemaHelper.describeIfCondition(node), "some entry of quantification: flag = 'true'");
+    });
+    it('names a nested repeatable path', () => {
+        const node = { properties: { outer: { items: { properties: { inner: { properties: { flag: { const: 'x' } } } } } } } };
+        assert.equal(SchemaHelper.describeIfCondition(node), "each entry of outer: flag = 'x'");
+    });
+});

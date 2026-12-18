@@ -393,7 +393,7 @@ export class FieldForm {
                     this.form.getRawValue(), p.path.split('.')
                 );
                 if (aggregated.crossed) {
-                    return SchemaHelper.testPredicateValue(p.comparator, aggregated.values, p.value, equalsLoosely);
+                    return SchemaHelper.testAggregatedValues(p.comparator, aggregated, p.value, equalsLoosely);
                 }
             }
             const c = path ? this.form.get(path) : this.form.controls[p.name];

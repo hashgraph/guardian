@@ -786,19 +786,24 @@ export class SchemaHelper {
      * that can hold several entries. Each result is the path from the document root to that field.
      * @param fields fields of the schema the path starts at
      * @param path condition path, the last segment being the field the condition reads or sets
+     * @param resolveFields fields of a reference field whose own `fields` are not attached
      */
-    public static getConditionPathArrays(fields: SchemaField[], path: string[]): string[][] {
+    public static getConditionPathArrays(
+        fields: SchemaField[],
+        path: string[],
+        resolveFields?: (hop: SchemaField) => SchemaField[] | undefined
+    ): string[][] {
         const arrays: string[][] = [];
         let current = fields || [];
         for (let i = 0; i < (path?.length || 0) - 1; i++) {
             const hop = current.find((field) => field.name === path[i]);
+            if (!hop || hop.isArray) {
+                arrays.push(path.slice(0, i + 1));
+            }
             if (!hop) {
                 break;
             }
-            if (hop.isArray) {
-                arrays.push(path.slice(0, i + 1));
-            }
-            current = hop.fields || [];
+            current = (hop.fields?.length ? hop.fields : resolveFields?.(hop)) || [];
         }
         return arrays;
     }
@@ -1024,6 +1029,15 @@ export class SchemaHelper {
             }
             return `${leafKey} = '${leaf.value}'`;
         }
+        // A repeatable sub-schema on the path: `items` (each entry) or `contains` (some entry).
+        const entries = node.items?.properties ? node.items : (node.contains?.properties ? node.contains : null);
+        if (entries) {
+            const inner = Object.entries(entries.properties as Record<string, any>)
+                .map(([key, val]) => SchemaHelper.describeIfConditionLeaf(val, key))
+                .filter(Boolean)
+                .join(', ');
+            return inner ? `${node.items?.properties ? 'each' : 'some'} entry of ${leafKey}: ${inner}` : '';
+        }
         if (node.properties) {
             return Object.entries(node.properties as Record<string, any>)
                 .map(([key, val]) => SchemaHelper.describeIfConditionLeaf(val, key))
@@ -1075,7 +1089,7 @@ export class SchemaHelper {
         data: any,
         path: string[],
         entries?: Record<string, number> | null
-    ): { values: any[]; crossed: boolean } {
+    ): { values: any[]; crossed: boolean; count: number } {
         let crossed = false;
         let nodes: any[] = [data];
         for (let i = 0; i < path.length; i++) {
@@ -1101,7 +1115,28 @@ export class SchemaHelper {
             }
             nodes = next;
         }
-        return { values: crossed ? nodes.flat(Infinity) : nodes, crossed };
+        return { values: crossed ? nodes.flat(Infinity) : nodes, crossed, count: nodes.length };
+    }
+
+    /**
+     * Tests the values gathered by `resolveAggregatedConditionValues`. `contains` needs one
+     * value that matches. `each` needs at least one entry on the path and every value to match;
+     * an empty list held by one entry adds no value, as in the exported `items` rule.
+     * @param comparator stored comparator
+     * @param aggregated gathered values
+     * @param expected value the condition compares against
+     * @param equalsFn scalar comparison
+     */
+    public static testAggregatedValues(
+        comparator: SchemaPredicateComparator | undefined,
+        aggregated: { values: any[]; count: number },
+        expected: any,
+        equalsFn: (a: any, b: any) => boolean = SchemaHelper.valuesEqual
+    ): boolean {
+        if (comparator === 'contains') {
+            return aggregated.values.some((value) => equalsFn(value, expected));
+        }
+        return aggregated.count > 0 && aggregated.values.every((value) => equalsFn(value, expected));
     }
 
     /**
@@ -1177,7 +1212,7 @@ export class SchemaHelper {
             if (p?.comparator !== undefined && path.length > 1) {
                 const aggregated = SchemaHelper.resolveAggregatedConditionValues(data, path, options?.entries);
                 if (aggregated.crossed) {
-                    return SchemaHelper.testPredicateValue(p.comparator, aggregated.values, p.fieldValue, equalsFn);
+                    return SchemaHelper.testAggregatedValues(p.comparator, aggregated, p.fieldValue, equalsFn);
                 }
             }
             const candidates = SchemaHelper.resolveConditionValues(
@@ -1808,7 +1843,10 @@ export class SchemaHelper {
                 if (comparator === 'contains' && isArrayField) {
                     node = { contains: { const: p.fieldValue } };
                 } else if (isArrayField) {
-                    node = { items: { const: p.fieldValue }, minItems: 1 };
+                    // Under a repeatable hop an entry may hold no values; the evaluator skips it.
+                    node = hopIsArray.some(Boolean)
+                        ? { items: { const: p.fieldValue } }
+                        : { items: { const: p.fieldValue }, minItems: 1 };
                 } else {
                     node = { const: p.fieldValue };
                 }
