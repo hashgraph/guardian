@@ -150,12 +150,12 @@ export class PropertyModel<T> implements IProperties<T> {
     public hash(options: CompareOptions): string {
         if (options.propLvl === IPropertiesLvl.Simple) {
             if (this.lvl === 1) {
-                return `${this.path}:${this.value}`;
+                return JSON.stringify([this.path, `${this.value}`]);
             } else {
                 return null;
             }
         } else {
-            return `${this.path}:${this.value}`;
+            return JSON.stringify([this.path, `${this.value}`]);
         }
     }
 
@@ -361,7 +361,7 @@ export class TokenPropertyModel extends PropertyModel<string> {
      */
     public hash(options: CompareOptions): string {
         if (options.idLvl === IIdLvl.None && this.token) {
-            return `${this.path}:${this.token.hash(options)}`;
+            return JSON.stringify([this.path, this.token.hash(options)]);
         }
         return super.hash(options);
     }
@@ -431,7 +431,7 @@ export class SchemaPropertyModel extends PropertyModel<string> {
      */
     public hash(options: CompareOptions): string {
         if (options.idLvl === IIdLvl.None && this.schema) {
-            return `${this.path}:${this.schema.hash(options)}`;
+            return JSON.stringify([this.path, this.schema.hash(options)]);
         }
         return super.hash(options);
     }

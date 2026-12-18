@@ -35,7 +35,7 @@ export class PropertiesModel {
                 result.push(hash);
             }
         }
-        return result.join(',');
+        return JSON.stringify(result);
     }
 
     /**
