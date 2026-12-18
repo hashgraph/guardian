@@ -29,6 +29,16 @@ export class HttpRequestUIAddon {
             if (t.indexOf(ref.options.method) === -1) {
                 validator.addError(`Option "method" must be one of ${t.join('|')}`);
             }
+
+            if (
+                ref.options.authentication === 'bearerToken' &&
+                (!ref.options.authenticationURL || !ref.options.authenticationClientId)
+            ) {
+                validator.addPrecomputedMessagesAsText(
+                    ['Authentication "Bearer Token" needs an Authentication Url and ClientId: without them no token is sent'],
+                    'warning'
+                );
+            }
         } catch (error) {
             validator.addError(`Unhandled exception ${validator.getErrorMessage(error)}`);
         }

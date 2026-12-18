@@ -108,15 +108,15 @@ export class HttpRequestUIAddonCode {
             if (!headers) {
                 headers = {};
             }
-            let token = localStorage.getItem('accessToken') as string;
-
-            if (environment.requireAuthorizationPopup) {
-                if (this.authenticationURL && this.authenticationClientId) {
-                    token = await this.getRemoteAuthToken();
-                }
+            // The add-on calls a site the policy author chose: only the remote token goes there,
+            // never the Guardian one.
+            if (
+                environment.requireAuthorizationPopup &&
+                this.authenticationURL &&
+                this.authenticationClientId
+            ) {
+                headers.Authorization = `Bearer ${await this.getRemoteAuthToken()}`;
             }
-
-            headers.Authorization = `Bearer ${token}`;
         }
         if (Array.isArray(this.headers) && this.headers.length) {
             if (!headers) {

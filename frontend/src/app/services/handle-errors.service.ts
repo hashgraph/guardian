@@ -6,6 +6,7 @@ import { catchError } from 'rxjs/operators';
 import { ToastService } from './toast.service';
 import { MessageTranslationService } from './message-translation-service/message-translation-service';
 import { SILENT_HTTP_ERRORS } from '../constants';
+import { isGuardianRequest } from '../utils/guardian-request';
 import { AuthService } from './auth.service';
 import { AuthStateService } from './auth-state.service';
 
@@ -129,14 +130,15 @@ export class HandleErrorsService implements HttpInterceptor {
 
     /**
      * A 401 returned while an access token is attached means that token is no
-     * longer accepted (the session has expired). Clear the stale credentials
+     * longer accepted (the session has expired). A 401 from another origin (an add-on's external
+     * site) says nothing about the session and is ignored here. Clear the stale credentials
      * and send the user to the login page. Requests made without a token (the
      * user is already logged out) are left untouched, so this never loops on
      * the login page. The first handled error clears the token, so concurrent
      * 401s from the bootstrap requests skip straight past this.
      */
-    private handleExpiredSession(error: any): boolean {
-        if (error?.status !== 401) {
+    private handleExpiredSession(error: any, req: HttpRequest<any>): boolean {
+        if (error?.status !== 401 || !isGuardianRequest(req.url)) {
             return false;
         }
         const auth = this.injector.get(AuthService);
@@ -153,7 +155,7 @@ export class HandleErrorsService implements HttpInterceptor {
         return next.handle(req).pipe(
             catchError((error: any) => {
                 console.error(error);
-                if (this.handleExpiredSession(error)) {
+                if (this.handleExpiredSession(error, req)) {
                     return throwError(error);
                 }
                 if (req.context.get(SILENT_HTTP_ERRORS)) {

@@ -6,6 +6,8 @@ import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 import { HandleErrorsService } from './handle-errors.service';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
+import { AuthStateService } from './auth-state.service';
 import { MessageTranslationService } from './message-translation-service/message-translation-service';
 
 describe('HandleErrorsService', () => {
@@ -49,4 +51,44 @@ describe('HandleErrorsService', () => {
         expect(toast.error).toHaveBeenCalledTimes(1);
         expect(vi.mocked(toast.error).mock.lastCall![2]).toEqual(expect.objectContaining({ sticky: false, logMessage: undefined }));
     }));
+
+    describe('a 401 answer', () => {
+        let clearSession: ReturnType<typeof vi.fn>;
+        let navigate: ReturnType<typeof vi.fn>;
+
+        beforeEach(() => {
+            clearSession = vi.fn();
+            navigate = vi.fn();
+            const services = new Map<unknown, unknown>([
+                [AuthService, { getAccessToken: () => 'guardian-token' }],
+                [AuthStateService, { clearSession }]
+            ]);
+            const translator = {
+                translateMessage: (text: string) => ({ wasTranslated: false, text, message: text })
+            } as unknown as MessageTranslationService;
+            service = new HandleErrorsService(
+                { navigate } as any, toast, translator, { get: (token: unknown) => services.get(token) } as any
+            );
+        });
+
+        function unauthorized(url: string): void {
+            service.intercept(new HttpRequest('GET', url), { handle: () => throwError(() => ({ status: 401 })) })
+                .subscribe({ error: () => undefined });
+            flushMicrotasks();
+        }
+
+        it('ends the session when the Guardian API refuses the token', fakeAsync(() => {
+            unauthorized('/api/v1/policies');
+
+            expect(clearSession).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenCalledWith(['/login']);
+        }));
+
+        it('keeps the session when an external site answers 401', fakeAsync(() => {
+            unauthorized('https://external.example/data');
+
+            expect(clearSession).not.toHaveBeenCalled();
+            expect(navigate).not.toHaveBeenCalled();
+        }));
+    });
 });

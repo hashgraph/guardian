@@ -683,10 +683,10 @@ export class PolicyEngineService {
         return params;
     }
 
-    public sendData(url: string, data: any, token: string): Observable<any> {
+    public sendData(url: string, data: any): Observable<any> {
+        // The Guardian token is added by AuthInterceptor, and only for a Guardian API URL.
         return this.http.post<string>(url, data, {
             headers: {
-                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
         });
