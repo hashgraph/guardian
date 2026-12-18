@@ -5479,11 +5479,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
     .sc-btn-save-all {
         &.dirty,
-        &.clean {
-            background: transparent;
-            color: var(--sc-tb-active);
-        }
-
+        &.clean,
         &.invalid {
             background: transparent;
             color: var(--sc-tb-active);

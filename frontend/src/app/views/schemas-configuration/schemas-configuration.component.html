@@ -187,13 +187,18 @@
                         </div>
                     } @else {
                         <div class="sc-more-item sc-more-item--publish" [class.disabled]="!canPublishTemplate"
+                             [pTooltip]="hasUnsavedChanges ? 'Save your changes first, then publish' : 'Release version into public domain.'"
+                             tooltipPosition="left"
+                             tooltipStyleClass="guardian-tooltip"
                              (click)="canPublishTemplate && onPublishTemplate(); publishMenu.hide()">
                             <i class="pi pi-globe"></i><span>Publish</span>
                         </div>
                     }
                 } @else {
                     <div class="sc-more-item sc-more-item--publish" [class.disabled]="!canPublish"
-                         title="Release version into public domain."
+                         pTooltip="Release version into public domain."
+                         tooltipPosition="left"
+                         tooltipStyleClass="guardian-tooltip"
                          (click)="canPublish && onPublish(); publishMenu.hide()">
                         <i class="pi pi-globe"></i><span>Publish</span>
                     </div>
@@ -221,7 +226,9 @@
                     </div>
                     <div class="sc-more-item"
                          [class.disabled]="hasUnsavedChanges || isSaving || templateConfigSaving || isUpgradingIwa || isDeletingSchema"
-                         [title]="hasUnsavedChanges ? 'Save your changes first, then load the latest saved schemas' : 'Load the latest saved schemas'"
+                         [pTooltip]="hasUnsavedChanges ? 'Save your changes first, then load the latest saved schemas' : 'Load the latest saved schemas'"
+                             tooltipPosition="left"
+                             tooltipStyleClass="guardian-tooltip"
                          (click)="!(hasUnsavedChanges || isSaving || templateConfigSaving || isUpgradingIwa || isDeletingSchema) && sync.emit(); overflowMenu.hide()">
                         <i class="pi pi-refresh"></i><span>Sync</span>
                     </div>
@@ -233,7 +240,9 @@
                     @if (canUpgradeToIwaV3) {
                         <div class="sc-more-item"
                              [class.disabled]="isSaving || isValidatingReferences || isUpgradingIwa"
-                             title="Remap every field property from IWA v1 to IWA v3"
+                             pTooltip="Remap every field property from IWA v1 to IWA v3"
+                             tooltipPosition="left"
+                             tooltipStyleClass="guardian-tooltip"
                              (click)="!(isSaving || isValidatingReferences || isUpgradingIwa) && onUpgradeToIwaV3(); overflowMenu.hide()">
                             <i class="pi pi-arrow-up-right"></i><span>Upgrade to IWA v3</span>
                         </div>
