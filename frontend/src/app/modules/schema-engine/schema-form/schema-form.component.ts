@@ -1147,6 +1147,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
             addFileObs
                 .subscribe((res) => {
                     if (item.pattern === '^((https):\/\/)?ipfs.io\/ipfs\/.+') {
+                        // Legacy schemas validate this exact form; only the CID is ever read from it.
                         control.patchValue(API_IPFS_GATEWAY_URL + res);
                     } else {
                         control.patchValue(IPFS_SCHEMA + res);
