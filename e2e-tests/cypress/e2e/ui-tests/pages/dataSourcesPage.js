@@ -32,8 +32,12 @@ export class DataSourcesPage {
         cy.get(Locators.name).clear();
         cy.get(Locators.name).type(name);
         cy.get(Locators.connection).select(connection);
+        // ngModel writes the default path '/' into the input after the dialog is shown: a clear() before that is a no-op
+        // and the typed text lands after the default ('//projects'), so wait for the default first
+        cy.get(Locators.path).should('have.value', '/');
         cy.get(Locators.path).clear();
         cy.get(Locators.path).type(path);
+        cy.get(Locators.path).should('have.value', path);
     }
 
     addFilter(name, label) {
