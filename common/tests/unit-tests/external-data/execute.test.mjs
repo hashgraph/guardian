@@ -39,6 +39,13 @@ describe('executeExternalRequest', () => {
         assert.equal(u.code, 'unavailable');
     });
 
+    it('turns a worker error that arrives as a plain string into a typed error', async () => {
+        // the worker queue rejects with the text of the error, not with an Error
+        const e = await failing(() => executeExternalRequest(ds(), {}, {}, async () => { throw 'connection-missing: the connection is not available'; }));
+        assert.equal(e.code, 'connection-missing');
+        assert.equal(e.message, 'the connection is not available');
+    });
+
     it('rejects an invalid request before sending anything', async () => {
         let sent = false;
         const e = await failing(() => executeExternalRequest(ds(), {}, { filters: { nope: 'a' } }, async () => { sent = true; }));
