@@ -413,11 +413,15 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
             this.selectedSchema?.status !== SchemaStatus.PUBLISHED;
     }
 
-    public get canPublishTemplate(): boolean {
+    /** Publish is offered for a draft template; it is enabled only once edits are saved. */
+    public get showTemplatePublish(): boolean {
         if (!this.isTemplateConfigMode || !this.schemaTemplate?.id) { return false; }
-        if (this.hasUnsavedChanges) { return false; }
         const status = this.schemaTemplate.status;
         return status === ModuleStatus.DRAFT || status === ModuleStatus.PUBLISH_ERROR;
+    }
+
+    public get canPublishTemplate(): boolean {
+        return this.showTemplatePublish && !this.hasUnsavedChanges;
     }
 
     public get canExportTemplate(): boolean {

@@ -67,7 +67,7 @@
             </div>
             @if (schemaTemplate?.status) {
                 @let templateBadge = getTemplateStatusBadge();
-                @let templateMenu = canPublishTemplate || canCreateTemplateNewVersion;
+                @let templateMenu = showTemplatePublish || canCreateTemplateNewVersion;
                 <div class="sc-status-badge" [ngClass]="'sc-status-badge--' + templateBadge.variant"
                      [class.sc-status-badge--menu]="templateMenu"
                      (click)="templateMenu && publishMenu.toggle($event)">
