@@ -5534,52 +5534,28 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     }
 }
 
-/* Single-line top bar: text labels collapse into icons as the bar narrows */
-@container (max-width: 1600px) {
-    .sc-topnav:not(.sc-topnav--template) .sc-crumb-template { max-width: 150px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-lbl { display: none; }
-    .sc-topnav:not(.sc-topnav--template) .sc-validation-errors { gap: 5px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-btn-save-all,
-    .sc-topnav:not(.sc-topnav--template) .sc-btn:not(.sc-btn-icon),
-    .sc-topnav:not(.sc-topnav--template) .sc-save-indicator,
-    .sc-topnav:not(.sc-topnav--template) .sc-validation-errors { padding: 0 10px; }
-}
+/* Responsive top bar: two steps, applied to the schema editor only (the template editor bar has few elements) */
+@container (max-width: 1300px) {
+    .sc-topnav:not(.sc-topnav--template) {
+        .sc-lbl,
+        .sc-ind-lbl--ok,
+        .sc-crumb-link:not(.sc-crumb-template),
+        > .schema-featured-icon { display: none; }
 
-@container (max-width: 1100px) {
-    .sc-topnav:not(.sc-topnav--template) .sc-crumb-link:not(.sc-crumb-template) { display: none; }
-    .sc-topnav:not(.sc-topnav--template) .sc-status-badge span { display: none; }
-    .sc-topnav:not(.sc-topnav--template) .sc-status-badge { padding: 0 8px; }
-}
-
-@container (max-width: 1000px) {
-    .sc-topnav:not(.sc-topnav--template) .sc-save-lbl { display: none; }
-}
-
-@container (max-width: 950px) {
-    .sc-topnav:not(.sc-topnav--template) { gap: 8px; padding: 0 10px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-breadcrumb { gap: 6px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-crumb-template { max-width: 80px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-identity { min-width: 110px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-identity-name { max-width: 130px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-nav-actions { gap: 6px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-nav-tab { padding: 0 10px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-btn-icon { width: 36px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-btn,
-    .sc-topnav:not(.sc-topnav--template) .sc-btn-save-all { height: 36px; }
+        .sc-crumb-template { max-width: 150px; }
+    }
 }
 
 @container (max-width: 900px) {
-    .sc-topnav:not(.sc-topnav--template) > .schema-featured-icon,
-    .sc-topnav:not(.sc-topnav--template) .sc-ind-lbl--ok { display: none; }
-    .sc-topnav:not(.sc-topnav--template) .sc-crumb-template { min-width: 90px; max-width: 110px; }
-}
+    .sc-topnav:not(.sc-topnav--template) {
+        .sc-save-lbl,
+        .sc-status-badge span,
+        .sc-identity-caret { display: none; }
 
-@container (max-width: 800px) {
-    .sc-topnav:not(.sc-topnav--template) .sc-identity { min-width: 70px; }
-    .sc-topnav:not(.sc-topnav--template) .sc-identity-caret { display: none; }
-    .sc-topnav:not(.sc-topnav--template) .sc-nav-tabs { flex-shrink: 1; min-width: 0; }
-}
-
-@container (max-width: 700px) {
-    .sc-topnav:not(.sc-topnav--template) .sc-ind-lbl { display: none; }
+        .sc-crumb-template { max-width: 90px; }
+        .sc-identity { min-width: 90px; }
+        .sc-identity-name { max-width: 130px; }
+        .sc-nav-tab { padding: 0 10px; }
+        .sc-nav-actions { gap: 6px; }
+    }
 }
