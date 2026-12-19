@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Writable } from 'node:stream';
 import { ReleaseMigration } from '../../dist/migrations/v3-8-1.js';
 import { HashComparator, PolicyLoader } from '../../dist/analytics/index.js';
 
@@ -49,6 +50,7 @@ function fakeCollection(documents) {
             calls.updateOne.push({ filter, update, options });
             const document = documents.find((item) => item._id === filter._id);
             Object.assign(document, update.$set);
+            return { acknowledged: true, matchedCount: 1 };
         }
     };
 }
@@ -71,16 +73,18 @@ function fakeGridFS(files) {
         openUploadStream() {
             const id = `new-file-${++counter}`;
             const parts = [];
-            return {
-                id,
-                write(data) {
+            const stream = new Writable({
+                write(data, encoding, callback) {
                     parts.push(Buffer.from(data));
+                    callback();
                 },
-                end(callback) {
+                final(callback) {
                     files.set(id, Buffer.concat(parts));
                     callback();
                 }
-            };
+            });
+            stream.id = id;
+            return stream;
         },
         async delete(fileId) {
             deleted.push(fileId);
@@ -264,6 +268,22 @@ function setup() {
     return { migration, collections, gridFS, files };
 }
 
+function setupTwoPolicies() {
+    const state = setup();
+    const [first, next] = state.collections.Policy.documents;
+    Object.assign(first, { ...next, ...first, topicId: next.topicId });
+    state.files.set(first.configFileId, state.files.get(next.configFileId));
+    return { ...state, first, next };
+}
+
+async function assertNextMigrated(next, files) {
+    const expected = await expectedHash();
+    assert.equal(next.hash, expected.hash);
+    assert.notEqual(next.hashMapFileId, 'old-map-good');
+    assert.deepEqual(JSON.parse(files.get(next.hashMapFileId).toString()), JSON.parse(JSON.stringify(expected.hashMap)));
+    assert.equal(files.has('old-map-good'), false);
+}
+
 async function expectedHash() {
     const data = {
         policy: {
@@ -327,6 +347,107 @@ describe('Migration v3-8-1: recompute policy hashes', () => {
 
     afterEach(() => {
         console.error = originalConsoleError;
+    });
+
+    for (const phase of ['write', 'final']) {
+        it(`keeps the old map after an asynchronous upload ${phase} error and continues`, async () => {
+            const { migration, gridFS, files, first, next } = setupTwoPolicies();
+            const open = gridFS.openUploadStream;
+            gridFS.openUploadStream = () => {
+                gridFS.openUploadStream = open;
+                const stream = new Writable({
+                    write(data, encoding, done) {
+                        setImmediate(done, phase === 'write' ? new Error('upload failed') : null);
+                    },
+                    final(done) {
+                        setImmediate(done, new Error('upload failed'));
+                    }
+                });
+                stream.id = 'incomplete';
+                return stream;
+            };
+            await migration.up();
+
+            assert.equal(first.hash, 'old-hash-broken');
+            assert.equal(first.hashMapFileId, 'old-map-broken');
+            assert.ok(files.has(first.hashMapFileId));
+            assert.equal(errors.length, 1);
+            assert.match(errors[0][0], /policy-broken/);
+            assert.match(errors[0][1].message, /upload failed/);
+            await assertNextMigrated(next, files);
+        });
+    }
+
+    for (const result of [
+        { acknowledged: false, matchedCount: 1 },
+        { acknowledged: true, matchedCount: 0 }
+    ]) {
+        it(`keeps both maps and continues for update result ${JSON.stringify(result)}`, async () => {
+            const { migration, collections, files, first, next } = setupTwoPolicies();
+            const db = collections.Policy;
+            const update = db.updateOne.bind(db);
+            const original = files.get(first.hashMapFileId);
+            let proposed;
+            db.updateOne = async (filter, changes, options) => {
+                if (filter._id === first._id) {
+                    proposed = changes.$set.hashMapFileId;
+                    return result;
+                }
+                return update(filter, changes, options);
+            };
+            await migration.up();
+
+            assert.equal(first.hash, 'old-hash-broken');
+            assert.equal(first.hashMapFileId, 'old-map-broken');
+            assert.deepEqual(files.get(first.hashMapFileId), original);
+            assert.ok(proposed && proposed !== first.hashMapFileId);
+            assert.ok(JSON.parse(files.get(proposed).toString()).tree);
+            assert.equal(errors.length, 1);
+            assert.match(errors[0][0], /policy-broken/);
+            assert.equal(errors[0][2].oldHashMapFileId, first.hashMapFileId);
+            assert.equal(errors[0][2].hashMapFileId, proposed);
+            await assertNextMigrated(next, files);
+        });
+    }
+
+    it('keeps both maps and continues when the policy update response is lost', async () => {
+        const { migration, collections, files, first, next } = setupTwoPolicies();
+        const db = collections.Policy;
+        const update = db.updateOne.bind(db);
+        db.updateOne = async (filter, changes, options) => {
+            const result = await update(filter, changes, options);
+            if (filter._id === first._id) {
+                throw new Error('lost response');
+            }
+            return result;
+        };
+        await migration.up();
+
+        assert.notEqual(first.hashMapFileId, 'old-map-broken');
+        assert.ok(files.has('old-map-broken') && files.has(first.hashMapFileId));
+        assert.equal(errors.length, 1);
+        assert.match(errors[0][1].message, /lost response/);
+        await assertNextMigrated(next, files);
+    });
+
+    it('reports failed cleanup separately, keeps the replacement and continues', async () => {
+        const { migration, files, gridFS, first, next } = setupTwoPolicies();
+        const remove = gridFS.delete.bind(gridFS);
+        gridFS.delete = async id => {
+            if (id === 'old-map-broken') {
+                throw new Error('delete failed');
+            }
+            await remove(id);
+        };
+        await migration.up();
+
+        assert.equal(first.hash, (await expectedHash()).hash);
+        assert.notEqual(first.hashMapFileId, 'old-map-broken');
+        assert.ok(files.has(first.hashMapFileId));
+        assert.equal(errors.length, 1);
+        assert.match(errors[0][0], /cleanup.*policy-broken.*old-map-broken/);
+        assert.match(errors[0][1].message, /delete failed/);
+        await assertNextMigrated(next, files);
     });
 
     it('writes the same hash and hashMap as the shared calculation for the same data', async () => {

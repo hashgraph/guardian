@@ -146,6 +146,12 @@ describe('Policy hash collision resistance', () => {
             assert.notEqual(blockPropertiesHash({ 'a:b': 'c' }), blockPropertiesHash({ a: 'b:c' }));
         });
 
+        it('preserves JSON types and distinguishes containers from their scalar markers', () => {
+            const values = [false, 'false', true, 'true', 0, '0', null, 'null', [], {}];
+            const hashes = values.map(value => blockPropertiesHash({ settings: { value } }));
+            assert.equal(new Set(hashes).size, values.length);
+        });
+
         it('equal properties give equal results', () => {
             assert.equal(
                 blockPropertiesHash({ method: 'POST', url: 'https://good.example/api' }),
@@ -160,6 +166,37 @@ describe('Policy hash collision resistance', () => {
             const second = await hashOf(policyFile({ url: 'https://registry.example.com/api/112617' }));
             assert.notEqual(first.hash, second.hash);
             assert.equal(HashComparator.compare(first, second), 85);
+        });
+
+        it('distinguishes boolean and string skipSaveState on a sendToGuardianBlock', async () => {
+            const withSkipSaveState = (value) => {
+                const file = policyFile();
+                file.policy.config.children[2].skipSaveState = value;
+                return hashOf(file);
+            };
+            const flag = await withSkipSaveState(false);
+            const text = await withSkipSaveState('false');
+            const copy = await withSkipSaveState(false);
+            assert.notEqual(flag.hash, text.hash);
+            assert.ok(HashComparator.compare(flag, text) < 100);
+            assert.equal(flag.hash, copy.hash);
+            assert.equal(HashComparator.compare(flag, copy), 100);
+        });
+
+        it('preserves role boundaries and ignores selection order', async () => {
+            const withRoles = (permissions) => {
+                const file = policyFile();
+                file.policy.policyRoles = ['Registrant', 'Audit', 'Review', 'AuditReview'];
+                file.policy.config.children[1].permissions = permissions;
+                return hashOf(file);
+            };
+            const separate = await withRoles(['Audit', 'Review']);
+            const combined = await withRoles(['AuditReview']);
+            const reversed = await withRoles(['Review', 'Audit']);
+            assert.notEqual(separate.hash, combined.hash);
+            assert.ok(HashComparator.compare(separate, combined) < 100);
+            assert.equal(separate.hash, reversed.hash);
+            assert.equal(HashComparator.compare(separate, reversed), 100);
         });
 
         it('the same policy gives the same hash', async () => {

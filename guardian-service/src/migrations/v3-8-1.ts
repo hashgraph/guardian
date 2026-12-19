@@ -1,3 +1,4 @@
+import { pipeline } from 'node:stream/promises';
 import { HashComparator, PolicyLoader } from '../analytics/index.js';
 import { ImportExportUtils } from '@guardian/common/import-export/utils';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
@@ -22,21 +23,10 @@ export class ReleaseMigration extends Migration {
     }
 
     async writeFile(gridFS: GridFSBucket, data: any): Promise<ObjectId> {
-        return new Promise<ObjectId>((resolve, reject) => {
-            try {
-                if (data) {
-                    const fileStream = gridFS.openUploadStream(
-                        GenerateUUIDv4()
-                    );
-                    fileStream.write(JSON.stringify(data));
-                    fileStream.end(() => resolve(fileStream.id));
-                } else {
-                    resolve(null);
-                }
-            } catch (error) {
-                reject(error);
-            }
-        });
+        const bytes = Buffer.from(JSON.stringify(data));
+        const stream = gridFS.openUploadStream(GenerateUUIDv4());
+        await pipeline([bytes], stream);
+        return stream.id;
     }
 
     async loadPolicyData(policy: any, gridFS: GridFSBucket): Promise<any> {
@@ -106,6 +96,7 @@ export class ReleaseMigration extends Migration {
         while (await policies.hasNext()) {
             const policy = await policies.next() as any;
             const oldHashMapFileId = policy.hashMapFileId;
+            let hashMapFileId: ObjectId;
             try {
                 const data = await this.loadPolicyData(policy, gridFS);
                 if (!data) {
@@ -113,17 +104,29 @@ export class ReleaseMigration extends Migration {
                 }
                 const compareModel = await PolicyLoader.create(data, HashComparator.options);
                 const { hash, hashMap } = await HashComparator.createHashMap(compareModel);
-                const hashMapFileId = await this.writeFile(gridFS, hashMap);
-                await policyCollection.updateOne(
+                if (!hash || !hashMap) {
+                    throw new Error('Missing policy hash or hash map');
+                }
+                hashMapFileId = await this.writeFile(gridFS, hashMap);
+                const result = await policyCollection.updateOne(
                     { _id: policy._id },
                     { $set: { hash, hashMapFileId } },
                     { session: this.ctx, upsert: false }
                 );
-                if (oldHashMapFileId) {
-                    await gridFS.delete(oldHashMapFileId);
+                if (!result.acknowledged || result.matchedCount !== 1) {
+                    throw new Error('Policy hash update was not confirmed');
                 }
             } catch (error) {
-                console.error(`Migration v3-8-1: policy ${policy._id}`, error);
+                console.error(`Migration v3-8-1: policy ${policy._id}`, error, { oldHashMapFileId, hashMapFileId });
+                continue;
+            }
+            if (oldHashMapFileId) {
+                try {
+                    await gridFS.delete(oldHashMapFileId);
+                } catch (error) {
+                    console.error(`Migration v3-8-1: cleanup for policy ${policy._id}, file ${oldHashMapFileId}`,
+                        error, { hashMapFileId });
+                }
             }
         }
     }

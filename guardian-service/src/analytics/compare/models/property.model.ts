@@ -148,15 +148,13 @@ export class PropertyModel<T> implements IProperties<T> {
      * @public
      */
     public hash(options: CompareOptions): string {
-        if (options.propLvl === IPropertiesLvl.Simple) {
-            if (this.lvl === 1) {
-                return JSON.stringify([this.path, `${this.value}`]);
-            } else {
-                return null;
-            }
-        } else {
-            return JSON.stringify([this.path, `${this.value}`]);
+        if (options.propLvl === IPropertiesLvl.Simple && this.lvl !== 1) {
+            return null;
         }
+        if (this.type === PropertyType.Array || this.type === PropertyType.Object) {
+            return JSON.stringify([this.path, this.type, this.value]);
+        }
+        return JSON.stringify([this.path, this.value]);
     }
 
     /**
