@@ -446,9 +446,7 @@ export class BlockModel implements IWeightModel {
             _fullProp += w.weight;
         }
         _fullProp += '|';
-        for (const permission of this._prop.getPermissionsList()) {
-            _fullProp += permission;
-        }
+        _fullProp += JSON.stringify(this._prop.getPermissionsList());
         let _children = '';
         for (const child of children) {
             _children += child.weights[0];

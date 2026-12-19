@@ -52,17 +52,17 @@ describe('PropertyModel base behaviour', () => {
 });
 
 describe('PropertyModel.hash', () => {
-    it('Simple level returns path:value for lvl 1', () => {
+    it('Simple level returns [path, value] for lvl 1', () => {
         const p = new AnyPropertyModel('x', 'v', 1, 'x');
-        assert.equal(p.hash({ propLvl: IPropertiesLvl.Simple }), 'x:v');
+        assert.equal(p.hash({ propLvl: IPropertiesLvl.Simple }), '["x","v"]');
     });
     it('Simple level returns null for nested lvl', () => {
         const p = new AnyPropertyModel('x', 'v', 2, 'a.x');
         assert.equal(p.hash({ propLvl: IPropertiesLvl.Simple }), null);
     });
-    it('non-Simple level always returns path:value', () => {
+    it('non-Simple level always returns [path, value]', () => {
         const p = new AnyPropertyModel('x', 'v', 5, 'a.b.x');
-        assert.equal(p.hash({ propLvl: IPropertiesLvl.All }), 'a.b.x:v');
+        assert.equal(p.hash({ propLvl: IPropertiesLvl.All }), '["a.b.x","v"]');
     });
 });
 
@@ -120,7 +120,7 @@ describe('UUIDPropertyModel', () => {
     });
     it('hash delegates to super when idLvl is All', () => {
         const a = new UUIDPropertyModel('id', 'aaa', 1, 'id');
-        assert.equal(a.hash({ idLvl: IIdLvl.All, propLvl: IPropertiesLvl.All }), 'id:aaa');
+        assert.equal(a.hash({ idLvl: IIdLvl.All, propLvl: IPropertiesLvl.All }), '["id","aaa"]');
     });
     it('type is uuid', () => {
         assert.equal(new UUIDPropertyModel('id', 'x').type, PropertyType.UUID);

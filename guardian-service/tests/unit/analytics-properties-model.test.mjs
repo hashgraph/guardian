@@ -86,12 +86,10 @@ describe('PropertiesModel instance methods', () => {
         assert.equal(arrays[0].path, 'list');
     });
 
-    it('hash() joins each property hash with a comma, skipping nulls', () => {
+    it('hash() lists each property hash in a JSON array, skipping nulls', () => {
         const m = new PropertiesModel({ a: 1, b: 'x' });
         const h = m.hash(opts());
-        assert.ok(h.includes('a:1'));
-        assert.ok(h.includes('b:x'));
-        assert.ok(h.includes(','));
+        assert.equal(h, JSON.stringify(['["a",1]', '["b","x"]']));
     });
 
     it('toObject() returns each property serialized', () => {
@@ -105,7 +103,7 @@ describe('PropertiesModel instance methods', () => {
     it('handles non-object input gracefully (empty list)', () => {
         const m = new PropertiesModel(null);
         assert.deepEqual(m.toObject(), []);
-        assert.equal(m.hash(opts()), '');
+        assert.equal(m.hash(opts()), '[]');
     });
 });
 
