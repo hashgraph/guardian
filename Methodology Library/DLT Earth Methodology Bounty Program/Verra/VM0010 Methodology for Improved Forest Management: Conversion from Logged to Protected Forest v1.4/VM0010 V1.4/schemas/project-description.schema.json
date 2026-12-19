@@ -1,0 +1,707 @@
+{
+  "name": "VM0010 Project Description",
+  "description": "Slice-scoped VM0010 v1.4 project description. Carries the IFM baseline activity and the fossil fuel inputs required by the C_FUEL slice (Section 8.1.4, Appendix 2).",
+  "entity": "VC",
+  "system": false,
+  "sourceVersion": "1.0.0",
+  "document": {
+    "$id": "#project-description",
+    "title": "VM0010 Project Description",
+    "type": "object",
+    "required": [
+      "@context",
+      "type",
+      "credentialSubject"
+    ],
+    "properties": {
+      "@context": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "readOnly": true
+      },
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "readOnly": true
+      },
+      "credentialSubject": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#vm0010-project-description-subject"
+        },
+        "description": "Field credentialSubject (see VM0010 equation/schema definition)."
+      }
+    },
+    "defs": {
+      "vm0010-project-description-subject": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectName",
+          "monitoringYear",
+          "baselineActivity",
+          "fuelInputs",
+          "infrastructureBiomass",
+          "residualStandDamage",
+          "woodProducts",
+          "deadWood",
+          "strata"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Project ID",
+            "minLength": 1,
+            "description": "Identifier."
+          },
+          "projectName": {
+            "type": "string",
+            "title": "Project Name",
+            "minLength": 1,
+            "description": "Name/label."
+          },
+          "projectDescription": {
+            "type": "string",
+            "title": "Project Description",
+            "description": "Descriptive text."
+          },
+          "website": {
+            "type": "string",
+            "title": "Website",
+            "description": "Field website (see VM0010 equation/schema definition)."
+          },
+          "projectStartDate": {
+            "type": "string",
+            "title": "Project Start Date",
+            "description": "Date value (ISO format)."
+          },
+          "creditPeriodStart": {
+            "type": "string",
+            "title": "Crediting Period Start",
+            "description": "Field creditPeriodStart (see VM0010 equation/schema definition)."
+          },
+          "creditPeriodEnd": {
+            "type": "string",
+            "title": "Crediting Period End",
+            "description": "Field creditPeriodEnd (see VM0010 equation/schema definition)."
+          },
+          "projectProponents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Project Proponents",
+            "description": "Project scenario value."
+          },
+          "projectProponentsWithDetails": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "title": "Project Proponents With Details",
+            "description": "Project scenario value."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "title": "Project Locations",
+            "description": "Field locations (see VM0010 equation/schema definition)."
+          },
+          "standardTemplate": {
+            "type": "string",
+            "title": "Standard Template",
+            "description": "Field standardTemplate (see VM0010 equation/schema definition)."
+          },
+          "standardTemplateName": {
+            "type": "string",
+            "title": "Standard Template Name",
+            "description": "Name/label."
+          },
+          "methodologyTemplateTitle": {
+            "type": "string",
+            "title": "Methodology Template Title",
+            "description": "Field methodologyTemplateTitle (see VM0010 equation/schema definition)."
+          },
+          "methodologyTemplate": {
+            "type": "string",
+            "title": "Methodology Template",
+            "description": "Field methodologyTemplate (see VM0010 equation/schema definition)."
+          },
+          "vcsProjectValidatorId": {
+            "type": "string",
+            "title": "VCS Project Validator ID",
+            "description": "Project scenario value."
+          },
+          "ccbProjectValidatorId": {
+            "type": "string",
+            "title": "CCB Project Validator ID",
+            "description": "Project scenario value."
+          },
+          "ccbStandardName": {
+            "type": "string",
+            "title": "CCB Standard Name",
+            "description": "Name/label."
+          },
+          "ccbDistinctions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "CCB Distinctions",
+            "description": "Field ccbDistinctions (see VM0010 equation/schema definition)."
+          },
+          "monitoringYear": {
+            "type": "integer",
+            "title": "Monitoring Year",
+            "minimum": 1900,
+            "maximum": 2200,
+            "description": "Monitoring period/year value."
+          },
+          "cFuel": {
+            "type": "number",
+            "title": "C_FUEL",
+            "description": "C_FUEL (tCO2e) read by logic/calculate-net-benefits-84.js for Eq. (40)."
+          },
+          "dcNetBsl": {
+            "type": "number",
+            "title": "DC_NET|BSL",
+            "description": "DC_NET|BSL,t* baseline annual net change (tCO2e, signed) read by logic/calculate-net-benefits-84.js for Eqs. (40)-(41)."
+          },
+          "dcNetPrj": {
+            "type": "number",
+            "title": "DC_NET|PRJ",
+            "description": "DC_NET|PRJ cumulative project net change (tCO2e, signed) read by logic/calculate-net-benefits-84.js for Eqs. (40)-(41)."
+          },
+          "lfMe": {
+            "type": "number",
+            "title": "LF_ME",
+            "description": "LF_ME leakage fraction (expected in [0, 1]) read by logic/calculate-net-benefits-84.js for Eq. (40)."
+          },
+          "uTotal": {
+            "type": "number",
+            "title": "U_total",
+            "description": "U_total|LtPF combined uncertainty fraction (expected in [0, 1]) read by logic/calculate-net-benefits-84.js for Eqs. (40)-(41)."
+          },
+          "baselineActivity": {
+            "type": "array",
+            "title": "Baseline Activity",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "stratum",
+                "harvestType"
+              ],
+              "properties": {
+                "stratum": {
+                  "type": "string",
+                  "title": "Stratum",
+                  "minLength": 1,
+                  "description": "Stratum identifier/index."
+                },
+                "harvestType": {
+                  "type": "string",
+                  "title": "Harvest Type",
+                  "minLength": 1,
+                  "description": "Field harvestType (see VM0010 equation/schema definition)."
+                }
+              }
+            },
+            "description": "Baseline scenario value."
+          },
+          "fuelInputs": {
+            "type": "array",
+            "title": "Fossil Fuel Inputs",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "fuelType",
+                "source",
+                "ipccEmissionFactor",
+                "heatingValue",
+                "density",
+                "consumptionKl"
+              ],
+              "properties": {
+                "fuelType": {
+                  "type": "string",
+                  "title": "Fuel Type",
+                  "minLength": 1,
+                  "description": "Field fuelType (see VM0010 equation/schema definition)."
+                },
+                "source": {
+                  "type": "string",
+                  "title": "Emission Source",
+                  "enum": [
+                    "E_HARVEST",
+                    "E_HAULING",
+                    "E_TRANSPORT",
+                    "E_PROCESSING"
+                  ],
+                  "description": "Field source (see VM0010 equation/schema definition)."
+                },
+                "ipccEmissionFactor": {
+                  "type": "number",
+                  "title": "IPCC Fuel Emission Factor (kg GHG/TJ)",
+                  "minimum": 0,
+                  "description": "Field ipccEmissionFactor (see VM0010 equation/schema definition)."
+                },
+                "heatingValue": {
+                  "type": "number",
+                  "title": "Heating Value (TJ/kg)",
+                  "exclusiveMinimum": 0,
+                  "description": "Field heatingValue (see VM0010 equation/schema definition)."
+                },
+                "density": {
+                  "type": "number",
+                  "title": "Fuel Density (kg/kL)",
+                  "exclusiveMinimum": 0,
+                  "description": "Field density (see VM0010 equation/schema definition)."
+                },
+                "consumptionKl": {
+                  "type": "number",
+                  "title": "Fuel Consumption (kL)",
+                  "minimum": 0,
+                  "description": "Field consumptionKl (see VM0010 equation/schema definition)."
+                }
+              }
+            },
+            "description": "Field fuelInputs (see VM0010 equation/schema definition)."
+          },
+          "infrastructureBiomass": {
+            "type": "array",
+            "title": "Forestry Infrastructure Biomass Inputs (Section 8.1.2, Equation 7)",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "species",
+                "stratum",
+                "vNotExInfJiBsl",
+                "bcefR",
+                "cfJ"
+              ],
+              "properties": {
+                "species": {
+                  "type": "integer",
+                  "title": "j (Tree Species)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Species identifier/index."
+                },
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Stratum identifier/index."
+                },
+                "vNotExInfJiBsl": {
+                  "type": "number",
+                  "title": "V_notEX,INF,j,i|BSL (m3/ha)",
+                  "minimum": 0,
+                  "description": "Field vNotExInfJiBsl (see VM0010 equation/schema definition)."
+                },
+                "bcefR": {
+                  "type": "number",
+                  "title": "BCEF_R (t.d.m/m3)",
+                  "description": "Biomass conversion and expansion factor applicable to wood removals in the project area, per Equation (7) p. 23. Positive multiplier; not capped at 1.",
+                  "exclusiveMinimum": 0
+                },
+                "cfJ": {
+                  "type": "number",
+                  "title": "CF_j (tC/t.d.m)",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "Carbon fraction (tC/t.d.m.), 0-1."
+                }
+              }
+            },
+            "description": "Field infrastructureBiomass (see VM0010 equation/schema definition)."
+          },
+          "residualStandDamage": {
+            "type": "array",
+            "title": "Residual Stand Damage Inputs (Section 8.1.2, Equation 6)",
+            "description": "C_EX is expected to carry the Section 8.1.1 Equation (4) result for the same species j and stratum i.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "species",
+                "stratum",
+                "cExJiBsl",
+                "fRsdBsl"
+              ],
+              "properties": {
+                "species": {
+                  "type": "integer",
+                  "title": "j (Tree Species)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Species identifier/index."
+                },
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Stratum identifier/index."
+                },
+                "cExJiBsl": {
+                  "type": "number",
+                  "title": "C_EX,j,i|BSL (tC/ha)",
+                  "minimum": 0,
+                  "description": "Field cExJiBsl (see VM0010 equation/schema definition)."
+                },
+                "fRsdBsl": {
+                  "type": "number",
+                  "title": "F_RSD|BSL",
+                  "description": "Project-specific, per Section 9.1 p.56. Deliberately not capped at 1: every tabulated value exceeds 1.",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "woodProducts": {
+            "type": "array",
+            "title": "Wood Products Inputs (Section 8.1.3, Equation 11)",
+            "description": "C_WP is expected to carry the Section 8.1.3 Equation (10) result, which is not implemented in this slice. OF_k defaults are tabulated in Section 9.1, p.69.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "stratum",
+                "parcel",
+                "cWpJiBsl",
+                "classes"
+              ],
+              "properties": {
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Stratum identifier/index."
+                },
+                "parcel": {
+                  "type": "integer",
+                  "title": "p (Land Parcel)",
+                  "minimum": 1,
+                  "description": "Field parcel (see VM0010 equation/schema definition)."
+                },
+                "cWpJiBsl": {
+                  "type": "number",
+                  "title": "C_WP,i|BSL (tC/ha)",
+                  "description": "Input. Derived by Equation (10), not implemented in this slice.",
+                  "minimum": 0
+                },
+                "classes": {
+                  "type": "array",
+                  "title": "Wood Product Classes (k) and OF_k",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "productClass",
+                      "ofK"
+                    ],
+                    "properties": {
+                      "productClass": {
+                        "type": "string",
+                        "title": "k (Wood Product Class)",
+                        "enum": [
+                          "sawnwood",
+                          "woodbasePanels",
+                          "otherIndustrialRoundwood",
+                          "paperAndPaperboard"
+                        ],
+                        "description": "Field productClass (see VM0010 equation/schema definition)."
+                      },
+                      "ofK": {
+                        "type": "number",
+                        "title": "OF_k (dimensionless)",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Field ofK (see VM0010 equation/schema definition)."
+                      }
+                    }
+                  },
+                  "description": "Field classes (see VM0010 equation/schema definition)."
+                }
+              }
+            }
+          },
+          "woodProductsImmediate": {
+            "type": "array",
+            "title": "Wood Products Immediate Inputs (Section 8.1.3, Equation 9)",
+            "description": "Explicit inputs for logic/calculate-woodproducts-immediate-813.js (project.woodProductsImmediate): per stratum, total extracted carbon plus per-class carbon (C_EX,i,k) with WW_k/SLF_k. Class carbon must reconcile to the total; no automatic allocation (HOLD B01) and no factor defaults are applied.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "stratum",
+                "totalCExJiBsl",
+                "classes"
+              ],
+              "properties": {
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "description": "Stratum identifier/index (positive integer; arbitrary finite count)."
+                },
+                "totalCExJiBsl": {
+                  "type": "number",
+                  "title": "C_EX,i|BSL total (tC/ha)",
+                  "description": "Field totalCExJiBsl (see VM0010 equation/schema definition).",
+                  "minimum": 0
+                },
+                "classes": {
+                  "type": "array",
+                  "title": "Wood Product Classes (k) with WW/SLF",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "productClass",
+                      "cExKJiBsl",
+                      "wwK",
+                      "slfK"
+                    ],
+                    "properties": {
+                      "productClass": {
+                        "type": "string",
+                        "title": "k (Wood Product Class)",
+                        "enum": [
+                          "sawnwood",
+                          "woodbasePanels",
+                          "otherIndustrialRoundwood",
+                          "paperAndPaperboard",
+                          "other"
+                        ],
+                        "description": "Field productClass (see VM0010 equation/schema definition)."
+                      },
+                      "cExKJiBsl": {
+                        "type": "number",
+                        "title": "C_EX,i,k|BSL (tC/ha)",
+                        "description": "Field cExKJiBsl (see VM0010 equation/schema definition).",
+                        "minimum": 0
+                      },
+                      "wwK": {
+                        "type": "number",
+                        "title": "WW_k (dimensionless)",
+                        "description": "Field wwK (see VM0010 equation/schema definition).",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "slfK": {
+                        "type": "number",
+                        "title": "SLF_k (dimensionless)",
+                        "description": "Field slfK (see VM0010 equation/schema definition).",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "description": "Field classes (see VM0010 equation/schema definition)."
+                }
+              }
+            }
+          },
+          "annualNetChange": {
+            "type": "array",
+            "title": "Annual Net Change Inputs (Section 8.2.3, Eqs 38-39)",
+            "description": "Reconciled annual buckets for logic/calculate-project-net-823.js (project.annualNetChange): Eq. (32) gain minus Eq. (33)/(35)/(36)-(37) disturbance terms per year. Duplicate years reject; period reconciliation downstream remains HOLD B05.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["year", "dcAbTPrj", "dcDistFrTPrj", "dcDistTPrj", "dcDistIlTPrj"],
+              "properties": {
+                "year": { "type": "integer", "title": "t (Year)", "description": "Annual accounting bucket year." },
+                "dcAbTPrj": { "type": "number", "title": "DC_AB,t|PRJ (tCO2e)", "description": "Field dcAbTPrj (see VM0010 equation/schema definition)." },
+                "dcDistFrTPrj": { "type": "number", "title": "DC_DIST-FR,t|PRJ (tCO2e)", "minimum": 0, "description": "Field dcDistFrTPrj (see VM0010 equation/schema definition)." },
+                "dcDistTPrj": { "type": "number", "title": "DC_DIST,t|PRJ (tCO2e)", "minimum": 0, "description": "Field dcDistTPrj (see VM0010 equation/schema definition)." },
+                "dcDistIlTPrj": { "type": "number", "title": "DC_DIST-IL,t|PRJ (tCO2e)", "minimum": 0, "description": "Field dcDistIlTPrj (see VM0010 equation/schema definition)." }
+              }
+            }
+          },
+          "nonfireDisturbance": {
+            "type": "array",
+            "title": "Non-fire Disturbance Inputs (Section 8.2.2, Eq 35)",
+            "description": "Explicit inputs for logic/calculate-nonfire-disturbance-822.js (project.nonfireDisturbance): delineated area plus verified baseline stocks per stratum. Upstream stock derivation remains HOLD B07; missing stocks reject.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["stratum", "areaDistHa", "baselineStocksTCo2eHa"],
+              "properties": {
+                "stratum": { "type": "integer", "title": "i (Stratum)", "minimum": 1, "description": "Stratum identifier/index (positive integer; arbitrary finite count)." },
+                "areaDistHa": { "type": "number", "title": "A_dist,i,t (ha)", "minimum": 0, "description": "Field areaDistHa (see VM0010 equation/schema definition)." },
+                "baselineStocksTCo2eHa": {
+                  "type": "array",
+                  "title": "C_AB,i,j|BSL verified baseline stocks (tC/ha)",
+                  "minItems": 1,
+                  "items": { "type": "number", "minimum": 0 },
+                  "description": "Field baselineStocksTCo2eHa (see VM0010 equation/schema definition)."
+                }
+              }
+            }
+          },
+          "illegalLogging822": {
+            "type": "object",
+            "title": "Illegal Logging Assessment (Section 8.2.2, Eq 36)",
+            "description": "Evidence for logic/calculate-illegal-logging-822.js (project.illegalLogging822): documented no-pressure PRA or insignificant limited-sampling outcome gates the Eq. (36) zero; >=10% positive responses rejects into Eq. (37) (HOLD B08).",
+            "required": ["assessmentType", "documented", "positiveResponses", "totalResponses"],
+            "properties": {
+              "assessmentType": {
+                "type": "string",
+                "title": "Assessment Type",
+                "enum": ["no-pressure-pra", "limited-sampling-insignificant"],
+                "description": "Field assessmentType (see VM0010 equation/schema definition)."
+              },
+              "documented": { "type": "boolean", "title": "Documented", "description": "Must be true; undocumented assessments cannot select zero." },
+              "positiveResponses": { "type": "integer", "title": "Positive Survey Responses", "minimum": 0, "description": "Field positiveResponses (see VM0010 equation/schema definition)." },
+              "totalResponses": { "type": "integer", "title": "Total Survey Responses", "minimum": 1, "description": "Field totalResponses (see VM0010 equation/schema definition)." }
+            }
+          },
+          "deadWood": {
+            "type": "array",
+            "title": "Dead Wood (Logging Slash) Inputs (Section 8.1.2, Equation 5)",
+            "description": "C_HB and C_EX are expected to carry the Section 8.1.1 Equation (3) and (4) results. C_RSD is expected to carry the Equation (6) result, which is not implemented in this slice.",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "species",
+                "stratum",
+                "parcel",
+                "cHbJiBsl",
+                "cExJiBsl",
+                "cRsdJiBsl",
+                "cNotHbInfJiBsl"
+              ],
+              "properties": {
+                "species": {
+                  "type": "integer",
+                  "title": "j (Tree Species)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Species identifier/index."
+                },
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Stratum identifier/index."
+                },
+                "parcel": {
+                  "type": "integer",
+                  "title": "p (Land Parcel)",
+                  "minimum": 1,
+                  "description": "Field parcel (see VM0010 equation/schema definition)."
+                },
+                "cHbJiBsl": {
+                  "type": "number",
+                  "title": "C_HB,j,i|BSL (tC/ha)",
+                  "minimum": 0,
+                  "description": "Field cHbJiBsl (see VM0010 equation/schema definition)."
+                },
+                "cExJiBsl": {
+                  "type": "number",
+                  "title": "C_EX,j,i|BSL (tC/ha)",
+                  "minimum": 0,
+                  "description": "Field cExJiBsl (see VM0010 equation/schema definition)."
+                },
+                "cRsdJiBsl": {
+                  "type": "number",
+                  "title": "C_RSD,j,i|BSL (tC/ha)",
+                  "minimum": 0,
+                  "description": "Field cRsdJiBsl (see VM0010 equation/schema definition)."
+                },
+                "cNotHbInfJiBsl": {
+                  "type": "number",
+                  "title": "C_notHB,INF,j,i|BSL (tC/ha)",
+                  "minimum": 0,
+                  "description": "Field cNotHbInfJiBsl (see VM0010 equation/schema definition)."
+                }
+              }
+            }
+          },
+          "strata": {
+            "type": "array",
+            "title": "Stratum and Species Inputs (Section 8.1.1, Equations 3 and 4)",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "species",
+                "stratum",
+                "vExJiBsl",
+                "vExInfJiBsl",
+                "bcefR",
+                "dJ",
+                "cfJ"
+              ],
+              "properties": {
+                "species": {
+                  "type": "integer",
+                  "title": "j (Tree Species)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Species identifier/index."
+                },
+                "stratum": {
+                  "type": "integer",
+                  "title": "i (Stratum)",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "description": "Stratum identifier/index."
+                },
+                "vExJiBsl": {
+                  "type": "number",
+                  "title": "V_EX,j,i|BSL (m3/ha)",
+                  "minimum": 0,
+                  "description": "Field vExJiBsl (see VM0010 equation/schema definition)."
+                },
+                "vExInfJiBsl": {
+                  "type": "number",
+                  "title": "V_EX,INF,j,i|BSL (m3/ha)",
+                  "minimum": 0,
+                  "description": "Field vExInfJiBsl (see VM0010 equation/schema definition)."
+                },
+                "bcefR": {
+                  "type": "number",
+                  "title": "BCEF_R (t.d.m/m3)",
+                  "exclusiveMinimum": 0,
+                  "description": "Biomass conversion/expansion factor (t.d.m/m3)."
+                },
+                "dJ": {
+                  "type": "number",
+                  "title": "D_j (t.d.m/m3)",
+                  "exclusiveMinimum": 0,
+                  "description": "Field dJ (see VM0010 equation/schema definition)."
+                },
+                "cfJ": {
+                  "type": "number",
+                  "title": "CF_j (tC/t.d.m)",
+                  "description": "Carbon fraction. Capped at 1 as a sanity bound; this cap is not quoted from the methodology.",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "description": "Field strata (see VM0010 equation/schema definition)."
+          }
+        }
+      }
+    }
+  }
+}
