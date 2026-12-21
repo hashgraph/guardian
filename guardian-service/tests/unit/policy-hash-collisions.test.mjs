@@ -3,7 +3,9 @@ import {
     BlockPropertiesModel,
     Hash3,
     HashComparator,
-    Sha256
+    SchemaModel,
+    Sha256,
+    TokenModel
 } from '../../dist/analytics/index.js';
 
 const BASE_URL = 'https://registry.example.com/api/base';
@@ -88,6 +90,78 @@ function blockPropertiesHash(properties) {
 }
 
 describe('Policy hash collision resistance', () => {
+    describe('Property path segments', () => {
+        const nested = { headers: { Accept: 'x', Authorization: 'Bearer t' } };
+        const literal = { headers: { Accept: 'x' }, 'headers.Authorization': 'Bearer t' };
+
+        it('distinguishes a literal dotted key from a nested header', () => {
+            assert.notEqual(blockPropertiesHash(nested), blockPropertiesHash(literal));
+        });
+
+        it('preserves key boundaries inside arrays and keeps display paths readable', () => {
+            const model = new BlockPropertiesModel({ blockType: 'httpRequestBlock', rows: [nested] });
+            assert.ok(model.toObject().some(item => item.path === 'rows.0.headers.Authorization'));
+            assert.notEqual(model.hash(HashComparator.options), blockPropertiesHash({ rows: [literal] }));
+        });
+
+        it('distinguishes resolved references under literal and nested keys', () => {
+            function resolved(key, flat) {
+                const group = { enabled: true };
+                const data = flat ? { group, [`group.${key}`]: 'ref' } : { group: { ...group, [key]: 'ref' } };
+                const model = new BlockPropertiesModel({ blockType: 'httpRequestBlock', ...data });
+                const ref = { hash: () => 'resolved' };
+                model.updateSchemas({ ref }, HashComparator.options);
+                model.updateTokens({ ref }, HashComparator.options);
+                return model.hash(HashComparator.options);
+            }
+            for (const key of ['schema', 'token']) {
+                assert.notEqual(resolved(key, false), resolved(key, true), key);
+            }
+        });
+
+        it('compares resolved schema content independently of the reference ID', () => {
+            function hash(id, name) {
+                const options = HashComparator.options;
+                const schema = new SchemaModel({ id, uuid: id, name }, options);
+                schema.update(options);
+                const model = new BlockPropertiesModel({ schema: id });
+                model.updateSchemas({ [id]: schema }, options);
+                return model.hash(options);
+            }
+            const original = hash('schema-a', 'Report');
+            assert.equal(original, hash('schema-b', 'Report'));
+            assert.notEqual(original, hash('schema-a', 'Invoice'));
+        });
+
+        it('compares resolved token content independently of the reference ID', () => {
+            function hash(id, symbol) {
+                const options = HashComparator.options;
+                const token = new TokenModel({ id, tokenId: id, tokenSymbol: symbol }, options);
+                const model = new BlockPropertiesModel({ token: id });
+                model.updateTokens({ [id]: token }, options);
+                return model.hash(options);
+            }
+            const original = hash('0.0.1', 'ABC');
+            assert.equal(original, hash('0.0.2', 'ABC'));
+            assert.notEqual(original, hash('0.0.1', 'XYZ'));
+        });
+
+        it('distinguishes policies while preserving identical copies', async () => {
+            function calculate(settings) {
+                const file = policyFile();
+                Object.assign(file.policy.config.children[1], settings);
+                return hashOf(file);
+            }
+            const original = await calculate(nested);
+            const changed = await calculate(literal);
+            const copy = await calculate(structuredClone(nested));
+            assert.notEqual(original.hash, changed.hash);
+            assert.ok(HashComparator.compare(original, changed) < 100);
+            assert.equal(original.hash, copy.hash);
+            assert.equal(HashComparator.compare(original, copy), 100);
+        });
+    });
+
     describe('Hash3', () => {
         it('returns a base58 SHA-256 value', () => {
             const result = new Hash3().add('httpRequestBlock').result();

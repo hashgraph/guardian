@@ -89,7 +89,7 @@ describe('PropertiesModel instance methods', () => {
     it('hash() lists each property hash in a JSON array, skipping nulls', () => {
         const m = new PropertiesModel({ a: 1, b: 'x' });
         const h = m.hash(opts());
-        assert.equal(h, JSON.stringify(['["a",1]', '["b","x"]']));
+        assert.equal(h, JSON.stringify(['[["a"],"property",1]', '[["b"],"property","x"]']));
     });
 
     it('toObject() returns each property serialized', () => {
