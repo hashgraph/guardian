@@ -143,7 +143,7 @@ export class RestoreDataFromHedera {
                 r.setTopicId(topicId);
                 r.setId(m.id);
                 result.push(r);
-            } catch (e) {
+            } catch {
                 ++errors;
             }
         }
@@ -182,7 +182,7 @@ export class RestoreDataFromHedera {
             console.log(`Load file: ${message.type}.`);
             return await MessageServer.loadIPFS(message, null, {});
         } catch (error) {
-            console.error('Error: ', error);
+            console.error('Error:', error);
         }
     }
 
@@ -774,7 +774,7 @@ export class RestoreDataFromHedera {
                 return {
                     did: m.did,
                     topicId: registrantTopicId,
-                    timestamp: Math.floor(parseFloat(m.id) * 1000),
+                    timestamp: Math.floor(Number.parseFloat(m.id) * 1000),
                 };
             });
     }

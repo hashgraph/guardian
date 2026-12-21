@@ -88,7 +88,7 @@ export class VcSubject {
                 }
             }
             return result;
-        } catch (error) {
+        } catch {
             return null;
         }
     }

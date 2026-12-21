@@ -610,10 +610,7 @@ export class MockHelper {
             }
         }
 
-        const ipfs: any[] = [];
-        for (const [cid, content] of ipfsMap.entries()) {
-            ipfs.push({ cid, content });
-        }
+        const ipfs: any[] = Array.from(ipfsMap.entries(), ([cid, content]) => ({ cid, content }));
         const topics: any[] = [];
         for (const [topicId, topic] of topicMap.entries()) {
             let messages: any[] = topic.messages;

@@ -54,7 +54,7 @@ export class Code {
         try {
             this.text = json.code || '';
             return this;
-        } catch (error) {
+        } catch {
             return this;
         }
     }
@@ -69,7 +69,7 @@ export class Code {
             } else {
                 return null;
             }
-        } catch (error) {
+        } catch {
             return null;
         }
     }

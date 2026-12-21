@@ -44,7 +44,7 @@ interface Frame {
     vertices: number;
 }
 const shapes: Shape[] = ['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'];
-const types = [...shapes, 'GeometryCollection', 'Feature', 'FeatureCollection'];
+const types = new Set([...shapes, 'GeometryCollection', 'Feature', 'FeatureCollection']);
 const members = new Set(['type', 'coordinates', 'geometry', 'geometries', 'features', 'properties', 'id', 'bbox']);
 
 export class GeoJsonValidator {
@@ -170,7 +170,7 @@ export class GeoJsonValidator {
         const result: Summary = { kind: 'object', path: frame.path, geoType: type, features: 1, vertices: 0 };
         if (frame.role !== 'geo') { return result; }
         const invalid = (reason: string) => { result.error ||= reason; };
-        if (!type || !types.includes(type)) { invalid(`A valid GeoJSON type is required at ${frame.path}.`); }
+        if (!type || !types.has(type)) { invalid(`A valid GeoJSON type is required at ${frame.path}.`); }
         const geometry = type !== 'Feature' && type !== 'FeatureCollection';
         const forbidden = geometry ? ['geometry', 'properties', 'features'] : type === 'Feature' ? ['coordinates', 'geometries', 'features'] : ['coordinates', 'geometries', 'geometry', 'properties'];
         for (const name of forbidden) { if (m.has(name)) { invalid(`Member "${name}" is not allowed on ${type} at ${frame.path}.`); } }

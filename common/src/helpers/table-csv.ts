@@ -177,8 +177,8 @@ export async function decodeGridFileText(
 ): Promise<string> {
     const isGzip =
         fileBuffer.length >= 2 &&
-        fileBuffer[0] === 0x1f &&
-        fileBuffer[1] === 0x8b;
+        fileBuffer[0] === 0x1F &&
+        fileBuffer[1] === 0x8B;
 
     if (isGzip) {
         const uncompressed = await gunzipBuffer(fileBuffer);

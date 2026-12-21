@@ -1065,7 +1065,7 @@ export function BasicBlock<T>(options: Partial<PolicyBlockDecoratorOptions>) {
                             },
                             { policyId: this.policyId, userDID: user.did }
                         );
-                    } catch (err) {
+                    } catch {
                         // A concurrent call already upserted the same row.
                     }
                 } else {

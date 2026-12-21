@@ -6,7 +6,7 @@ export function checkHederaKey(privateKey: string, publicKey: string): boolean {
         const _publicKey = _privateKey.publicKey;
         const _infoKey = PublicKey.fromString(publicKey);
         return _publicKey.equals(_infoKey);
-    } catch (error) {
+    } catch {
         return false;
     }
 }

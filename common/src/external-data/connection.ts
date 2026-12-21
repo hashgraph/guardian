@@ -6,7 +6,7 @@ const MAX_NAME = 64;
 const MIN_TIMEOUT = 1000;
 const MAX_TIMEOUT = 60000;
 const HEADER_NAME = /^[A-Za-z0-9-]+$/;
-const FORBIDDEN_HEADERS = ['host', 'content-length', 'connection', 'transfer-encoding'];
+const FORBIDDEN_HEADERS = new Set(['host', 'content-length', 'connection', 'transfer-encoding']);
 
 /**
  * Prefix of the Secret Manager path of connection keys
@@ -87,7 +87,7 @@ export function connectionIssues(
         } else if (
             typeof placement.name !== 'string' ||
             !HEADER_NAME.test(placement.name) ||
-            FORBIDDEN_HEADERS.includes(placement.name.toLowerCase())
+            FORBIDDEN_HEADERS.has(placement.name.toLowerCase())
         ) {
             issues.push('Header name is not valid');
         }

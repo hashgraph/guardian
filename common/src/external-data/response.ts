@@ -39,7 +39,7 @@ export function getByPath(value: any, path: string): any {
     if (!path) {
         return value;
     }
-    const tokens = path.replace(/\[(\d+)\]/g, '.$1').split('.').filter((t) => t.length);
+    const tokens = path.replaceAll(/\[(\d+)\]/g, '.$1').split('.').filter((t) => t.length);
     let current = value;
     for (const token of tokens) {
         if (current === null || current === undefined || typeof current !== 'object') {

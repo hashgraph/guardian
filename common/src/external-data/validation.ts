@@ -20,7 +20,7 @@ export interface IExternalValidation {
 /**
  * Blocks the lookup addon can be a child of
  */
-const LOOKUP_PARENTS = ['requestVcDocumentBlock', 'requestVcDocumentBlockAddon'];
+const LOOKUP_PARENTS = new Set(['requestVcDocumentBlock', 'requestVcDocumentBlockAddon']);
 
 /**
  * Data sources and their blocks exist in policies only (D22). Finds them where they are not allowed:
@@ -91,10 +91,10 @@ export function validateExternalData(config: any): IExternalValidation {
             node.forEach((item) => walk(item, parentType));
             return;
         }
-        if (node.blockType === 'externalLookupAddon' && parentType && !LOOKUP_PARENTS.includes(parentType)) {
+        if (node.blockType === 'externalLookupAddon' && parentType && !LOOKUP_PARENTS.has(parentType)) {
             errors.push(`Block "${node.tag || node.blockType}": the External lookup addon belongs under a Request block`);
         }
-        if (LOOKUP_PARENTS.includes(node.blockType)
+        if (LOOKUP_PARENTS.has(node.blockType)
             && Array.isArray(node.children)
             && node.children.filter((child: any) => child?.blockType === 'externalLookupAddon').length > 1) {
             errors.push(`Block "${node.tag || node.blockType}": a Request block can have only one External lookup addon`);

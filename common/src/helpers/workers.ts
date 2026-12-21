@@ -304,7 +304,7 @@ export class Workers extends NatsService {
      * @private
      */
     private async searchAndUpdateTasks(): Promise<void> {
-        if ([...this.queue.values()].filter(i => !i.sent).length > 0) {
+        if ([...this.queue.values()].some(i => !i.sent)) {
             for (const worker of await this.getFreeWorkers()) {
                 const queue = [...this.queue.values()];
                 const itemIndex = queue.findIndex(_item => {

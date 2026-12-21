@@ -21,7 +21,7 @@ class TupleSequence {
     private flush(): void {
         if (!this.token) { return; }
         const values = this.token
-            .replace(/\s*/g, '')
+            .replaceAll(/\s*/g, '')
             .split(',')
             .map(value => Number.parseFloat(value))
             .filter(value => !Number.isNaN(value))
@@ -234,7 +234,7 @@ export class KmlCoordinateScanner implements CoordinateScanner {
     private finishCoordinates(geometry: GeometryState): void {
         if (geometry.name === 'Point') {
             const values = geometry.pointText
-                .replace(/\s*/g, '')
+                .replaceAll(/\s*/g, '')
                 .split(',')
                 .map(value => Number.parseFloat(value))
                 .filter(value => !Number.isNaN(value))

@@ -3025,7 +3025,7 @@ export class PolicyDataMigrator {
                             String(republishedDocument.messageId)
                         );
                     }
-                } catch (error) {
+                } catch {
                     doc.relationships.splice(i, 1);
                     i--;
                 }
@@ -3435,7 +3435,7 @@ export class PolicyDataMigrator {
             return itemKey === mappingKey;
         });
 
-        if (existingIndex >= 0) {
+        if (existingIndex !== -1) {
             buffer[existingIndex] = mapping;
             return;
         }
@@ -3554,7 +3554,7 @@ export class PolicyDataMigrator {
             return id === cursorLastId;
         });
 
-        if (index < 0) {
+        if (index === -1) {
             return 0;
         }
 

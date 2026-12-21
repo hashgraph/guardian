@@ -328,7 +328,7 @@ export class FormulaImportExport {
             const tableTargetKeys = new WeakMap<object, Set<string>>();
             const tableName = (value: unknown): string => {
                 const text = typeof value === 'string' ? value.trim() : '';
-                return (/^[A-Za-z]\w*(?:,\w+)*$/).test(text) ? text.replace(/,/g, '_') : '';
+                return (/^[A-Za-z]\w*(?:,\w+)*$/).test(text) ? text.replaceAll(',', '_') : '';
             };
             for (const item of items) {
                 const key = tableName(item.name);

@@ -25,7 +25,7 @@ function getRetryAfterMs(error: any): number | null {
         return null;
     }
     const seconds = Number(value);
-    if (isFinite(seconds)) {
+    if (Number.isFinite(seconds)) {
         return seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS) : null;
     }
     const date = Date.parse(String(value));
@@ -90,7 +90,7 @@ export function timeout(timeoutValue: number, messageError?: string) {
                     reject(new TimeoutError(messageError || 'Transaction timeout exceeded'));
                 }, timeoutValue);
             })
-            return Promise.race([oldFunc.apply(this, arguments), timeoutPromise]);
+            return Promise.race([Reflect.apply(oldFunc, this, arguments), timeoutPromise]);
         }
     }
 }
@@ -140,7 +140,7 @@ export class HederaUtils {
                 } else {
                     return key;
                 }
-            } catch (error) {
+            } catch {
                 throw new Error(`Invalid ${keyName}`);
             }
         } else if (notNull) {

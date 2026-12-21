@@ -40,7 +40,7 @@ export class GcpSecretManager implements SecretManagerBase {
     const parts = secretPath.split('/');
     // connection names contain hyphens, which both services reject: only those secrets are encoded, other ids stay as they were
     // (names do not start with a hyphen and have no capital letters, so the encoded ids are unique)
-    const encode = path.startsWith('apikey/connections/') ? (part: string) => part.replace(/-/g, 'Hyphen') : (part: string) => part;
+    const encode = path.startsWith('apikey/connections/') ? (part: string) => part.replaceAll('-', 'Hyphen') : (part: string) => part;
     const secretId = parts.map((part, _) => encode(part.charAt(0).toUpperCase() + part.slice(1)));
 
     return secretId.join('');

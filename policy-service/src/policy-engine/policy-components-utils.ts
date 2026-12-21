@@ -1263,7 +1263,7 @@ export class PolicyComponentsUtils {
                 const lastKey = keys[keys.length - 1];
                 value[lastKey] = newValue(value[lastKey]);
             }
-        } catch (error) {
+        } catch {
             return;
         }
     }
