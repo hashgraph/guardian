@@ -1452,7 +1452,7 @@ function conditionTargetTitle(condition: any, fieldPath: string[]): string {
     return match?.field ? getFieldDisplayName(match.field) : fieldPath[fieldPath.length - 1];
 }
 
-export interface ICrossTargetSurvivalEnv {
+export interface ICrossTargetSurvivalLookups {
     /** Policy sub-schema IRI (and aliases) to the template schema id it was created from. */
     iriToTemplateSchemaId: Map<string, string>;
     /** Lock configuration of a template schema after the update. */
@@ -1461,37 +1461,59 @@ export interface ICrossTargetSurvivalEnv {
     templateFieldIdsOf?: (templateSchemaId: string) => Set<string> | undefined;
 }
 
+/** Lookups for createCrossTargetSurvival, built from the update context and the next template config. */
+function buildCrossTargetSurvivalLookups(
+    context: { nextSchemas?: any; policySchemaByTemplateId: Map<string, Schema> },
+    nextConfig: any
+): ICrossTargetSurvivalLookups {
+    const nextSchemaFieldsById: Record<string, any[]> = {};
+    for (const [id, schema] of Object.entries<any>(context.nextSchemas?.schemas || {})) {
+        nextSchemaFieldsById[id] = schema?.fields || [];
+    }
+    return {
+        iriToTemplateSchemaId: buildTemplateSchemaIriMap(Array.from(context.policySchemaByTemplateId.values())),
+        configOf: (id: string) => getSnapshotSchemaConfig(nextConfig, id),
+        templateFieldIdsOf: (id: string) => {
+            const fields = nextSchemaFieldsById[id];
+            return fields ? new Set(Array.from(fieldsByTemplateId(fields).keys())) : undefined;
+        }
+    };
+}
+
 /**
  * Builds a check for whether a cross-schema target still names a field after the update. A target
- * is lost when its field is a custom field of a schema that locks custom fields. Anything that
+ * is lost when any field on its path is gone: a template field removed from its schema, or a
+ * custom field of a schema that locks custom fields. Each segment is checked against the schema
+ * that owns it, starting with the schema being updated (rootTemplateSchemaId). Anything that
  * cannot be resolved counts as surviving, so a target is never pruned on a guess.
  */
 export function createCrossTargetSurvival(
     fields: any[],
-    env?: ICrossTargetSurvivalEnv
+    lookups?: ICrossTargetSurvivalLookups,
+    rootTemplateSchemaId?: string
 ): (fieldPath: string[]) => boolean {
     return (fieldPath: string[]): boolean => {
-        if (!env) {
+        if (!lookups) {
             return true;
         }
         let current: any[] = fields || [];
-        let owner: string | undefined;
-        for (let i = 0; i < fieldPath.length; i++) {
-            const field = current.find((item) => item?.name === fieldPath[i]);
+        let owner: string | undefined = rootTemplateSchemaId;
+        for (const name of fieldPath) {
+            const field = current.find((item) => item?.name === name);
             if (!field) {
                 return true;
             }
-            if (i === fieldPath.length - 1) {
-                if (!owner) {
-                    return true;
-                }
+            if (owner) {
                 if (field.templateFieldId) {
-                    const ids = env.templateFieldIdsOf?.(owner);
-                    return !ids || ids.has(String(field.templateFieldId));
+                    const ids = lookups.templateFieldIdsOf?.(owner);
+                    if (ids && !ids.has(String(field.templateFieldId))) {
+                        return false;
+                    }
+                } else if (lookups.configOf(owner)?.customFieldsLocked) {
+                    return false;
                 }
-                return !env.configOf(owner)?.customFieldsLocked;
             }
-            owner = field.type ? env.iriToTemplateSchemaId.get(field.type) : undefined;
+            owner = field.type ? lookups.iriToTemplateSchemaId.get(field.type) : undefined;
             current = field.fields || [];
         }
         return true;
@@ -2501,18 +2523,7 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
     const nextSchemas = context.nextSchemas.schemas || {};
     const previousConfig = context.snapshot.config || { schemas: {} };
     const nextConfig = normalizeTemplateConfigKeys(context.template.config, context.templateSchemas);
-    const nextSchemaFieldsById: Record<string, any[]> = {};
-    for (const [id, schema] of Object.entries<any>(context.nextSchemas?.schemas || {})) {
-        nextSchemaFieldsById[id] = schema?.fields || [];
-    }
-    const crossTargetEnv: ICrossTargetSurvivalEnv = {
-        iriToTemplateSchemaId: buildTemplateSchemaIriMap(Array.from(context.policySchemaByTemplateId.values())),
-        configOf: (id: string) => getSnapshotSchemaConfig(nextConfig, id),
-        templateFieldIdsOf: (id: string) => {
-            const fields = nextSchemaFieldsById[id];
-            return fields ? new Set(Array.from(fieldsByTemplateId(fields).keys())) : undefined;
-        }
-    };
+    const crossTargetLookups = buildCrossTargetSurvivalLookups(context, nextConfig);
 
     for (const [templateSchemaId, nextSchema] of Object.entries(nextSchemas)) {
         const previousSchema = previousSchemas[templateSchemaId];
@@ -2817,7 +2828,7 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             const condition = previousConditions[conditionIndex];
             // Targets whose field no longer exists after the update (for example a custom field
             // in a schema that locks custom fields) are lost whatever the user chooses.
-            const targetSurvives = createCrossTargetSurvival(policySnapshot.fields, crossTargetEnv);
+            const targetSurvives = createCrossTargetSurvival(policySnapshot.fields, crossTargetLookups, templateSchemaId);
             const targetPaths = conditionTargetPaths(condition);
             const lostTargets = targetPaths.filter((path) => !targetSurvives(path));
             const hasLiveCrossTargets = hasCrossTargets && (!targetPaths.length || lostTargets.length < targetPaths.length);
@@ -3285,7 +3296,7 @@ export function preparePolicySchemaUpdate(
     conditionConflicts: ISchemaTemplateUpdateConflict[] = [],
     conditionResolutions: Map<string, SchemaTemplateUpdateResolutionAction> = new Map(),
     previousSnapshotSchema?: ISchemaTemplateSnapshotSchema,
-    crossTargetEnv?: ICrossTargetSurvivalEnv
+    crossTargetLookups?: ICrossTargetSurvivalLookups
 ): void {
     const previousDocument = cloneJson(target.document);
     const previousParsed = new InterfaceSchema(target as ISchema, true);
@@ -3307,7 +3318,7 @@ export function preparePolicySchemaUpdate(
     // customFieldsLocked alone does not lock conditions: they only point at fields, so the
     // ones holding cross-schema targets still follow the user's choice. Its custom fields are
     // removed, so a condition keyed on one (no template trigger) cannot be carried over.
-    const crossTargetSurvives = createCrossTargetSurvival(previousParsed.fields || [], crossTargetEnv);
+    const crossTargetSurvives = createCrossTargetSurvival(previousParsed.fields || [], crossTargetLookups, source.templateSchemaId);
     const removedCustomFieldNames = new Set<string>(
         schemaConfig.customFieldsLocked
             ? customFieldsFromParsedFields(previousParsed.fields || []).map((field) => field.name)
@@ -3541,18 +3552,7 @@ async function updateAppliedSchemaTemplate(
         schemaConfigByTemplateSchemaId.set(templateSchemaId, schemaConfig);
     }
 
-    const nextSchemaFieldsById: Record<string, any[]> = {};
-    for (const [id, schema] of Object.entries<any>(context.nextSchemas?.schemas || {})) {
-        nextSchemaFieldsById[id] = schema?.fields || [];
-    }
-    const crossTargetEnv: ICrossTargetSurvivalEnv = {
-        iriToTemplateSchemaId: buildTemplateSchemaIriMap(Array.from(context.policySchemaByTemplateId.values())),
-        configOf: (id: string) => getSnapshotSchemaConfig(nextConfig, id),
-        templateFieldIdsOf: (id: string) => {
-            const fields = nextSchemaFieldsById[id];
-            return fields ? new Set(Array.from(fieldsByTemplateId(fields).keys())) : undefined;
-        }
-    };
+    const crossTargetLookups = buildCrossTargetSurvivalLookups(context, nextConfig);
 
     try {
     for (const [templateSchemaId, source] of templateSchemaById.entries()) {
@@ -3571,7 +3571,7 @@ async function updateAppliedSchemaTemplate(
                 preview.conflicts,
                 resolutions,
                 previousSnapshot.schemas?.schemas?.[templateSchemaId],
-                crossTargetEnv
+                crossTargetLookups
             );
             SchemaHelper.validateReadOnlyDefaults(target);
             await DatabaseServer.updateSchema(target.id, target);

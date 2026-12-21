@@ -32,7 +32,7 @@ const conditionOn = (triggerField, value, ...thenFields) => (
     { ifCondition: { field: triggerField, fieldValue: value }, thenFields, elseFields: [] }
 );
 
-const setup = ({ lock, templateFields, templateConditions = [], policyFields, policyConditions = [], subSchema }) => {
+const setup = ({ lock, templateFields, previousTemplateFields = templateFields, templateConditions = [], policyFields, policyConditions = [], subSchema }) => {
     const withDefs = (document) => {
         if (subSchema) {
             document.$defs = { [subSchema.iri]: buildDoc(subSchema.fields) };
@@ -46,7 +46,7 @@ const setup = ({ lock, templateFields, templateConditions = [], policyFields, po
         policy: { id: 'policy-1' },
         binding: { templateId: 'template-1', templateName: 'T', templateVersion: '1.0.0' },
         snapshot: {
-            schemas: buildTemplateSchemasSnapshot([asSchema(withDefs(buildDoc(templateFields, templateConditions)))]),
+            schemas: buildTemplateSchemasSnapshot([asSchema(withDefs(buildDoc(previousTemplateFields, templateConditions)))]),
             config: { schemas: { 'tsid-1': { fields: {} } } },
         },
         nextSchemas: buildTemplateSchemasSnapshot([
@@ -74,10 +74,11 @@ const setup = ({ lock, templateFields, templateConditions = [], policyFields, po
             preview.conflicts, resolutions, context.snapshot.schemas.schemas['tsid-1'],
             subSchema && {
                 iriToTemplateSchemaId: new Map([[subSchema.iri, 'tsid-2']]),
-                configOf: (id) => (id === 'tsid-2' ? subSchema.config : {}),
-                templateFieldIdsOf: (id) => (id === 'tsid-2' && subSchema.nextFields
-                    ? new Set(subSchema.nextFields.map((item) => item.templateFieldId).filter(Boolean))
-                    : undefined),
+                configOf: (id) => (id === 'tsid-2' ? subSchema.config : id === 'tsid-1' ? nextSchemaConfig : {}),
+                templateFieldIdsOf: (id) => {
+                    const list = id === 'tsid-1' ? templateFields : id === 'tsid-2' ? subSchema.nextFields : undefined;
+                    return list ? new Set(list.map((item) => item.templateFieldId).filter(Boolean)) : undefined;
+                },
             }
         );
         return target.document;
@@ -293,6 +294,67 @@ describe('cross-schema targets that no longer exist after the update', () => {
         });
         assert.equal(preview.conflicts.length, 0, 'both targets are gone, so there is nothing to ask');
         assert.equal(apply(keep(preview)).allOf, undefined);
+    });
+
+    describe('a target under a root field that the update removes', () => {
+        const extraRef = () => customField('extra', { type: iri, isRef: true, fields: [] });
+        const through = (root) => ({
+            ifCondition: { field: trigger(), fieldValue: 'yes' },
+            thenFields: [],
+            elseFields: [],
+            thenTargets: [{ field: field('zip', { required: true }), fieldPath: [root, 'zip'] }],
+        });
+
+        it('counts a target under a custom sub-schema field of a locked schema as lost', () => {
+            const { preview, apply } = setup({
+                lock: { customFieldsLocked: true, conditionsLocked: false },
+                templateFields: [trigger(), shown()],
+                policyFields: [trigger(), shown(), extraRef()],
+                policyConditions: [through('extra')],
+                subSchema: { iri, fields: [zipTpl()], config: { customFieldsLocked: false } },
+            });
+            assert.equal(preview.conflicts.length, 0, 'nothing is left in the condition to keep');
+            assert.equal(apply(keep(preview)).allOf, undefined);
+        });
+
+        it('counts a target under a template field removed from the template as lost', () => {
+            const goneRef = () => field('gone', { templateFieldId: 'tpl-gone', type: iri, isRef: true, fields: [] });
+            const { preview, apply } = setup({
+                lock: { customFieldsLocked: false, conditionsLocked: false },
+                templateFields: [trigger(), shown()],
+                previousTemplateFields: [trigger(), shown(), goneRef()],
+                policyFields: [trigger(), shown(), goneRef()],
+                policyConditions: [through('gone')],
+                subSchema: { iri, fields: [zipTpl()], config: { customFieldsLocked: false } },
+            });
+            assert.equal(preview.conflicts.length, 0, 'nothing is left in the condition to keep');
+            assert.equal(apply(keep(preview)).allOf, undefined);
+        });
+
+        it('prunes the target under the removed root field and keeps the one that survives', () => {
+            const addressRef = () => field('address', { templateFieldId: 'tpl-address', type: iri, isRef: true, fields: [] });
+            const both = {
+                ifCondition: { field: trigger(), fieldValue: 'yes' },
+                thenFields: [],
+                elseFields: [],
+                thenTargets: [
+                    { field: field('zip', { required: true }), fieldPath: ['extra', 'zip'] },
+                    { field: field('zip', { required: true }), fieldPath: ['address', 'zip'] },
+                ],
+            };
+            const { preview, apply } = setup({
+                lock: { customFieldsLocked: true, conditionsLocked: false },
+                templateFields: [trigger(), shown(), addressRef()],
+                policyFields: [trigger(), shown(), addressRef(), extraRef()],
+                policyConditions: [both],
+                subSchema: { iri, fields: [zipTpl()], config: { customFieldsLocked: false } },
+            });
+            const [conflict] = preview.conflicts;
+            assert.match(conflict.message, /If kept, it will lose: zip \(no longer exists\)\./);
+            const then = apply(keep(preview)).allOf[0].then.properties;
+            assert.equal(then.extra, undefined, 'the removed root field is not kept');
+            assert.deepEqual(then.address.required, ['zip']);
+        });
     });
 
     it('drops the condition when the user chooses remove', () => {
