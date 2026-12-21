@@ -1,4 +1,5 @@
-import { WorkerTaskType, IExternalBindings, IExternalDataSource } from '@guardian/interfaces';
+import { WorkerTaskType, IExternalBindings, IExternalDataSource, ExternalDataErrorCode } from '@guardian/interfaces';
+import { ExternalDataError } from '@guardian/common/external-data/errors';
 import { Workers } from '@guardian/common/helpers/workers';
 import { executeExternalRequest, assertSuccessful, ExternalSender, IExternalResult } from '@guardian/common/external-data/execute';
 import { buildRequest, descriptorKey, IRequestInput } from '@guardian/common/external-data/request';
@@ -9,6 +10,11 @@ import { project } from '@guardian/common/external-data/response';
  */
 export const CACHE_TTL_MS = 60 * 1000;
 /**
+ * How old an answer must be before a refresh asks the registry again, ms. A refresh of a younger answer is served from
+ * the cache, so that nobody can use up the rate limit of the shared key by refreshing in a loop.
+ */
+export const REFRESH_MIN_AGE_MS = 10 * 1000;
+/**
  * How many answers are kept
  */
 export const CACHE_MAX_ENTRIES = 200;
@@ -18,7 +24,7 @@ export const CACHE_MAX_ENTRIES = 200;
  */
 export interface IExternalContext {
     /**
-     * Skip the cache (the refresh button)
+     * Skip the cache (the refresh button), unless the answer is younger than REFRESH_MIN_AGE_MS
      */
     refresh?: boolean;
 }
@@ -77,7 +83,8 @@ export class ExternalDataService {
     ): Promise<IExternalResult> {
         const key = descriptorKey(buildRequest(ds, bindings, input));
         const cached = this.cache.get(key);
-        if (!context.refresh && cached && cached.expires > this.now()) {
+        const now = this.now();
+        if (cached && cached.expires > now && !(context.refresh && now - (cached.expires - CACHE_TTL_MS) >= REFRESH_MIN_AGE_MS)) {
             return cached.result;
         }
         const result = await executeExternalRequest(ds, bindings, input, this.send);
@@ -102,4 +109,168 @@ export class ExternalDataService {
             this.cache.delete(this.cache.keys().next().value);
         }
     }
+}
+
+let shared: ExternalDataService | null = null;
+
+/**
+ * The service of this policy process. Blocks share it, so that the cache is shared and refresh has something to skip.
+ */
+export function sharedExternalDataService(): ExternalDataService {
+    return shared || (shared = new ExternalDataService());
+}
+
+/**
+ * A filter a block shows to users
+ */
+export interface IExternalFilter {
+    name: string;
+    label: string;
+    type: string;
+    minLength?: number;
+    options?: { value: string; label: string }[];
+}
+
+/**
+ * The parameters of a data source that a block shows as filters: the ones the block binds as `filter`, and the ones
+ * it does not bind that the data source itself marks as filters (E6)
+ * @param ds Data source
+ * @param bindings Block bindings
+ */
+export function viewFilters(ds: IExternalDataSource, bindings: IExternalBindings | null | undefined): IExternalFilter[] {
+    const filters: IExternalFilter[] = [];
+    for (const parameter of ds.parameters || []) {
+        const source = bindings?.[parameter.name]?.source ?? parameter.mode;
+        if (source === 'filter') {
+            filters.push({
+                name: parameter.name,
+                label: parameter.label || parameter.name,
+                type: parameter.type || 'text',
+                minLength: parameter.minLength,
+                options: parameter.options
+            });
+        }
+    }
+    return filters;
+}
+
+/**
+ * Reads the filter values of a request: `filter.<name>=value`, or `filter[name]=value` parsed to an object
+ * @param query Query of the request
+ */
+export function filtersFromQuery(query: any): { [name: string]: string } {
+    const filters: { [name: string]: string } = {};
+    for (const key of Object.keys(query || {})) {
+        if (key.startsWith('filter.')) {
+            filters[key.slice('filter.'.length)] = query[key];
+        }
+    }
+    if (query?.filter && typeof query.filter === 'object') {
+        for (const key of Object.keys(query.filter)) {
+            filters[key] = query.filter[key];
+        }
+    }
+    return filters;
+}
+
+/**
+ * The typed state of an error for the browser (E11). Anything that is not a typed error is `unavailable`,
+ * and its text is not passed on.
+ * @param error Error
+ */
+export function errorState(error: any): { code: string; message: string } {
+    if (error instanceof ExternalDataError) {
+        return { code: error.code, message: error.message };
+    }
+    return { code: ExternalDataErrorCode.Unavailable, message: 'The request failed' };
+}
+
+const DEFAULT_PAGE_SIZE = 10;
+
+/**
+ * Page size of a request: the one asked for, else the one of the block
+ * @param options Options of the block
+ * @param query Query of the request
+ */
+export function pageSizeOf(options: any, query: any): number {
+    const wanted = Number.parseInt(query?.pageSize, 10);
+    const configured = Number.parseInt(options?.pageSize, 10);
+    if (Number.isInteger(wanted) && wanted > 0) {
+        return wanted;
+    }
+    return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_PAGE_SIZE;
+}
+
+/**
+ * Reads a page of a data source for a block and fills the common part of the answer of `getData`: the columns, the
+ * filters, the page, the items and the total, or the typed error (E11). Shared by the blocks that show records.
+ * @param service Service of requests
+ * @param ref Block reference
+ * @param options Options of the block: `dataSource`, `parameters`, `columns`, `pageSize`
+ * @param query Query of the request
+ * @param result Answer, changed in place
+ */
+export async function readExternalPage(service: ExternalDataService, ref: any, options: any, query: any, result: any): Promise<void> {
+    const ds = resolveDataSource(ref, options?.dataSource);
+    if (!ds) {
+        result.error = errorState(new ExternalDataError('invalid-request', 'The data source of the block does not exist'));
+        return;
+    }
+    const paths = Array.isArray(options.columns) && options.columns.length
+        ? options.columns
+        : (ds.fields || []).map((field) => field.path);
+    result.columns = paths.map((path: string) => ({
+        path,
+        label: (ds.fields || []).find((field) => field.path === path)?.label || path
+    }));
+    result.filters = viewFilters(ds, options.parameters);
+    const page = Number.parseInt(query?.page, 10);
+    result.page = Number.isInteger(page) && page > 0 ? page : 1;
+    try {
+        const answer = await service.execute(ds, options.parameters, {
+            filters: filtersFromQuery(query),
+            page: result.page,
+            pageSize: result.pageSize
+        }, { refresh: query?.refresh === 'true' || query?.refresh === true });
+        const { items, total } = service.project(ds, answer.parsed);
+        result.items = items;
+        result.total = total;
+        result.fetchedAt = answer.fetchedAt;
+    } catch (error) {
+        result.error = errorState(error);
+    }
+}
+
+/**
+ * The lookup addon among the children of a request block, if it has one
+ * @param ref Block reference of the request block
+ */
+export function lookupAddonOf(ref: any): any | null {
+    return (ref?.children || []).find((child: any) => child?.blockType === 'externalLookupAddon') || null;
+}
+
+/**
+ * What a request block tells its form about the lookup addon: only its id, the form asks the addon for the rest
+ * @param ref Block reference of the request block
+ */
+export function lookupInfo(ref: any): { lookup?: { id: string } } {
+    const addon = lookupAddonOf(ref);
+    return addon ? { lookup: { id: addon.uuid } } : {};
+}
+
+/**
+ * What a draft keeps of the lookup step: the data source, the copied form fields and the banner texts.
+ * Anything else the browser sent is dropped, and a value that is not in this shape yields nothing.
+ * @param value Value sent with the draft
+ */
+export function sanitizeLookupDraft(value: any): { dataSource: string; fields: string[]; banner: string; summary: string } | null {
+    if (!value || typeof value !== 'object' || typeof value.dataSource !== 'string' || !Array.isArray(value.fields)) {
+        return null;
+    }
+    return {
+        dataSource: value.dataSource.slice(0, 200),
+        fields: value.fields.filter((name: any) => typeof name === 'string').slice(0, 200).map((name: string) => name.slice(0, 200)),
+        banner: typeof value.banner === 'string' ? value.banner.slice(0, 500) : '',
+        summary: typeof value.summary === 'string' ? value.summary.slice(0, 500) : ''
+    };
 }

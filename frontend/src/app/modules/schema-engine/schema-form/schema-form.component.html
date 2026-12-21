@@ -35,6 +35,9 @@
                   @if (isDefaultValue(item)) {
                     <span class="sf-chip sf-chip-default">Default</span>
                   }
+                  @if (item.readonly && item.readonlyTag) {
+                    <span class="sf-chip sf-chip-source"><i class="pi pi-lock" aria-hidden="true"></i>{{ item.readonlyTag }}</span>
+                  }
                 </div>
                 @if (item.advisoryText) {
                   <div class="sf-advisory">{{ item.advisoryText }}</div>

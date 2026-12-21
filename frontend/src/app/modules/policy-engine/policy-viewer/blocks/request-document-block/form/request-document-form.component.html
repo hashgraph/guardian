@@ -116,6 +116,18 @@
   }
 </nav>
 <div class="form-body" [class.fill]="screen === 'form' && step === 'fill'">
+  @if (lookupId && screen === 'form' && step === 'lookup') {
+    <app-request-lookup-step
+      [id]="lookupId"
+      [policyId]="policyId"
+      [savepointIds]="$any(parent)?.savepointIds"
+      [loaded]="lookupData"
+      [startMode]="lookupMode"
+      (loadedChange)="onLookupLoaded($event)"
+      (modeChange)="lookupMode = $event"
+      (use)="onLookupUse($event)"
+      (createNew)="onLookupCreateNew()" />
+  }
   @if (loading || isPreviewBusy || previewViewLoading > 0) {
     <div class="guardian-loading" [class.preview-loading-overlay]="previewMode">
       <div class="form-spinner"></div>
@@ -314,6 +326,18 @@
     @if (schema) {
       <div class="body-dialog-template">
         <form (ngSubmit)="onStep()" [formGroup]="dataForm" [attr.visibility]="screen === 'form' && step === 'fill'">
+          @if (lookupChosen; as chosen) {
+            <div class="form-lookup-banner" role="status">
+              <i class="pi pi-globe" aria-hidden="true"></i>
+              <div class="form-lookup-text">
+                <b>{{ chosen.banner }}</b>
+                @if (chosen.summary) {
+                  <span>{{ chosen.summary }}</span>
+                }
+              </div>
+              <button type="button" class="guardian-button guardian-button-secondary" (click)="changeLookup()">{{ chosen.change }}</button>
+            </div>
+          }
           <div class="form-card">
             <app-schema-form-root
               #formRoot
@@ -514,7 +538,22 @@
     }
   </div>
 </div>
-@if (screen === 'form') {
+@if (screen === 'form' && step === 'lookup') {
+  <div class="form-footer">
+    <div class="footer-actions">
+      @if (lookupMode === 'search') {
+        <button type="button" class="guardian-button guardian-button-secondary" (click)="lookupStep?.back()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i> Back
+        </button>
+        <div class="footer-spacer"></div>
+        <span class="form-footer-hint">{{ lookupStep?.texts?.pick }}</span>
+        <div class="footer-spacer"></div>
+      } @else {
+        <button type="button" class="guardian-button guardian-button-ghost" (click)="onClose()">Cancel</button>
+      }
+    </div>
+  </div>
+} @else if (screen === 'form') {
   <div class="form-footer" [attr.loading]="loading || null">
     <div class="action-buttons">
     @for (config of buttons; track config.id) {

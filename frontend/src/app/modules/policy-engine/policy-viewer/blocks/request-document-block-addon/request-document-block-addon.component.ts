@@ -36,6 +36,7 @@ interface IRequestDocumentAddonData {
     presetConditions?: any[];
     user?: { username?: string, hederaAccountId?: string };
     restoreData: any;
+    lookup?: { id: string };
 }
 
 /**
@@ -73,6 +74,7 @@ export class RequestDocumentBlockAddonComponent
     public presetReadonlyFields: any;
     public presetConditions: any[] | null = null;
     public presetSource: any = null;
+    public lookup: { id: string } | null = null;
     public dialogLoading: boolean = false;
     public dialogTitle: any;
     public uiClass: any;
@@ -164,6 +166,7 @@ export class RequestDocumentBlockAddonComponent
             const schema = data.schema;
             const active = data.active;
             this.ref = row;
+            this.lookup = data.lookup ?? null;
             this.schema = new Schema(schema);
             this.buttonName = data.buttonName;
             this.hideWhenDiscontinued = !!data.hideWhenDiscontinued;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ExternalDataService, resolveDataSource, CACHE_TTL_MS, CACHE_MAX_ENTRIES } from '../../../dist/policy-engine/helpers/external-data-service.js';
+import { ExternalDataService, resolveDataSource, CACHE_TTL_MS, CACHE_MAX_ENTRIES, REFRESH_MIN_AGE_MS } from '../../../dist/policy-engine/helpers/external-data-service.js';
 
 const ds = (over = {}) => ({
     id: 'ds1', name: 'Projects', schemaVersion: 1, connection: 'verra', method: 'GET', path: '/projects',
@@ -42,10 +42,19 @@ describe('ExternalDataService', () => {
         assert.equal(tasks.length, 2);
     });
 
-    it('skips the cache on refresh', async () => {
+    it('skips the cache on refresh once the answer is old enough', async () => {
         await service.execute(ds(), {}, {});
+        clock += REFRESH_MIN_AGE_MS;
         await service.execute(ds(), {}, {}, { refresh: true });
         assert.equal(tasks.length, 2);
+    });
+
+    it('serves a refresh of a young answer from the cache', async () => {
+        await service.execute(ds(), {}, {});
+        clock += REFRESH_MIN_AGE_MS - 1;
+        await service.execute(ds(), {}, {}, { refresh: true });
+        await service.execute(ds(), {}, {}, { refresh: true });
+        assert.equal(tasks.length, 1);
     });
 
     it('keeps requests with other values apart', async () => {

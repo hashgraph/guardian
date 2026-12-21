@@ -591,8 +591,8 @@ When running Docker tests, most variables are prefixed with `CYPRESS_` (the repo
 | CYPRESS_baseUrl | - | Base URL for UI tests. When using `docker compose run cypress-tests`, set `CYPRESS_UI_BASEURL` (it maps to `CYPRESS_baseUrl`) e.g. `http://host.docker.internal:4200`. When using `docker compose run cypress-ui`, it is set automatically to `http://ui`. |
 | CYPRESS_grepTags | all | Tag filter; for multiple tags use spaces (e.g. `preparing policies`). Commas are also accepted. |
 | CYPRESS_grepFilterSpecs | true | Enable tag filtering |
-| CYPRESS_operatorId | - | Hedera operator ID. Required by the `settings` specs; no value is bundled in the repository. Falls back to `OPERATOR_ID`. |
-| CYPRESS_operatorKey | - | Hedera operator key. Required by the `settings` specs; no value is bundled in the repository. Falls back to `OPERATOR_KEY`. |
+| CYPRESS_operatorId | - | Hedera operator ID. Required by the `settings` specs and by the `005_profiles` ECDSA account spec; no value is bundled in the repository. Falls back to `OPERATOR_ID`. |
+| CYPRESS_operatorKey | - | Hedera operator key. Required by the `settings` specs and by the `005_profiles` ECDSA account spec; no value is bundled in the repository. Falls back to `OPERATOR_KEY`. |
 | CYPRESS_ipfsStorageApiKey | - | IPFS storage API key sent by the `settings` specs. Falls back to `IPFS_STORAGE_API_KEY`, then to a placeholder – the value is unused while `IPFS_PROVIDER=local`. |
 | CYPRESS_hederaNet | testnet | Which Hedera network the Guardian stack under test is on. Anything other than `testnet` makes the suite publish its own Hedera artefacts instead of importing the testnet messages pinned in `cypress.expose.json`. Falls back to `HEDERA_NET`. See [Running against a local Hiero network](#running-against-a-local-hiero-network). |
 | CYPRESS_BROWSER | chromium | Browser: `chromium` or `firefox` (must exist in the image). The entrypoint passes the public `CYPRESS_*` values to Cypress with `--expose`; the secrets stay in the environment for `cy.env()` |
@@ -649,7 +649,7 @@ When running `docker compose` from `e2e-tests/`, we also load `../guardian-servi
 
 Parameter summary:
 
-- **Mandatory (typical runs):** `OPERATOR_ID` + `OPERATOR_KEY` (or `CYPRESS_operatorId` + `CYPRESS_operatorKey`). No operator credentials are committed to the repository, so the `settings` specs fail without them. This is the only Hedera account the suite needs – specs that require their own funded account request one at runtime via `cy.getHederaKeys()` (`GET /demo/random-key`).
+- **Mandatory (typical runs):** `OPERATOR_ID` + `OPERATOR_KEY` (or `CYPRESS_operatorId` + `CYPRESS_operatorKey`). No operator credentials are committed to the repository, so the `settings` specs and the `005_profiles` ECDSA account spec fail without them. Most specs that require their own funded account request one at runtime via `cy.getHederaKeys()` (`GET /demo/random-key`). The ECDSA account spec instead creates its account with the operator account, and only supports `CYPRESS_hederaNet` set to `testnet` or `localnode`; without the operator key it fails with `private key cannot be decoded from bytes`.
 - **Mandatory only for MGS/remote-policy tests:** `CYPRESS_MGSAdmin` + `CYPRESS_MGSIndexerAPIToken`.
 - **Optional:** `ReportName`, `CYPRESS_apiServer`, `CYPRESS_baseUrl`, `CYPRESS_grepTags`, `CYPRESS_grepFilterSpecs`, `CYPRESS_SPEC`.
 

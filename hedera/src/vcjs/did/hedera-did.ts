@@ -1,6 +1,7 @@
 import { PrivateKey, PublicKey, TopicId } from '@hiero-ledger/sdk';
 import { Hashing } from '@guardian/common/helpers/hashing';
 import { CommonDid } from './common-did.js';
+import { toDidRootKey } from './did-root-key.js';
 import { HederaDidComponents } from './types/did-components.js';
 
 /**
@@ -135,8 +136,7 @@ export class HederaDid extends CommonDid {
         key: string | PrivateKey,
         topicId: string | TopicId | null
     ): Promise<HederaDid> {
-        const privateKey = typeof key === 'string' ? PrivateKey.fromString(key) : key;
-        const publicKey = privateKey.publicKey;
+        const publicKey = toDidRootKey(key).publicKey;
         const result = new HederaDid();
         result.topicId = null;
         if (topicId) {

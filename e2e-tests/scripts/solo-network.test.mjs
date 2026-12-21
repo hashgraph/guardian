@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { PrivateKey } from '@hiero-ledger/sdk';
 
-import { extraCaCertPath, removeSoloState, renderSoloEnv, selectGenesisAccount } from './solo-network.mjs';
+import { extraCaCertPath, removeSoloState, renderSoloEnv, selectGenesisAccount, soloClientEndpoints } from './solo-network.mjs';
 
 const genesisKey = PrivateKey.generateED25519().toStringDer();
 
@@ -29,6 +29,22 @@ describe('selectGenesisAccount', () => {
     it('fails loudly when systemAccounts is missing', () => {
         assert.throws(() => selectGenesisAccount({}), /no genesis account with a private key/);
     });
+});
+
+describe('soloClientEndpoints', () => {
+    for (const [override, inContainer, host] of [
+        [undefined, false, '127.0.0.1'],
+        ['', true, 'host.docker.internal'],
+        ['solo.example', false, 'solo.example'],
+        ['127.0.0.1', true, '127.0.0.1'],
+    ]) {
+        it(`routes consensus and mirror traffic to ${host} ${inContainer ? 'inside' : 'outside'} a container`, () => {
+            assert.deepEqual(soloClientEndpoints(override, inContainer), {
+                network: { [`${host}:35211`]: '0.0.3' },
+                mirrorUrl: `http://${host}:38081`,
+            });
+        });
+    }
 });
 
 describe('renderSoloEnv', () => {

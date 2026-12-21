@@ -123,7 +123,7 @@ MRV will be injected using external data source API with the below JSON structur
             {
                 "type": "a305f206-4107-47a6-87fb-571ef7655527&1.0.0",
                 "@context": [
-                    "https://ipfs.io/ipfs/bafkreiarrpieuodeamv4ix75iv4bxp3d6drzdknqaaagwp3x7g2bm73zmy"
+                    "ipfs://bafkreiarrpieuodeamv4ix75iv4bxp3d6drzdknqaaagwp3x7g2bm73zmy"
                 ],
                 "readingId": "{{$guid}}",
                 "deviceId": "deviceDID",

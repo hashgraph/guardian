@@ -37,7 +37,7 @@ const EXTRA_CA_POLL_INTERVAL_MS = 500;
 export const CONSENSUS_HOST = '127.0.0.1';
 export const CONSENSUS_PORT = 35211;
 export const MIRROR_REST_URL = 'http://127.0.0.1:38081';
-const CONSENSUS_NODE_ACCOUNT = '0.0.3';
+export const CONSENSUS_NODE_ACCOUNT = '0.0.3';
 
 // Same funding as the operator the CI action creates; HBAR is free on a local network.
 const OPERATOR_HBAR = 50_000_000;
@@ -62,6 +62,14 @@ export function selectGenesisAccount(accounts) {
         throw new Error('accounts.json holds no genesis account with a private key to fund the operator');
     }
     return { accountId: genesis.accountId, privateKey: genesis.privateKey };
+}
+
+export function soloClientEndpoints(infraHost, inContainer = fs.existsSync('/.dockerenv')) {
+    const host = infraHost || (inContainer ? 'host.docker.internal' : CONSENSUS_HOST);
+    return {
+        network: { [`${host}:${CONSENSUS_PORT}`]: CONSENSUS_NODE_ACCOUNT },
+        mirrorUrl: MIRROR_REST_URL.replace(CONSENSUS_HOST, host),
+    };
 }
 
 export function overrideVariables() {

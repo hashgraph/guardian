@@ -74,7 +74,7 @@ http://localhost:3005
 Configure IPFS gateway settings in `indexer-service .env` file:
 ```bash
 # Example IPFS Gateway Configuration
-IPFS_GATEWAY="https://ipfs.io/ipfs/${cid}"
+IPFS_GATEWAY="http://localhost:8080/ipfs/${cid}"
 
 # For local IPFS nodes
 IPFS_PROVIDER=local
@@ -240,7 +240,7 @@ Guardian Indexer automatically attempts to download documents from local IPFS no
 **Configuration Requirements:**
 ```bash
 # Configure IPFS Gateway for local node access
-IPFS_GATEWAY="https://ipfs.io/ipfs/${cid}"
+IPFS_GATEWAY="http://localhost:8080/ipfs/${cid}"
 
 # Local node configuration
 IPFS_PROVIDER=local

@@ -67,6 +67,12 @@ A condition shows a field of the form only while a field of the preset document 
 
 In the block settings, the **Preset conditions** section appears after you choose the **Preset Schema**.
 
+## External lookup
+
+The [externalLookupAddon](external-lookup-addon.md) (**External lookup**) can be placed under the block in a policy. It is not available when the block is inside a tool or module. When it is, a new document starts with the lookup step of the form. See [Fill a Request Form from an External Record](../../external-data-sources/fill-a-request-form-from-an-external-record.md).
+
+The block's `GET` response has `lookup.id` when the block has the addon.
+
 ## Events
 
 Request VC document block addon events will be automatically added to document source.
