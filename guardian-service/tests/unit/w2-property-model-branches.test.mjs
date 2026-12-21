@@ -120,7 +120,7 @@ describe('PropertyModel.update precedence', () => {
 describe('UUIDPropertyModel hash branches', () => {
     it('hash delegates to super when idLvl=All (lvl 1)', () => {
         const p = new UUIDPropertyModel('id', 'A', 1, 'a.id');
-        assert.equal(p.hash(opts({ idLvl: ALL })), 'a.id:A');
+        assert.equal(p.hash(opts({ idLvl: ALL })), '["a.id","A"]');
     });
 
     it('hash returns null at deep lvl with propLvl=Simple even when idLvl=All', () => {
@@ -191,13 +191,13 @@ describe('TokenPropertyModel', () => {
     it('hash uses token hash with path prefix when idLvl=None and token set', () => {
         const p = new TokenPropertyModel('tok', 't-1', 1, 'a.tok');
         p.setToken(fakeToken({ hash: () => 'H2' }));
-        assert.equal(p.hash(opts({ idLvl: NONE })), 'a.tok:H2');
+        assert.equal(p.hash(opts({ idLvl: NONE })), '["a.tok","H2"]');
     });
 
     it('hash falls to super when idLvl=All', () => {
         const p = new TokenPropertyModel('tok', 't-1', 1, 'a.tok');
         p.setToken(fakeToken());
-        assert.equal(p.hash(opts({ idLvl: ALL })), 'a.tok:t-1');
+        assert.equal(p.hash(opts({ idLvl: ALL })), '["a.tok","t-1"]');
     });
 
     it('equal uses super (true) when idLvl=None', () => {
@@ -249,7 +249,7 @@ describe('SchemaPropertyModel', () => {
     it('hash prefixes schema hash when idLvl=None', () => {
         const p = new SchemaPropertyModel('sch', 's-1', 1, 'a.sch');
         p.setSchema(fakeSchema({ hash: () => 'HS' }));
-        assert.equal(p.hash(opts({ idLvl: NONE })), 'a.sch:HS');
+        assert.equal(p.hash(opts({ idLvl: NONE })), '["a.sch","HS"]');
     });
 
     it('equal true when idLvl=None via super (matching schema hash weights)', () => {
@@ -343,6 +343,6 @@ describe('ArrayPropertyModel / ObjectPropertyModel edge values', () => {
 
     it('AnyPropertyModel hash mirrors PropertyModel hash', () => {
         const p = new AnyPropertyModel('x', 'v', 1, 'a.x');
-        assert.equal(p.hash(opts()), 'a.x:v');
+        assert.equal(p.hash(opts()), '["a.x","v"]');
     });
 });

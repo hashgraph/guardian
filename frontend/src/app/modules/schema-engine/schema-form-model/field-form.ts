@@ -387,6 +387,15 @@ export class FieldForm {
             const path = p.path && entryIndex !== null
                 ? this.injectEntryIndex(p.path, entryIndex)
                 : p.path;
+            // A comparator on a path through repeatable fields tests every entry together.
+            if (p.path && p.comparator !== undefined) {
+                const aggregated = SchemaHelper.resolveAggregatedConditionValues(
+                    this.form.getRawValue(), p.path.split('.')
+                );
+                if (aggregated.crossed) {
+                    return SchemaHelper.testAggregatedValues(p.comparator, aggregated, p.value, equalsLoosely);
+                }
+            }
             const c = path ? this.form.get(path) : this.form.controls[p.name];
             if (!c) return false;
             return SchemaHelper.testPredicateValue(p.comparator, c.value, p.value, equalsLoosely);
@@ -458,7 +467,10 @@ export class FieldForm {
 
     private getEntryIndexes(item: ICrossSchemaConditionItem): (number | null)[] {
         const targetSize = this.getGroupSize(item.fieldPath);
+        // A row with a comparator tests the whole list of entries together, so it does not pair
+        // an entry of its array with an entry of the target.
         const ifSizes = item.expr.pairs
+            .filter(p => p.comparator === undefined)
             .map(p => this.getGroupSize(p.path ? p.path.split('.') : []))
             .filter((size): size is number => size !== null);
         // A condition that reads no repeatable entry (a plain field of this form) governs every
@@ -591,21 +603,44 @@ export class FieldForm {
         // Must be set before this loop: findControl (used by resolveChildModels below) falls back to it.
         this.conditionControls = controls;
 
-        for (const item of this.crossSchemaItems) {
-            for (const entryIndex of this.getEntryIndexes(item)) {
-                const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
-                if (!childModels.length) { continue; }
-                const visible = this.checkCrossConditionValue(item, entryIndex);
-                item.visibilityByEntry.set(entryIndex, visible);
-                if (visible) {
+        this.applyCrossSchemaConditions(false);
+
+        return controls;
+    }
+
+    /**
+     * A cross-schema condition may read a field that another cross-schema condition (or a
+     * condition of the sub-schema it lands in) reveals. Those fields are added silently, so
+     * the conditions are re-checked until no visibility changes.
+     *
+     * Each target takes its value from the preset of the sub-form it is added to, which is
+     * the matching entry when the path runs through a list of sub-schemas.
+     */
+    private applyCrossSchemaConditions(force: boolean): void {
+        const maxPasses = this.crossSchemaItems.length || 1;
+        for (let pass = 0; pass < maxPasses; pass++) {
+            const reapply = force && pass === 0;
+            let changed = false;
+            for (const item of this.crossSchemaItems) {
+                for (const entryIndex of this.getEntryIndexes(item)) {
+                    const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
+                    if (!childModels.length) { continue; }
+                    const visible = this.checkCrossConditionValue(item, entryIndex);
+                    const wasVisible = item.visibilityByEntry.get(entryIndex);
+                    if (!reapply && visible === wasVisible) { continue; }
+                    item.visibilityByEntry.set(entryIndex, visible);
+                    changed = changed || visible !== !!wasVisible;
                     for (const childModel of childModels) {
-                        childModel.addParentControlledField(item.field, this.getPresetForPath(item.fieldPath));
+                        if (visible) {
+                            childModel.addParentControlledField(item.field, childModel.preset);
+                        } else {
+                            childModel.removeParentControlledField(item.field.name);
+                        }
                     }
                 }
             }
+            if (!changed) { break; }
         }
-
-        return controls;
     }
 
     private checkCrossConditionValue(
@@ -627,6 +662,8 @@ export class FieldForm {
         if (item.control) {
             this.form.addControl(item.name, item.control, { emitEvent: false });
         }
+
+        this.rebuildConditions(false);
         this.controls = this.rebuildControls();
         this.rootForm.controlsChanged$.next();
     }
@@ -656,6 +693,7 @@ export class FieldForm {
         const item = this.fieldControls[idx];
         this.fieldControls.splice(idx, 1);
         this.form.removeControl(item.name, { emitEvent: false });
+        this.rebuildConditions(false);
         this.controls = this.rebuildControls();
         this.rootForm.controlsChanged$.next();
     }
@@ -667,24 +705,7 @@ export class FieldForm {
             }
             return;
         }
-        for (const item of this.crossSchemaItems) {
-            for (const entryIndex of this.getEntryIndexes(item)) {
-                const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
-                if (!childModels.length) { continue; }
-                const visible = this.checkCrossConditionValue(item, entryIndex);
-                const wasVisible = item.visibilityByEntry.get(entryIndex);
-                if (force || visible !== wasVisible) {
-                    item.visibilityByEntry.set(entryIndex, visible);
-                    for (const childModel of childModels) {
-                        if (visible) {
-                            childModel.addParentControlledField(item.field, this.getPresetForPath(item.fieldPath));
-                        } else {
-                            childModel.removeParentControlledField(item.field.name);
-                        }
-                    }
-                }
-            }
-        }
+        this.applyCrossSchemaConditions(force);
         if (this.rootForm.arrayDependencies?.length) {
             this.rootForm.syncArrayDependencyValues();
         }
@@ -958,15 +979,6 @@ export class FieldForm {
             models = next;
         }
         return models;
-    }
-
-    private getPresetForPath(fieldPath: string[]): any {
-        let val = this.preset;
-        for (let i = 0; i < fieldPath.length - 1; i++) {
-            if (val == null) { return undefined; }
-            val = val[fieldPath[i]];
-        }
-        return val;
     }
 
     private getMergedChildPaths(fieldName: string): Set<string> | undefined {

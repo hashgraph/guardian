@@ -1233,6 +1233,73 @@ describe('FieldForm — a plain field governing a repeatable sub-schema', () => 
     });
 });
 
+describe('FieldForm — a comparator on a repeatable trigger governing a plain sub-schema', () => {
+    let form: FieldForm;
+
+    // if list[].kind == 'go' then box.detail is revealed
+    const build = (comparator?: 'equals' | 'contains'): FieldForm => buildFieldsForm(
+        [
+            plainField('list', {
+                type: '#list',
+                isArray: true,
+                isRef: true,
+                required: true,
+                fields: [plainField('kind')],
+            }),
+            plainField('box', {
+                type: '#box',
+                isRef: true,
+                required: true,
+                fields: [plainField('name')],
+            }),
+        ],
+        [{
+            ifCondition: {
+                field: plainField('kind'),
+                fieldValue: 'go',
+                fieldPath: ['list', 'kind'],
+                ...(comparator ? { comparator } : {}),
+            },
+            thenFields: [],
+            elseFields: [],
+            thenTargets: [{ field: plainField('detail'), fieldPath: ['box', 'detail'] }],
+        }]
+    );
+
+    const kindOf = (index: number) => controlOf(form, 'list').list![index].control.get('kind')!;
+    const detail = () => (controlOf(form, 'box').model as FieldForm).form.get('detail');
+    const withKinds = (...kinds: string[]): void => {
+        while (controlOf(form, 'list').list!.length < kinds.length) {
+            form.addItem(controlOf(form, 'list'));
+        }
+        kinds.forEach((kind, index) => kindOf(index).setValue(kind));
+    };
+
+    afterEach(() => form?.destroy());
+
+    it('each reveals the target only when every entry matches', () => {
+        form = build('equals');
+        withKinds('go', 'other');
+        expect(detail()).toBeNull();
+        kindOf(1).setValue('go');
+        expect(detail()).not.toBeNull();
+    });
+
+    it('contains reveals the target when one entry matches', () => {
+        form = build('contains');
+        withKinds('other', 'go');
+        expect(detail()).not.toBeNull();
+        kindOf(1).setValue('other');
+        expect(detail()).toBeNull();
+    });
+
+    it('does not evaluate a condition without a comparator', () => {
+        form = build();
+        withKinds('go');
+        expect(detail()).toBeNull();
+    });
+});
+
 describe('FieldForm — a plain field governing nested repeatable sub-schemas', () => {
     let form: FieldForm;
 
@@ -1829,5 +1896,89 @@ describe('FieldForm — conditions that read a value copied by a repeatable link
         setEntryValue(source, 0, 'instanceName', 'North');
         setEntryValue(source, 0, 'instanceName', 'South');
         expect(noteOf(form, 0)?.visibility).toBeFalsy();
+    });
+});
+
+describe('FieldForm — cross-schema conditions restored from a document', () => {
+    let form: FieldForm;
+
+    // if boundary == 'in' then emissions.source is revealed;
+    // inside emissions: if source == 'yes' then option is revealed;
+    // if emissions.option == 'monitored' then list[].param is revealed.
+    // The condition reading emissions.option is declared first, before the field exists.
+    const build = (preset?: any): FieldForm => {
+        const result = new FieldForm(new UntypedFormGroup({}));
+        result.setData({
+            fields: [
+                plainField('boundary'),
+                plainField('emissions', {
+                    type: '#emissions',
+                    isRef: true,
+                    required: true,
+                    fields: [plainField('source'), plainField('option')],
+                    conditions: [ifEquals('source', 'yes', [plainField('option')])],
+                }),
+                plainField('list', {
+                    type: '#entry',
+                    isArray: true,
+                    isRef: true,
+                    required: true,
+                    fields: [plainField('name'), plainField('param')],
+                }),
+            ],
+            conditions: [
+                {
+                    ifCondition: { field: plainField('option'), fieldValue: 'monitored', fieldPath: ['emissions', 'option'] },
+                    thenFields: [],
+                    elseFields: [],
+                    thenTargets: [{ field: plainField('param'), fieldPath: ['list', 'param'] }],
+                },
+                {
+                    ifCondition: { field: plainField('boundary'), fieldValue: 'in' },
+                    thenFields: [],
+                    elseFields: [],
+                    thenTargets: [{ field: plainField('source'), fieldPath: ['emissions', 'source'] }],
+                },
+            ],
+            preset,
+        });
+        result.build();
+        return result;
+    };
+
+    const document = () => ({
+        boundary: 'in',
+        emissions: { source: 'yes', option: 'monitored' },
+        list: [{ name: 'a', param: 'p0' }, { name: 'b', param: 'p1' }],
+    });
+
+    afterEach(() => form?.destroy());
+
+    it('restores a field revealed by a condition that reads a field another schema reveals', () => {
+        form = build(document());
+        expect(form.form.get('emissions.source')?.value).toBe('yes');
+        expect(form.form.get('emissions.option')?.value).toBe('monitored');
+    });
+
+    it('restores a target that a condition reveals from a field revealed after it was first checked', () => {
+        form = build(document());
+        expect(form.form.get('list.0.param')?.value).toBe('p0');
+    });
+
+    it('restores each entry of a list with its own value', () => {
+        form = build(document());
+        expect(form.form.get('list.1.param')?.value).toBe('p1');
+    });
+
+    it('removes the fields that depend on a field hidden from another schema', () => {
+        form = build({ list: [{ name: 'a' }] });
+        answer(form, 'boundary', 'in');
+        form.form.get('emissions.source')?.setValue('yes');
+        form.form.get('emissions.option')?.setValue('monitored');
+        expect(form.form.get('list.0.param')).not.toBeNull();
+        answer(form, 'boundary', 'out');
+        expect(form.form.get('emissions.source')).toBeNull();
+        expect(form.form.get('emissions.option')).toBeNull();
+        expect(form.form.get('list.0.param')).toBeNull();
     });
 });

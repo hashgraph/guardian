@@ -4,6 +4,8 @@ import { PropertyType } from '../types/property.type.js';
 import { SchemaModel } from './schema.model.js';
 import { TokenModel } from './token.model.js';
 
+type PropertyPath = string | (string | number)[];
+
 /**
  * Property Model
  */
@@ -25,6 +27,8 @@ export class PropertyModel<T> implements IProperties<T> {
      * @public
      */
     public readonly path: string;
+
+    protected readonly hashPath: PropertyPath;
 
     /**
      * Property type
@@ -87,13 +91,14 @@ export class PropertyModel<T> implements IProperties<T> {
         type: PropertyType,
         value: T,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         this.name = name;
         this.type = type;
         this.value = value;
         this.lvl = lvl === undefined ? 1 : lvl;
-        this.path = path === undefined ? name : path;
+        this.hashPath = path === undefined ? name : path;
+        this.path = Array.isArray(this.hashPath) ? this.hashPath.join('.') : this.hashPath;
         this._subProp = [];
         this._weight = String(this.value);
         this._key = this.path;
@@ -148,15 +153,17 @@ export class PropertyModel<T> implements IProperties<T> {
      * @public
      */
     public hash(options: CompareOptions): string {
-        if (options.propLvl === IPropertiesLvl.Simple) {
-            if (this.lvl === 1) {
-                return `${this.path}:${this.value}`;
-            } else {
-                return null;
-            }
-        } else {
-            return `${this.path}:${this.value}`;
+        if (options.propLvl === IPropertiesLvl.Simple && this.lvl !== 1) {
+            return null;
         }
+        return this.serializeHash(this.value);
+    }
+
+    protected serializeHash(value: any): string {
+        if (Array.isArray(this.hashPath) || this.type === PropertyType.Array || this.type === PropertyType.Object) {
+            return JSON.stringify([this.hashPath, this.type, value]);
+        }
+        return JSON.stringify([this.hashPath, value]);
     }
 
     /**
@@ -219,7 +226,7 @@ export class UUIDPropertyModel extends PropertyModel<any> {
         name: string,
         value: any,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.UUID, value, lvl, path);
     }
@@ -258,7 +265,7 @@ export class AnyPropertyModel extends PropertyModel<any> {
         name: string,
         value: any,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.Property, value, lvl, path);
     }
@@ -272,7 +279,7 @@ export class ArrayPropertyModel extends PropertyModel<number> {
         name: string,
         value: number,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.Array, value, lvl, path);
     }
@@ -286,7 +293,7 @@ export class ObjectPropertyModel extends PropertyModel<boolean> {
         name: string,
         value: boolean,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.Object, value, lvl, path);
     }
@@ -306,7 +313,7 @@ export class TokenPropertyModel extends PropertyModel<string> {
         name: string,
         value: string,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.Token, value, lvl, path);
     }
@@ -361,7 +368,7 @@ export class TokenPropertyModel extends PropertyModel<string> {
      */
     public hash(options: CompareOptions): string {
         if (options.idLvl === IIdLvl.None && this.token) {
-            return `${this.path}:${this.token.hash(options)}`;
+            return this.serializeHash(this.token.hash(options));
         }
         return super.hash(options);
     }
@@ -394,7 +401,7 @@ export class SchemaPropertyModel extends PropertyModel<string> {
         name: string,
         value: string,
         lvl?: number,
-        path?: string
+        path?: PropertyPath
     ) {
         super(name, PropertyType.Schema, value, lvl, path);
     }
@@ -431,7 +438,7 @@ export class SchemaPropertyModel extends PropertyModel<string> {
      */
     public hash(options: CompareOptions): string {
         if (options.idLvl === IIdLvl.None && this.schema) {
-            return `${this.path}:${this.schema.hash(options)}`;
+            return this.serializeHash(this.schema.hash(options));
         }
         return super.hash(options);
     }

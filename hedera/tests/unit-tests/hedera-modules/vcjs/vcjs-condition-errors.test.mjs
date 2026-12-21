@@ -203,6 +203,65 @@ describe('VCJS — coerceConditionConsts', function () {
         assert.strictEqual(schema.allOf[0].if.properties.tags.contains.const, 5);
     });
 
+    describe('through a repeatable sub-schema on the path', function () {
+        const defs = {
+            '#Row': { $id: '#Row', type: 'object', properties: { flag: { type: 'boolean' }, count: { type: 'number' } } },
+            '#Box': { $id: '#Box', type: 'object', properties: { detail: { type: 'string' } } },
+        };
+        const schemaWith = (wrapper) => ({
+            type: 'object',
+            properties: { rows: { type: 'array', items: { $ref: '#Row' } }, box: { $ref: '#Box' } },
+            $defs: JSON.parse(JSON.stringify(defs)),
+            allOf: [{
+                if: { properties: { rows: wrapper }, required: ['rows'] },
+                then: {},
+                else: { properties: { box: { properties: { detail: false } } } },
+            }],
+        });
+        const each = (leaf) => ({ items: { properties: { [Object.keys(leaf)[0]]: Object.values(leaf)[0] }, required: [Object.keys(leaf)[0]] }, minItems: 1 });
+        const some = (leaf) => ({ contains: { properties: { [Object.keys(leaf)[0]]: Object.values(leaf)[0] }, required: [Object.keys(leaf)[0]] } });
+
+        it('coerces a string const under an each (items) level to the field type', function () {
+            const vcjs = makeVcjs();
+            const schema = schemaWith(each({ flag: { const: 'true' } }));
+            vcjs.coerceConditionConsts(schema);
+            assert.strictEqual(schema.allOf[0].if.properties.rows.items.properties.flag.const, true);
+        });
+
+        it('coerces a string const under a contains level to the field type', function () {
+            const vcjs = makeVcjs();
+            const schema = schemaWith(some({ count: { const: '5' } }));
+            vcjs.coerceConditionConsts(schema);
+            assert.strictEqual(schema.allOf[0].if.properties.rows.contains.properties.count.const, 5);
+        });
+
+        it('leaves a const alone when the sub-schema of the array cannot be resolved', function () {
+            const vcjs = makeVcjs();
+            const schema = schemaWith(each({ flag: { const: 'true' } }));
+            delete schema.$defs['#Row'];
+            vcjs.coerceConditionConsts(schema);
+            assert.strictEqual(schema.allOf[0].if.properties.rows.items.properties.flag.const, 'true');
+        });
+
+        it('validates a document by the coerced condition: each', async function () {
+            const vcjs = makeVcjs();
+            vcjs.schemaLoader = async () => schemaWith(each({ flag: { const: 'true' } }));
+            const valid = await vcjs.verifySubject({ rows: [{ flag: true }, { flag: true }], box: { detail: 'x' } });
+            assert.isTrue(valid.ok, JSON.stringify(valid.error?.details));
+            const forbidden = await vcjs.verifySubject({ rows: [{ flag: true }, { flag: false }], box: { detail: 'x' } });
+            assert.isFalse(forbidden.ok);
+        });
+
+        it('validates a document by the coerced condition: contains', async function () {
+            const vcjs = makeVcjs();
+            vcjs.schemaLoader = async () => schemaWith(some({ flag: { const: 'true' } }));
+            const valid = await vcjs.verifySubject({ rows: [{ flag: false }, { flag: true }], box: { detail: 'x' } });
+            assert.isTrue(valid.ok, JSON.stringify(valid.error?.details));
+            const forbidden = await vcjs.verifySubject({ rows: [{ flag: false }], box: { detail: 'x' } });
+            assert.isFalse(forbidden.ok);
+        });
+    });
+
     it('coerces an "every" leaf\'s const (items.const) using the array\'s item type (issue #6687)', function () {
         const vcjs = makeVcjs();
         const schema = {

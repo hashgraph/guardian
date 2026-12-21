@@ -335,7 +335,8 @@ export class JsonToXlsx {
                 worksheet,
                 table,
                 condition,
-                fieldCache
+                fieldCache,
+                schema.fields
             );
         }
 
@@ -588,8 +589,9 @@ export class JsonToXlsx {
         table: Table,
         condition: SchemaCondition,
         fieldCache: Map<string, IRowField>,
+        fields: SchemaField[] = [],
     ) {
-        const baseFormula = JsonToXlsx.buildIfFormula(condition.ifCondition, fieldCache);
+        const baseFormula = JsonToXlsx.buildIfFormula(condition.ifCondition, fieldCache, fields);
         const thenFormula = baseFormula;
         const elseFormula = `NOT(${baseFormula})`;
 
@@ -688,7 +690,8 @@ export class JsonToXlsx {
                 worksheet,
                 table,
                 condition,
-                condCache
+                condCache,
+                parent.fields
             );
         }
 
@@ -825,7 +828,8 @@ export class JsonToXlsx {
 
     private static buildIfFormula(
         condition: SchemaCondition['ifCondition'],
-        fieldCache: Map<string, IRowField>
+        fieldCache: Map<string, IRowField>,
+        fields: SchemaField[] = []
     ): string {
         const toFormula = (sub: any): string => {
             const key = (sub.fieldPath?.length > 1)
@@ -836,7 +840,10 @@ export class JsonToXlsx {
                 throw new Error(`Condition refers to unknown field "${sub.field?.name}".`);
             }
             const v = valueToFormula(sub.fieldValue);
-            const isArrayField = !!(sub.field?.isArray && !sub.field?.isRef);
+            // A list of values: the field itself, or a repeatable sub-schema on its path.
+            const path: string[] = sub.fieldPath?.length > 1 ? sub.fieldPath : [sub.field.name];
+            const isArrayField = !!(sub.field?.isArray && !sub.field?.isRef)
+                || SchemaHelper.getConditionPathArrays(fields, path).length > 0;
 
             if (sub.comparator === 'contains' && isArrayField) {
                 return `ISNUMBER(FIND(","&${v}&",", ","&SUBSTITUTE(${f.name},", ",",")&","))`;
