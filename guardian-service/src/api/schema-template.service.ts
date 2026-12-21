@@ -1429,14 +1429,192 @@ function conditionHasCrossTargets(document: any, conditionIndex: number): boolea
     return false;
 }
 
+/** Cross-schema target paths of a parsed or snapshot condition, from both branches. */
+function conditionTargetPaths(condition: any): string[][] {
+    const seen = new Set<string>();
+    const paths: string[][] = [];
+    for (const target of [...(condition?.thenTargets || []), ...(condition?.elseTargets || [])]) {
+        const path: string[] = target?.fieldPath || [];
+        const key = path.join('\u0000');
+        if (path.length > 1 && !seen.has(key)) {
+            seen.add(key);
+            paths.push(path);
+        }
+    }
+    return paths;
+}
+
+/** Readable name of a cross-schema target: the title of the field it points at. */
+function conditionTargetTitle(condition: any, fieldPath: string[]): string {
+    const key = fieldPath.join('\u0000');
+    const match = [...(condition?.thenTargets || []), ...(condition?.elseTargets || [])]
+        .find((target) => (target?.fieldPath || []).join('\u0000') === key);
+    return match?.field ? getFieldDisplayName(match.field) : fieldPath[fieldPath.length - 1];
+}
+
+export interface ICrossTargetSurvivalLookups {
+    /** Policy sub-schema IRI (and aliases) to the template schema id it was created from. */
+    iriToTemplateSchemaId: Map<string, string>;
+    /** Lock configuration of a template schema after the update. */
+    configOf: (templateSchemaId: string) => any;
+    /** Template field ids a schema has after the update, when known. */
+    templateFieldIdsOf?: (templateSchemaId: string) => Set<string> | undefined;
+}
+
+/** Lookups for createCrossTargetSurvival, built from the update context and the next template config. */
+function buildCrossTargetSurvivalLookups(
+    context: { nextSchemas?: any; policySchemaByTemplateId: Map<string, Schema> },
+    nextConfig: any
+): ICrossTargetSurvivalLookups {
+    const nextSchemaFieldsById: Record<string, any[]> = {};
+    for (const [id, schema] of Object.entries<any>(context.nextSchemas?.schemas || {})) {
+        nextSchemaFieldsById[id] = schema?.fields || [];
+    }
+    return {
+        iriToTemplateSchemaId: buildTemplateSchemaIriMap(Array.from(context.policySchemaByTemplateId.values())),
+        configOf: (id: string) => getSnapshotSchemaConfig(nextConfig, id),
+        templateFieldIdsOf: (id: string) => {
+            const fields = nextSchemaFieldsById[id];
+            return fields ? new Set(Array.from(fieldsByTemplateId(fields).keys())) : undefined;
+        }
+    };
+}
+
+/**
+ * Builds a check for whether a cross-schema target still names a field after the update. A target
+ * is lost when any field on its path is gone: a template field removed from its schema, or a
+ * custom field of a schema that locks custom fields. Each segment is checked against the schema
+ * that owns it, starting with the schema being updated (rootTemplateSchemaId). Anything that
+ * cannot be resolved counts as surviving, so a target is never pruned on a guess.
+ */
+export function createCrossTargetSurvival(
+    fields: any[],
+    lookups?: ICrossTargetSurvivalLookups,
+    rootTemplateSchemaId?: string
+): (fieldPath: string[]) => boolean {
+    return (fieldPath: string[]): boolean => {
+        if (!lookups) {
+            return true;
+        }
+        let current: any[] = fields || [];
+        let owner: string | undefined = rootTemplateSchemaId;
+        for (const name of fieldPath) {
+            const field = current.find((item) => item?.name === name);
+            if (!field) {
+                return true;
+            }
+            if (owner) {
+                if (field.templateFieldId) {
+                    const ids = lookups.templateFieldIdsOf?.(owner);
+                    if (ids && !ids.has(String(field.templateFieldId))) {
+                        return false;
+                    }
+                } else if (lookups.configOf(owner)?.customFieldsLocked) {
+                    return false;
+                }
+            }
+            owner = field.type ? lookups.iriToTemplateSchemaId.get(field.type) : undefined;
+            current = field.fields || [];
+        }
+        return true;
+    };
+}
+
+const unwrapTargetItems = (node: any): any =>
+    node?.items && isCrossTargetWrapper(node.items) ? node.items : node;
+
+function isEmptyTargetWrapper(node: any): boolean {
+    if (!node || typeof node !== 'object') {
+        return true;
+    }
+    const inner = unwrapTargetItems(node);
+    const hasContent = (item: any) => !!item && (
+        (Array.isArray(item.required) && item.required.length > 0) ||
+        (!!item.properties && Object.keys(item.properties).length > 0)
+    );
+    return !hasContent(inner) && Object.keys(node).every((key) => key === 'items' || key === 'required' || key === 'properties');
+}
+
+/** Removes one cross-schema target (root field + path inside it) from a then/else branch, with any wrapper it leaves empty. */
+function pruneCrossTargetPath(branch: any, fieldPath: string[]): void {
+    if (!branch?.properties || fieldPath.length < 2) {
+        return;
+    }
+    const chain: { container: any; key: string }[] = [{ container: branch.properties, key: fieldPath[0] }];
+    let node = branch.properties[fieldPath[0]];
+    for (let i = 1; i < fieldPath.length - 1; i++) {
+        const holder = unwrapTargetItems(node);
+        const next = holder?.properties?.[fieldPath[i]];
+        if (!next) {
+            return;
+        }
+        chain.push({ container: holder.properties, key: fieldPath[i] });
+        node = next;
+    }
+    const owner = unwrapTargetItems(node);
+    const leaf = fieldPath[fieldPath.length - 1];
+    if (!owner || typeof owner !== 'object') {
+        return;
+    }
+    if (Array.isArray(owner.required)) {
+        owner.required = owner.required.filter((name: string) => name !== leaf);
+        if (!owner.required.length) {
+            delete owner.required;
+        }
+    }
+    if (owner.properties) {
+        delete owner.properties[leaf];
+        if (!Object.keys(owner.properties).length) {
+            delete owner.properties;
+        }
+    }
+    for (let i = chain.length - 1; i >= 0; i--) {
+        const { container, key } = chain[i];
+        if (!isEmptyTargetWrapper(container[key])) {
+            break;
+        }
+        delete container[key];
+    }
+}
+
 /** Carries a whole condition (trigger + then + else) over wholesale - no template counterpart to merge into. */
-function carryOverCustomCondition(targetDocument: any, previousDocument: any, oldConditionIndex: number): void {
+function carryOverCustomCondition(
+    targetDocument: any,
+    previousDocument: any,
+    oldConditionIndex: number,
+    removedFieldNames: Set<string> = new Set(),
+    deadTargetPaths: string[][] = []
+): void {
     const entry = previousDocument?.allOf?.[oldConditionIndex];
     if (!entry) {
         return;
     }
+    const carried = cloneJson(entry);
+    for (const fieldPath of deadTargetPaths) {
+        pruneCrossTargetPath(carried.then, fieldPath);
+        pruneCrossTargetPath(carried.else, fieldPath);
+    }
+    if (removedFieldNames.size) {
+        // A branch must not point at a field that no longer exists in the rebuilt schema.
+        for (const branchKey of ['then', 'else'] as const) {
+            const branch = carried[branchKey];
+            if (!branch) {
+                continue;
+            }
+            const isRemovedField = (name: string): boolean =>
+                removedFieldNames.has(name) && !isCrossTargetWrapper(branch.properties?.[name]);
+            for (const name of Object.keys(branch.properties || {})) {
+                if (isRemovedField(name)) {
+                    delete branch.properties[name];
+                }
+            }
+            if (Array.isArray(branch.required)) {
+                branch.required = branch.required.filter((name: string) => !isRemovedField(name));
+            }
+        }
+    }
     targetDocument.allOf = Array.isArray(targetDocument.allOf) ? targetDocument.allOf : [];
-    targetDocument.allOf.push(cloneJson(entry));
+    targetDocument.allOf.push(carried);
 }
 
 function parseFieldComment(comment: any): any {
@@ -2345,6 +2523,7 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
     const nextSchemas = context.nextSchemas.schemas || {};
     const previousConfig = context.snapshot.config || { schemas: {} };
     const nextConfig = normalizeTemplateConfigKeys(context.template.config, context.templateSchemas);
+    const crossTargetLookups = buildCrossTargetSurvivalLookups(context, nextConfig);
 
     for (const [templateSchemaId, nextSchema] of Object.entries(nextSchemas)) {
         const previousSchema = previousSchemas[templateSchemaId];
@@ -2600,24 +2779,32 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
                 )) {
                     continue;
                 }
+                // An orphaned condition is already listed as removed below, with these targets in it.
+                if (conditionClassification.orphanedIndices.has(conditionIndex) && !valueChangedConditionPairs.has(conditionIndex)) {
+                    continue;
+                }
+                const condition = previousConditions[conditionIndex];
+                const targetNames = conditionTargetPaths(condition)
+                    .map((path) => conditionTargetTitle(condition, path)).join(', ');
                 changes.push(createChange(
                     SchemaTemplateUpdateChangeType.CONDITION_REMOVE,
-                    `Policy-added cross-schema target(s) in schema "${nextSchema.name}" will be removed because conditions are locked.`,
+                    `Conditions are locked by the template, so the target(s) you added in schema "${nextSchema.name}" will be removed.`,
                     {
                         templateSchemaId,
                         schemaName: nextSchema.name,
-                        fieldName: '(cross-schema target)',
-                        before: 'Policy-added condition target',
+                        fieldName: targetNames || conditionDisplayName(condition),
+                        before: 'Added in the policy',
                         after: 'Removed'
                     }
                 ));
             }
         }
 
-        // customFieldsLocked removes every custom field, and conditionsLocked removes every
-        // policy-authored condition (its custom fields stay as regular fields), so nothing is
-        // left to resolve.
-        const hasNothingToResolve = !!(nextSchemaConfig.customFieldsLocked || nextSchemaConfig.conditionsLocked);
+        // conditionsLocked removes every policy-authored condition (its custom fields stay as
+        // regular fields), so nothing is left to resolve. customFieldsLocked only removes the
+        // fields: a condition just points at existing fields, so one holding cross-schema
+        // targets is still the policy's to keep or drop.
+        const hasNothingToResolve = !!nextSchemaConfig.conditionsLocked;
         const placements = analyzeConditionFieldPlacements(previousConditions, sourceConditions, policyCustomFields);
         const orphanedFieldsByConditionIndex = new Map<number, any[]>();
         for (const placement of placements) {
@@ -2634,17 +2821,29 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             // custom fields / cross-schema targets under it are dropped unless the user keeps
             // them, so the conflict below must be raised for it exactly as for a removed one.
             const isValueChanged = valueChangedConditionPairs.has(conditionIndex);
-            const orphanedFields = orphanedFieldsByConditionIndex.get(conditionIndex) || [];
+            const orphanedFields = nextSchemaConfig.customFieldsLocked
+                ? []
+                : (orphanedFieldsByConditionIndex.get(conditionIndex) || []);
             const hasCrossTargets = conditionHasCrossTargets(policySchema.document, conditionIndex);
             const condition = previousConditions[conditionIndex];
+            // Targets whose field no longer exists after the update (for example a custom field
+            // in a schema that locks custom fields) are lost whatever the user chooses.
+            const targetSurvives = createCrossTargetSurvival(policySnapshot.fields, crossTargetLookups, templateSchemaId);
+            const targetPaths = conditionTargetPaths(condition);
+            const lostTargets = targetPaths.filter((path) => !targetSurvives(path));
+            const hasLiveCrossTargets = hasCrossTargets && (!targetPaths.length || lostTargets.length < targetPaths.length);
             const triggerIds = SchemaHelper.getConditionTriggerSignature(condition) || [];
             const fieldNames = orphanedFields.length
                 ? orphanedFields.map((f) => getFieldDisplayName(f)).join(', ')
-                : (hasCrossTargets ? '(cross-schema target only, no custom field)' : conditionDisplayName(condition));
+                : (hasCrossTargets ? (targetPaths.map((path) => conditionTargetTitle(condition, path)).join(', ') || 'Fields in another schema') : conditionDisplayName(condition));
+            const lostLabel = lostTargets.map((path) => conditionTargetTitle(condition, path)).join(', ');
             if (!isValueChanged) {
                 changes.push(createChange(
                     SchemaTemplateUpdateChangeType.CONDITION_REMOVE,
-                    `A condition in schema "${nextSchema.name}" was removed from the template.`,
+                    `A condition in schema "${nextSchema.name}" was removed from the template.` +
+                    (hasCrossTargets && !hasLiveCrossTargets
+                        ? ` Its target no longer exists after the update: ${lostLabel}.`
+                        : ''),
                     {
                         templateSchemaId,
                         schemaName: nextSchema.name,
@@ -2660,19 +2859,25 @@ export function buildSchemaTemplateUpdatePreviewFromContext(context: Awaited<Ret
             // A cross-schema target has no independent "is this custom" marker of its own,
             // unlike a field - any target on an orphaned condition is at risk. Without either,
             // there's nothing policy-authored to lose, so it reverts silently - no conflict needed.
-            if (!orphanedFields.length && !hasCrossTargets) {
+            if (!orphanedFields.length && !hasLiveCrossTargets) {
                 continue;
             }
+            const lostNote = lostTargets.length
+                ? ` If kept, it will lose: ${lostLabel} (no longer exists).`
+                : '';
             conflicts.push(createConflict(
                 SchemaTemplateUpdateConflictType.CONDITION_REMOVED_WITH_POLICY_USAGE,
-                isValueChanged
-                    ? `A condition in schema "${nextSchema.name}" was changed in the template, so the policy's version of it no longer matches, but it still holds custom content: ${fieldNames}. Choose whether to keep it as a custom condition or remove it from the policy.`
-                    : `A condition in schema "${nextSchema.name}" was removed from the template, but it still reveals custom field(s): ${fieldNames}. Choose whether to keep it as a custom condition or remove it from the policy.`,
+                (isValueChanged
+                    ? `A condition in schema "${nextSchema.name}" was changed in the template. Your version still applies to: ${fieldNames}. Keep it or remove it?`
+                    : `A condition in schema "${nextSchema.name}" was removed from the template. Your version still applies to: ${fieldNames}. Keep it or remove it?`) + lostNote,
                 {
                     templateSchemaId,
                     templateFieldId: triggerIds.join(','),
                     schemaName: nextSchema.name,
                     fieldName: fieldNames,
+                    ...(lostTargets.length ? {
+                        details: lostTargets.map((path) => ({ label: 'Target lost', before: conditionTargetTitle(condition, path), after: 'Removed' }))
+                    } : {}),
                     allowedActions: [
                         SchemaTemplateUpdateResolutionAction.KEEP_AS_CUSTOM_CONDITION,
                         SchemaTemplateUpdateResolutionAction.REMOVE_FROM_POLICY
@@ -3090,7 +3295,8 @@ export function preparePolicySchemaUpdate(
     schemaConfig: any,
     conditionConflicts: ISchemaTemplateUpdateConflict[] = [],
     conditionResolutions: Map<string, SchemaTemplateUpdateResolutionAction> = new Map(),
-    previousSnapshotSchema?: ISchemaTemplateSnapshotSchema
+    previousSnapshotSchema?: ISchemaTemplateSnapshotSchema,
+    crossTargetLookups?: ICrossTargetSurvivalLookups
 ): void {
     const previousDocument = cloneJson(target.document);
     const previousParsed = new InterfaceSchema(target as ISchema, true);
@@ -3109,13 +3315,27 @@ export function preparePolicySchemaUpdate(
     const dropFieldNames = new Set<string>();
     const carryOverConditionIndices = new Set<number>();
     const matchedIndexByOldIndex = new Map<number, number>();
-    if (!schemaConfig.customFieldsLocked && !schemaConfig.conditionsLocked) {
+    // customFieldsLocked alone does not lock conditions: they only point at fields, so the
+    // ones holding cross-schema targets still follow the user's choice. Its custom fields are
+    // removed, so a condition keyed on one (no template trigger) cannot be carried over.
+    const crossTargetSurvives = createCrossTargetSurvival(previousParsed.fields || [], crossTargetLookups, source.templateSchemaId);
+    const removedCustomFieldNames = new Set<string>(
+        schemaConfig.customFieldsLocked
+            ? customFieldsFromParsedFields(previousParsed.fields || []).map((field) => field.name)
+            : []
+    );
+    if (!schemaConfig.conditionsLocked) {
         const classification = classifyConditionsAgainstSource(previousConditions, sourceConditions);
         for (const index of classification.whollyCustomIndices) {
-            carryOverConditionIndices.add(index);
+            if (!schemaConfig.customFieldsLocked) {
+                carryOverConditionIndices.add(index);
+            }
         }
-        for (const [oldIndex, newIndex] of classification.matchedIndexByOldIndex) {
-            matchedIndexByOldIndex.set(oldIndex, newIndex);
+        // Policy-added targets on a condition the template still has are dropped by customFieldsLocked.
+        if (!schemaConfig.customFieldsLocked) {
+            for (const [oldIndex, newIndex] of classification.matchedIndexByOldIndex) {
+                matchedIndexByOldIndex.set(oldIndex, newIndex);
+            }
         }
         const fieldsByConditionIndex = new Map<number, any[]>();
         for (const placement of placements) {
@@ -3128,7 +3348,10 @@ export function preparePolicySchemaUpdate(
             // A condition orphaned by the update matters here only if it held something
             // policy-authored - custom fields, or a cross-schema target (which has no
             // independent "is this custom" marker of its own, unlike a field).
-            if (!orphanedFields.length && !conditionHasCrossTargets(previousDocument, conditionIndex)) {
+            const targetPaths = conditionTargetPaths(previousConditions[conditionIndex]);
+            const hasLiveCrossTargets = conditionHasCrossTargets(previousDocument, conditionIndex)
+                && (!targetPaths.length || targetPaths.some(crossTargetSurvives));
+            if (!orphanedFields.length && !hasLiveCrossTargets) {
                 continue;
             }
             const signature = SchemaHelper.getConditionTriggerSignature(previousConditions[conditionIndex]) || [];
@@ -3240,7 +3463,9 @@ export function preparePolicySchemaUpdate(
         );
     }
     for (const conditionIndex of carryOverConditionIndices) {
-        carryOverCustomCondition(target.document, previousDocument, conditionIndex);
+        const deadTargetPaths = conditionTargetPaths(previousConditions[conditionIndex])
+            .filter((path) => !crossTargetSurvives(path));
+        carryOverCustomCondition(target.document, previousDocument, conditionIndex, removedCustomFieldNames, deadTargetPaths);
     }
 
     if (carryOverLinkIndices.size) {
@@ -3327,6 +3552,8 @@ async function updateAppliedSchemaTemplate(
         schemaConfigByTemplateSchemaId.set(templateSchemaId, schemaConfig);
     }
 
+    const crossTargetLookups = buildCrossTargetSurvivalLookups(context, nextConfig);
+
     try {
     for (const [templateSchemaId, source] of templateSchemaById.entries()) {
         const target = context.policySchemaByTemplateId.get(templateSchemaId);
@@ -3343,7 +3570,8 @@ async function updateAppliedSchemaTemplate(
                 schemaConfigByTemplateSchemaId.get(templateSchemaId),
                 preview.conflicts,
                 resolutions,
-                previousSnapshot.schemas?.schemas?.[templateSchemaId]
+                previousSnapshot.schemas?.schemas?.[templateSchemaId],
+                crossTargetLookups
             );
             SchemaHelper.validateReadOnlyDefaults(target);
             await DatabaseServer.updateSchema(target.id, target);
