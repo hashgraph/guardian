@@ -12,7 +12,7 @@
     "@azure/msal-browser": "4.30.0",
     "@cortex-js/compute-engine": "^0.154.0",
     "@ctrl/ngx-codemirror": "^5.1.1",
-    "@formulajs/formulajs": "4.5.1",
+    "@formulajs/formulajs": "4.6.1",
     "@guardian/interfaces": "file:../interfaces",
     "@primeuix/themes": "2.0.3",
     "@tmcw/togeojson": "^7.1.2",
