@@ -61,7 +61,7 @@ The owner-approved live programme has executed on Hedera testnet (job001; existi
 
 ## How to reproduce
 ```
-cd "Methodology Library/DLT Earth Methodology Bounty Program/ACM0010"
+cd "Methodology Library/DLT Earth Methodology Bounty Programme/Verra/ACM0010 GHG emission reductions from manure management systems/ACM0010"
 node build-policy.mjs
 node --test (Get-ChildItem -Path "test" -Filter "*.test.mjs" | ForEach-Object { $_.FullName })
 ```

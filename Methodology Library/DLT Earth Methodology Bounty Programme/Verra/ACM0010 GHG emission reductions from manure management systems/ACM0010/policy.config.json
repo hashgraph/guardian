@@ -3,7 +3,7 @@
     "Slice-scoped ACM0010 block tree.",
     "Structure mirrors the repository precedents:",
     "  Methodology Library/Tutorials/001-hello-world/Hello World.policy  (container + requestVcDocumentBlock)",
-    "  Methodology Library/DLT Earth Methodology Bounty Program/VM0047 V1.1/VM0047_1.1.policy  (customLogicBlock + done(), interfaceContainerBlock stage grouping)",
+    "  Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/VM0047_1.1.policy  (customLogicBlock + done(), interfaceContainerBlock stage grouping)",
     "  Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0033/VM0033.policy  (dataTransformationAddon on a submission block, policyNavigation role/step shape)",
     "blockType strings and key sets are taken verbatim from those files.",
     "Field values are development placeholders: no live Hedera account or topic is used.",

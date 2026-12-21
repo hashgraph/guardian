@@ -2,7 +2,7 @@
 
 **Bounty:** hashgraph/guardian#5945 - "ACM0010: GHG emission reductions from manure management systems"
 **Repository:** guardian, branch `develop`, HEAD `52af20ea3`
-**Slice dir:** `Methodology Library/DLT Earth Methodology Bounty Program/ACM0010`
+**Slice dir:** `Methodology Library/DLT Earth Methodology Bounty Programme/Verra/ACM0010 GHG emission reductions from manure management systems/ACM0010`
 **Outcome:** PARTIAL - offline implementation/test/build advanced (BE_CH4, BE_N2O, PE_Aer, PE_N2O 1&2, LE_y Eqs 22-26,31-32, MD_y 35, ER_y 33/34, PE_flare/transport/elec-heat, VSLT Eq 3/4-scaling/5, TOOL14 v03.0 PEAD/LEAD with Eq1-5,6-monitored-liquid,7,8 supported paths). Remaining gaps require external confirmation/sources/runtime/profile authorization.
 
 **Provenance:** ACM0010 v09.0 draft (CDM-MP98-A01) `ACM0010_v09_draft.pdf` + `ACM0010_v09_text.txt` (pp.14-15 inspected via pypdf layout + PyMuPDF spans/words/blocks/chars). `ACM0010_v03.pdf`, `ACM0010_v04.pdf` used for Eq(4) scaling cross-check. IPCC 2019 Refinement Vol.4 Ch.10 (`Eq 10.22a`/Table 10.13a context) retrieved/cross-checked. TOOL14 v03.0 (EB 123 Annex 2, 7 Nov 2024) retrieved from official CDM URL and text-extracted. CDM v08 direct URL returned non-PDF (Incapsula). Local CDM Tool 14 `.tool` is Guardian package, not equation text.

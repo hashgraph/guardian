@@ -18,6 +18,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 import { SLICE_DIR } from './_artifact.mjs';
 
@@ -57,4 +58,12 @@ test('systemSchemas/ entries are packed in sorted order', () => {
     const system = zipEntryNames().filter((n) => n.startsWith('systemSchemas/'));
     assert.ok(system.length > 0, 'no system schema entries found');
     assert.deepEqual(system, [...system].sort(), 'systemSchemas/ entries must be sorted for deterministic rebuilds');
+});
+
+test('build-policy.mjs rebuilds the committed artifact byte for byte from this folder', () => {
+    const artifactPath = join(SLICE_DIR, 'ACM0010.policy');
+    const committed = readFileSync(artifactPath);
+    const build = spawnSync(process.execPath, [join(SLICE_DIR, 'build-policy.mjs')], { encoding: 'utf8' });
+    assert.equal(build.status, 0, `build-policy.mjs failed:\n${build.stderr}`);
+    assert.ok(readFileSync(artifactPath).equals(committed), 'the rebuilt ACM0010.policy differs from the committed one');
 });

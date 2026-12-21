@@ -4,7 +4,7 @@
  *
  * Guardian customLogicBlock expression.
  * Style copied from the repository precedent:
- *   Methodology Library/DLT Earth Methodology Bounty Program/VM0047 V1.1/VM0047_1.1.policy
+ *   Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/VM0047_1.1.policy
  *   -> config ... customLogicBlock.expression  ("function calc() {...} calc();")
  *
  * EQUATIONS

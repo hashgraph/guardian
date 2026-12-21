@@ -39,7 +39,7 @@ test('policy container opens and every entry passes CRC-32', () => {
 
 test('container layout matches the repository precedent', async () => {
     const reference = loadReferencePolicy(
-        join('Methodology Library', 'DLT Earth Methodology Bounty Program', 'VM0047 V1.1', 'VM0047_1.1.policy'),
+        join('Methodology Library', 'Verra', 'Verified Carbon Standard (VCS)', 'VM0047 v1.1', 'VM0047_1.1.policy'),
     );
     const requiredDirs = [
         'policy.json',

@@ -83,10 +83,10 @@ Both use only the Node standard library. No dependency was added and no workspac
 
 | Used for | Path |
 |---|---|
-| `.policy` container layout, `customLogicBlock` style, role/workflow doc skeleton | `Methodology Library/DLT Earth Methodology Bounty Program/VM0047 V1.1/` |
+| `.policy` container layout, `customLogicBlock` style, role/workflow doc skeleton | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/` |
 | **Project Hub CUSTOM mapping** (`vcs` / `ccb` / `sdVista`), systemSchemas | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0033/VM0033.policy` |
 | Minimal container shape | `Methodology Library/Tutorials/001-hello-world/Hello World.policy` |
-| Guardian block semantics | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047/` |
+| Guardian block semantics | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.0/` |
 
 VM0033 is the strongest precedent for the transformation work: across the 152 `.policy` files in this repository `dataTransformationAddon` appears only in VM0033 (twice) and `httpRequestBlock` only once, in an unrelated policy. VM0033 is also the only policy that already carries `vcs`, `ccb` and `sdVista`.
 

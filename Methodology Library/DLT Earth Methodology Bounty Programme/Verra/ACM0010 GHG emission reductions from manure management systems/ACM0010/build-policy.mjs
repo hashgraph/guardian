@@ -21,11 +21,11 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from './test/_artifact.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO = join(HERE, '..', '..', '..');
 const OUT = join(HERE, 'ACM0010.policy');
-const VM0033 = join(REPO, 'Methodology Library', 'Verra', 'Verified Carbon Standard (VCS)', 'VM0033', 'VM0033.policy');
+const VM0033 = join(REPO_ROOT, 'Methodology Library', 'Verra', 'Verified Carbon Standard (VCS)', 'VM0033', 'VM0033.policy');
 
 // ------------------------------------------------------------------ crc32
 
@@ -385,7 +385,7 @@ const entries = [
 const buf = buildZip(entries);
 writeFileSync(OUT, buf);
 
-console.log(`wrote ${relative(REPO, OUT)}`);
+console.log(`wrote ${relative(REPO_ROOT, OUT)}`);
 console.log(`  ${buf.length} bytes, ${entries.length} entries`);
 console.log(`  schemas      : ${[...iriByName.keys()].join(', ')}`);
 console.log(`  systemSchemas: ${systemSchemaEntries.length} copied from VM0033.policy`);
