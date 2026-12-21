@@ -1080,7 +1080,8 @@ export class SchemaHelper {
     /**
      * Values a predicate path points at when the path runs through repeatable fields that no
      * entry scopes: every entry of every such array is visited and the values are flattened
-     * into one list. `crossed` is false when no unscoped array was met.
+     * into one list. `crossed` is false when no unscoped array was met. `count` is the number
+     * of values at the end of the path, or 0 when an array on the path holds no entries.
      * @param data document
      * @param path field path
      * @param entries array path to entry index
@@ -1091,6 +1092,7 @@ export class SchemaHelper {
         entries?: Record<string, number> | null
     ): { values: any[]; crossed: boolean; count: number } {
         let crossed = false;
+        let emptyHop = false;
         let nodes: any[] = [data];
         for (let i = 0; i < path.length; i++) {
             const next: any[] = [];
@@ -1106,6 +1108,9 @@ export class SchemaHelper {
                         continue;
                     }
                     crossed = true;
+                    if (node.length === 0) {
+                        emptyHop = true;
+                    }
                     for (const element of node) {
                         next.push(element !== null && typeof element === 'object' ? element[path[i]] : undefined);
                     }
@@ -1115,13 +1120,14 @@ export class SchemaHelper {
             }
             nodes = next;
         }
-        return { values: crossed ? nodes.flat(Infinity) : nodes, crossed, count: nodes.length };
+        return { values: crossed ? nodes.flat(Infinity) : nodes, crossed, count: emptyHop ? 0 : nodes.length };
     }
 
     /**
      * Tests the values gathered by `resolveAggregatedConditionValues`. `contains` needs one
-     * value that matches. `each` needs at least one entry on the path and every value to match;
-     * an empty list held by one entry adds no value, as in the exported `items` rule.
+     * value that matches. `each` needs at least one entry on the path, no empty array on the
+     * path, and every value to match, as the exported `items` rule with `minItems` does. An
+     * empty list at the leaf adds no value.
      * @param comparator stored comparator
      * @param aggregated gathered values
      * @param expected value the condition compares against

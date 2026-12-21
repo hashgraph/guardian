@@ -158,3 +158,35 @@ describe('SchemaHelper.describeIfCondition through repeatable fields', () => {
         assert.equal(SchemaHelper.describeIfCondition(node), "each entry of outer: flag = 'x'");
     });
 });
+
+describe('each through two repeatable levels with an empty inner list', () => {
+    const x = field('x');
+    const mid = field('mid', { isRef: true, isArray: true, type: '#M', fields: [x] });
+    const outerList = field('outerList', { isRef: true, isArray: true, type: '#OL', fields: [mid] });
+    const p = (comparator) => ({ field: x, fieldValue: 'a', fieldPath: ['outerList', 'mid', 'x'], comparator });
+    const doc = (...mids) => ({ outerList: mids.map((list) => ({ mid: list.map((v) => ({ x: v })) })) });
+
+    it('fails each when one outer entry has an empty inner list', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(p('equals'), doc([], ['a'])), false);
+    });
+    it('fails each when every inner list is empty', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(p('equals'), doc([], [])), false);
+    });
+    it('passes each when every inner list holds only matching values', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(p('equals'), doc(['a'], ['a', 'a'])), true);
+    });
+    it('still lets contains match past an empty inner list', () => {
+        assert.equal(SchemaHelper.evaluateIfCondition(p('contains'), doc([], ['a'])), true);
+    });
+    it('exports minItems on every repeatable hop, as the evaluator requires an entry on each', () => {
+        const target = field('target');
+        const document = SchemaHelper.buildDocument(baseSchema(), [outerList, target], [{
+            ifCondition: p('equals'),
+            thenFields: [], elseFields: [],
+            thenTargets: [{ field: target, fieldPath: ['outerList', 'target'] }], elseTargets: [],
+        }]);
+        const outerNode = document.allOf[0].if.properties.outerList;
+        assert.equal(outerNode.minItems, 1);
+        assert.equal(outerNode.items.properties.mid.minItems, 1);
+    });
+});
