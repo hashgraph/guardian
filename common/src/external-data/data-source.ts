@@ -43,7 +43,7 @@ export function dataSourceIssues(ds: IExternalDataSource): IDataSourceIssue[] {
         path.startsWith('//') ||
         /[?#{}\\]/.test(path) ||
         path.split('/').some((s) => s === '.' || s === '..') ||
-        /[\u0000-\u001f\s]/.test(path)
+        /[\u0000-\u001F\s]/.test(path)
     ) {
         add('Data source path must be a plain absolute path such as /projects');
     }

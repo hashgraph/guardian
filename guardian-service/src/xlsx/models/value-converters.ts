@@ -32,7 +32,7 @@ export function xlsxToFont(value: any): any {
             return JSON.parse(value);
         }
         return {};
-    } catch (error) {
+    } catch {
         return {};
     }
 }
@@ -125,7 +125,7 @@ export function anyToXlsx(value: any): string | number | boolean {
                 && item !== null
                 && item !== ''
             )
-            .join();
+            .join(',');
     }
     if (typeof value === 'object') {
         return JSON.stringify(value);

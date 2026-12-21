@@ -295,7 +295,7 @@ export class RequestVcDocumentBlock {
                 item.draftRef = credentialSubject?.ref;
                 const lookup = sanitizeLookupDraft(Reflect.get(data, 'lookup'));
                 if (lookup) {
-                    item.option = { ...(item.option || {}), lookup };
+                    item.option = { ...item.option, lookup };
                 }
             }
             if (editType === 'edit') {

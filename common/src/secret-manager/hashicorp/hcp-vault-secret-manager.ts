@@ -63,7 +63,7 @@ export class HcpVaultSecretManager implements SecretManagerBase {
       if(ex.response.statusCode === 404) {
         return null;
       }
-      throw Error('Retreive Secret Failed: ' + ex)
+      throw new Error('Retreive Secret Failed: ' + ex)
     }
   }
 

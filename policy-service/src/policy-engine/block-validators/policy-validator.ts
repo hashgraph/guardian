@@ -208,7 +208,7 @@ export class PolicyValidator {
             const reachabilityPerBlock = computeReachability(ctx);
             return reachabilityPerBlock;
         } else {
-            return undefined;
+            return;
         }
     }
 

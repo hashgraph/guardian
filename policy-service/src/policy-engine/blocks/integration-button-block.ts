@@ -123,7 +123,7 @@ export class IntegrationButtonBlock {
         let token: string | undefined;
         try {
             token = await PolicyUtils.getIntegrationUserCredentials(ref, user, ref.options.integrationType) || undefined;
-        } catch (e) {
+        } catch {
             // No credentials found — let service use its own default (env-var in constructor)
         }
 

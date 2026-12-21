@@ -599,7 +599,7 @@ export class SchemaHelper {
                 uuid: null,
                 version: null
             };
-        } catch (error) {
+        } catch {
             return {
                 iri: null,
                 type: null,
@@ -1723,7 +1723,7 @@ export class SchemaHelper {
             const result: any = { ...a };
             for (const key of Object.keys(b)) {
                 if (key === 'properties') {
-                    result.properties = { ...(a.properties || {}) };
+                    result.properties = { ...a.properties };
                     for (const pk of Object.keys(b.properties)) {
                         result.properties[pk] = (a.properties?.[pk] !== undefined)
                             ? deepMergeSchemaObj(a.properties[pk], b.properties[pk])
@@ -1822,7 +1822,7 @@ export class SchemaHelper {
         };
 
         const buildForbid = (sub?: SchemaField[]) => {
-            if (!sub?.length) { return undefined; }
+            if (!sub?.length) { return; }
             const props: any = {};
             for (const f of sub) { props[f.name] = false; }
             return { properties: props };
@@ -2351,7 +2351,7 @@ export class SchemaHelper {
             const { version } = SchemaHelper.parseRef(document.$id);
             const { previousVersion } = SchemaHelper.parseSchemaComment(document.$comment);
             return { version, previousVersion };
-        } catch (error) {
+        } catch {
             return { version: null, previousVersion: null }
         }
     }
@@ -2494,7 +2494,7 @@ export class SchemaHelper {
             if (!doc.$id) {
                 return false;
             }
-        } catch (error) {
+        } catch {
             return false;
         }
         return true;
@@ -2565,7 +2565,7 @@ export class SchemaHelper {
                 'type': type,
                 '@context': [item.contextURL]
             };
-        } catch (error) {
+        } catch {
             return null;
         }
     }
@@ -2617,7 +2617,7 @@ export class SchemaHelper {
                 schema.iri = ref;
             }
             return schema;
-        } catch (error) {
+        } catch {
             schema.iri = null;
             return schema;
         }
@@ -2722,7 +2722,7 @@ export class SchemaHelper {
         try {
             const item = JSON.parse(comment);
             return item || {};
-        } catch (error) {
+        } catch {
             return {};
         }
     }
@@ -2843,7 +2843,7 @@ export class SchemaHelper {
         try {
             const item = JSON.parse(comment);
             return item || {};
-        } catch (error) {
+        } catch {
             return {};
         }
     }

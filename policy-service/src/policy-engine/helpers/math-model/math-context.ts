@@ -131,7 +131,7 @@ function boxedScalar(value: unknown, ce: ComputeEngine): BoxedExpression {
     return typeof scalar === 'number' ? ce.number(scalar) : ce.string(scalar);
 }
 
-const TABLE_LOOKUP_FUNCTIONS = ['LookupTwo', 'LookupMin', 'LookupMax', 'EqualString'];
+const TABLE_LOOKUP_FUNCTIONS = new Set(['LookupTwo', 'LookupMin', 'LookupMax', 'EqualString']);
 
 function isTableAtFormula(expression: any, tableColumns: Map<string, ITableFormulaColumn>): boolean {
     return Array.isArray(expression) && expression[0] === 'TableAt' &&
@@ -158,7 +158,7 @@ function rewriteTableFormula(
             tableColumns,
             getNumericAlias,
             getLookupAlias,
-            inLookup || TABLE_LOOKUP_FUNCTIONS.includes(operator) ||
+            inLookup || TABLE_LOOKUP_FUNCTIONS.has(operator) ||
                 (operator === 'Lookup' && (index === 2 || isTableAtFormula(operand, tableColumns)))
         )
     );
@@ -605,7 +605,7 @@ export class MathContext {
                             ce.assign(item.name, ce.string(value));
                         } else {
                             const num = Number(value);
-                            if (!isNaN(num)) {
+                            if (!Number.isNaN(num)) {
                                 ce.assign(item.name, ce.number(num));
                             }
                         }
@@ -652,7 +652,7 @@ export class MathContext {
                     }
                 }
             }
-        } catch (error) {
+        } catch {
             this.valid = false;
         }
     }
@@ -665,7 +665,7 @@ export class MathContext {
             }
             const keys = path.split('.');
             return getValueByPath(doc, keys, 0);
-        } catch (error) {
+        } catch {
             return null;
         }
     }
@@ -696,7 +696,7 @@ export class MathContext {
             const latex = `\\operatorname{${context.name}}(${list.join(',')})`;
             const result = evaluateNumeric(context.ce.parse(latex));
             return parseValue(result);
-        } catch (error) {
+        } catch {
             return NaN;
         }
     }

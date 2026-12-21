@@ -926,7 +926,7 @@ export class XlsxToJson {
         try {
             const properties = await DatabaseServer.getPolicyProperties(iwaVersion);
             return new Set(properties.map((property) => property.title));
-        } catch (error) {
+        } catch {
             return null;
         }
     }

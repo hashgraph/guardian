@@ -56,7 +56,7 @@ export class VpCollectionBackup extends CollectionBackup<VpDocument> {
                 }
             }
             return row;
-        } catch (error) {
+        } catch {
             const newRow = await this.findDocument(row);
             return await this.loadFile(newRow, i + 1);
         }

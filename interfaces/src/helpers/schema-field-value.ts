@@ -6,7 +6,7 @@ import type { SchemaField } from '../interface/schema-field.interface.js';
 export function coerceConditionValue(value: any, type: string): any {
     if (type === 'number' || type === 'integer') {
         const n = Number(value);
-        return isNaN(n) ? value : n;
+        return Number.isNaN(n) ? value : n;
     }
     if (type === 'boolean') {
         if (typeof value === 'boolean') { return value; }
@@ -46,7 +46,7 @@ export function formatSchemaFieldValue(
     }
     if (type === 'number' || type === 'integer') {
         if (typeof value === 'string' && (pattern ? value.match(pattern) : numberPatterns[type].test(value))) {
-            const parsed = type === 'integer' ? parseInt(value, /^\s*[-+]?0x/i.test(value) ? 16 : 10) : parseFloat(value);
+            const parsed = type === 'integer' ? Number.parseInt(value, /^\s*[-+]?0x/i.test(value) ? 16 : 10) : Number.parseFloat(value);
             if (Number.isFinite(parsed)) {
                 return { value: parsed };
             }

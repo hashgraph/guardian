@@ -182,18 +182,18 @@ export function startPreviewCopyDiagnosis(
                 get(this: unknown) {
                     const site = tracker.site();
                     if (site < 0) {
-                        return undefined;
+                        return;
                     }
                     reads.add(name);
                     if (tracker.isTracked(this)) {
-                        return undefined;
+                        return;
                     }
                     const owners = this && typeof this === 'object'
                         ? symbols(this).map((key) => origins.get(key)).filter((target) => target?.names.includes(name))
                         : [];
                     if (owners.length !== 1) {
                         trusted = false;
-                        return undefined;
+                        return;
                     }
                     const fullPath = owners[0].path ? `${owners[0].path}.${name}` : name;
                     sites.push({
@@ -204,7 +204,7 @@ export function startPreviewCopyDiagnosis(
                         listed: false,
                         ...(owners[0].document === null ? {} : { document: owners[0].document })
                     });
-                    return undefined;
+                    return;
                 },
                 set(this: unknown, value: unknown) {
                     if (tracker.site() >= 0) {

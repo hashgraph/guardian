@@ -219,8 +219,8 @@ export function getTokenContractId(wipeKey: { _type: string; key: string }) {
         return '';
     }
     const key = wipeKey.key;
-    const normalizedInput = key.replace(/\s/g, '');
-    const normalizedHexInput = normalizedInput.replace(/0x/g, '').toLowerCase();
+    const normalizedInput = key.replaceAll(/\s/g, '');
+    const normalizedHexInput = normalizedInput.replaceAll('0x', '').toLowerCase();
     const keyProto = Buffer.from(normalizedHexInput, 'hex');
     const out = proto.Key.decode(keyProto);
     const id =
@@ -312,11 +312,11 @@ async function setPool(
     }) as Contract & { wipeTokenIds: string[] };
 
     pool.enabled =
-        pool.tokens.findIndex(
+        !pool.tokens.some(
             (token) =>
                 !contract.wipeContractIds.includes(token.contract) &&
                 !contract.wipeTokenIds.includes(token.token)
-        ) < 0;
+        );
 
     const tokenIds = options.tokens.map((item) => item.token);
 
@@ -395,10 +395,10 @@ async function setContractWiperPermissions(
                 }) as Contract & { wipeTokenIds: string[] };
 
                 pool.enabled =
-                    pool.tokens.findIndex(
+                    !pool.tokens.some(
                         (poolToken) =>
                             !contract.wipeContractIds.includes(poolToken.contract) && !contract.wipeTokenIds.includes(poolToken.token)
-                    ) < 0;
+                    );
                 return pool;
             })
         )
@@ -993,8 +993,7 @@ export async function syncRetireContract(
                         await users.getUsersBySrId(contractOwnerDid, userId)
                 )
             );
-            const allOwnersUsersIds = []
-                .concat(...allOwnersUsers)
+            const allOwnersUsersIds = allOwnersUsers.flat()
                 .map((item) => item.id);
 
             switch (eventName) {
@@ -1114,7 +1113,7 @@ export async function syncRetireContract(
                         data[1].map((item) => ({
                             token: TokenId.fromEvmAddress(0, 0, item[0]).toString(),
                             count: Number(item[1]),
-                            serials: item[2].map((serial) => Number(serial)),
+                            serials: item[2].map(Number),
                         })),
                         userId,
                         userAccountId
@@ -2947,10 +2946,10 @@ export async function contractAPI(
                     }) as Contract & { wipeTokenIds: string[] };
 
                     pool.enabled =
-                        pool.tokens.findIndex(
+                        !pool.tokens.some(
                             (token) =>
                                 !contract.wipeContractIds.includes(token.contract) && !contract.wipeTokenIds.includes(token.token)
-                        ) < 0;
+                        );
                 }
 
                 await dataBaseServer.update(RetirePool, null, pools);

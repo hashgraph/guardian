@@ -31,7 +31,7 @@ export class SchemaCache {
         try {
             const value = SchemaCache.map.get(id);
             return JSON.parse(value);
-        } catch (error) {
+        } catch {
             return null;
         }
     }
@@ -45,7 +45,7 @@ export class SchemaCache {
         try {
             const value = JSON.stringify(schema);
             SchemaCache.map.set(id, value)
-        } catch (error) {
+        } catch {
             return;
         }
     }
@@ -325,7 +325,7 @@ function getSchemaDocument(schema: ISchema): any {
     if (typeof schema.document === 'string') {
         try {
             return JSON.parse(schema.document);
-        } catch (error) {
+        } catch {
             return null;
         }
     }

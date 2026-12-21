@@ -637,10 +637,7 @@ function cloneJson<T>(value: T): T {
 
 /** The trigger field ids inside a condition lock key (`COMBINATOR,id:value,id:value`), as a sorted set key. */
 function conditionLockKeyFieldSet(key: string): string {
-    const ids: string[] = [];
-    for (const match of key.matchAll(/(?:^|,)([^,:]+):/g)) {
-        ids.push(match[1]);
-    }
+    const ids: string[] = Array.from(key.matchAll(/(?:^|,)([^,:]+):/g), match => match[1]);
     return ids.sort().join(',');
 }
 
@@ -3432,7 +3429,7 @@ async function updateAppliedSchemaTemplate(
     // moving it to the end would silently re-point anything reading a fixed position.
     const bindings = context.policy.schemaTemplates || [];
     const index = bindings.findIndex((b) => b.templateId === context.binding.templateId);
-    context.policy.schemaTemplates = index < 0
+    context.policy.schemaTemplates = index === -1
         ? [...bindings, updatedBinding]
         : [...bindings.slice(0, index), updatedBinding, ...bindings.slice(index + 1)];
     result = await DatabaseServer.updatePolicy(context.policy);
@@ -3816,7 +3813,7 @@ async function buildSchemaTemplateDetachPlan(
         throw new Error('Schema template is not applied to policy');
     }
 
-    const schemaIds = new Set(Object.values(binding.schemaMap || {}).filter(id => !!id).map(id => String(id)));
+    const schemaIds = new Set(Object.values(binding.schemaMap || {}).filter(id => !!id).map(String));
     const schemas = await DatabaseServer.getSchemas({
         topicId: policy.topicId,
         category: SchemaCategory.POLICY

@@ -41,8 +41,8 @@ export function isPrivateIP(ip: string, family: number): boolean {
             }
             const parts = tail.split(':');
             if (parts.length === 2 && parts.every((p) => /^[0-9a-f]{1,4}$/.test(p))) {
-                const hi = parseInt(parts[0], 16);
-                const lo = parseInt(parts[1], 16);
+                const hi = Number.parseInt(parts[0], 16);
+                const lo = Number.parseInt(parts[1], 16);
                 return isPrivateIP(`${Math.floor(hi / 256)}.${hi % 256}.${Math.floor(lo / 256)}.${lo % 256}`, 4);
             }
             return true;

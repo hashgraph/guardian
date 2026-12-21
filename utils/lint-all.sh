@@ -1,6 +1,7 @@
 #!/bin/bash
-# Runs every linter of the repository: the "lint" script of each package that has one, ESLint on the
-# e2e tests and the Markdown lint of the Methodology Library. Runs them all, then lists the failures.
+# Runs every linter of the repository: ESLint on the workspace packages (eslint.config.mjs), the "lint"
+# script of each package that has one, ESLint on the e2e tests and the Markdown lint of the Methodology
+# Library. Runs them all, then lists the failures.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 export NODE_OPTIONS="--openssl-legacy-provider"
@@ -30,6 +31,8 @@ run_in_directory() {
     shift
     (cd "$directory" && "$@")
 }
+
+run_linter "workspaces (eslint)" npx eslint .
 
 while IFS= read -r package_directory; do
     run_linter "$package_directory" run_in_directory "$package_directory" npm run lint

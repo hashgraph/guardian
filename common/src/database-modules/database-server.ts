@@ -99,7 +99,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
     public static dbID(id: string): ObjectId {
         try {
             return new ObjectId(id);
-        } catch (error) {
+        } catch {
             return null;
         }
     }
@@ -1852,7 +1852,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
      * @param module
      */
     public static async createModules(module: PolicyModule): Promise<PolicyModule> {
-        module.name = module.name.replace(/\s+/g, ' ').trim();
+        module.name = module.name.replaceAll(/\s+/g, ' ').trim();
         const dbHelper = new DataBaseHelper(PolicyModule);
         const item = dbHelper.create(module);
         if (
@@ -2309,7 +2309,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
                 try {
                     const keyPath = `${record.serviceType}/${record.policyId || 'global'}/${record.dryRun ? 'dryrun' : 'production'}`;
                     await wallet.setUserKey(record.ownerId, KeyType.INTEGRATION_KEY, keyPath, '', userId);
-                } catch (_) { /* best effort */ }
+                } catch { /* best effort */ }
             }
             await credentialDb.delete({ policyId });
         }
@@ -5448,7 +5448,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
      * @param row
      */
     public static async updateModule(row: PolicyModule): Promise<PolicyModule> {
-        row.name = row.name.replace(/\s+/g, ' ').trim();
+        row.name = row.name.replaceAll(/\s+/g, ' ').trim();
         const dbHelper = new DataBaseHelper(PolicyModule);
         if (
             (await dbHelper.count({
