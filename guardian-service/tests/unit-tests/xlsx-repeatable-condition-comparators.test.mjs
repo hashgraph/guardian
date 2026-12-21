@@ -117,6 +117,45 @@ describe('Excel schema sheet: comparators on a path through a repeatable sub-sch
     });
 });
 
+describe('Excel schema sheet: repeatable links on a condition through repeatable sub-schemas', () => {
+    function linkedSchema(linked) {
+        const kind = field('kind');
+        const detail = field('detail');
+        const source = field('source', {
+            isRef: true, isArray: true, type: '#source', customType: 'subSchema', fields: [kind], conditions: []
+        });
+        const target = field('target', {
+            isRef: true, isArray: true, type: '#target', customType: 'subSchema', fields: [detail], conditions: []
+        });
+        return {
+            name: 'Rows', description: 'd', entity: SchemaEntity.NONE, iwaVersion: IwaVersion.V1,
+            arrayDependencies: linked ? [{ on: ['source'], field: ['target'], kind: 'array' }] : [],
+            fields: [source, target],
+            conditions: [{
+                ifCondition: { field: kind, fieldValue: 'x', fieldPath: ['source', 'kind'] },
+                thenFields: [],
+                elseFields: [],
+                thenTargets: [{ field: detail, fieldPath: ['target', 'detail'] }],
+            }],
+            document: {}
+        };
+    }
+
+    it('reads an unlinked pair as each', async () => {
+        const { workbook } = write(linkedSchema(false));
+        const { result } = await read(workbook);
+        assert.equal(result.schema.conditions[0].ifCondition.comparator, 'equals');
+    });
+
+    it('leaves a linked pair without a comparator, so it is decided entry by entry', async () => {
+        const { workbook } = write(linkedSchema(true));
+        const { result, errors } = await read(workbook);
+        assert.deepEqual(errors, []);
+        assert.equal(result.schema.arrayDependencies.length, 1);
+        assert.equal(result.schema.conditions[0].ifCondition.comparator, undefined);
+    });
+});
+
 describe('Excel schema sheet: conditions of an inline sub-schema', () => {
     const subSchemaField = (isArray, conditions) => {
         const kind = field('kind');

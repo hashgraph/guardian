@@ -628,12 +628,13 @@ export class XlsxToJson {
                     isUpdatable: false,
                 });
             }
+            const allConditions = conditionCache.map(c => c.toJson());
+            XlsxToJson.markRepeatableConditions(allConditions, fields, arrayDependencies);
             const conditions = XlsxToJson.moveInlineConditions(
-                conditionCache.map(c => c.toJson()),
+                allConditions,
                 fields,
                 inlineSchemas
             );
-            XlsxToJson.markRepeatableConditions(conditions, fields);
             schema.schema.arrayDependencies = arrayDependencies;
             schema.update(fields, conditions, expressions);
             return schema;
@@ -1497,7 +1498,6 @@ export class XlsxToJson {
         }
         for (const [owner, list] of moved) {
             const own = list.map(item => item.condition);
-            XlsxToJson.markRepeatableConditions(own, owner.schema.fields);
             owner.update(owner.schema.fields, own, owner.expressions || new XlsxExpressions());
         }
         return remaining;
@@ -1608,16 +1608,24 @@ export class XlsxToJson {
     /**
      * A formula cannot say "each" for a path through a repeatable sub-schema, so a condition
      * read from the sheet without a comparator on such a path means each. The `contains`
-     * formula is read as `contains` already.
+     * formula is read as `contains` already. A condition whose trigger and target arrays are
+     * tied by a repeatable link is decided entry by entry and keeps no comparator.
      */
-    private static markRepeatableConditions(conditions: SchemaCondition[], fields: SchemaField[]): void {
+    private static markRepeatableConditions(
+        conditions: SchemaCondition[],
+        fields: SchemaField[],
+        arrayDependencies: ISchemaArrayDependency[]
+    ): void {
         for (const condition of conditions) {
+            const targetArrays = [...(condition?.thenTargets ?? []), ...(condition?.elseTargets ?? [])]
+                .flatMap(target => SchemaHelper.getConditionPathArrays(fields, target.fieldPath ?? []));
             for (const predicate of SchemaHelper.getConditionTriggerPredicates(condition?.ifCondition)) {
                 const path = (predicate as any)?.fieldPath;
                 if ((predicate as any)?.comparator || !Array.isArray(path) || path.length < 2) {
                     continue;
                 }
-                if (SchemaHelper.getConditionPathArrays(fields, path).length) {
+                const triggerArrays = SchemaHelper.getConditionPathArrays(fields, path);
+                if (triggerArrays.length && !SchemaHelper.isLinkedArrayPair(arrayDependencies, triggerArrays, targetArrays)) {
                     (predicate as any).comparator = 'equals';
                 }
             }
