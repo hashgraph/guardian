@@ -20,6 +20,7 @@ import { inflateRawSync } from 'node:zlib';
 
 import {
     SLICE_DIR,
+    REPO_ROOT,
     loadSlicePolicy,
     loadReferencePolicy,
     walkBlocks,
@@ -29,10 +30,10 @@ import {
 const { entries, policy } = loadSlicePolicy();
 
 const VM0033 = join('Methodology Library', 'Verra', 'Verified Carbon Standard (VCS)', 'VM0033', 'VM0033.policy');
-const VM0047 = join('Methodology Library', 'DLT Earth Methodology Bounty Program', 'VM0047 V1.1', 'VM0047_1.1.policy');
+const VM0047 = join('Methodology Library', 'Verra', 'Verified Carbon Standard (VCS)', 'VM0047 v1.1', 'VM0047_1.1.policy');
 
 function repoBlockTypeCensus() {
-    const root = join(SLICE_DIR, '..', '..', '..', 'Methodology Library');
+    const root = join(REPO_ROOT, 'Methodology Library');
     const census = new Set();
     const stack = [root];
     while (stack.length) {
