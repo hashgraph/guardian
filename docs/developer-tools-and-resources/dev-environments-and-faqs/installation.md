@@ -12,11 +12,10 @@ tags:
 {% hint style="info" %}
 **Which URLs answer depends on the Docker Compose file you start:**
 
-* `docker-compose.yml` and `docker-compose-build.yml` (demo mode): every entry above except MONGO-ADMIN-PANEL. The `mongo-express` container runs, but the web proxy has no `/mongo-admin` route and the container's port is not published.
+* `docker-compose.yml` and `docker-compose-build.yml` (demo mode): every entry above.
 * `docker-compose-quickstart.yml` and `docker-compose-quickstart-build.yml`: WEB\_INTERFACE, API\_GATEWAY and API\_DOCS. These files do not start the MRV sender and the topic viewer, so `/mrv-sender/` and `/topic-viewer/` do not answer.
 * `docker-compose-production.yml` and `docker-compose-production-build.yml`: WEB\_INTERFACE and API\_GATEWAY only.
 * With the `docker-compose.ssl.yml` override, the web proxy listens on `https://localhost` (port 443) instead of port 3000, with the same routes as demo mode; `/mrv-sender/` and `/topic-viewer/` answer only if the base file starts those services.
-* `/mongo-admin` is served only by the Indexer's web proxy, on the Indexer database: [http://localhost:3005/mongo-admin](http://localhost:3005/mongo-admin) with `docker-compose-indexer.yml` or `docker-compose-indexer-build.yml`.
 {% endhint %}
 
 #### Not in Docker:
