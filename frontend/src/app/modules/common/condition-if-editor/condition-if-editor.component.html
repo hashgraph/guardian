@@ -80,8 +80,15 @@
                         </span>
                     </ng-template>
                 </p-select>
+                @if (isIfRowInactive(row)) {
+                    <i class="pi pi-exclamation-circle sc-cond-op-warn"
+                       pTooltip="This condition reads a repeatable field and is not evaluated. Choose each or contains."
+                       tooltipPosition="top" tooltipStyleClass="sc-cond-tooltip"></i>
+                }
             } @else {
-                <span class="sc-cond-op-eq">=</span>
+                <span class="sc-cond-op-eq"
+                      [pTooltip]="isIfRowLinked(row) ? 'Decided entry by entry through the repeatable link: each entry of this field controls the linked entry of the target.' : ''"
+                      tooltipPosition="top" tooltipStyleClass="sc-cond-tooltip">{{ getIfRowComparatorOptions(row)[0].label }}</span>
             }
             <div class="sc-cond-val-wrap">
                 @if (isIfRowEnum(row)) {
