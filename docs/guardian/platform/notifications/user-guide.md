@@ -35,6 +35,10 @@ Users can see old notifications by clicking on “”View all notifications”. 
 
 ![image6.png](<../../../.gitbook/assets/4 (4).png>)
 
+### 6. Connection deleted :
+
+When an [external connection](../external-connections/README.md) is deleted, the owners of the policies that use it get an info notification. Its title is `External connection "<name>" was deleted` and the message lists the policies. See [Delete an External Connection](../external-connections/delete-an-external-connection.md).
+
 ## 2. Demo Video
 
 [Youtube](https://youtu.be/e6U68FtEbG8?si=V-6JkQHJtqhaOySF\&t=119)
