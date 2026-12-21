@@ -1,0 +1,6 @@
+// Fix configuration: the MD029 auto-fix renumbers every item of a list split by an image to "1.",
+// so split lists are joined by join-ordered-lists.mjs instead.
+{
+  "config": { "extends": "../../Methodology Library/.markdownlint-rules.jsonc", "MD029": false },
+  "ignores": ["**/node_modules/**"]
+}

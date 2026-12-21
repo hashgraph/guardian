@@ -1,5 +1,7 @@
 import type { MockedObject } from "vitest";
 import { of } from 'rxjs';
+import { fromLonLat } from 'ol/proj';
+import { GeoJsonService } from 'src/app/services/geo-json.service';
 import { GeoFileLink } from 'src/app/services/geo-file-persistence.service';
 import { GeojsonTypeComponent } from './geojson-type.component';
 
@@ -21,7 +23,7 @@ describe('GeojsonTypeComponent geometry dialog', () => {
             discard: vi.fn().mockName("GeoFilePersistenceService.discard")
         };
         geoFiles.discard.mockResolvedValue(undefined);
-        component = new GeojsonTypeComponent({ detectChanges: () => undefined } as any, { saveFile: () => undefined, getFileNames: () => [], getFile: () => undefined } as any, geoFiles, {} as any, { getGeospatialLimits: () => of({}) } as any, {} as any);
+        component = new GeojsonTypeComponent({ detectChanges: () => undefined } as any, new GeoJsonService(), geoFiles, {} as any, { getGeospatialLimits: () => of({}) } as any, {} as any);
         component.formModel = {
             getValue: () => value,
             setControlValue: (next: unknown) => value = next,
@@ -95,6 +97,77 @@ describe('GeojsonTypeComponent geometry dialog', () => {
         expect(geoFiles.discard).toHaveBeenCalledTimes(1);
         expect(geoFiles.discard).toHaveBeenCalledWith(picked);
         expect(component.dialogVisible).toBe(false);
+    });
+
+    it('reopens an empty field without discarded features or file details', async () => {
+        const point = { type: 'Point', coordinates: [3, 4] };
+        const file = new File([JSON.stringify(point)], 'discarded.geojson');
+        geoFiles.keepOriginal.mockResolvedValue(link('discarded'));
+
+        component.openDialog();
+        await component.importFromFile(file);
+        component.selectAllImportedFeatures();
+        expect(component.dialogHasPreview()).toBe(true);
+        expect(component.fileImportName).toBe(file.name);
+
+        component.cancelDialog();
+        component.openDialog();
+
+        expect(value).toEqual({});
+        expect(component.dialogHasPreview()).toBe(false);
+        expect(component.fileImportName).toBe('');
+        expect(component.geometriesList).toHaveLength(0);
+    });
+
+    it('restores the saved attachment details and pickable features after a replacement', async () => {
+        const file = (coordinates: number[], name: string) =>
+            new File([JSON.stringify({ type: 'Point', coordinates })], name);
+        const saved = link('saved');
+        const picked = link('replacement');
+        geoFiles.keepOriginal.mockResolvedValueOnce(saved).mockResolvedValueOnce(picked);
+
+        component.openDialog();
+        await component.importFromFile(file([1, 2], saved.name));
+        component.selectAllImportedFeatures();
+        component.saveDialog();
+        const savedValue = structuredClone(value);
+
+        component.openDialog();
+        await component.importFromFile(file([3, 4], picked.name));
+        component.cancelDialog();
+        component.openDialog();
+
+        expect(value).toEqual(savedValue);
+        expect(component.fileImportName).toBe(saved.name);
+        expect(component.dialogHasPreview()).toBe(true);
+        expect(component.importedLocations).toHaveLength(0);
+        expect(geoFiles.discard.mock.calls).toEqual([[picked]]);
+    });
+
+    it('discards a late original without changing a reopened dialog', async () => {
+        const original = { type: 'Point', coordinates: [1, 2], geoFile: link('saved') };
+        value = original;
+        const picked = link('replacement');
+        let finish!: (link: GeoFileLink) => void;
+        const storing = new Promise<void>(started => {
+            geoFiles.keepOriginal.mockImplementation(() => new Promise<GeoFileLink>(resolve => {
+                finish = resolve;
+                started();
+            }));
+        });
+
+        component.openDialog();
+        const importing = component.importFromFile(new File([JSON.stringify(original)], picked.name));
+        await storing;
+        component.cancelDialog();
+        component.openDialog();
+        finish(picked);
+        await importing;
+
+        expect(value).toEqual(original);
+        expect(component.fileImportName).toBe('');
+        expect(component.dialogVisible).toBe(true);
+        expect(geoFiles.discard.mock.calls).toEqual([[picked]]);
     });
 
     it('discards the previous file only when the dialog is saved', async () => {
@@ -311,5 +384,84 @@ describe('GeojsonTypeComponent geometry dialog', () => {
 
         expect(value).toEqual({ type: 'Point', coordinates: [1, 2] });
         expect(interaction).toEqual({ dirty: false, touched: false });
+    });
+
+    describe('picking a shape of a file by a click on the map', () => {
+        let host: HTMLElement;
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            host = document.createElement('div');
+            host.style.cssText = 'width: 400px; height: 400px; position: fixed; left: 0; top: 0;';
+            document.body.appendChild(host);
+        });
+
+        afterEach(() => {
+            component.ngOnDestroy();
+            host.remove();
+            vi.useRealTimers();
+        });
+
+        it('picks a polygon in a field that allows only Polygon', () => {
+            component.availableOptions = ['Polygon'];
+            (component as any).applyAvailableOptionsFilter();
+            component.dialogTab = 'file';
+            component.onUploadMultiLocationFile({
+                type: 'FeatureCollection',
+                features: [{
+                    type: 'Feature', properties: {},
+                    geometry: { type: 'Polygon', coordinates: [[[10, 10], [12, 10], [12, 12], [10, 12], [10, 10]]] }
+                }]
+            } as any);
+            const map = (component as any).buildMap(host, true);
+            component.dialogMap = map;
+            map.setSize([400, 400]);
+            map.getView().setCenter(fromLonLat([11, 11]));
+            map.getView().setZoom(8);
+            map.renderSync();
+
+            const coordinate = fromLonLat([11, 11]);
+            map.dispatchEvent({ type: 'singleclick', coordinate, pixel: map.getPixelFromCoordinate(coordinate) } as any);
+            vi.runAllTimers();
+
+            expect(component.geometriesList.length).toBe(1);
+            expect(component.geometriesList[0].type).toBe('Polygon');
+            expect(component.importedLocations.length).toBe(0);
+        });
+    });
+
+    describe('right-click on the map', () => {
+        let host: HTMLElement;
+
+        beforeEach(() => {
+            host = document.createElement('div');
+            host.style.cssText = 'width: 400px; height: 400px; position: fixed; left: 0; top: 0;';
+            document.body.appendChild(host);
+        });
+
+        afterEach(() => {
+            component.ngOnDestroy();
+            host.remove();
+        });
+
+        it('leaves the shape and the browser context menu alone', () => {
+            const ring = [[10, 10], [12, 10], [12, 12], [10, 12], [10, 10]];
+            value = { type: 'Polygon', coordinates: [ring.map(p => [...p])] };
+            component.loadValue();
+            component.dialogTab = 'manual';
+            const map = (component as any).buildMap(host, true);
+            component.dialogMap = map;
+            map.setSize([400, 400]);
+            map.getView().setCenter(fromLonLat([11, 11]));
+            map.getView().setZoom(8);
+            map.renderSync();
+
+            const [x, y] = map.getPixelFromCoordinate(fromLonLat([11, 11]));
+            const event = new MouseEvent('contextmenu', { clientX: x, clientY: y, bubbles: true, cancelable: true });
+            map.getViewport().dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(component.geometriesList[0].coordinates[0].length).toBe(5);
+        });
     });
 });

@@ -232,11 +232,17 @@ export class PoliciesPage {
         cy.get(L.menuItem, { timeout: TIMEOUTS.ui }).contains('Delete Policy').click();
         cy.get(L.dialog).find(L.deleteButton).click();
         Checks.waitForElement(L.createPolicyButton);
-        this._search(policyName);
-        cy.get(L.row, { timeout: TIMEOUTS.backend }).filter((_, el) => {
-            const span = el.querySelector('.text-truncate');
-            return span && span.textContent.trim() === policyName;
-        }).should('not.exist');
+        waitForPageSettled('div.loading');
+        // Deleting the last policy leaves an empty list, which renders no filter bar to search with.
+        cy.get('body').then(($body) => {
+            if ($body.find(L.searchInput).length) {
+                this._search(policyName);
+            }
+        });
+        // Query through body: cy.get(L.row) would fail on an empty list before the filter runs.
+        cy.get('body', { timeout: TIMEOUTS.backend }).should(($body) => {
+            expect($body.find(L.row).filter(nameCellMatches(policyName))).to.have.length(0);
+        });
     }
 
     startDryRun(name) {
@@ -358,6 +364,8 @@ export class PoliciesPage {
     openEditingPolicy(name) {
         this._row(name).find(L.editIcon, { timeout: TIMEOUTS.backend }).click();
         waitForPageReady(L.editorViews);
+        // The editor selects the policy root when its load ends, which would undo a block selected before that.
+        waitForPageSettled(L.loadingOverlay);
     }
 
     // ---- Viewer approvals (wizard steps) ----

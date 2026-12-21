@@ -69,10 +69,14 @@ import { DetailsLogDialog } from './views/admin/details-log-dialog/details-log-d
 import { ServiceStatusComponent } from './views/admin/service-status/service-status.component';
 import { SchemaConfigComponent } from './views/schemas/schemas.component';
 import { SchemasConfigurationComponent } from './views/schemas-configuration/schemas-configuration.component';
+import { SchemasConfigurationShellComponent } from './views/schemas-configuration/schemas-configuration-shell.component';
 import { SchemaListResizeDirective, SchemaNameTooltipDirective, SchemaRowInnerTooltipDirective, SchemaRowTooltipDirective } from './views/schemas-configuration/schema-list-layout.directive';
 import { SchemaTemplatesComponent } from './views/schema-templates/schema-templates.component';
 import { NotificationsComponent } from './views/notifications/notifications.component';
 import { RolesViewComponent } from './views/roles/roles-view.component';
+import { ExternalConnectionsComponent } from './views/external-connections/external-connections.component';
+import { ExternalConnectionDeleteDialogComponent } from './views/external-connections/external-connection-delete-dialog.component';
+import { ExternalConnectionsService } from './services/external-connections.service';
 import { UsersManagementComponent } from './views/user-management/user-management.component';
 import { UsersManagementDetailComponent } from './views/user-management-detail/user-management-detail.component';
 import { OtpDialogComponent } from './views/login/otp-dialog/otp-dialog.component';
@@ -226,6 +230,7 @@ const GuardianPreset = definePreset(Aura, {
         InfoComponent,
         SchemaConfigComponent,
         SchemasConfigurationComponent,
+        SchemasConfigurationShellComponent,
         SchemaTemplatesComponent,
         BrandingComponent,
         SuggestionsConfigurationComponent,
@@ -247,6 +252,8 @@ const GuardianPreset = definePreset(Aura, {
         RelayerAccountDetailsDialog,
         UseWithServiceDirective,
         RolesViewComponent,
+        ExternalConnectionsComponent,
+        ExternalConnectionDeleteDialogComponent,
         UsersManagementComponent,
         RelayerAccountsComponent,
         UsersManagementDetailComponent,
@@ -356,6 +363,7 @@ const GuardianPreset = definePreset(Aura, {
         FormulasService,
         ExternalPoliciesService,
         PermissionsService,
+        ExternalConnectionsService,
         PermissionsGuard,
         CommentsService,
         RelayerAccountsService,

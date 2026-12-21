@@ -34,6 +34,26 @@ describe('getMenuItems', () => {
         });
     });
 
+    describe('External Connections', () => {
+        it('is listed under Administration for a Standard Registry', () => {
+            const menu = getMenuItems(user({ STANDARD_REGISTRY: true }));
+            const admin = menu.find((m) => m.title === 'Administration')!;
+            expect(childTitles(admin)).toContain('External Connections');
+        });
+
+        it('opens the Administration section for a custom role that can read connections', () => {
+            const menu = getMenuItems(user({ SETTINGS_CONNECTIONS_READ: true }));
+            const admin = menu.find((m) => m.title === 'Administration')!;
+            expect(childTitles(admin)).toEqual(['External Connections']);
+        });
+
+        it('is hidden from a role without the connections permission', () => {
+            const menu = getMenuItems(user({ SETTINGS_SETTINGS_READ: true }));
+            const admin = menu.find((m) => m.title === 'Administration')!;
+            expect(childTitles(admin)).toEqual(['Settings']);
+        });
+    });
+
     it('still builds nothing for a user with no permissions', () => {
         expect(getMenuItems(user())).toEqual([]);
     });

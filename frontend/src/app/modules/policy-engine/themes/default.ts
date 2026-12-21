@@ -89,6 +89,7 @@ export const defaultTheme = {
                 'documentValidatorBlock',
                 'buttonBlockAddon',
                 'dropdownBlockAddon',
+                'externalLookupAddon',
                 'requestVcDocumentBlockAddon',
                 'dataTransformationAddon',
                 'transformationUIAddon',

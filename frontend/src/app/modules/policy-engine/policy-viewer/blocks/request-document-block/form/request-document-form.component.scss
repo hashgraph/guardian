@@ -267,6 +267,64 @@ form {
     }
 }
 
+.form-lookup-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 32px 0;
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--guardian-primary-color, #4169E2) 30%, transparent);
+    border-radius: 10px;
+    background: var(--guardian-primary-background, #F0F3FC);
+    font-family: var(--guardian-font-family, Inter, sans-serif);
+    font-size: 14px;
+
+    > i {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--guardian-primary-color, #4169E2);
+        color: #fff;
+    }
+
+    .form-lookup-text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+
+        b {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--guardian-font-color, #23252E);
+        }
+
+        span {
+            font-weight: 400;
+            color: var(--sf-text-2);
+        }
+    }
+
+    .guardian-button {
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--sf-border-strong);
+        border-radius: 7px;
+        background: var(--guardian-background);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--guardian-font-color, #23252E);
+
+        &:hover:not(:disabled) {
+            background: var(--sf-sunken);
+        }
+    }
+}
+
 .form-notice {
     display: flex;
     align-items: center;
@@ -460,6 +518,10 @@ form {
 
     .footer-spacer {
         flex: 1 1 auto;
+    }
+
+    .guardian-button {
+        gap: 8px;
     }
 
     .form-footer-hint {

@@ -1,11 +1,12 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { CommonModule } from '@angular/common';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, SimpleChange } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Schema, SchemaDataTypes } from '@guardian/interfaces';
 import { DialogService } from 'primeng/dynamicdialog';
+import { Subject } from 'rxjs';
 import { IPFSService } from 'src/app/services/ipfs.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { CopyButtonComponent } from '../../common/copy-button/copy-button.component';
@@ -69,7 +70,7 @@ describe('SchemaFormComponent IPFS actions', () => {
                 render(fixture);
                 expect(actions().length).toBe(1);
                 expect(actions()[0].componentInstance.url).toBe(value);
-                expect(actions()[0].nativeElement.querySelector('a').textContent).toContain('Open');
+                expect(actions()[0].nativeElement.querySelector('button.sf-ro-open').textContent).toContain('Open');
                 expect(actions()[0].nativeElement.querySelector('button[aria-label="Copy CID"]').disabled).toBe(true);
                 entry.control.setValue('');
                 render(fixture);
@@ -131,8 +132,9 @@ describe('SchemaFormComponent IPFS actions', () => {
                 expect(actions().length).toBe(1);
                 expect(actions()[0].componentInstance.url).toBe(url);
                 expect(actions()[0].componentInstance.dryRun).toBe(expected);
-                expect(row.querySelector('a')?.getAttribute('href')).toBe(`https://ipfs.io/ipfs/${cid}`);
-                expect(Array.from(row.querySelectorAll('button')).map((button) => button.getAttribute('aria-label'))).toEqual(['Copy link', 'Copy CID']);
+                expect(row.querySelector('[href]')).toBeNull();
+                expect(row.querySelector('button.sf-ro-open')?.textContent).toContain('Open');
+                expect(Array.from(row.querySelectorAll('button[aria-label]')).map((button) => button.getAttribute('aria-label'))).toEqual(['Copy link', 'Copy CID']);
                 expect(row.querySelector<HTMLButtonElement>('button[aria-label="Copy CID"]')?.disabled).toBe(false);
             }));
         }
@@ -181,5 +183,44 @@ describe('SchemaFormComponent IPFS actions', () => {
         expect(actions().length).toBe(1);
         expect(actions()[0].componentInstance.url).toBe(field.list![1].control.value);
         expect(actions()[0].nativeElement.querySelector('button[aria-label="Copy CID"]').disabled).toBe(false);
+    });
+
+    describe('remote dropdown options', () => {
+        it('downloads the options file once when another input changes while it is loading', () => {
+            const requests: Subject<any>[] = [];
+            TestBed.configureTestingModule({
+                declarations: [SchemaFormComponent],
+                imports: [CommonModule, ReactiveFormsModule],
+                providers: [
+                    { provide: IPFSService, useValue: { loadJsonFileByLink: () => { const request = new Subject<any>(); requests.push(request); return request; } } },
+                    { provide: ToastService, useValue: {} },
+                    { provide: DialogService, useValue: {} },
+                    { provide: Clipboard, useValue: { copy: () => true } },
+                ],
+                schemas: [NO_ERRORS_SCHEMA],
+            });
+            const document = {
+                $id: '#options&1.0.0',
+                $comment: JSON.stringify({ '@id': 'ctx:#options&1.0.0', term: 'options&1.0.0' }),
+                type: SchemaDataTypes.object,
+                properties: { choice: { type: SchemaDataTypes.string, title: 'Choice', description: 'Choice' } },
+            };
+            const model = new FieldForm(new UntypedFormGroup({}));
+            model.setData({ schema: new Schema({ iri: '#options&1.0.0', document }) });
+            model.build();
+            const field = model.controls![0];
+            field.remoteLink = 'ipfs://options';
+            field.fileUploading = true;
+            const form = TestBed.createComponent(SchemaFormComponent).componentInstance;
+            form.formModel = model;
+            form.ngOnChanges({ formModel: new SimpleChange(undefined, model, true) });
+
+            form.ngOnChanges({ formulas: new SimpleChange(undefined, null, false) });
+            requests[0].next({ enum: ['a', 'b'] });
+
+            expect(requests.length).toBe(1);
+            expect(field.enumValues).toEqual(['a', 'b']);
+            expect(field.fileUploading).toBe(false);
+        });
     });
 });

@@ -282,6 +282,24 @@
           <div class="resolve" id="schema-template-resolve">
             <div class="resolve-head">
               <div class="resolve-title">Resolve conflicts</div>
+              <div class="resolve-bulk">
+                <button
+                  type="button"
+                  class="resolve-bulk-btn"
+                  [disabled]="!canResolveAll('keep')"
+                  pTooltip="Keep the policy's version for every conflict in all schemas"
+                  tooltipPosition="top"
+                  [showDelay]="300"
+                  (click)="resolveAll('keep')">Keep all</button>
+                <button
+                  type="button"
+                  class="resolve-bulk-btn"
+                  [disabled]="!canResolveAll('reset')"
+                  pTooltip="Take the template's version for every field conflict in all schemas"
+                  tooltipPosition="top"
+                  [showDelay]="300"
+                  (click)="resolveAll('reset')">Reset all</button>
+              </div>
               <span class="resolve-progress" [class.resolve-progress-done]="resolvedConflictsCount === visibleConflictsCount">
                 {{ resolvedConflictsCount }} of {{ visibleConflictsCount }} resolved
               </span>
@@ -296,19 +314,19 @@
                     <button
                       type="button"
                       class="resolve-bulk-btn"
-                      [disabled]="!canResolveAll(group, 'keep')"
+                      [disabled]="!canResolveAll('keep', group)"
                       pTooltip="Keep the policy's version for every conflict in this schema"
                       tooltipPosition="top"
                       [showDelay]="300"
-                      (click)="resolveAll(group, 'keep')">Keep all</button>
+                      (click)="resolveAll('keep', group)">Keep all</button>
                     <button
                       type="button"
                       class="resolve-bulk-btn"
-                      [disabled]="!canResolveAll(group, 'reset')"
+                      [disabled]="!canResolveAll('reset', group)"
                       pTooltip="Take the template's version for every field conflict in this schema"
                       tooltipPosition="top"
                       [showDelay]="300"
-                      (click)="resolveAll(group, 'reset')">Reset all</button>
+                      (click)="resolveAll('reset', group)">Reset all</button>
                   </div>
                 </div>
                 @for (conflict of group.conflicts; track conflict.id) {

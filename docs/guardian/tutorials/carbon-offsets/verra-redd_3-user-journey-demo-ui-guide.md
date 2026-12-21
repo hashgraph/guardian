@@ -293,4 +293,4 @@ You will then be able to see the report that you have just added by clicking on 
 
 <figure><img src="../../../.gitbook/assets/image (170).png" alt=""><figcaption></figcaption></figure>
 
-For more information about different Verra REDD versions and their IPFS timestamps, you can click [here](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verra%20Redd) to see the Methodology Library for Verra Redd.
+For more information about different Verra REDD versions and their IPFS timestamps, you can click [here](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verified%20Carbon%20Standard%20%28VCS%29/VM0007) to see the Methodology Library for Verra Redd.

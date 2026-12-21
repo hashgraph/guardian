@@ -1122,6 +1122,34 @@ describe('SchemaFormRootComponent — sections', () => {
         expect(none.overviewNothingRequired).toBe(false);
     }));
 
+    it('shows one completed answer for required Applicant Details with an optional note', fakeAsync(() => {
+        const applicantSchema = new Schema({
+            iri: '#secs&1.0.0',
+            document: {
+                ...document,
+                properties: { applicant: { $ref: '#details', title: 'Applicant Details', description: 'Applicant Details' } },
+                required: ['applicant'],
+                $defs: { '#details': { ...sub('#details', 'Applicant Details', 'note'), required: [] } },
+            },
+        });
+        TestBed.configureTestingModule({
+            declarations: [SchemaFormRootComponent],
+            providers: [UntypedFormBuilder],
+            schemas: [NO_ERRORS_SCHEMA],
+        });
+        const fixture = TestBed.createComponent(SchemaFormRootComponent);
+        fixture.componentRef.setInput('schema', applicantSchema);
+        fixture.detectChanges(false);
+        tick(64);
+        flush(100);
+        fixture.detectChanges(false);
+        const el: HTMLElement = fixture.nativeElement;
+        expect(el.querySelector('.sf-overview-title')?.textContent?.trim()).toBe('Ready to validate');
+        expect(el.querySelector('.sf-overview-count')?.textContent?.trim()).toBe('1 of 1');
+        fixture.destroy();
+        flush(100);
+    }));
+
     it('renders Start and no ring on the overview of a form with no required fields', fakeAsync(() => {
         TestBed.configureTestingModule({
             declarations: [SchemaFormRootComponent],
@@ -1256,5 +1284,38 @@ describe('SchemaFormRootComponent — expand and collapse all', () => {
         const root = create(false);
         root.openSection(0);
         expect(root.nestedCards.length).toBe(0);
+    }));
+
+    it('holds back the required count until read-only fields have settled', fakeAsync(() => {
+        const field = (name: string): ISchemaDocument => ({ type: SchemaDataTypes.number, title: name, description: name });
+        const document: ISchemaDocument = {
+            $id: '#calc&1.0.0',
+            $comment: JSON.stringify({ '@id': 'ctx:#calc&1.0.0', term: 'calc&1.0.0' }),
+            title: 'Calc',
+            description: 'Calc',
+            type: SchemaDataTypes.object,
+            properties: { amount: field('amount'), rate: field('rate') },
+            required: ['amount', 'rate'],
+        };
+        const changeDetector = { detectChanges: vi.fn(), markForCheck: vi.fn() } as any;
+        const root = new SchemaFormRootComponent(new UntypedFormBuilder(), changeDetector);
+        root.schema = new Schema({ iri: '#calc&1.0.0', document });
+        root.presetDocument = { amount: 1, rate: 2 };
+        root.readonly = root.schema.fields;
+        // The state the rail would draw right after the build
+        let built: { total?: number; pending: boolean } | null = null;
+        root.form.subscribe(() => built = { total: root.completion?.total, pending: root.completionPending });
+        root.ngOnChanges({
+            schema: new SimpleChange(null, root.schema, true),
+            presetDocument: new SimpleChange(null, root.presetDocument, true),
+            readonly: new SimpleChange(null, root.readonly, true),
+        });
+        tick(0);
+        // The read-only controls are still enabled and answered, so the count is held back
+        expect(built).toEqual({ total: 2, pending: true });
+        tick(64);
+        flush(400);
+        expect(root.completion?.total).toBe(0);
+        expect(root.completionPending).toBe(false);
     }));
 });

@@ -1,4 +1,5 @@
 # VM0038
+
 An Auditable Methodology for Electric Vehicle Charging Systems in Guardian
 
 ## Table of contents
@@ -12,7 +13,7 @@ An Auditable Methodology for Electric Vehicle Charging Systems in Guardian
 7. Token (Carbon Reduction Credit)
 8. Sources and References
 
-### Introduction 
+### Introduction
 
 The VM0038 Methodology for Electric Vehicle Charging Systems offers a structured approach to assess greenhouse gas (GHG) emission reductions attributed to the operation of electric vehicle (EV) charging infrastructure. This methodology specifically addresses the displacement of emissions from traditional fossil fuel vehicles by leveraging the electricity supplied through project chargers. Its primary focus lies in providing accessible monitoring parameters for quantifying emission reductions. Additionally, VM0038 establishes default factors for estimating key parameters, offering a convenient alternative for projects situated in the United States and Canada.
 
@@ -28,7 +29,7 @@ The VM0038 Policy for Electric Vehicle Charging Systems fulfills a crucial need 
 
 The workflow starts with the Project Proponent creating a project design document (VM0038) for Verra, which includes project details, additionality demonstration, baseline scenario, and estimated emission reductions. The Validation and Verification Body (VVB) reviews this document along with Verra. Once approved, Verra issues Carbon Reduction Credits (CRC). The project is then added to the registry, and the project activities are monitored as per the VM0038 guidelines. The monitored parameters are documented in a monitoring report, which is again reviewed by the VVB before proceeding further.
 
-### Available roles 
+### Available roles
 
 1. **Project Proponent** - The project proponent is responsible for initiating and executing the electric vehicle charging project. They must follow the requirements outlined in the VM0038 methodology and provide evidence of the project activities, such as installation of EV charging infrastructure, electricity consumption data, and emission reductions achieved. Upon successful validation and verification, the project proponent receives Carbon Reduction Credits (CRC) as an incentive for their emission reductions.
 
@@ -40,6 +41,6 @@ The workflow starts with the Project Proponent creating a project design documen
 
 Carbon Reduction Credit (CRC), each equivalent to one tonne of CO2 emissions reduced through the implementation of electric vehicle charging systems.
 
-### Sources 
+### Sources
 
-1. VMR0038 - https://verra.org/methodologies/vm0038-methodology-for-electric-vehicle-charging-systems-v1-0
+1. VMR0038 - <https://verra.org/methodologies/vm0038-methodology-for-electric-vehicle-charging-systems-v1-0>

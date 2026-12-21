@@ -59,6 +59,7 @@ import { importArtifactsByFiles } from '../artifact/artifact-import-helper.js';
 // import { publishSystemSchemas } from '../schema/schema-publish-helper.js';
 import { FilterObject, ObjectId } from '@mikro-orm/mongodb';
 import { publishSystemSchemasPackage } from '../schema/schema-publish-helper.js';
+import { bindImportedConnections } from './policy-import-connections.js';
 
 export class PolicyImport {
     private readonly mode: ImportMode;
@@ -89,6 +90,7 @@ export class PolicyImport {
     /** Source template id -> the template that binding resolved to on this instance. */
     public schemaTemplates: Map<string, SchemaTemplate> = new Map();
     private artifactErrors: ImportPolicyError[] = [];
+    private connectionWarnings: ImportPolicyError[] = [];
 
     constructor(mode: ImportMode, notifier: INotificationStep) {
         this.mode = mode;
@@ -1213,6 +1215,9 @@ export class PolicyImport {
         step.addStep(STEP_SAVE_SUGGEST);
         step.start();
 
+        // connections are chosen in the import preview and bound by name; missing ones only warn
+        this.connectionWarnings = await bindImportedConnections(policy.config, metadata);
+
         await this.updateUUIDs(policy);
 
         policy.autoRecordSteps = this.importRecords;
@@ -1245,7 +1250,7 @@ export class PolicyImport {
             policy: row,
             errors,
             artifactErrors: this.artifactErrors,
-            warnings: this.schemasResult?.warnings || []
+            warnings: [...(this.schemasResult?.warnings || []), ...this.connectionWarnings]
         };
     }
 

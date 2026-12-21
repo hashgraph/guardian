@@ -3,6 +3,7 @@ import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
 import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
 import { NatsService } from '@guardian/common/mq/nats-service';
+import { withLargePayloadHeader } from '@guardian/common/mq/zip-codec';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { Policy } from '@guardian/common/entity/policy';
 import { Singleton } from '@guardian/common/decorators/singleton';
@@ -111,15 +112,20 @@ export class BlockTreeGenerator extends NatsService {
                         const head = headers();
                         head.append('messageId', messageId);
                         head.append('serviceToken', token);
-                        const respond = await cb(await this.codec.decode(msg.data), msg.headers);
-                        msg.respond(await this.codec.encode(respond), { headers: head });
+                        const data = await this.codec.decode(
+                            msg.data,
+                            msg.headers,
+                            () => JwtServicesValidator.verify(msg.headers.get('serviceToken'))
+                        );
+                        const respond = await cb(data, msg.headers);
+                        msg.respond(withLargePayloadHeader(await this.codec.encode(respond), head), { headers: head });
                     }
                 } catch (error) {
                     const messageId = msg.headers.get('messageId');
                     const head = headers();
                     head.append('messageId', messageId);
                     head.append('serviceToken', token);
-                    msg.respond(await this.codec.encode(new MessageError(error.message, error.code, error.data)), { headers: head });
+                    msg.respond(withLargePayloadHeader(await this.codec.encode(new MessageError(error.message, error.code, error.data)), head), { headers: head });
                 }
             }
         });

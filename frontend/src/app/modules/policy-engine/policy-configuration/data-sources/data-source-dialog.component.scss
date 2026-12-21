@@ -1,0 +1,630 @@
+$border: var(--guardian-border-color, #E1E7EF);
+$border-strong: var(--guardian-border-strong-color, #C3CAD8);
+$sunken: var(--guardian-sunken-background, #EFF3F7);
+$page: var(--guardian-grey-background, #F9FAFC);
+$text: var(--guardian-font-color, #23252E);
+$text-2: #566174;
+$muted: var(--color-grey-5, #848FA9);
+$primary: var(--guardian-primary-color, #4169E2);
+$primary-soft: #E1E7FA;
+$primary-softer: #F0F3FC;
+$mono: var(--font-mono, monospace);
+$chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23848FA9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+// The page sets a light weight and a serif fallback on the body: the dialog sets its own type, as in the mockup
+.ds-dialog {
+    display: flex;
+    flex-direction: column;
+    height: 86vh;
+    background: var(--guardian-background, #fff);
+    font-family: var(--guardian-font-family, Inter, sans-serif);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: $text;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    b {
+        font-weight: 600;
+    }
+}
+
+.mono {
+    font-family: $mono;
+    font-size: 12.5px;
+}
+
+.muted {
+    font-size: 12px;
+    font-weight: 500;
+    color: $muted;
+}
+
+.ds-spacer {
+    flex: 1 1 auto;
+}
+
+// ---- header ----
+.ds-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 58px;
+    flex-shrink: 0;
+    padding: 0 18px;
+    border-bottom: 1px solid $border;
+
+    .guardian-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: $primary;
+        background: $primary-soft;
+    }
+
+    .ds-identity {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        b {
+            font-size: 14px;
+            line-height: 1.25;
+        }
+
+        small {
+            font-size: 11px;
+            line-height: 1.1;
+            color: $muted;
+        }
+    }
+}
+
+.ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: $text-2;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: $sunken;
+        color: $text;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .pi {
+        font-size: 12px;
+    }
+
+    &--outline {
+        border-color: $primary;
+        background: var(--guardian-background, #fff);
+        color: $primary;
+
+        &:hover:not(:disabled) {
+            background: $primary-softer;
+            color: $primary;
+        }
+    }
+
+    &--primary {
+        background: $primary;
+        color: #fff;
+
+        &:hover:not(:disabled) {
+            background: #3558C8;
+            color: #fff;
+        }
+    }
+
+    &--small {
+        height: 28px;
+        border-color: $border-strong;
+        background: var(--guardian-background, #fff);
+        color: $text;
+    }
+}
+
+.ds-error {
+    margin: 10px 24px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #D42A12;
+    background: #FFEAEA;
+}
+
+// ---- layout ----
+.ds-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+}
+
+.ds-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+    padding: 20px 24px;
+}
+
+.ds-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $muted;
+
+    &:first-child {
+        margin-top: 0;
+    }
+
+    .muted {
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+}
+
+.ds-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+
+.ds-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.ds-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-bottom: 12px;
+
+    label {
+        margin-bottom: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        color: $text-2;
+    }
+
+    &--short {
+        width: 90px;
+    }
+
+    .ds-row & {
+        width: 120px;
+    }
+
+    .ds-row &--short {
+        width: 90px;
+    }
+}
+
+.ds-hint {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: $muted;
+}
+
+// ---- inputs and selects ----
+.ds-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid $border;
+    border-radius: 7px;
+    outline: none;
+    background-color: var(--guardian-background, #fff);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: normal;
+    color: $text;
+
+    &::placeholder {
+        color: $muted;
+    }
+
+    &:focus {
+        border-color: $primary;
+        box-shadow: 0 0 0 3px $primary-softer;
+    }
+
+    &:read-only:not(select),
+    &:disabled {
+        background-color: $sunken;
+        color: $text-2;
+        cursor: not-allowed;
+    }
+
+    &.mono {
+        font-family: $mono;
+        font-size: 12.5px;
+    }
+
+    &--input {
+        width: 150px;
+    }
+}
+
+select.ds-input {
+    padding-right: 28px;
+    background-image: $chevron;
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+// inputs inside tables are the compact ones
+.ds-table .ds-input {
+    height: 28px;
+}
+
+// ---- tables ----
+.ds-table {
+    width: 100%;
+    margin-bottom: 8px;
+    border: 1px solid $border;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th {
+        padding: 8px 10px;
+        background: $sunken;
+        text-align: left;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+        color: $muted;
+    }
+
+    td {
+        padding: 6px 10px;
+        border-top: 1px solid $border;
+        vertical-align: middle;
+        font-size: 13px;
+        font-weight: 400;
+    }
+
+    td.muted {
+        font-weight: 400;
+        font-size: 12.5px;
+    }
+}
+
+.ds-cell-end {
+    width: 40px;
+    text-align: right;
+}
+
+.ds-fixed {
+    table-layout: fixed;
+}
+
+.ds-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .ds-link {
+        margin-left: auto;
+    }
+}
+
+.ds-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: $primary;
+    cursor: pointer;
+
+    .pi {
+        font-size: 10px;
+    }
+
+    &:hover {
+        background: $primary-softer;
+    }
+}
+
+.ds-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $primary;
+    cursor: pointer;
+
+    .pi {
+        font-size: 12px;
+    }
+}
+
+.ds-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: $muted;
+    cursor: pointer;
+
+    .pi {
+        font-size: 13px;
+    }
+
+    &:hover {
+        color: #D42A12;
+        background: $sunken;
+    }
+}
+
+.ds-options-row td {
+    background: $page;
+}
+
+.ds-options-head,
+.ds-options-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.ds-option {
+    display: grid;
+    grid-template-columns: 1fr 1fr 28px;
+    gap: 6px;
+    max-width: 620px;
+    margin-bottom: 6px;
+}
+
+// ---- Try it ----
+.ds-try {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 440px;
+    min-height: 0;
+    border-left: 1px solid $border;
+    background: $page;
+}
+
+.ds-try-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid $border;
+
+    b {
+        font-size: 14px;
+    }
+
+    .muted {
+        font-size: 11.5px;
+    }
+}
+
+.ds-try-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px 16px;
+    overflow: auto;
+
+    .ds-grid {
+        grid-template-columns: 1fr;
+    }
+
+    // a column with a scrollbar would squeeze its children: they keep their own height
+    > * {
+        flex-shrink: 0;
+    }
+
+    .ds-btn {
+        align-self: flex-start;
+    }
+}
+
+.ds-request {
+    margin: 10px 0 8px;
+    font-size: 11px;
+    color: $muted;
+    word-break: break-all;
+}
+
+.ds-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.ds-notice {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #9A6A0E;
+    background: #FFF2D8;
+}
+
+.ds-empty {
+    padding: 30px 0;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: $text-2;
+}
+
+.ds-raw,
+.ds-json {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: var(--guardian-background, #fff);
+    font-family: $mono;
+    font-size: 12px;
+    line-height: 1.65;
+    overflow: auto;
+}
+
+.ds-json {
+    max-height: calc(86vh - 260px);
+    white-space: nowrap;
+}
+
+.ds-line {
+    display: block;
+}
+
+.ds-nest {
+    padding-left: 16px;
+}
+
+.ds-key {
+    padding: 0 2px;
+    border-radius: 4px;
+    color: $primary;
+    cursor: pointer;
+
+    &:hover {
+        background: $primary-soft;
+    }
+
+    &--picked {
+        background: $primary;
+        color: #fff;
+
+        &:hover {
+            background: $primary;
+        }
+    }
+}
+
+.ds-plain {
+    padding: 0 2px;
+}
+
+.ds-str {
+    color: #0E8A32;
+}
+
+.ds-num {
+    color: #9A6A0E;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: $sunken;
+    color: $text-2;
+
+    &--dot::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    &--ok {
+        color: #0E8A32;
+        background: #E6F8EC;
+    }
+
+    &--wait {
+        color: #9A6A0E;
+        background: #FFF2D8;
+    }
+
+    &--bad {
+        color: #D42A12;
+        background: #FFEAEA;
+    }
+}
+
+// The dialog fills the whole PrimeNG dialog: its content box has no padding of its own (the mockup has none).
+// The global rule for `.guardian-dialog` sets the padding with !important, so this one has to be as specific.
+::ng-deep body .guardian-dialog.ds-editor-dialog {
+    overflow: hidden;
+
+    .p-dialog-content {
+        padding: 0 !important;
+        overflow: hidden;
+        border-radius: inherit;
+    }
+}

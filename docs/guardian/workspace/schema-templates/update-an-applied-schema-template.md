@@ -32,14 +32,24 @@ The policy receives the selected template's changes. Its stored template snapsho
 
 **Why does the update report a conflict?**
 
-The selected template version no longer contains a schema the policy still has a copy of, and Guardian will not guess what to do with that copy - particularly when it carries custom policy fields the template never had.
+The update would discard work done in the policy, and Guardian will not guess what to keep. Conflicts are listed under **Resolve conflicts**, grouped by schema, and each one is labelled with its kind:
+
+* **Changed in policy** - an unlocked template field was edited in the policy, and the update would overwrite the edit. The comparison shows the field **In the policy** and **In the template**.
+* **Deleted in policy** - an unlocked template field was deleted from the policy, and the update would bring it back.
+* **Removed from template** - the selected template version no longer contains a schema, condition, or repeatable link that the policy still has a copy of, particularly when that copy carries custom policy work the template never had.
+
+Locked template fields never raise a conflict: the template's version always wins.
 
 For each reported conflict, choose:
 
-* **Keep as custom** - the copy stays in the policy as an ordinary schema, with the template's restrictions removed.
-* **Remove** - the copy is deleted from the policy.
+* **Keep policy changes** (**Changed in policy** and **Deleted in policy**) - the field keeps the policy's version: an edited field keeps the policy's edit, a deleted field stays deleted.
+* **Reset to template** (**Changed in policy** and **Deleted in policy**) - the field takes the template's version, discarding the policy's edit or bringing the deleted field back.
+* **Keep as custom** (**Removed from template**) - the copy stays in the policy: a schema as an ordinary schema with the template's restrictions removed, a condition or repeatable link as a custom one.
+* **Remove** (**Removed from template**) - the copy is deleted from the policy.
 
-**Remove** is not offered for a schema that another schema in the policy still points at, because deleting it would leave that schema referencing something that no longer exists. Those conflicts show the referencing schemas and can only be resolved by keeping the copy.
+**Reset to template** is the only choice for a field the template's conditions or repeatable links depend on, when the policy deleted it or renamed its key, because keeping the policy's version would leave them pointing at a field that no longer exists. **Remove** is not offered for a schema that another schema in the policy still points at, because deleting it would leave that schema referencing something that no longer exists. Those conflicts show the referencing schemas and can only be resolved by keeping the copy.
+
+**Keep all** picks the keeping choice (**Keep policy changes** or **Keep as custom**) and **Reset all** picks **Reset to template** for every conflict that offers it, in one schema (buttons next to the schema name) or in all schemas (buttons next to **Resolve conflicts**). Neither picks **Remove**. A counter such as **3 of 5 resolved** shows how many conflicts have a choice.
 
 Resolve every conflict before confirming the update.
 

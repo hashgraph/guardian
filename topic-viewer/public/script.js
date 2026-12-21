@@ -101,8 +101,11 @@ async function getTopicMessage(topicId, index) {
 }
 
 async function getIPFS(cid) {
+    if (typeof cid !== 'string' || !cid || cid === '.' || cid === '..') {
+        return null;
+    }
     try {
-        const result = await fetch(`https://ipfs.io/ipfs/${cid}`);
+        const result = await fetch(`ipfs/${encodeURIComponent(cid)}`);
         if (result.status === 200) {
             return await result.json();
         } else {

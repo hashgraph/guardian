@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaEntity, SchemaField, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, SERVICE_CREDENTIAL_SCHEMAS, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -26,7 +26,32 @@ import { AnyBlockType, IPolicyDocument } from '../policy-engine.interface.js';
 import { IHederaCredentials, IRelayerAccount, PolicyUser, UserCredentials } from '../policy-user.js';
 import { guardianVersion } from '../../version.js';
 import { buildTableHelper } from '../helpers/table-field-core.js';
-import { assertPreviewFiniteResult, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
+import { withSubmittedTableValues } from './table-field.js';
+import { ownValue, writeOwnValue } from './document-field.js';
+import { assertPreviewFiniteResult, collectPreviewUnavailablePaths, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
+
+interface ReadOnlyDefaultTarget {
+    field: SchemaField;
+    parent: object;
+    path: string[];
+}
+
+interface ReadOnlyLinkTarget {
+    parent: object;
+    path: string[];
+    name: string;
+}
+
+interface ReadOnlyLinkWrite {
+    target: ReadOnlyLinkTarget;
+    value: unknown;
+}
+
+interface ReadOnlyDefaults {
+    refresh(): void;
+    finish(source?: object, includeDiscoveredDefaults?: boolean): void;
+    isLockedField(parent: object, name: string): boolean;
+}
 
 export enum QueryType {
     eq = 'equal',
@@ -2057,27 +2082,280 @@ export class PolicyUtils {
         }
     }
 
-    public static setAutoCalculateFields(schema: Schema, document: any): void {
-        PolicyUtils.autoCalculateFields(schema.fields, document);
+    public static setReadOnlyDefaultFields(
+        fields: SchemaField[] | undefined,
+        document: unknown,
+        conditions?: SchemaCondition[],
+        schema?: Pick<Schema, 'document' | 'arrayDependencies'>
+    ): ReadOnlyDefaults | undefined {
+        const hasLockedField = (scope: SchemaField[]): boolean =>
+            (scope || []).some(field => SchemaHelper.isDefaultReadOnly(field) || (field.isRef && hasLockedField(field.fields)));
+        if (!hasLockedField(fields)) {
+            return;
+        }
+
+        const targets: ReadOnlyDefaultTarget[] = [];
+        let hasConditions = !!conditions?.length;
+        const collect = (scope: SchemaField[], node: unknown, prefix: string[]): void => {
+            if (!node || typeof node !== 'object' || Array.isArray(node)) {
+                return;
+            }
+            for (const field of scope || []) {
+                if (SchemaHelper.isDefaultReadOnly(field)) {
+                    targets.push({ field, parent: node, path: [...prefix, field.name] });
+                } else if (field.isRef) {
+                    const value = ownValue(node, field.name);
+                    const path = [...prefix, field.name];
+                    hasConditions ||= !!field.conditions?.length;
+                    if (Array.isArray(value)) {
+                        for (let index = 0; index < value.length; index++) {
+                            collect(field.fields, ownValue(value, index), [...path, String(index)]);
+                        }
+                    } else {
+                        collect(field.fields, value, path);
+                    }
+                }
+            }
+        };
+        collect(fields, document, []);
+
+        const originals = new WeakMap<object, Map<string, { present: boolean; value: unknown }>>();
+        const lockedNames = new WeakMap<object, Set<string>>();
+        for (const { field, parent } of targets) {
+            const names = lockedNames.get(parent) || new Set<string>();
+            names.add(field.name);
+            lockedNames.set(parent, names);
+        }
+        const links = schema
+            ? SchemaHelper.collectArrayDependencies(schema.document, schema.arrayDependencies)
+                .filter(link => Array.isArray(link?.on) && Array.isArray(link.field) &&
+                    Array.isArray(link.valueMappings) && link.valueMappings.length > 0)
+            : [];
+        const convertedDefaults = new Map<SchemaField, unknown>();
+        const validateDefault = createReadOnlyDefaultValidator();
+        const readDefault = (field: SchemaField): unknown => {
+            if (!convertedDefaults.has(field)) {
+                convertedDefaults.set(field, SchemaHelper.getReadOnlyDefaultValue(field, validateDefault));
+            }
+            return convertedDefaults.get(field);
+        };
+        const saveOriginal = (parent: object, name: string): void => {
+            let saved = originals.get(parent);
+            if (!saved) {
+                saved = new Map();
+                originals.set(parent, saved);
+            }
+            if (!saved.has(name)) {
+                saved.set(name, { present: Object.hasOwn(parent, name), value: ownValue(parent, name) });
+            }
+        };
+        const restoreOriginal = (parent: object, name: string): boolean => {
+            const saved = originals.get(parent);
+            const original = saved?.get(name);
+            if (!original) {
+                return false;
+            }
+            if (original.present) {
+                writeOwnValue(parent, name, original.value);
+            } else {
+                Reflect.deleteProperty(parent, name);
+            }
+            saved.delete(name);
+            return true;
+        };
+        const readPath = (root: unknown, path: string[]): unknown => {
+            let node = root;
+            for (const part of path) {
+                if (!node || typeof node !== 'object') {
+                    return undefined;
+                }
+                node = ownValue(node, part);
+            }
+            return node;
+        };
+        const collectLinkTargets = (): Map<string, ReadOnlyLinkTarget[]> => {
+            const outgoing = new Map<string, ReadOnlyLinkTarget[]>();
+            for (const link of links) {
+                const from = readPath(document, link.on);
+                const to = readPath(document, link.field);
+                if (!Array.isArray(from) || !Array.isArray(to)) {
+                    continue;
+                }
+                const length = Math.min(from.length, to.length);
+                for (let index = 0; index < length; index++) {
+                    const sourceRow = ownValue(from, index);
+                    if (!sourceRow || typeof sourceRow !== 'object') {
+                        continue;
+                    }
+                    const row = String(index);
+                    for (const mapping of link.valueMappings) {
+                        if (!Array.isArray(mapping?.source) || !mapping.source.length ||
+                            !Array.isArray(mapping.target) || !mapping.target.length) {
+                            continue;
+                        }
+                        const path = [...link.field, row, ...mapping.target];
+                        const parent = readPath(document, path.slice(0, -1));
+                        if (!parent || typeof parent !== 'object' || Array.isArray(parent)) {
+                            continue;
+                        }
+                        const key = JSON.stringify([...link.on, row, ...mapping.source]);
+                        const target = { parent, path, name: path.at(-1) };
+                        const destinations = outgoing.get(key);
+                        if (destinations) {
+                            destinations.push(target);
+                        } else {
+                            outgoing.set(key, [target]);
+                        }
+                    }
+                }
+            }
+            return outgoing;
+        };
+        let linkedWrites = new Map<string, ReadOnlyLinkWrite>();
+        const synchronizeLinks = (
+            outgoing: Map<string, ReadOnlyLinkTarget[]>,
+            lockedPaths: Set<string>,
+            enforced: Set<ReadOnlyDefaultTarget>,
+            visible: (path: string[]) => boolean
+        ): boolean => {
+            const reachable = new Map<string, unknown>();
+            for (const { field, path } of enforced) {
+                reachable.set(JSON.stringify(path), readDefault(field));
+            }
+            const active = new Map<string, ReadOnlyLinkWrite>();
+            for (const [key, value] of reachable) {
+                for (const target of outgoing.get(key) || []) {
+                    const targetKey = JSON.stringify(target.path);
+                    if (lockedPaths.has(targetKey) || reachable.has(targetKey) || !visible(target.path)) {
+                        continue;
+                    }
+                    reachable.set(targetKey, value);
+                    active.set(targetKey, { target, value });
+                }
+            }
+
+            let changed = false;
+            for (const [key, { target }] of linkedWrites) {
+                if (active.get(key)?.target.parent !== target.parent) {
+                    restoreOriginal(target.parent, target.name);
+                    changed = true;
+                }
+            }
+            for (const [key, { target, value }] of active) {
+                const previous = linkedWrites.get(key);
+                changed ||= !previous || previous.target.parent !== target.parent || !Object.is(previous.value, value);
+                saveOriginal(target.parent, target.name);
+                writeOwnValue(target.parent, target.name, structuredClone(value));
+            }
+            linkedWrites = active;
+            return changed;
+        };
+        const apply = (source?: object, includeDiscoveredDefaults = false): void => {
+            const enforced = new Set<ReadOnlyDefaultTarget>();
+            const outgoing = links.length ? collectLinkTargets() : null;
+            const lockedPaths = outgoing && new Set(targets.map(({ path }) => JSON.stringify(path)));
+            const linkedTargetCount = outgoing ? [...outgoing.values()].reduce((count, next) => count + next.length, 0) : 0;
+            const maxPasses = targets.length + linkedTargetCount;
+            for (let pass = 0; pass <= maxPasses; pass++) {
+                const unavailable = hasConditions
+                    ? new Set(withSubmittedTableValues(document, () => collectPreviewUnavailablePaths(fields, conditions, document)))
+                    : null;
+                const visible = (path: string[]): boolean =>
+                    !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));
+                let changed = false;
+                for (const target of targets) {
+                    const { field, parent, path } = target;
+                    const { name } = field;
+                    if (visible(path)) {
+                        if (!enforced.has(target)) {
+                            saveOriginal(parent, name);
+                            writeOwnValue(parent, name, structuredClone(readDefault(field)));
+                            enforced.add(target);
+                            changed = true;
+                        }
+                    } else if (restoreOriginal(parent, name)) {
+                        enforced.delete(target);
+                        changed = true;
+                    }
+                }
+                if (outgoing && (outgoing.size || linkedWrites.size)) {
+                    changed = synchronizeLinks(outgoing, lockedPaths, enforced, visible) || changed;
+                }
+                if (!changed || !hasConditions) {
+                    break;
+                }
+            }
+            if (source) {
+                for (const { field, path } of enforced) {
+                    let parent: unknown = source;
+                    let current: unknown = document;
+                    for (const part of path.slice(0, -1)) {
+                        if (!parent || typeof parent !== 'object' || !current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
+                        }
+                        current = ownValue(current, part);
+                        if (!current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
+                        }
+                        if (includeDiscoveredDefaults && !Object.hasOwn(parent, part)) {
+                            writeOwnValue(parent, part, Array.isArray(current) ? [] : {});
+                        }
+                        parent = ownValue(parent, part);
+                    }
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeOwnValue(parent, field.name, structuredClone(readDefault(field)));
+                    }
+                }
+                for (const { target, value } of linkedWrites.values()) {
+                    const parent = readPath(source, target.path.slice(0, -1));
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeOwnValue(parent, target.name, structuredClone(value));
+                    }
+                }
+            }
+        };
+        const refresh = (source?: object, includeDiscoveredDefaults = false): void => {
+            targets.length = 0;
+            collect(fields, document, []);
+            if (targets.length || linkedWrites.size) {
+                apply(source, includeDiscoveredDefaults);
+            }
+        };
+        if (targets.length) { apply(); }
+        return {
+            refresh,
+            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) || originals.get(parent)?.has(name) || false,
+            finish: refresh
+        };
     }
 
-    private static autoCalculateFields(fields: SchemaField[], document: any): any {
+    public static setAutoCalculateFields(schema: Schema, document: any, beforeFormula?: () => void): void {
+        PolicyUtils.autoCalculateFields(schema.fields, document, beforeFormula);
+    }
+
+    private static autoCalculateFields(fields: SchemaField[], document: any, beforeFormula?: () => void): any {
         if (!document || typeof document !== 'object' || Array.isArray(document)) {
             return;
         }
         for (const field of fields) {
             if (field.isRef) {
-                if (Array.isArray(document[field.name])) {
-                    for (const element of document[field.name]) {
-                        PolicyUtils.autoCalculateFields(field.fields, element);
+                const child = ownValue(document, field.name);
+                if (Array.isArray(child)) {
+                    for (let index = 0; index < child.length; index++) {
+                        PolicyUtils.autoCalculateFields(field.fields, ownValue(child, index), beforeFormula);
                     }
-                } else if (typeof document[field.name] === 'object') {
-                    PolicyUtils.autoCalculateFields(field.fields, document[field.name]);
+                } else {
+                    PolicyUtils.autoCalculateFields(field.fields, child, beforeFormula);
                 }
             } else if (field.autocalculate) {
-                document[field.name] = PolicyUtils.autoCalculateField(field, document);
-                if (document[field.name] === undefined) {
+                beforeFormula?.();
+                const result = PolicyUtils.autoCalculateField(field, document);
+                if (result === undefined) {
                     delete document[field.name];
+                } else {
+                    writeOwnValue(document, field.name, result);
                 }
             }
         }
@@ -2358,7 +2636,7 @@ export class PolicyUtils {
     /**
      * Get integration credentials for a user and service type.
      * Priority: policyId-specific first, then global (null policyId).
-     * Returns token string or null if not found.
+     * Returns the service token (see `extractIntegrationToken`) or null if not found.
      */
     public static async getIntegrationUserCredentials(
         ref: AnyBlockType,
@@ -2397,9 +2675,40 @@ export class PolicyUtils {
             const token = await PolicyUtils.getAccountKey(
                 ref, record.ownerId, KeyType.INTEGRATION_KEY, keyPath, user.userId
             );
-            return token || null;
+            return PolicyUtils.extractIntegrationToken(serviceType, token);
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Get the token of a service from the value stored in the wallet.
+     * The credential service stores the credential fields as a JSON object
+     * (`{"bearerToken": "..."}`); the token is the first field of the service schema.
+     * A value that is not a JSON object is a plain token and is returned as it is.
+     * @param serviceType
+     * @param raw
+     */
+    private static extractIntegrationToken(serviceType: string, raw: string | null): string | null {
+        if (!raw) {
+            return null;
+        }
+
+        let fields: any;
+        try {
+            fields = JSON.parse(raw);
+        } catch (e) {
+            return raw;
+        }
+        if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+            return raw;
+        }
+
+        const schema = SERVICE_CREDENTIAL_SCHEMAS.find(s => s.serviceType === serviceType);
+        if (!schema) {
+            return raw;
+        }
+        const token = fields[schema.fields[0].name];
+        return (typeof token === 'string' && token) || null;
     }
 }

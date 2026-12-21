@@ -533,6 +533,10 @@ form {
     }
 }
 
+table-field.table-field-locked {
+    opacity: 0.6;
+}
+
 *[readonly-field="true"] {
     pointer-events: none !important;
     opacity: 0.6 !important;
@@ -783,6 +787,7 @@ app-geojson-type ::ng-deep {
 .sf-advisory {
     color: var(--color-grey-6);
     font-size: 12px;
+    font-style: italic;
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -795,11 +800,13 @@ app-geojson-type ::ng-deep {
 
 .sf-card .sf-card-head.sf-card-head-advisory {
     flex-wrap: wrap;
+    row-gap: 0;
 
     > .sf-advisory {
         order: 1;
         flex-basis: 100%;
-        margin: 0 8px 12px 14px;
+        // The toggle already has 12px of bottom padding; pull the hint up to sit close under the title
+        margin: -4px 8px 12px 14px;
     }
 }
 

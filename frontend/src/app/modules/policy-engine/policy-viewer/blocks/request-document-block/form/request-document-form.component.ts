@@ -28,7 +28,10 @@ import { SchemaService } from 'src/app/services/schema.service';
 import { IFormTarget, isIndexSegment, walkFields } from 'src/app/modules/schema-engine/schema-form/schema-form-walk';
 import { IFormCompletion } from 'src/app/modules/schema-engine/schema-form/schema-form-completion';
 import { ToastService } from 'src/app/services/toast.service';
+import { RequestLookupStepComponent } from '../lookup/request-lookup-step.component';
+import { applyMapping, bannerSummary, ILookupData, lookupDraft, lookupTexts, mappedFields, mergeReadonly, restoreLookupDraft } from '../lookup/request-lookup';
 import { PolicyProgressService } from '../../../../services/policy-progress.service';
+import { SchemaFormRailState } from '../../../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 
 export interface IPreviewItemView extends ICalculationPreviewTimelineItem {
     title: string;
@@ -36,7 +39,7 @@ export interface IPreviewItemView extends ICalculationPreviewTimelineItem {
     schemaType: string | null;
 }
 
-export type FormStep = 'fill' | 'evidence' | 'relayer';
+export type FormStep = 'lookup' | 'fill' | 'evidence' | 'relayer';
 export type FormScreen = 'form' | 'results' | 'presults' | 'submitted';
 
 /**
@@ -61,6 +64,7 @@ export interface ISubmittedSnapshot {
     selector: 'request-document-form',
     templateUrl: './request-document-form.component.html',
     styleUrls: ['./request-document-form.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class RequestDocumentFormComponent implements OnInit, OnDestroy {
@@ -95,7 +99,21 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     public get schema() { return this.parent?.schema; }
     public get hideFields() { return this.parent?.hideFields; }
     public get presetDocument() { return this.parent?.presetDocument; }
-    public get presetReadonlyFields() { return this.parent?.presetReadonlyFields; }
+    /** The read-only fields of the block, and the ones the external lookup copied into the form */
+    public get presetReadonlyFields() {
+        const base = this.parent?.presetReadonlyFields;
+        if (!this.lookupFields.length) {
+            return base;
+        }
+        const tag = this.lookupChosen?.tag;
+        let cache = this.readonlyCache;
+        if (!cache || cache.base !== base || cache.fields !== this.lookupFields || cache.tag !== tag) {
+            cache = this.readonlyCache = { base, fields: this.lookupFields, merged: mergeReadonly(base, this.lookupFields, tag), tag };
+        }
+        return cache.merged;
+    }
+    public get presetConditions() { return this.parent?.presetConditions; }
+    public get presetSource() { return this.parent?.presetSource; }
     public get policyId() { return this.parent?.policyId; }
     public get disabled() { return this.parent?.disabled; }
     public get docRef() { return this.parent?.getRef(); }
@@ -131,6 +149,20 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     /** Update time, from the server, of the draft record the form is based on. Stored with each autosave. */
     private baseUpdateDate: string | undefined;
     public step: FormStep = 'fill';
+
+    // External lookup (the first step, when the request block has the addon and a new document is created)
+    /** Id of the lookup addon, when the form has the step */
+    public lookupId: string | null = null;
+    /** Which screen of the lookup step is open: the footer follows it */
+    public lookupMode: 'ask' | 'search' = 'ask';
+    /** What the addon returned last: texts, mapping, columns */
+    public lookupData: ILookupData & { [name: string]: any } | null = null;
+    /** The record that filled the form */
+    public lookupChosen: { banner: string; summary: string; tag: string; change: string } | null = null;
+    public lookupFields: { name: string }[] = [];
+    private lookupSource = '';
+    private lookupBase: any = null;
+    private readonlyCache?: { base: any; fields: { name: string }[]; merged: any; tag?: string };
     public screen: FormScreen = 'form';
     public issues: IFormIssue[] = [];
     public completion: IFormCompletion | null = null;
@@ -413,6 +445,9 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             return [{ id: 'fill', label: 'Fill form' }, { id: 'results', label: 'Calculation preview' }];
         }
         const steps = [{ id: 'fill', label: 'Fill form' }, { id: 'results', label: 'Validation results' }];
+        if (this.lookupId) {
+            steps.unshift({ id: 'lookup', label: lookupTexts(this.lookupData || {}).title });
+        }
         if (this.enableAdditionalData) {
             steps.push({ id: 'evidence', label: 'Evidence attachments' });
         }
@@ -437,13 +472,15 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         const bad = id === 'results' && this.hasOpenIssues && index >= currentIndex;
         const done = index < currentIndex && !bad;
         const clickable = !this.isSubmitted && !current && !this.loading
-            && (id === 'fill' || (id === 'evidence' && this.step === 'relayer' && this.screen === 'form')
+            && (id === 'fill' || (id === 'lookup' && this.screen === 'form') || (id === 'evidence' && this.step === 'relayer' && this.screen === 'form')
                 || (id === 'results' && bad));
         return { current, done, bad, clickable };
     }
 
     public onStepperClick(id: string): void {
-        if (id === 'fill') {
+        if (id === 'lookup') {
+            this.changeLookup();
+        } else if (id === 'fill') {
             this.showForm();
         } else if (id === 'evidence') {
             this.step = 'evidence';
@@ -485,6 +522,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
     }
 
     @ViewChild('formRoot') formRoot?: SchemaFormRootComponent;
+    @ViewChild(RequestLookupStepComponent) lookupStep?: RequestLookupStepComponent;
 
     constructor(
         private dialogService: DialogService,
@@ -520,6 +558,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         this.policyProgressService?.activeStep$?.pipe(takeUntil(this.destroy$)).subscribe((step) => {
             this.activeStepLabel = step?.label ?? null;
         });
+        this.initLookup();
         this.initForm(this.dataForm, false);
         this.baseUpdateDate = this.parent?.draft ? (this.parent as { ref?: { updateDate?: string } }).ref?.updateDate : undefined;
         this.sub = interval(this.AUTOSAVE_INTERVAL).subscribe(() => {
@@ -862,7 +901,10 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             draft,
             draftId,
             relayerAccount: this.getRelayerAccount(),
-            ...(evidence?.length ? { evidence } : {})
+            ...(evidence?.length ? { evidence } : {}),
+            ...(draft && this.lookupChosen
+                ? { lookup: lookupDraft(this.lookupSource, this.lookupFields, this.lookupChosen.banner, this.lookupChosen.summary) }
+                : {})
         };
 
         const captureOutput = this.dryRun && !draft && this.policyTest.state.captureNextFormSubmit;
@@ -1096,9 +1138,15 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
         this.screen = 'results';
     }
 
+    private isFormReady(): boolean {
+        return this.dataForm.valid
+            || (this.dataForm.disabled && !this.formRoot?.isEditMode
+                && !!this.formRoot?.model?.hasOnlyReadOnlyDefaults(this.dataForm, true));
+    }
+
     /** Stepper click on 'Validation results': checks again and never submits. */
     public revalidate(): void {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             this.issues = [];
             this.ruleIssues = [];
             this.screen = 'form';
@@ -1126,7 +1174,7 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
 
     /** In Preview an invalid form first asks again which fields its current values need. */
     private async isValidForPreview(refreshed: boolean = false): Promise<boolean> {
-        if (this.dataForm.valid) {
+        if (this.isFormReady()) {
             return true;
         }
         if (!this.previewMode) {
@@ -1139,7 +1187,91 @@ export class RequestDocumentFormComponent implements OnInit, OnDestroy {
             return false;
         }
         this.changeDetectorRef.detectChanges();
-        return this.dataForm.valid;
+        return this.isFormReady();
+    }
+
+    /**
+     * The step exists for a new document only: an edit or a duplicate already has its values.
+     * An autosave or a draft goes straight to the form, and a draft brings its copied fields back read-only.
+     */
+    private initLookup(): void {
+        const lookup = (this.parent as any)?.lookup;
+        if (!lookup?.id || this.edit || this.duplicatedFrom) {
+            return;
+        }
+        this.lookupId = lookup.id;
+        this.lookupBase = this.parent?.presetDocument ?? null;
+        const stored = restoreLookupDraft(((this.parent as any).ref ?? (this.parent as any).getRef?.())?.option?.lookup);
+        if (this.parent.draft && stored) {
+            this.lookupFields = stored.fields;
+            this.lookupChosen = this.chosen(stored.banner, stored.summary);
+            this.lookupSource = ((this.parent as any).ref?.option?.lookup?.dataSource) ?? '';
+        }
+        if (!this.parent.draft && !this.parent.presetDocument && !(this.parent as any).restored) {
+            this.step = 'lookup';
+            this.lookupMode = 'ask';
+        } else {
+            // The step is not shown, but its texts name the stepper and the banner
+            this.policyEngineService
+                .getBlockData(lookup.id, this.policyId, (this.parent as any).savepointIds, { page: 1 })
+                .subscribe((data: any) => {
+                    this.lookupData = data;
+                    if (this.lookupChosen) {
+                        this.lookupChosen = this.chosen(this.lookupChosen.banner, this.lookupChosen.summary);
+                        this.lookupChosen.banner = lookupTexts(data).banner;
+                    }
+                }, () => undefined);
+        }
+    }
+
+    private chosen(banner: string, summary: string) {
+        const texts = lookupTexts(this.lookupData || {});
+        return { banner, summary, tag: texts.tag, change: texts.change };
+    }
+
+    public onLookupLoaded(data: any): void {
+        this.lookupData = data;
+    }
+
+    /** "Create a new …": the normal form, with nothing copied */
+    public onLookupCreateNew(): void {
+        this.clearLookup();
+        this.step = 'fill';
+        this.changeDetectorRef.detectChanges();
+    }
+
+    /** "Use": the mapping fills a new document, and the copied fields stay read-only */
+    public onLookupUse(event: { item: any; data: any }): void {
+        const data = event.data as ILookupData;
+        this.lookupData = data;
+        const mapping = data.mapping || [];
+        this.lookupSource = (data as any).dataSource ?? '';
+        this.lookupFields = mappedFields(mapping);
+        const texts = lookupTexts(data);
+        const summary = bannerSummary(event.item, data.columns, this.lookupFields.length);
+        this.lookupChosen = this.chosen(texts.banner, summary);
+        this.parent.preset(applyMapping(event.item, mapping));
+        this.step = 'fill';
+        this.changeDetectorRef.detectChanges();
+    }
+
+    /**
+     * "Change …" and the first step of the stepper: back to the search when a record was picked (the copied values
+     * wait until another is chosen), to the choice otherwise
+     */
+    public changeLookup(): void {
+        this.screen = 'form';
+        this.step = 'lookup';
+        this.lookupMode = this.lookupChosen || this.lookupFields.length ? 'search' : 'ask';
+        this.changeDetectorRef.detectChanges();
+    }
+
+    private clearLookup(): void {
+        if (this.lookupChosen || this.lookupFields.length) {
+            this.lookupChosen = null;
+            this.lookupFields = [];
+            this.parent.preset(this.lookupBase);
+        }
     }
 
     public showForm(): void {

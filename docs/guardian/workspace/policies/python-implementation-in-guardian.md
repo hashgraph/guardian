@@ -161,15 +161,6 @@ The default mode runs Python code using Pyodide (CPython compiled to WebAssembly
 
 **Configuration:** No env var needed (default), or explicitly set `PYTHON_SANDBOX_MODE=pyodide`
 
-#### Disabled Mode
-
-If you do not run policies with Python calculations, set `PYTHON_SANDBOX_MODE=disabled` to save resources.
-
-* The Pyodide package warmup is skipped at policy-service startup, which avoids its RAM, CPU and network use
-* `PYTHON_SANDBOX_TIMEOUT_MS` is not required
-* Python Custom Logic blocks fail at execution with "Python custom logic is disabled on this instance", and policy validation reports a warning for them
-* JavaScript Custom Logic blocks are not affected
-
 #### Docker Mode (experimental)
 
 Runs Python code in an ephemeral Docker container using native CPython 3.12. Provides OS-level isolation.
@@ -209,6 +200,15 @@ Runs Python code in an ephemeral Docker container using native CPython 3.12. Pro
 {% hint style="warning" %}
 Docker mode requires the Docker daemon to be available. The policy-service needs access to the Docker socket to spawn sandbox containers. For production deployments, consider using a Docker API proxy to restrict operations to sandbox container management only.
 {% endhint %}
+
+#### Disabled Mode
+
+If you do not run policies with Python calculations, set `PYTHON_SANDBOX_MODE=disabled` to save resources.
+
+* The Pyodide package warmup is skipped at policy-service startup, which avoids its RAM, CPU and network use
+* `PYTHON_SANDBOX_TIMEOUT_MS` is not required
+* Python Custom Logic blocks fail at execution with `Python custom logic is disabled on this instance (PYTHON_SANDBOX_MODE=disabled)`, and policy validation reports the same text as a warning, which does not block publishing
+* JavaScript Custom Logic blocks are not affected
 
 ### 6. Sandbox Security
 
@@ -266,7 +266,7 @@ All restrictions above are provided by Docker container isolation:
 | Environment Variable        | Template Value                   | Required                            | Description                                                                                                                                                                                                                       |
 | --------------------------- | -------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PYTHON_SANDBOX_MODE`       | `pyodide`                        | No (defaults to `pyodide` if unset) | Execution mode: `pyodide`, `docker` or `disabled`                                                                                                                                                                                           |
-| `PYTHON_SANDBOX_TIMEOUT_MS` | `120000`                         | Yes                                 | Execution timeout in milliseconds (both modes). Provided by all `configs/.env.*.guardian.system` templates; the policy-service has no in-code fallback, so the variable must be present or block execution will fail immediately. |
+| `PYTHON_SANDBOX_TIMEOUT_MS` | `120000`                         | Yes, unless `PYTHON_SANDBOX_MODE=disabled` | Execution timeout in milliseconds (pyodide and docker modes). Provided by all `configs/.env.*.guardian.system` templates; the policy-service has no in-code fallback, so the variable must be present or block execution will fail immediately. |
 | `PYTHON_SANDBOX_IMAGE`      | `guardian/python-sandbox:latest` | No (Docker mode only)               | Docker sandbox image name                                                                                                                                                                                                         |
 | `PYTHON_SANDBOX_MEMORY`     | `512m`                           | No (Docker mode only)               | Container memory limit (passed to `docker run --memory` and `--memory-swap`). Accepts the same suffix forms as Docker (`b`, `k`, `m`, `g`).                                                                                       |
 | `PYTHON_SANDBOX_CPUS`       | `1.0`                            | No (Docker mode only)               | Container CPU quota (passed to `docker run --cpus`).                                                                                                                                                                              |

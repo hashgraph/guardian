@@ -18,6 +18,10 @@ import { IPolicyCategory, PolicyTemplate } from '../../structures';
 export class PolicySettingsDrawerComponent {
     @Input() visible: boolean = false;
     @Output() visibleChange = new EventEmitter<boolean>();
+    /**
+     * Something was changed here that is saved with the policy and must not wait for the Save of the editor
+     */
+    @Output() saveRequested = new EventEmitter<void>();
 
     @Input() rootType: 'Policy' | 'Module' | 'Tool' = 'Policy';
 
@@ -39,6 +43,7 @@ export class PolicySettingsDrawerComponent {
         { id: 'Groups', label: 'Groups', icon: 'pi pi-sitemap' },
         { id: 'Topics', label: 'Topics', icon: 'pi pi-comments' },
         { id: 'Tokens', label: 'Tokens', icon: 'icon-hbar' },
+        { id: 'DataSources', label: 'Data sources', icon: 'pi pi-database' },
     ];
 
     private readonly moduleSections: { id: string; label: string; icon: string }[] = [

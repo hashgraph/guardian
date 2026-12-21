@@ -26,6 +26,8 @@ Tools and modules both encapsulate reusable policy logic. Tools remain isolated 
 
 Published tools are immutable. Standard Registries can configure only the tool's exposed interfaces.
 
+Data sources, **External table** and **External lookup** are not available in tools. See [External Data Sources](../policies/external-data-sources/README.md).
+
 ### Related
 
 * Reference: [Tools Reference](tools-using-ui.md)

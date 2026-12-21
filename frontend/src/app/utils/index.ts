@@ -7,3 +7,4 @@ export { getUserInitials } from "./user-initials";
 export { shortDid } from "./short-did";
 export { formatBalance } from "./balance";
 export { formatSchemaTemplateBindingLabel } from "./schema-template-label";
+export { isGuardianRequest } from "./guardian-request";

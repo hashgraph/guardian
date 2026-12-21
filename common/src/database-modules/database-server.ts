@@ -5487,6 +5487,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
         const model = await new DataBaseHelper(Policy).findOne(policyId);
         model.config = data.config;
         model.name = data.name;
+        model.policyTag = data.policyTag;
         model.version = data.version;
         model.description = data.description;
         model.topicDescription = data.topicDescription;
@@ -5501,6 +5502,19 @@ export class DatabaseServer extends AbstractDatabaseServer {
         model.policyDocumentation = data.policyDocumentation;
 
         return await new DataBaseHelper(Policy).save(model);
+    }
+
+    /**
+     * Update only the policy documentation entries
+     * Writes the single field, so the policy files (config, hash map) are not read or uploaded again
+     * @param policy
+     * @param policyDocumentation
+     */
+    public static async updatePolicyDocumentation(policy: Policy, policyDocumentation: any[]): Promise<void> {
+        await new DataBaseHelper(Policy).updateManyRaw(
+            { _id: policy._id },
+            { $set: { policyDocumentation, updateDate: new Date() } }
+        );
     }
 
     /**

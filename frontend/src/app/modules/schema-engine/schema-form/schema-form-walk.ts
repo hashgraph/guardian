@@ -15,7 +15,7 @@ export interface IFormTarget {
 /**
  * Walks the controls in document order: every field, then (for arrays) every row, then the
  * nested controls. `requiredUnit` marks the targets that count as one required answer:
- * visible, enabled, required leaves, and a required array as a whole.
+ * visible, enabled, required leaves and arrays, plus required sub-schemas with no required descendants.
  */
 export function walkFields(controls: IFieldControl<any>[] | null | undefined): IFormTarget[] {
     const targets: IFormTarget[] = [];
@@ -52,7 +52,8 @@ function walk(
     insideRequiredArray: boolean,
     ancestorHidden: boolean,
     targets: IFormTarget[]
-): void {
+): boolean {
+    let hasRequiredUnit = false;
     for (const field of controls) {
         const fieldPath = [...path, field.name];
         const fieldLabels = [...labels, fieldLabel(field)];
@@ -62,14 +63,16 @@ function walk(
         const hidden = ancestorHidden || !visible || !!field.control?.disabled;
         const unnamedEmptyTable = !!field.isArray && !field.list?.length && field.previewNamed === false;
         const previewCells = field.previewNamed === false && !field.field?.required;
-        targets.push({
+        const required = !insideRequiredArray && !hidden && !!field.required && !unnamedEmptyTable && !previewCells;
+        const target: IFormTarget = {
             path: fieldPath.join('.'),
             labels: fieldLabels,
             field,
             control: field.control,
-            requiredUnit: !insideRequiredArray && !hidden && !!field.required && isUnit && !unnamedEmptyTable && !previewCells,
+            requiredUnit: required && isUnit,
             hidden
-        });
+        };
+        targets.push(target);
         if (field.isArray) {
             const inside = insideRequiredArray || (!!field.required && visible && enabled && !previewCells);
             (field.list || []).forEach((row, index) => {
@@ -84,10 +87,18 @@ function walk(
                     requiredUnit: false,
                     hidden
                 });
-                walk(row.model?.controls || [], rowPath, rowLabels, inside, hidden, targets);
+                const rowHasRequiredUnit = walk(row.model?.controls || [], rowPath, rowLabels, inside, hidden, targets);
+                hasRequiredUnit ||= rowHasRequiredUnit;
             });
         } else {
-            walk(field.model?.controls || [], fieldPath, fieldLabels, insideRequiredArray, hidden, targets);
+            const childHasRequiredUnit = walk(field.model?.controls || [], fieldPath, fieldLabels, insideRequiredArray, hidden, targets);
+            // A required object with optional children is itself one required answer.
+            if (!isUnit && field.control && !childHasRequiredUnit) {
+                target.requiredUnit = required;
+            }
+            hasRequiredUnit ||= childHasRequiredUnit;
         }
+        hasRequiredUnit ||= target.requiredUnit;
     }
+    return hasRequiredUnit;
 }

@@ -122,6 +122,7 @@ export const entityNames = new Map<PermissionEntities, string>([
     [PermissionEntities.TAG, 'Tag'],
     [PermissionEntities.SYSTEM_SCHEMA, 'System Schema'],
     [PermissionEntities.THEME, 'Theme'],
+    [PermissionEntities.CONNECTIONS, 'Connections'],
     [PermissionEntities.TOKEN, 'Token'],
     [PermissionEntities.TRUST_CHAIN, 'Trust Chain'],
     [PermissionEntities.ROLE, 'Role'],

@@ -16,11 +16,7 @@ Once the entry passes format checks and the farmer (or evidence) confirms it, Gu
 
 With a PPT in hand, cooperatives can show brands and impact investors that promised premiums truly reached their destination and—when applicable—funded shared infrastructure. Farmers gain irrefutable proof of the additional value they’ve earned, and buyers gain a clear, on-chain record that their sustainability or living-income commitments translate into tangible, verified cash or community benefits.
 
- 
-
-**Verified Premium Payments Policy – Description**
-
- 
+### Verified Premium Payments Policy – Description
 
 The Verified Premium Payments Policy certifies that any *additional value*—beyond the base crop price—has reached farmers exactly as promised, whether it is:
 
@@ -30,32 +26,29 @@ The Verified Premium Payments Policy certifies that any *additional value*—bey
 * **Goal** – provide a tamper-evident, on-chain proof that premium funds were delivered and acknowledged, creating transparency for brands, impact investors, and farmer groups.  
 * **Key inputs** – premium type, amount or in-kind value, purpose, payout schedule, farmer or community IDs, supporting description.  
 * **Verification options**  
-     
+
   * **NFC Signature** – the farmer taps an NFC card, cryptographically signing the premium record.  
   * **Evidence Hash** – collector uploads proof (signed receipt, project invoice, asset photo); Guardian stores only the SHA-256 hash.  
 
 * **Outputs**  
-     
+
   * **Premium Record VC** – credential for the submitted premium details.  
   * **Premium Approval VC** – farmer NFC signature *or* hashed evidence confirmation.  
   * **Premium Paid Token (PPT)** – HIP-412 NFT capturing:  
-       
+
     * premium category ("annual\_bonus", "quality\_incentive", "community\_investment"),  
     * payment/evidence hashes,  
     * verification method ("nfc" or "evidence\_hash"),  
     * dual signatures and Hedera timestamp.  
-    
 
 * **Roles & DIDs**  
-     
+
   * **Collector / Cooperative** – records premium payout.  
   * **Farmer** – confirms via NFC card or accepts evidence hash.  
     Both operate with Guardian-issued DIDs and receive role-specific credentials.  
 
-
 * **Compliance & impact** – serves fair-trade/social-premium audit trails, demonstrates delivery of living-income or impact-fund commitments, and underpins outcome-based finance mechanisms.  
 * **Artifacts in repo** – premium_paid.policy is open-sourced under Apache-2.0 for audit and reuse.
-
 
 ## 🏁 Prerequisites
 
@@ -66,4 +59,3 @@ Once the Standard Registry is set up, you can onboard other users (Co-Operative,
 👉 [Learn how to create a Standard Registry](./standard_registry.md)
 👉 [Learn how to create a User](./user.md)
 👉 [Learn how to import a policy](./import_policy.md)
-

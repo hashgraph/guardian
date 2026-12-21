@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { PrivateKey } from '@hiero-ledger/sdk';
 
-import { extraCaCertPath, renderSoloEnv, selectGenesisAccount } from './solo-network.mjs';
+import { extraCaCertPath, removeSoloState, renderSoloEnv, selectGenesisAccount, soloClientEndpoints } from './solo-network.mjs';
 
 const genesisKey = PrivateKey.generateED25519().toStringDer();
 
@@ -27,6 +29,22 @@ describe('selectGenesisAccount', () => {
     it('fails loudly when systemAccounts is missing', () => {
         assert.throws(() => selectGenesisAccount({}), /no genesis account with a private key/);
     });
+});
+
+describe('soloClientEndpoints', () => {
+    for (const [override, inContainer, host] of [
+        [undefined, false, '127.0.0.1'],
+        ['', true, 'host.docker.internal'],
+        ['solo.example', false, 'solo.example'],
+        ['127.0.0.1', true, '127.0.0.1'],
+    ]) {
+        it(`routes consensus and mirror traffic to ${host} ${inContainer ? 'inside' : 'outside'} a container`, () => {
+            assert.deepEqual(soloClientEndpoints(override, inContainer), {
+                network: { [`${host}:35211`]: '0.0.3' },
+                mirrorUrl: `http://${host}:38081`,
+            });
+        });
+    }
 });
 
 describe('renderSoloEnv', () => {
@@ -68,5 +86,61 @@ describe('extraCaCertPath', () => {
 
     it('fails loudly when the file does not exist', () => {
         assert.throws(() => extraCaCertPath({ SOLO_EXTRA_CA_CERT: '/nonexistent/ca.pem' }), /does not exist/);
+    });
+});
+
+describe('removeSoloState', () => {
+    let stateDir;
+
+    function writeState(relativePath, contents = 'contents') {
+        const target = path.join(stateDir, relativePath);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, contents);
+    }
+
+    beforeEach(() => {
+        stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'solo-state-'));
+        writeState('solo.env', "OPERATOR_ID='0.0.1002'");
+        writeState(path.join('home', 'local-config.yaml'), 'clusterRefs: {}');
+        writeState(path.join('home', 'image-cache-warm-up.json'), '{"outcome":"pulled"}');
+        writeState(path.join('home', 'cache', 'images', 'consensus-node.tar'), 'image-bytes');
+        writeState(path.join('home', 'logs', 'solo-log.txt'), 'log line');
+    });
+
+    afterEach(() => {
+        fs.rmSync(stateDir, { recursive: true, force: true });
+    });
+
+    it('keeps the kept paths and their parents and removes the rest', () => {
+        removeSoloState(stateDir, [
+            path.join(stateDir, 'home', 'cache'),
+            path.join(stateDir, 'home', 'image-cache-warm-up.json'),
+        ]);
+
+        assert.equal(fs.readFileSync(path.join(stateDir, 'home', 'cache', 'images', 'consensus-node.tar'), 'utf8'), 'image-bytes');
+        assert.ok(fs.existsSync(path.join(stateDir, 'home', 'image-cache-warm-up.json')));
+        assert.ok(!fs.existsSync(path.join(stateDir, 'solo.env')));
+        assert.ok(!fs.existsSync(path.join(stateDir, 'home', 'local-config.yaml')));
+        assert.ok(!fs.existsSync(path.join(stateDir, 'home', 'logs')));
+    });
+
+    it('removes the whole directory when nothing is kept', () => {
+        removeSoloState(stateDir);
+
+        assert.ok(!fs.existsSync(stateDir));
+    });
+
+    it('removes the whole directory when the kept paths do not exist', () => {
+        removeSoloState(stateDir, [path.join(stateDir, 'home', 'cache-gone')]);
+
+        assert.ok(!fs.existsSync(stateDir));
+    });
+
+    it('does nothing when the state directory is missing', () => {
+        const missing = path.join(stateDir, 'never-created');
+
+        removeSoloState(missing);
+
+        assert.ok(!fs.existsSync(missing));
     });
 });

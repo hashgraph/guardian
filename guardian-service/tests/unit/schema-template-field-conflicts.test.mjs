@@ -284,6 +284,70 @@ describe('fields inside a condition branch behave like any other field', () => {
     });
 });
 
+describe('advisory text in the field diff', () => {
+    const base = { name: 'f', title: 'f', description: 'f', type: 'string', required: false, isArray: false, isRef: false };
+    const withComment = (advisoryText) => ({
+        ...base,
+        comment: JSON.stringify({ term: 'f', '@id': 'https://www.schema.org/text', ...(advisoryText ? { advisoryText } : {}) }),
+    });
+    const advisory = (previous, next) =>
+        buildFieldChangeDetails(previous, next).find((d) => d.label === 'Advisory text');
+
+    it('shows the old and new text when it changes', () => {
+        const detail = advisory(withComment('Old help'), withComment('New help'));
+        assert.deepEqual([detail.before, detail.after], ['Old help', 'New help']);
+    });
+
+    it('shows a removed text as a dash', () => {
+        const detail = advisory(withComment('Old help'), withComment());
+        assert.deepEqual([detail.before, detail.after], ['Old help', '-']);
+    });
+
+    it('reports nothing when a snapshot that only has it in the comment meets the parsed field', () => {
+        const parsed = { ...withComment('Same'), advisoryText: 'Same' };
+        assert.equal(advisory(withComment('Same'), parsed), undefined);
+    });
+});
+
+describe('an updated field always says what changed', () => {
+    const updateFor = (context, name) => buildSchemaTemplateUpdatePreviewFromContext(context).changes
+        .find((c) => c.type === 'FIELD_UPDATE' && c.templateFieldId === `tpl-${name}`);
+
+    it('lists the template\'s own move when a field only shifted position', () => {
+        // A new field inserted ahead of it moves `a` from position 1 to 2 in the template.
+        const context = buildContext({
+            previousFields: [field('p'), field('a')],
+            nextFields: [field('n'), field('p'), field('a')],
+            policyFields: [field('p'), field('a')],
+        });
+        const change = updateFor(context, 'a');
+        assert.ok(change, 'the moved field is still reported');
+        assert.deepEqual(change.details.map((d) => [d.label, d.before, d.after]), [['Order', '1', '2']]);
+    });
+
+    it('falls back to what the template changed when the policy copy already matches', () => {
+        // The template dropped the advisory text, but the policy copy never had it.
+        const context = buildContext({
+            previousFields: [field('a', { advisoryText: 'Old help' })],
+            nextFields: [field('a')],
+            policyFields: [field('a')],
+        });
+        const change = updateFor(context, 'a');
+        assert.ok(change);
+        assert.deepEqual(change.details.map((d) => [d.label, d.before, d.after]), [['Advisory text', 'Old help', '-']]);
+    });
+
+    it('still lists the difference against the policy copy when there is one', () => {
+        const context = buildContext({
+            previousFields: [field('a', { advisoryText: 'Old help' })],
+            nextFields: [field('a')],
+            policyFields: [field('a', { advisoryText: 'Old help' })],
+        });
+        const change = updateFor(context, 'a');
+        assert.deepEqual(change.details.map((d) => [d.label, d.before, d.after]), [['Advisory text', 'Old help', '-']]);
+    });
+});
+
 describe('field type labels in the diff match the schema editor', () => {
     const typeDetail = (previous, next) =>
         buildFieldChangeDetails(previous, next).find((d) => d.label === 'Type');

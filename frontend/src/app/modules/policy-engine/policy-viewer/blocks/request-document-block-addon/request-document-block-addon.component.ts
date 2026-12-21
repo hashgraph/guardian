@@ -6,7 +6,7 @@ import {
     inject,
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
-import { DocumentGenerator, ISchema, IUser, Schema, PolicyStatus } from '@guardian/interfaces';
+import { DocumentGenerator, ISchema, IUser, PresetPath, Schema, PolicyStatus } from '@guardian/interfaces';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
 import { PolicyHelper } from 'src/app/services/policy-helper.service';
 import { ProfileService } from 'src/app/services/profile.service';
@@ -31,9 +31,12 @@ interface IRequestDocumentAddonData {
     hideWhenDiscontinued?: boolean;
     uiClass: string;
     dialogTitle: string;
-    preset: boolean;
+    presetSchema?: any;
     presetFields: any[];
+    presetConditions?: any[];
+    user?: { username?: string, hederaAccountId?: string };
     restoreData: any;
+    lookup?: { id: string };
 }
 
 /**
@@ -66,7 +69,12 @@ export class RequestDocumentBlockAddonComponent
     public needPreset: any;
     public presetDocument: any;
     public presetFields: any;
+    // The user the server checks readonly user presets against (a virtual user in dry run)
+    public presetUser?: { username?: string, hederaAccountId?: string };
     public presetReadonlyFields: any;
+    public presetConditions: any[] | null = null;
+    public presetSource: any = null;
+    public lookup: { id: string } | null = null;
     public dialogLoading: boolean = false;
     public dialogTitle: any;
     public uiClass: any;
@@ -158,6 +166,7 @@ export class RequestDocumentBlockAddonComponent
             const schema = data.schema;
             const active = data.active;
             this.ref = row;
+            this.lookup = data.lookup ?? null;
             this.schema = new Schema(schema);
             this.buttonName = data.buttonName;
             this.hideWhenDiscontinued = !!data.hideWhenDiscontinued;
@@ -167,13 +176,17 @@ export class RequestDocumentBlockAddonComponent
             this.isExist = true;
             this.relayerAccount = !!data.relayerAccount && !this.dryRun;
             this.enableAdditionalData = !!data.enableAdditionalData && !this.dryRun;
-            this.needPreset = data.preset;
+            this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
+            this.presetConditions = (this.needPreset && data.presetConditions) || null;
+            this.presetUser = data.user;
             this.restoreData = data.restoreData;
-            this.presetReadonlyFields = this.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
+            this.presetReadonlyFields = this.needPreset
+                ? this.presetFields.filter((item: any) => item.readonly && item.value)
+                : [];
+            this.presetSource = null;
             if (this.needPreset && row) {
+                this.presetSource = this.getSource(row);
                 this.rowDocument = this.getJson(row, this.presetFields);
                 this.preset(this.rowDocument);
             }
@@ -193,30 +206,21 @@ export class RequestDocumentBlockAddonComponent
         return true;
     }
 
+    private getSource(data: any): any {
+        const subject = data?.document?.credentialSubject;
+        return (Array.isArray(subject) ? subject[0] : subject) || null;
+    }
+
     private getJson(data: any, presetFields: any[]) {
         try {
             if (data) {
-                const json: any = {};
                 let cs: any = {};
                 if (Array.isArray(data.document.credentialSubject)) {
                     cs = data.document.credentialSubject[0];
                 } else {
                     cs = data.document.credentialSubject;
                 }
-                // tslint:disable-next-line:prefer-for-of
-                for (let i = 0; i < presetFields.length; i++) {
-                    const f = presetFields[i];
-                    if (f.value === 'username') {
-                        json[f.name] = this.user.username;
-                        continue;
-                    }
-                    if (f.value === 'hederaAccountId') {
-                        json[f.name] = this.user.hederaAccountId;
-                        continue;
-                    }
-
-                    json[f.name] = cs[f.value];
-                }
+                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.presetUser ?? this.user);
                 return json;
             }
         } catch (error) {

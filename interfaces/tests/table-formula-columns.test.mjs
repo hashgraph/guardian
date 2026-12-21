@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import {
+    getTableFormulaEntryLeaves,
     getTableFormulaNumbers,
     getTableFormulaScalar,
+    getTableFormulaSources,
+    getTableFormulaValueByPath,
+    pickTableFormulaEntries,
+    pickTableFormulaEntryLeaves,
     resolveTableFormulaColumn,
+    resolveTableFormulaEntries,
     TABLE_FORMULA_MAX_ROWS
 } from '../dist/helpers/table-field-core.js';
 
@@ -102,6 +108,153 @@ describe('Table columns in General formulas', () => {
                 /Table column "Year" has 3 rows; General formulas are limited to 2/
             );
             assert.equal(TABLE_FORMULA_MAX_ROWS, 10000);
+        });
+    });
+
+    describe('table of one entry', () => {
+        const valueTable = (values) => declaredTable({
+            columnKeys: ['value'],
+            columnNames: ['Value'],
+            rows: values.map((value) => ({ value }))
+        });
+
+        it('keeps the joined column of one level of repeat exactly as before', () => {
+            const value = [JSON.stringify(valueTable(['10', '20'])), undefined, valueTable(['30'])];
+
+            const column = resolveTableFormulaEntries(value, 'value');
+
+            assert.deepEqual(resolveTableFormulaColumn(value, 'value'), {
+                key: 'value',
+                name: 'Value',
+                values: ['10', '20', '30']
+            });
+            assert.deepEqual(column?.values, ['10', '20', '30']);
+            assert.deepEqual(column?.entries, [
+                { values: ['10', '20'] },
+                { values: [] },
+                { values: ['30'] }
+            ]);
+        });
+
+        it('keeps a table outside a repeat as one entry', () => {
+            const column = resolveTableFormulaEntries(valueTable(['10', '20']), 'value');
+
+            assert.deepEqual(column?.values, ['10', '20']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1]), ['10', '20']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [-1]), ['10', '20']);
+            assert.equal(pickTableFormulaEntries(column.entries, [2]), null);
+        });
+
+        it('picks an entry like At: 1-based, negative from the end, no entry gives null', () => {
+            const column = resolveTableFormulaEntries([
+                valueTable(['10', '20', '30']),
+                valueTable(['1', '2']),
+                valueTable(['5'])
+            ], 'value');
+
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1]), ['10', '20', '30']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [2]), ['1', '2']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [-1]), ['5']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [-3]), ['10', '20', '30']);
+            assert.equal(pickTableFormulaEntries(column.entries, [0]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [4]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [-4]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [1.5]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [Number.NaN]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [1, 1]), null);
+        });
+
+        it('names the tables an entry pick takes, in form order, as the leaves of the entry tree', () => {
+            const column = resolveTableFormulaEntries([
+                [valueTable(['1']), valueTable(['2', '3'])],
+                [valueTable(['4'])]
+            ], 'value');
+            const leaves = getTableFormulaEntryLeaves(column.entries);
+
+            assert.deepEqual(leaves.map((leaf) => leaf.values), [['1'], ['2', '3'], ['4']]);
+            assert.deepEqual(pickTableFormulaEntryLeaves(column.entries, [1]), [leaves[0], leaves[1]]);
+            assert.equal(pickTableFormulaEntryLeaves(column.entries, [1, 2])[0], leaves[1]);
+            assert.equal(pickTableFormulaEntryLeaves(column.entries, [3]), null);
+        });
+
+        it('keeps the place of an entry without a table, so later entries do not shift', () => {
+            const column = resolveTableFormulaEntries([valueTable(['1', '2', '3']), undefined], 'value');
+
+            assert.deepEqual(column?.values, ['1', '2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1]), ['1', '2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [2]), []);
+            assert.equal(pickTableFormulaEntries(column.entries, [3]), null);
+        });
+
+        it('reads tables two levels deep: joined in form order, one number per level', () => {
+            const value = [
+                [valueTable(['1']), valueTable(['2', '3'])],
+                [JSON.stringify(valueTable(['4'])), undefined]
+            ];
+
+            const column = resolveTableFormulaEntries(value, 'value');
+
+            assert.deepEqual(resolveTableFormulaColumn(value, 'value')?.values, ['1', '2', '3', '4']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1, 2]), ['2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1]), ['1', '2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [2]), ['4']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [2, 2]), []);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [-1, 1]), ['4']);
+            assert.equal(pickTableFormulaEntries(column.entries, [1, 3]), null);
+            assert.equal(pickTableFormulaEntries(column.entries, [1, 2, 1]), null);
+        });
+
+        it('applies the row limit to tables at any depth', () => {
+            assert.throws(
+                () => resolveTableFormulaEntries([[valueTable(['1', '2'])], [valueTable(['3'])]], 'value', undefined, 2),
+                /Table column "Value" has 3 rows; General formulas are limited to 2/
+            );
+        });
+
+        it('reads a table path through entries that miss an object in the middle, keeping every place', () => {
+            const tableA = valueTable(['1', '2', '3']);
+            const document = {
+                entries: [
+                    { params: { dataParameterQ: { valueAppliedFor: tableA } } },
+                    { params: {} },
+                    {},
+                    { params: { dataParameterQ: null } }
+                ]
+            };
+
+            const value = getTableFormulaValueByPath(document, 'entries.params.dataParameterQ.valueAppliedFor');
+            const column = resolveTableFormulaEntries(value, 'value');
+
+            assert.deepEqual(value, [tableA, undefined, undefined, undefined]);
+            assert.deepEqual(column?.values, ['1', '2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [1]), ['1', '2', '3']);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [2]), []);
+            assert.deepEqual(pickTableFormulaEntries(column.entries, [4]), []);
+            assert.equal(pickTableFormulaEntries(column.entries, [5]), null);
+        });
+
+        it('reads a table path two levels deep when an inner entry misses its object', () => {
+            const document = {
+                outer: [
+                    { inner: [{ q: { table: 'A' } }, { other: 1 }] },
+                    { noInner: true },
+                    { inner: [] }
+                ]
+            };
+
+            assert.deepEqual(getTableFormulaValueByPath(document, 'outer.inner.q.table'), [
+                ['A', undefined],
+                undefined,
+                []
+            ]);
+            assert.equal(getTableFormulaValueByPath(null, 'outer.inner'), undefined);
+            assert.equal(getTableFormulaValueByPath({ a: 'text' }, 'a.b'), undefined);
+        });
+
+        it('lists every table under a value at any depth in form order', () => {
+            assert.deepEqual(getTableFormulaSources('a'), ['a']);
+            assert.deepEqual(getTableFormulaSources(['a', 'b']), ['a', 'b']);
+            assert.deepEqual(getTableFormulaSources([['a', 'b'], ['c'], 'd']), ['a', 'b', 'c', 'd']);
         });
     });
 

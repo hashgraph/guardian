@@ -48,6 +48,7 @@
     "shapefile": "^0.6.6",
     "textarea-caret": "^3.1.0",
     "to-px": "^1.1.0",
+    "tslib": "^2.3.0",
     "zone.js": "~0.16.2"
   },
   "devDependencies": {
@@ -85,5 +86,5 @@
     "test": "ng test",
     "watch": "ng build --watch --configuration development --output-path ../www-data"
   },
-  "version": "3.8.0-rc"
+  "version": "3.8.0"
 }

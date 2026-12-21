@@ -1,10 +1,9 @@
 <ng-template #stepList>
-  @for (step of steps; track step.blockId) {
+  @for (step of visibleSteps; track step.blockId) {
     @let state = getState(step);
     <div
       class="step-item"
       [class.active]="state === 'active'"
-      [class.passed]="step.level <= 1 && state === 'passed'"
       [class.reach]="state === 'reach'"
       [class.locked]="step.level <= 1 && state === 'locked'"
       [class.sub-step]="step.level > 1"
@@ -21,12 +20,6 @@
       <span class="step-indicator">
         @if (step.level <= 1) {
           @switch (state) {
-            @case ('passed') {
-              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-                <circle cx="10" cy="10" r="8.5" class="ring" />
-                <path d="M6.5 10.3l2.5 2.5 4.5-5" class="mark" />
-              </svg>
-            }
             @case ('locked') {
               <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
                 <circle cx="10" cy="10" r="8.5" class="ring dashed" />
@@ -55,13 +48,6 @@
   <div class="nav-legend">
     <span>
       <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" class="ico">
-        <circle cx="10" cy="10" r="8.5" class="ring" />
-        <path d="M6.5 10.3l2.5 2.5 4.5-5" class="mark" />
-      </svg>
-      Earlier
-    </span>
-    <span>
-      <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" class="ico">
         <circle cx="10" cy="10" r="7" class="track" />
         <path d="M10 3a7 7 0 017 7" class="arc" />
       </svg>
@@ -82,7 +68,6 @@
   <nav class="progress-rail" aria-label="Policy navigation">
     <div class="nav-head">
       <span class="nav-title">Workflow</span>
-      <button type="button" class="nav-hide" (click)="toggleHidden()">Hide menu</button>
     </div>
     <div class="nav-list">
       <ng-container [ngTemplateOutlet]="stepList"></ng-container>

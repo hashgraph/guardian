@@ -38,3 +38,4 @@ export * from './encrypt-utils.js';
 export * from './table-file-ids.js';
 export * from './table-csv.js';
 export * from './mock-types.js';
+export * from './private-address.js';

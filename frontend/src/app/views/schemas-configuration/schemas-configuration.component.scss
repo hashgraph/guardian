@@ -1,9 +1,12 @@
 @use '../../modules/schema-engine/doc-chrome' as chrome;
+/* Same width cap for the template name and the schema name in the top bar */
+$sc-name-max-width: 240px;
 $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 @import '../../modules/formulas/formula-type';
 
 
 :host {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -32,9 +35,20 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     color: var(--guardian-font-color, #23252E);
 }
 
+.sc-restore-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--guardian-background);
+}
+
 /* ── Top nav ── */
 .sc-topnav {
     height: 64px;
+    box-sizing: border-box;
     background: var(--guardian-background, #fff);
     border-bottom: 1px solid var(--guardian-border-color, #E1E7EF);
     display: flex;
@@ -43,6 +57,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     gap: 12px;
     flex-shrink: 0;
     z-index: 10;
+    container-type: inline-size;
 }
 
 .st-applied-template-banner {
@@ -317,14 +332,23 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     }
 }
 
+.sc-crumb-template {
+    max-width: $sc-name-max-width;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .sc-breadcrumb-sep {
+    flex-shrink: 0;
     font-size: 11px;
 }
 
 .sc-crumb-current {
     color: var(--guardian-font-color, #23252E);
     font-weight: 500;
-    max-width: 320px;
+    max-width: $sc-name-max-width;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -338,7 +362,8 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     /* Pulls the identity block to the configurator's 6px spacing on both sides */
     margin: 0 -6px;
     padding: 0 10px;
-    min-width: 0;
+    flex: 0 1 auto;
+    min-width: 150px;
     max-width: 480px;
     border: 1px solid transparent;
     border-radius: var(--sc-radius-sm);
@@ -370,6 +395,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 }
 
 .sc-identity-name {
+    max-width: $sc-name-max-width;
     font-size: 14px;
     font-weight: 600;
     color: var(--guardian-font-color, #23252E);
@@ -434,6 +460,48 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
         color: var(--sc-status-muted-color);
         background: color-mix(in srgb, var(--sc-status-muted-color) 14%, transparent);
     }
+}
+
+.sc-status-badge--menu {
+    cursor: pointer;
+    gap: 6px;
+
+    .sc-status-badge-caret { font-size: 10px; }
+
+    &:hover { filter: brightness(0.95); }
+}
+
+.sc-more-menu {
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+}
+
+.sc-more-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    margin: 2px 4px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--guardian-font-color, #23252E);
+    cursor: pointer;
+    user-select: none;
+
+    i { font-size: 14px; color: var(--guardian-font-color-secondary, #848FA9); }
+
+    &:hover:not(.disabled) {
+        background: var(--guardian-hover, #F0F3FC);
+        border-color: var(--guardian-border-color, #E1E7EF);
+    }
+
+    &.disabled { opacity: 0.45; cursor: default; }
+
+    &--publish,
+    &--publish i { color: var(--sc-status-published-color, #19BE47); }
 }
 
 .sc-topnav > .schema-featured-icon {
@@ -793,6 +861,11 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
         background: var(--guardian-background, #fff);
         color: var(--guardian-font-color, #23252E);
         box-shadow: var(--sc-elevation);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
     }
 }
 
@@ -2453,7 +2526,9 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 .sc-preview {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    // Bounded by the canvas, so the viewport below is the scroller and the rail can stick in it
+    height: 100%;
+    min-height: 0;
 
     &--hidden { display: none; }
 }
@@ -2481,6 +2556,7 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
 
 .sc-preview-viewport {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -2491,6 +2567,12 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     ::ng-deep app-schema-form-root {
         display: block;
         width: 100%;
+    }
+
+    // The document view's frame would show rounded corners against the bar above and the canvas edge
+    ::ng-deep app-schema-form-nav.sf-framed {
+        border-width: 0;
+        border-radius: 0;
     }
 }
 
@@ -2716,6 +2798,10 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     white-space: pre-wrap;
 }
 
+.sc-rp-advisory {
+    font-style: italic;
+}
+
 .sc-rp-color {
     display: flex;
     align-items: center;
@@ -2892,6 +2978,17 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     transition: background 0.12s;
 
     &:hover { background: var(--guardian-grey-background, #F9FAFC); }
+
+    /* Info icon takes the same box as the checkbox so the text lines up with the other rows */
+    > .pi {
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        text-align: center;
+        font-size: 16px;
+        color: var(--guardian-font-color-secondary, #848FA9);
+    }
 }
 
 .sc-check-desc {
@@ -4371,9 +4468,34 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 14px;
+    line-height: 14px;
     font-size: 11px;
     font-weight: 500;
     color: var(--guardian-font-color-secondary, #848FA9);
+}
+
+.sc-default-read-only-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 90px;
+    height: 14px;
+    margin-left: auto;
+}
+
+.sc-default-read-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 14px;
+    margin-left: auto;
+    margin-right: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--guardian-font-color-secondary, #848FA9);
+    cursor: pointer;
 }
 
 .sc-fv-label-text {
@@ -5288,5 +5410,138 @@ $sc-accent: var(--guardian-schema-accent, var(--color-primary, #4169E2));
     .p-tooltip-text {
         white-space: normal;
         word-break: break-word;
+    }
+}
+
+/* ── Top bar: same look as the policy configurator toolbar ── */
+.sc-topnav {
+    --sc-tb-border: var(--guardian-border-color, #E1E7EF);
+    --sc-tb-active: var(--color-primary, #4169E2);
+
+    .sc-back-crumb {
+        border-radius: 8px;
+    }
+
+    .sc-nav-tabs {
+        align-items: center;
+        gap: 2px;
+        height: 36px;
+        padding: 3px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        background: var(--guardian-grey-background, #F1F3F9);
+        border: 1px solid var(--sc-tb-border);
+    }
+
+    .sc-nav-tab {
+        height: 28px;
+        padding: 0 16px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 500;
+
+        &.active {
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    .sc-btn,
+    .sc-btn-save-all,
+    .sc-validation-errors {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border: 1px solid var(--sc-tb-border);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--sc-tb-active);
+        font-size: 13px;
+        font-weight: 400;
+        transition: background 0.15s ease, border-color 0.15s ease;
+
+        i { font-size: 18px; }
+    }
+
+    .sc-btn:hover:not(:disabled),
+    .sc-btn-save-all:hover:not(:disabled) {
+        background: var(--guardian-hover, #F0F3FC);
+        filter: none;
+    }
+
+    .sc-btn:disabled,
+    .sc-btn-save-all:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .sc-btn-save-all {
+        &.dirty,
+        &.clean,
+        &.invalid {
+            background: transparent;
+            color: var(--sc-tb-active);
+        }
+    }
+
+    .sc-btn-icon {
+        justify-content: center;
+        width: 40px;
+        padding: 0;
+        cursor: pointer;
+        user-select: none;
+
+        i { font-size: 18px; }
+    }
+
+    .sc-validation-errors {
+        height: 36px;
+        padding: 0 12px;
+        gap: 5px;
+        color: color-mix(in srgb, var(--color-accent-red-1, #FF432A) 82%, #000);
+        background: var(--guardian-failure-background, #FFEAEA);
+        border-color: var(--color-accent-red-1, #FF432A);
+        font-size: 13px;
+        font-weight: 500;
+
+        i { font-size: 18px; }
+    }
+
+    .sc-save-indicator {
+        height: 36px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        font-size: 13px;
+
+        i { font-size: 18px; }
+    }
+}
+
+/* Responsive top bar: two steps, applied to the schema editor only (the template editor bar has few elements) */
+@container (max-width: 1300px) {
+    .sc-topnav:not(.sc-topnav--template) {
+        .sc-lbl,
+        .sc-ind-lbl--ok,
+        .sc-crumb-link:not(.sc-crumb-template),
+        > .schema-featured-icon { display: none; }
+
+        .sc-crumb-template { max-width: 150px; }
+    }
+}
+
+@container (max-width: 900px) {
+    .sc-topnav:not(.sc-topnav--template) {
+        .sc-save-lbl,
+        .sc-status-badge span,
+        .sc-identity-caret { display: none; }
+
+        .sc-crumb-template { max-width: 90px; }
+        .sc-identity { min-width: 90px; }
+        .sc-identity-name { max-width: 130px; }
+        .sc-nav-tab { padding: 0 10px; }
+        .sc-nav-actions { gap: 6px; }
     }
 }

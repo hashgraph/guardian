@@ -192,6 +192,20 @@ export class PolicyEngine extends NatsService {
     }
 
     /**
+     * Save only the API documentation entries of a policy
+     * @param policyId
+     * @param entries
+     * @param owner
+     */
+    public async savePolicyDocumentation(
+        policyId: string,
+        entries: any[],
+        owner: IOwner
+    ): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.SAVE_POLICY_DOCUMENTATION, { policyId, entries, owner });
+    }
+
+    /**
      * Publish policy
      * @param model
      * @param owner
@@ -307,6 +321,16 @@ export class PolicyEngine extends NatsService {
         policyId?: string
     ): Promise<PolicyValidationDTO> {
         return await this.sendMessage(PolicyEngineEvents.VALIDATE_POLICIES, { model, owner, policyId });
+    }
+
+    /**
+     * Sends a request of an unsaved data source through the server (Try it)
+     * @param owner
+     * @param policyId
+     * @param body
+     */
+    public async tryDataSource(owner: IOwner, policyId: string, body: any): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.TRY_DATA_SOURCE, { owner, policyId, ...body });
     }
 
     /**

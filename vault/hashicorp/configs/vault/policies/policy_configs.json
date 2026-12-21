@@ -46,5 +46,29 @@
     "policies": [
       "vault/hashicorp/configs/vault/policies/policies/apikey_ipfs_emptyenv_policy"
     ]
+  },
+  {
+    "policy_name": "apikey_connections",
+    "policies": [
+      "vault/hashicorp/configs/vault/policies/policies/apikey_connections_policy"
+    ]
+  },
+  {
+    "policy_name": "apikey_connections_emptyenv",
+    "policies": [
+      "vault/hashicorp/configs/vault/policies/policies/apikey_connections_emptyenv_policy"
+    ]
+  },
+  {
+    "policy_name": "apikey_connections_readonly",
+    "policies": [
+      "vault/hashicorp/configs/vault/policies/policies/apikey_connections_readonly_policy"
+    ]
+  },
+  {
+    "policy_name": "apikey_connections_readonly_emptyenv",
+    "policies": [
+      "vault/hashicorp/configs/vault/policies/policies/apikey_connections_readonly_emptyenv_policy"
+    ]
   }
 ]

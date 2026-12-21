@@ -1,6 +1,6 @@
 # Guardian
 
-[![Apache 2.0 License](https://img.shields.io/hexpm/l/apa)](LICENSE) ![Build results](https://github.com/hashgraph/guardian/actions/workflows/main.yml/badge.svg?branch=main) ![GitHub package.json version (branch)](https://img.shields.io/github/package-json/v/hashgraph/guardian/master/guardian-service?label=version) [![Discord chat](https://img.shields.io/discord/373889138199494658)](https://discord.com/channels/373889138199494658/898264469786988545) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/9216/badge)](https://www.bestpractices.dev/projects/9216)
+[![Apache 2.0 License](https://img.shields.io/hexpm/l/apa)](LICENSE) ![Build results](https://github.com/hashgraph/guardian/actions/workflows/component-tests.yml/badge.svg?branch=main) ![GitHub package.json version (branch)](https://img.shields.io/github/package-json/v/hashgraph/guardian/master/guardian-service?label=version) [![Discord chat](https://img.shields.io/discord/373889138199494658)](https://discord.com/channels/373889138199494658/898264469786988545) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/9216/badge)](https://www.bestpractices.dev/projects/9216)
 
 ## Overview
 
@@ -69,8 +69,8 @@ To get a local copy up and running quickly, follow the steps below. Please refer
 2. **[Docker](https://www.docker.com/)** – one-command build & run (recommended)
 3. **[MongoDB v6](https://www.mongodb.com/)**, **[Node.js v24.15+](https://nodejs.org/en/download)**, and **[NATS 2.9.25](https://nats.io/)** – auto-provisioned when using Docker Compose
 4. **[IPFS storage](https://docs.ipfs.tech/concepts/what-is-ipfs/)** (choose one):
-   - **[Filebase account](https://filebase.com/)** – S3-compatible IPFS pinning
-   - Local IPFS node (e.g., **[Kubo](https://github.com/ipfs/kubo)**) – auto-provisioned when using Docker Compose
+   - Local IPFS node (e.g., **[Kubo](https://github.com/ipfs/kubo)**) – the default, auto-provisioned when using Docker Compose
+   - **[Filebase account](https://filebase.com/)** – optional, S3-compatible IPFS pinning
 5. **[Valkey](https://valkey.io)** – in-memory cache & message broker (auto-provisioned by the Docker stack)
 
 When building the reference implementation, you can [manually build every component](#manual-installation) or run a single command with Docker.
@@ -276,26 +276,26 @@ Alternatively, you can create a single key pair and, instead of adding the publi
 
 #### 4. Now, we have these options to setup IPFS storage
 
-- Local IPFS node
-- Filebase bucket
+- Local IPFS node (default)
+- Filebase bucket (optional)
 
-##### 4.1 Setting up Local IPFS node
+##### 4.1 Setting up Local IPFS node (default)
 
-- Install and configure an IPFS node (e.g., [Kubo](https://github.com/ipfs/kubo))
-- Setup the IPFS local node configuring the variables in the file `./configs/.env.develop.guardian.system` file:
+- With Docker Compose, the local node runs as the `ipfs-node` service and the configuration files already point to it, so nothing needs to be installed. Without Docker Compose, install and configure an IPFS node (e.g., [Kubo](https://github.com/ipfs/kubo))
+- The IPFS local node is configured by the variables in the file `./configs/.env.<environment>.guardian.system`:
 
    ```text
-   IPFS_NODE_ADDRESS="..." # Default IPFS_NODE_ADDRESS="http://localhost:5001"
-   IPFS_PUBLIC_GATEWAY='...' # Default IPFS_PUBLIC_GATEWAY='https://localhost:8080/ipfs/{cid}'
+   IPFS_NODE_ADDRESS="..." # Default IPFS_NODE_ADDRESS="http://ipfs-node:5001"
+   IPFS_PUBLIC_GATEWAY='...' # Default IPFS_PUBLIC_GATEWAY='http://ipfs-node:8080/ipfs/{cid}'
    IPFS_PROVIDER="local"
    ```
 
-##### 4.2 Setting up IPFS Filebase Bucket
+##### 4.2 Setting up IPFS Filebase Bucket (optional)
 
-To configure the Filebase IPFS provider, set the following variables in the file *`./configs/.env.<environment>.guardian.system`*
+To upload to Filebase instead of the local node, set the following variables in the file *`./configs/.env.<environment>.guardian.system`*
 
    ```text
-   IPFS_STORAGE_API_KEY="Generated Firebase Bucket Token"
+   IPFS_STORAGE_API_KEY="Generated Filebase Bucket Token"
    IPFS_PROVIDER="filebase"
    ```
 

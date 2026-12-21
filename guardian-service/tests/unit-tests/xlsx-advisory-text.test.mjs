@@ -30,7 +30,7 @@ async function read(workbook) {
 }
 
 describe('Advisory Text workbook column', () => {
-    it('exports the last column and keeps multiline plain text through import', async () => {
+    it('exports the column after links and keeps multiline plain text through import', async () => {
         const text = 'Use Project Hub\n<b>Plain text</b>';
         const { workbook, worksheet, table } = exportSheet(text);
         assert.equal(table.getCol(Dictionary.ADVISORY_TEXT), table.getCol(Dictionary.REPEATABLE_LINKS) + 1);
@@ -60,8 +60,6 @@ describe('Advisory Text workbook column', () => {
     });
     const excluded = [
         { label: 'Help Text', field: { type: 'null' } },
-        { label: 'Sub-Schema', field: { type: '#InlineAdvisoryChild', customType: 'subSchema', isRef: true, conditions: [],
-            fields: [{ name: 'inner', title: 'Inner', description: 'Inner', type: 'string', required: false, isArray: false, isRef: false }] } },
         { label: 'Auto-Calculate visibility', field: { type: 'number', autocalculate: true, expression: '1 + 1' } },
         { label: 'legacy Auto-Calculate type', field: { type: 'number', expression: '1 + 1' }, legacy: true },
     ];
@@ -76,6 +74,14 @@ describe('Advisory Text workbook column', () => {
             assert.ok(imported, 'the excluded field still imports');
             assert.equal(Object.hasOwn(imported, 'advisoryText'), false);
             assert.equal(imported.advisoryText, undefined);
+        });
+    }
+
+    for (const isArray of [false, true]) {
+        it(`retains guidance on a ${isArray ? 'repeatable ' : ''}Sub-Schema row`, async () => {
+            const { workbook } = exportSheet('Sub-schema guidance', { type: '#InlineAdvisoryChild', customType: 'subSchema', isRef: true, isArray, conditions: [],
+                fields: [{ name: 'inner', title: 'Inner', description: 'Inner', type: 'string', required: false, isArray: false, isRef: false }] });
+            assert.equal((await read(workbook)).advisoryText, 'Sub-schema guidance');
         });
     }
 

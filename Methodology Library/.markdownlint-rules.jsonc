@@ -1,0 +1,15 @@
+// markdownlint rules for the Methodology Library, shared by .markdownlint-cli2.jsonc (check)
+// and utils/methodology-library/lint-markdown-fix.markdownlint-cli2.jsonc (fix).
+{
+  "default": true,
+  // Code blocks keep a readable indentation when tabs are replaced.
+  "MD010": { "spaces_per_tab": 4 },
+  // Markdown is not hard-wrapped in this repository (AGENTS.md).
+  "MD013": false,
+  // Methodology guides repeat section names (e.g. "Roles") under different parents.
+  "MD024": { "siblings_only": true },
+  // Sized screenshots (<img width>) and <br> inside table cells are intentional.
+  "MD033": false,
+  // Pipe alignment in table sources has no effect on the rendered table.
+  "MD060": false
+}

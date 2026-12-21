@@ -276,6 +276,27 @@ describe('DatabaseServer', function () {
 		});
 	});
 
+	describe('updatePolicyConfig Method', function () {
+		afterEach(() => {
+			sinon.restore();
+		});
+
+		it('stores the policy tag edited in Policy Details', async function () {
+			const stored = {id: 'p1', name: 'Verra project registration', policyTag: 'Old_tag', config: {}};
+			sinon.stub(DataBaseHelper.prototype, 'findOne').resolves(stored);
+			const save = sinon.stub(DataBaseHelper.prototype, 'save').resolvesArg(0);
+
+			const result = await DatabaseServer.updatePolicyConfig('p1', {
+				name: 'Verra project registration',
+				policyTag: 'New_tag',
+				config: {}
+			});
+
+			assert.equal(result.policyTag, 'New_tag');
+			assert.equal(save.firstCall.args[0].policyTag, 'New_tag');
+		});
+	});
+
 	describe('Active virtual user pointer (dry-run)', function () {
 		let findOneStub;
 		let saveStub;

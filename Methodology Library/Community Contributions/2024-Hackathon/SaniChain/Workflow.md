@@ -1,6 +1,7 @@
 # Workflow Description
 
 ## Project Boundary
+
 <img width="1516" alt="SaniChain - Project Boundary" src="https://github.com/guizostudios/SaniChain/assets/97633823/0f71f056-e592-4eb7-ac4d-9c95d333619a">
 
 The SaniChain project encompasses the entire lifecycle of a meal, from ingredient sourcing and preparation to consumption and waste management. It involves various stakeholders, including:
@@ -13,6 +14,7 @@ The SaniChain project encompasses the entire lifecycle of a meal, from ingredien
 **End Users:** Purchase tokenized carbon credits and redeem them for restaurant discounts.
 
 ## Workflow
+
 <img width="1544" alt="SaniChain - Workflow" src="https://github.com/guizostudios/SaniChain/assets/97633823/131630e1-f0de-4088-8f50-027eae3f10b4">
 
 The SaniChain workflow can be divided into two main phases: Project Development & Verification and Carbon Credit Generation & Utilization.
@@ -35,12 +37,13 @@ The SaniChain workflow can be divided into two main phases: Project Development 
 **Coupon Selection and Use:** End users select the desired restaurant and utilize their discount coupons.
 **Token Retirement:** Upon coupon redemption, the corresponding carbon credits are retired, ensuring they are not double-counted.
 
-## Additional Features:
+## Additional Features
+
 **Food Waste Management:** The workflow emphasizes responsible food waste management through recycling and composting.
 **Nutritional Analysis:** SaniChain provides nutritional information about menu items, empowering users to make informed choices.
 **CO2 Capture:** The platform promotes carbon capture technologies to further offset emissions.
 
-## Benefits:
+## Benefits
 
 * Promotes healthy eating habits.
 * Encourages restaurants to adopt sustainable practices.

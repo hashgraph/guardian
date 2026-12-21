@@ -162,17 +162,22 @@ describe('Schema template artifact column layout', () => {
             'Key', 'Description', 'Type', 'Required Field', 'Visibility', 'Parameter',
             'Allow Multiple Answers', 'Updatable Field', 'Private Field',
             'Default Value', 'Suggest Value', 'Test Value', 'IWA Property',
-            'Repeatable Links', 'Advisory Text'
+            'Repeatable Links', 'Advisory Text', 'Read-only Default'
         ]);
         assert.deepEqual(sheet.getCell('N6').style, sheet.getCell('M6').style);
         assert.deepEqual(sheet.getCell('O6').style, sheet.getCell('M6').style);
+        assert.deepEqual(sheet.getCell('P6').style, sheet.getCell('M6').style);
+        assert.equal(sheet.getColumn('P').width, 25);
+        assert.equal(sheet.getColumn('K').width, 15);
         for (let row = 7; row <= 46; row++) {
             assert.deepEqual(sheet.getCell(row, 14).style, sheet.getCell(row, 13).style);
             assert.deepEqual(sheet.getCell(row, 15).style, sheet.getCell(row, 13).style);
             assert.equal(sheet.getCell(row, 14).value, null);
             assert.equal(sheet.getCell(row, 15).value, null);
+            assert.deepEqual(sheet.getCell(row, 16).style, sheet.getCell(row, 13).style);
+            assert.equal(sheet.getCell(row, 16).value, null);
         }
-        assert.ok(sheet.model.merges.includes('A1:O1'));
+        assert.ok(sheet.model.merges.includes('A1:P1'));
     });
 
     it('documents every field column in the README, in the same order', async () => {
@@ -180,22 +185,22 @@ describe('Schema template artifact column layout', () => {
         await workbook.xlsx.readFile(TEMPLATE);
         const readme = workbook.getWorksheet('README');
         const names = [];
-        for (let row = 21; row <= 35; row++) {
+        for (let row = 21; row <= 36; row++) {
             names.push(String(readme.getCell(row, 1).value));
         }
         assert.deepEqual(names, [
             'Key', 'Description', 'Type', 'Required Field', 'Visibility', 'Parameter',
             'Allow Multiple Answers', 'Updatable Field', 'Private Field',
             'Default Value', 'Suggest Value', 'Test Value', 'IWA Property',
-            'Repeatable Links', 'Advisory Text'
+            'Repeatable Links', 'Advisory Text', 'Read-only Default'
         ]);
     });
 
-    it('marks Repeatable Links and Advisory Text as optional in the README', async () => {
+    it('marks Repeatable Links, Advisory Text and Read-only Default as optional in the README', async () => {
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.readFile(TEMPLATE);
         const readme = workbook.getWorksheet('README');
-        for (const row of [34, 35]) {
+        for (const row of [34, 35, 36]) {
             const cell = readme.getCell(row, 3);
             assert.equal(cell.value, 'Optional', `Required column, row ${row}`);
             assert.deepEqual(cell.style, readme.getCell('C33').style, `Required column style, row ${row}`);
