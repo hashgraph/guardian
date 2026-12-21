@@ -60,7 +60,7 @@
     "@types/glob": "^8.1.0",
     "@types/js-yaml": "4.0.9",
     "@types/mark.js": "8.11.12",
-    "@types/node": "24.13.2",
+    "@types/node": "24.19.5",
     "@types/pako": "2.0.4",
     "@types/papaparse": "5.5.3",
     "@types/textarea-caret": "3.0.4",
