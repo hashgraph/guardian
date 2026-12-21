@@ -411,6 +411,7 @@ export async function createSchema(
     }
     validateSchemaFieldKeys(newSchema);
     validateSchemaDependencies(newSchema);
+    SchemaHelper.validateReadOnlyDefaults(newSchema);
 
     delete newSchema.id;
     delete newSchema._id;

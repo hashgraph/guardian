@@ -4,7 +4,7 @@ import { xlsxToBoolean, xlsxToEntity, xlsxToFont, xlsxToPresetArray, xlsxToPrese
 import { Table } from './models/table.js';
 import * as mathjs from 'mathjs';
 import { XlsxSchemaConditions } from './models/schema-condition.js';
-import { isAncestorType, isRelationType, ISchemaArrayDependency, IwaVersion, ModelHelper, relationParent, SchemaCategory, SchemaEntity, SchemaField, SchemaHelper } from '@guardian/interfaces';
+import { isAncestorType, isRelationType, ISchemaArrayDependency, IwaVersion, ModelHelper, relationParent, SchemaCategory, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper } from '@guardian/interfaces';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { XlsxResult } from './models/xlsx-result.js';
 import { XlsxEnum } from './models/xlsx-enum.js';
@@ -24,6 +24,8 @@ interface ICondition {
     invert?: boolean;
     comparator?: 'contains';
 }
+
+class UnsupportedReadOnlyDefaultError extends Error {}
 
 export class XlsxToJson {
     // Sub-schema display name, kept off field.property so it doesn't collide with the IWA property path.
@@ -88,9 +90,12 @@ export class XlsxToJson {
 
             return xlsxResult;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError && !preview) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
-                text: 'Failed to parse file.',
+                text: error instanceof UnsupportedReadOnlyDefaultError ? error.message : 'Failed to parse file.',
                 message: error?.toString()
             }, null);
             xlsxResult.clear();
@@ -495,6 +500,7 @@ export class XlsxToJson {
 
             // Create schemas for inline sub-schema fields
             const seenSchemaNames = new Map<string, SchemaField[]>();
+            const inlineSchemas = new Map<string, XlsxSchema>();
             const createInlineSchemas = (schemaFields: SchemaField[]) => {
                 for (const field of schemaFields) {
                     if (field.isRef && field.customType === 'subSchema') {
@@ -517,6 +523,7 @@ export class XlsxToJson {
                             syntheticSchema.name = name;
                             syntheticSchema.update(childFields, [], new XlsxExpressions());
                             xlsxResult.addInlineSchema(syntheticSchema, worksheet.name);
+                            inlineSchemas.set(name, syntheticSchema);
                             if (childFields.length) {
                                 createInlineSchemas(childFields);
                             }
@@ -621,11 +628,20 @@ export class XlsxToJson {
                     isUpdatable: false,
                 });
             }
-            const conditions = conditionCache.map(c => c.toJson());
+            const allConditions = conditionCache.map(c => c.toJson());
+            XlsxToJson.markRepeatableConditions(allConditions, fields, arrayDependencies);
+            const conditions = XlsxToJson.moveInlineConditions(
+                allConditions,
+                fields,
+                inlineSchemas
+            );
             schema.schema.arrayDependencies = arrayDependencies;
             schema.update(fields, conditions, expressions);
             return schema;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse sheet.',
@@ -823,15 +839,41 @@ export class XlsxToJson {
                 );
 
                 if (table.hasCol(Dictionary.DEFAULT)) {
-                    const defaultValue = worksheet
-                        .getCell(table.getCol(Dictionary.DEFAULT), row)
-                        .getValue<any>();
+                    const lockCol = table.getCol(Dictionary.READ_ONLY_DEFAULT);
+                    const readOnlyDefault = table.hasCol(Dictionary.READ_ONLY_DEFAULT)
+                        && !SchemaHelper.isDefaultReadOnlySystemField(field)
+                        && xlsxToBoolean(worksheet.getValue<string>(lockCol, row));
+                    const defaultCell = worksheet.getCell(table.getCol(Dictionary.DEFAULT), row);
+                    const defaultValue = readOnlyDefault ? defaultCell.getValue<any>(true) : defaultCell.getValue<any>();
                     field.default = field.isArray && !field.isRef
                         ? xlsxToPresetArray(field, defaultValue)?.map(parseType)
                         : parseType(xlsxToPresetValue(field, defaultValue));
                     XlsxToJson.checkGeoPreset(
                         worksheet, table, field, Dictionary.DEFAULT, defaultValue, field.default, row, xlsxResult
                     );
+                    if (readOnlyDefault) {
+                        const hasDefault = SchemaHelper.hasVisibleDefault({ default: defaultValue });
+                        if (hasDefault && (SchemaHelper.isUnsupportedDefaultReadOnlyType(field)
+                            || (field.isRef && SchemaHelper.hasVisibleDefault(field)))) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": Read-only Default is not supported for this field type.`
+                            );
+                        }
+                        const parsed = field.default;
+                        if (hasDefault && (field.type === 'number' || field.type === 'integer')
+                            && (Array.isArray(parsed) ? parsed.some(value => value === '') : parsed === '')) {
+                            throw new UnsupportedReadOnlyDefaultError(
+                                `Field "${field.name}": the Read-only Default does not match the field's format.`
+                            );
+                        }
+                        if (hasDefault && SchemaHelper.isDefaultReadOnly({ ...field, defaultReadOnly: true })) {
+                            field.defaultReadOnly = true;
+                        } else {
+                            const message = 'Read-only Default is ignored without a saved Default or for an unsupported field type.';
+                            xlsxResult.addError({ type: 'warning', text: message, message,
+                                worksheet: worksheet.name, row, col: lockCol, cell: worksheet.getPath(lockCol, row) }, field);
+                        }
+                    }
                 }
 
                 if (table.hasCol(Dictionary.SUGGEST)) {
@@ -849,6 +891,9 @@ export class XlsxToJson {
 
             return field;
         } catch (error) {
+            if (error instanceof UnsupportedReadOnlyDefaultError) {
+                throw error;
+            }
             xlsxResult.addError({
                 type: 'error',
                 text: 'Failed to parse field.',
@@ -1241,15 +1286,6 @@ export class XlsxToJson {
             }
 
             if (fieldType.name === 'Help Text') {
-                const format = worksheet
-                    .getCell(table.getCol(Dictionary.QUESTION), row)
-                    .getFont();
-                const font = xlsxToFont(format);
-                field.font = font;
-                field.textBold = font.bold;
-                field.textColor = font.color;
-                field.textSize = font.size;
-
                 if (field.required === true) {
                     xlsxResult.addError({
                         type: 'error',
@@ -1268,7 +1304,7 @@ export class XlsxToJson {
                     type: 'error',
                     text: `Auto-Calculate field is missing an expression.`,
                     message: `Row ${row}: Auto-Calculate field "${field.description}" has no expression in the Parameter column. `
-                        + `Enter a math expression referencing other field cells, e.g. "G6 + G7".`,
+                        + `Enter an expression that uses the keys of other fields, e.g. "fieldA + fieldB".`,
                     worksheet: worksheet.name,
                     cell: worksheet.getPath(table.getCol(Dictionary.PARAMETER), row),
                     row,
@@ -1287,6 +1323,7 @@ export class XlsxToJson {
                     const font = xlsxToFont(param);
                     field.font = font;
                     field.textBold = font.bold;
+                    field.textItalic = font.italic;
                     field.textColor = font.color;
                     field.textSize = font.size;
                 }
@@ -1425,6 +1462,173 @@ export class XlsxToJson {
                 col: table.getCol(Dictionary.VISIBILITY),
             }, field);
             return;
+        }
+    }
+
+    /**
+     * The conditions of an inline sub-schema are written on its nested rows, so the sheet read
+     * gives them back as root conditions with paths like `box.kind`. A condition whose trigger
+     * and targets all sit inside one inline sub-schema belongs to that sub-schema: it is moved
+     * there with paths relative to it. A condition that also touches the root, or another
+     * sub-schema, stays at the root.
+     * @returns the conditions that stay at the root
+     */
+    private static moveInlineConditions(
+        conditions: SchemaCondition[],
+        fields: SchemaField[],
+        inlineSchemas: Map<string, XlsxSchema>
+    ): SchemaCondition[] {
+        const remaining: SchemaCondition[] = [];
+        const moved = new Map<XlsxSchema, { condition: SchemaCondition; key: string }[]>();
+        for (const condition of conditions) {
+            const home = XlsxToJson.inlineHome(condition, fields);
+            const name = home && (XlsxToJson.subSchemaNames.get(home.field) || home.field.description);
+            const owner = name ? inlineSchemas.get(name) : undefined;
+            if (!home || !owner) {
+                remaining.push(condition);
+                continue;
+            }
+            const relative = XlsxToJson.relativeCondition(condition, home.prefix.length);
+            const key = XlsxToJson.conditionKey(relative);
+            const list = moved.get(owner) || [];
+            if (!list.some(item => item.key === key)) {
+                list.push({ condition: relative, key });
+            }
+            moved.set(owner, list);
+        }
+        for (const [owner, list] of moved) {
+            const own = list.map(item => item.condition);
+            owner.update(owner.schema.fields, own, owner.expressions || new XlsxExpressions());
+        }
+        return remaining;
+    }
+
+    /**
+     * The inline sub-schema that holds a whole condition, or null when the condition touches
+     * anything outside one sub-schema.
+     */
+    private static inlineHome(
+        condition: SchemaCondition,
+        fields: SchemaField[]
+    ): { prefix: string[]; field: SchemaField } | null {
+        if (condition.thenFields?.length || condition.elseFields?.length) {
+            return null;
+        }
+        const triggers: any[] = SchemaHelper.getConditionTriggerPredicates(condition.ifCondition);
+        const targets = [...(condition.thenTargets || []), ...(condition.elseTargets || [])];
+        if (!triggers.length || !targets.length) {
+            return null;
+        }
+        // The sub-schema that holds the whole condition is the deepest one that contains the
+        // trigger and every target, however deep each of them sits inside it.
+        const paths: string[][] = [];
+        for (const trigger of triggers) {
+            if (!Array.isArray(trigger?.fieldPath) || trigger.fieldPath.length < 2) {
+                return null;
+            }
+            paths.push(trigger.fieldPath);
+        }
+        for (const target of targets) {
+            if (!Array.isArray(target.fieldPath) || target.fieldPath.length < 2) {
+                return null;
+            }
+            paths.push(target.fieldPath);
+        }
+        let prefix: string[] = paths[0].slice(0, -1);
+        for (const path of paths) {
+            const parent = path.slice(0, -1);
+            let length = 0;
+            while (length < prefix.length && length < parent.length && prefix[length] === parent[length]) {
+                length++;
+            }
+            prefix = prefix.slice(0, length);
+        }
+        if (!prefix.length) {
+            return null;
+        }
+        let level = fields;
+        let hop: SchemaField | undefined;
+        for (const name of prefix) {
+            hop = level.find(field => field.name === name);
+            if (!hop?.isRef || hop.customType !== 'subSchema') {
+                return null;
+            }
+            level = hop.fields || [];
+        }
+        return hop ? { prefix, field: hop } : null;
+    }
+
+    /**
+     * The same condition with its paths made relative to a sub-schema `cut` segments deep. A
+     * target directly in the sub-schema becomes one of its fields.
+     */
+    private static relativeCondition(condition: SchemaCondition, cut: number): SchemaCondition {
+        const predicate = (item: any): any => {
+            const { fieldPath, ...rest } = item;
+            return fieldPath.length - cut > 1 ? { ...rest, fieldPath: fieldPath.slice(cut) } : rest;
+        };
+        const ic: any = condition.ifCondition;
+        const ifCondition = Array.isArray(ic?.AND) ? { AND: ic.AND.map(predicate) }
+            : Array.isArray(ic?.OR) ? { OR: ic.OR.map(predicate) }
+                : predicate(ic);
+        const split = (targets: any[] | undefined) => {
+            const fieldsOut: SchemaField[] = [];
+            const targetsOut: { field: SchemaField; fieldPath: string[] }[] = [];
+            for (const target of targets || []) {
+                const rest = target.fieldPath.slice(cut);
+                if (rest.length === 1) {
+                    fieldsOut.push(target.field);
+                } else {
+                    targetsOut.push({ ...target, fieldPath: rest });
+                }
+            }
+            return { fieldsOut, targetsOut };
+        };
+        const thenPart = split(condition.thenTargets);
+        const elsePart = split(condition.elseTargets);
+        return {
+            ifCondition,
+            thenFields: thenPart.fieldsOut,
+            elseFields: elsePart.fieldsOut,
+            ...(thenPart.targetsOut.length ? { thenTargets: thenPart.targetsOut } : {}),
+            ...(elsePart.targetsOut.length ? { elseTargets: elsePart.targetsOut } : {}),
+        } as SchemaCondition;
+    }
+
+    private static conditionKey(condition: SchemaCondition): string {
+        const predicate = (p: any) => [p.field?.name, p.fieldPath, p.fieldValue, p.comparator];
+        const ic: any = condition.ifCondition;
+        return JSON.stringify([
+            Array.isArray(ic?.AND) ? ['AND', ic.AND.map(predicate)] : Array.isArray(ic?.OR) ? ['OR', ic.OR.map(predicate)] : predicate(ic),
+            condition.thenFields?.map(f => f.name), condition.elseFields?.map(f => f.name),
+            condition.thenTargets?.map(t => t.fieldPath), condition.elseTargets?.map(t => t.fieldPath),
+        ]);
+    }
+
+    /**
+     * A formula cannot say "each" for a path through a repeatable sub-schema, so a condition
+     * read from the sheet without a comparator on such a path means each. The `contains`
+     * formula is read as `contains` already. A condition whose trigger and target arrays are
+     * tied by a repeatable link is decided entry by entry and keeps no comparator.
+     */
+    private static markRepeatableConditions(
+        conditions: SchemaCondition[],
+        fields: SchemaField[],
+        arrayDependencies: ISchemaArrayDependency[]
+    ): void {
+        for (const condition of conditions) {
+            const targetArrays = [...(condition?.thenTargets ?? []), ...(condition?.elseTargets ?? [])]
+                .flatMap(target => SchemaHelper.getConditionPathArrays(fields, target.fieldPath ?? []));
+            for (const predicate of SchemaHelper.getConditionTriggerPredicates(condition?.ifCondition)) {
+                const path = (predicate as any)?.fieldPath;
+                if ((predicate as any)?.comparator || !Array.isArray(path) || path.length < 2) {
+                    continue;
+                }
+                const triggerArrays = SchemaHelper.getConditionPathArrays(fields, path);
+                if (triggerArrays.length && !SchemaHelper.isLinkedArrayPair(arrayDependencies, triggerArrays, targetArrays)) {
+                    (predicate as any).comparator = 'equals';
+                }
+            }
         }
     }
 

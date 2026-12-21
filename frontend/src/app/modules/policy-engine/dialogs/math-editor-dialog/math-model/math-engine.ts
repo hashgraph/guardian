@@ -107,6 +107,7 @@ export class MathEngine {
         list.set('LookupMin', new FieldLink('LookupMin'));
         list.set('LookupMax', new FieldLink('LookupMax'));
         list.set('EqualString', new FieldLink('EqualString'));
+        list.set('TableAt', new FieldLink('TableAt'));
 
         // Variables
         for (const page of this.variables.pages) {

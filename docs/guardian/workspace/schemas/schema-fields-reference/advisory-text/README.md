@@ -18,7 +18,7 @@ Advisory text keeps the guidance on the field itself. The author writes it once 
 #### How it works
 
 * The author turns on **Advisory text** in the field settings of the schema editor and writes the hint. It is optional.
-* In the form, the hint appears as small text under the field label, above the input. It is always visible.
+* In the form, the hint appears as small italic text under the field label, above the input. It is always visible. While you write it, the **Advisory text** box in the field settings of the schema editor also shows the text in italics.
 * For a field with **Allow multiple answers**, the hint is shown once, under the field label, not at each input of the list.
 * The hint belongs to the schema. It is saved and published with the schema, and documents created from the form do not contain it.
 * Advisory text is also available in Excel, in an optional **Advisory Text** column.
@@ -26,7 +26,7 @@ Advisory text keeps the guidance on the field itself. The author writes it once 
 #### Key distinctions
 
 * **Advisory text is guidance, not a value.** It does not change validation or what is saved in the document.
-* **Most input fields support it.** It is not available for Help Text, sub-schema and auto-calculated fields.
+* **Most input fields support it.** It is not available for Help Text and auto-calculated fields. For a sub-schema (single or repeatable), the hint is shown once, under the sub-schema title.
 
 #### Related
 

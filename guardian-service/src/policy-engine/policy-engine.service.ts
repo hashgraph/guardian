@@ -63,8 +63,11 @@ import {
     MintTransactionStatus,
     TokenType,
     IPolicyDocumentationEntry,
-    POLICY_ALIAS_REGEX
+    WorkerTaskType
 } from '@guardian/interfaces';
+import { Workers } from '@guardian/common/helpers/workers';
+import { tryDataSource } from './try-data-source.js';
+import { connectionsForPreview } from '../helpers/import-helpers/policy/policy-import-connections.js';
 import { AccountId, PrivateKey } from '@hiero-ledger/sdk';
 import { NatsConnection } from 'nats';
 import { createHash } from 'node:crypto';
@@ -86,35 +89,8 @@ import { getFormulaWarnings } from '../helpers/import-helpers/schema/schema-form
 import { PolicyCommentsUtils } from './policy-comments-utils.js';
 import { getRemoteRequestDocument, getRemoteRequests, getRemoteRequestsCount } from './helpers/remote-requests.js';
 import { PersistStepPayload, RecordPersistService } from './helpers/record-persist.service.js';
-
-/**
- * Build technical and DMRV URLs for user-configured documentation entries.
- * Called on policy save to enrich entries with generated URLs.
- */
-function buildDocumentationUrls(
-    policyId: string,
-    entries: IPolicyDocumentationEntry[]
-): IPolicyDocumentationEntry[] {
-    if (!Array.isArray(entries)) {
-        return [];
-    }
-    return entries.map((entry) => {
-        const tag = entry.target;
-        const alias = entry.alias;
-        if (!alias || !POLICY_ALIAS_REGEX.test(alias)) {
-            throw new Error(
-                `Invalid alias "${alias}" — only lowercase letters, digits, hyphens; segments separated by '/'.`
-            );
-        }
-        const technicalUrl = `/api/v1/policies/${policyId}/tag/${tag}/blocks`;
-        const dmrvUrl = `/api/v1/dmrv/${policyId}/${alias}`;
-        return {
-            ...entry,
-            url: technicalUrl,
-            dmrvUrl,
-        };
-    });
-}
+import { buildDocumentationUrls } from './helpers/build-documentation-urls.js';
+import { preparePolicyDocumentation } from './helpers/prepare-policy-documentation.js';
 
 /**
  * PolicyEngineChannel
@@ -219,7 +195,7 @@ export class PolicyEngineService {
             return;
         }
 
-        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user);
+        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user, PolicyComponentsUtils.GetDryRunId(policy));
 
         let userGroup = userGroups.find(g => g.active !== false);
         if (!userGroup) {
@@ -1004,34 +980,56 @@ export class PolicyEngineService {
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA,
             async (msg: any) => {
+                const strict = msg.strict === true && !msg.syncEvents;
                 try {
                     const { data } = msg;
                     const policy = await DatabaseServer.getPolicyByTag(data?.policyTag);
-                    if (policy) {
-                        const policyId = policy.id.toString();
-                        new GuardiansService().sendPolicyMessage(PolicyEvents.MRV_DATA, policyId, {
-                            policyId,
-                            data: msg
-                        });
+                    if (!policy) {
+                        return strict
+                            ? new MessageError('Policy not found', 404)
+                            : new MessageResponse(true);
                     }
-                    return new MessageResponse(true);
+                    const policyId = policy.id.toString();
+                    const pending = new GuardiansService().sendPolicyMessage<{ retrying?: boolean }>(
+                        PolicyEvents.MRV_DATA, policyId, { policyId, data: msg }, 100000, strict
+                    );
+                    if (!strict) {
+                        pending.catch((error) => logger.error(error, ['GUARDIAN_SERVICE'], null));
+                        return new MessageResponse(true);
+                    }
+                    const result = await pending;
+                    if (result === null) {
+                        return new MessageError('Policy is not running', 503);
+                    }
+                    return new MessageResponse(result?.retrying === true ? { retrying: true } : true);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], null);
-                    return new MessageError(error, error.code);
+                    return new MessageError(error, strict && error.code === 'REQUEST_TIMEOUT' ? 504 : error.code);
                 }
             });
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA_CUSTOM,
             async (msg: any) => {
+                const strict = msg.strict === true && !msg.syncEvents;
                 try {
-                    new GuardiansService().sendPolicyMessage(PolicyEvents.MRV_DATA_CUSTOM, msg.policyId, {
-                        policyId: msg.policyId,
-                        data: msg
-                    });
-                    return new MessageResponse(true);
+                    if (strict && !await DatabaseServer.getPolicyById(msg.policyId)) {
+                        return new MessageError('Policy not found', 404);
+                    }
+                    const pending = new GuardiansService().sendPolicyMessage<{ retrying?: boolean }>(
+                        PolicyEvents.MRV_DATA_CUSTOM, msg.policyId, { policyId: msg.policyId, data: msg }, 100000, strict
+                    );
+                    if (!strict) {
+                        pending.catch((error) => logger.error(error, ['GUARDIAN_SERVICE'], null));
+                        return new MessageResponse(true);
+                    }
+                    const result = await pending;
+                    if (result === null) {
+                        return new MessageError('Policy is not running', 503);
+                    }
+                    return new MessageResponse(result?.retrying === true ? { retrying: true } : true);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], null);
-                    return new MessageError(error, error.code);
+                    return new MessageError(error, strict && error.code === 'REQUEST_TIMEOUT' ? 504 : error.code);
                 }
             });
 
@@ -1555,6 +1553,28 @@ export class PolicyEngineService {
                 }
             });
 
+        this.channel.getMessages<any, any>(PolicyEngineEvents.SAVE_POLICY_DOCUMENTATION,
+            async (msg: { policyId: string, entries: IPolicyDocumentationEntry[], owner: IOwner }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { policyId, entries, owner } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    await this.policyEngine.accessPolicy(policy, owner, 'update');
+
+                    const prepared = preparePolicyDocumentation(policy, entries);
+                    await DatabaseServer.updatePolicyDocumentation(policy, prepared);
+
+                    await logger.info(
+                        `Policy documentation updated (${prepared.length} entries, status ${policy.status})`,
+                        ['GUARDIAN_SERVICE'],
+                        owner?.id
+                    );
+                    return new MessageResponse({ id: policy.id, status: policy.status, policyDocumentation: prepared });
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    return new MessageError(error);
+                }
+            });
+
         this.channel.getMessages<any, any>(PolicyEngineEvents.PUBLISH_POLICIES,
             async (msg: {
                 policyId: string,
@@ -1846,6 +1866,23 @@ export class PolicyEngineService {
                     return new MessageError(error);
                 }
             });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.TRY_DATA_SOURCE,
+            async (msg: any): Promise<IMessageResponse<any>> => {
+                try {
+                    return new MessageResponse(await tryDataSource(msg, {
+                        getPolicy: (policyId) => DatabaseServer.getPolicyById(policyId),
+                        access: (policy, owner) => this.policyEngine.accessPolicy(policy, owner, 'update'),
+                        send: (task) => new Workers().addNonRetryableTask({
+                            type: WorkerTaskType.HTTP_REQUEST,
+                            data: { payload: task }
+                        }, { priority: 10 })
+                    }));
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    return new MessageError(error);
+                }
+            });
         //#endregion
 
         //#region Export endpoints
@@ -1929,6 +1966,7 @@ export class PolicyEngineService {
                     const filters = await this.policyEngine.addAccessFilters({ hash }, owner);
                     const similarPolicies = await DatabaseServer.getListOfPolicies(filters);
                     (policyToImport as any).similar = similarPolicies;
+                    (policyToImport as any).connections = await connectionsForPreview(policyToImport.policy?.config);
                     return new MessageResponse(policyToImport);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2086,6 +2124,7 @@ export class PolicyEngineService {
                     const similarPolicies = await DatabaseServer.getListOfPolicies(filters);
                     policyToImport.similar = similarPolicies;
                     policyToImport.withRecords = !!policyToImport.policy.autoRecordSteps;
+                    policyToImport.connections = await connectionsForPreview(policyToImport.policy?.config);
                     return new MessageResponse(policyToImport);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -4544,7 +4583,7 @@ export class PolicyEngineService {
                         }
                     }
 
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']
@@ -5257,7 +5296,7 @@ export class PolicyEngineService {
                     await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
 
                     const items: any = [];
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']

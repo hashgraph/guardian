@@ -23,10 +23,13 @@ import {
     ModuleStatus,
     Schema,
     SchemaCategory,
+    SchemaEntity,
+    DefaultFieldDictionary,
     SchemaField,
     SchemaHelper,
     SchemaNode,
     SchemaStatus,
+    SchemaReferenceValidationRequest,
     TopicType,
     IwaVersion,
     resolveIwaVersion
@@ -49,10 +52,12 @@ import {
     updateToolConfig,
     readSchemaTemplateXlsx
 } from '../helpers/import-helpers/index.js'
+import { getPublishedTopics } from '../helpers/import-helpers/schema/schema-publish-helper.js';
+import { checkSchemaReferences } from '../helpers/import-helpers/schema/schema-reference-validation.js';
 import { validateSchemaDependencies } from '../helpers/import-helpers/schema/schema-dependency-validator.js';
 import { validateSchemaFieldKeys } from '../helpers/import-helpers/schema/schema-field-key-validator.js';
 import { getFormulaWarnings, validateFormulaLinksForReplace } from '../helpers/import-helpers/schema/schema-formula-validator.js';
-import { PolicyEngine } from '../policy-engine/policy-engine.js';
+import { PolicyAccessCode, PolicyEngine } from '../policy-engine/policy-engine.js';
 import { getPageOptions } from './helpers/index.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -100,10 +105,14 @@ function arrayDependencyComparableHash(dependency: any): string {
     return SchemaHelper.stableStringify(dependency);
 }
 
+/**
+ * Flattens a field tree. Children are included only for template fields, because the
+ * children of a custom field belong to the schema it references.
+ */
 function flattenFields(fields: SchemaField[], result: SchemaField[] = []): SchemaField[] {
     for (const field of fields || []) {
         result.push(field);
-        if (Array.isArray(field.fields)) {
+        if (field.templateFieldId && Array.isArray(field.fields)) {
             flattenFields(field.fields, result);
         }
     }
@@ -119,11 +128,16 @@ function getFieldConfig(schemaConfig: ISchemaTemplateSchemaConfig, field: Schema
 }
 
 function isTemplateFieldLocked(schemaConfig: ISchemaTemplateSchemaConfig, field: SchemaField): boolean {
-    if (!field.templateFieldId) {
+    if (!field.templateFieldId || FIELD_LOCK_IGNORED_NAMES.has(field.name)) {
         return false;
     }
     return getFieldConfig(schemaConfig, field)?.locked !== false;
 }
+
+// System fields (DefaultFieldDictionary) are owned by the schema editor, which rebuilds them on every save, so they are never template-locked.
+const FIELD_LOCK_IGNORED_NAMES = new Set(
+    DefaultFieldDictionary.getDefaultFields(SchemaEntity.VC).map((field: SchemaField) => field.name)
+);
 
 const FIELD_HASH_IGNORED_KEYS = new Set(['path', 'fullPath', 'fullType', 'arrayLvl', 'errors', 'order', 'conditionUserOrdered']);
 
@@ -574,6 +588,48 @@ async function resolveTemplateSchemaContext(item: ISchema, owner: IOwner): Promi
  * Connect to the message broker methods of working with schemas.
  */
 export async function schemaAPI(logger: PinoLogger): Promise<void> {
+    ApiResponse(MessageAPI.VALIDATE_SCHEMA_REFERENCES,
+        async (msg: { request: SchemaReferenceValidationRequest; owner: IOwner; category?: 'system' | 'regular' }) => {
+            try {
+                const { request, owner, category } = msg;
+                const scope: FilterObject<SchemaCollection> = category === 'system'
+                    ? { category: SchemaCategory.SYSTEM }
+                    : category === 'regular' ? { category: { $ne: SchemaCategory.SYSTEM } } : {};
+                const findings = await checkSchemaReferences(request, owner, {
+                    findSchemasByIds: ids => DatabaseServer.getSchemas({ ...scope, id: { $in: ids } }),
+                    findDraftParents: async iris => {
+                        const filter = { ...scope, defs: { $in: iris }, status: { $ne: SchemaStatus.PUBLISHED } };
+                        const [own, system] = await Promise.all([
+                            DatabaseServer.getSchemas({ ...filter, owner: owner.owner }),
+                            DatabaseServer.getSchemas({ ...filter, system: true })
+                        ]);
+                        return [...new Map([...own, ...system].map(schema => [schema.id, schema])).values()];
+                    },
+                    canAccessPolicy: async policyId => await new PolicyEngine(logger).accessPolicyCode(
+                        await DatabaseServer.getPolicyById(policyId), owner) === PolicyAccessCode.AVAILABLE,
+                    findPackage: async input => {
+                        const item = 'policyId' in input
+                            ? await DatabaseServer.getPolicyById(input.policyId)
+                            : await DatabaseServer.getToolById(input.toolId);
+                        if (!item?.topicId || item.owner !== owner.owner) {
+                            throw new Error('Policy or tool not found.');
+                        }
+                        return {
+                            topicId: item.topicId,
+                            schemas: await DatabaseServer.getSchemas({ topicId: item.topicId })
+                        };
+                    },
+                    findPackageChildren: async (iris, topicId) => DatabaseServer.getSchemas({
+                        iri: { $in: iris },
+                        topicId: { $in: await getPublishedTopics(topicId) }
+                    })
+                });
+                return new MessageResponse(findings);
+            } catch (error) {
+                return new MessageError(error);
+            }
+        });
+
     /**
      * Create schema
      *
@@ -678,6 +734,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 }
                 validateSchemaFieldKeys(next);
                 validateSchemaDependencies(next);
+                SchemaHelper.validateReadOnlyDefaults(next);
                 await resolveTemplateSchemaContext(next, owner);
                 prepareSchemaTemplateMetadata(next, previous);
                 await validateTemplateSchemaUpdate(row, next);
@@ -2533,6 +2590,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.active = false;
                 schemaObject.category = SchemaCategory.SYSTEM;
                 schemaObject.readonly = false;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
                 return new MessageResponse(result);
             } catch (error) {
@@ -2822,6 +2880,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.system = false;
                 schemaObject.owner = owner.owner;
                 schemaObject.creator = owner.creator;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const topic = await DatabaseServer.getTopicByType(schemaObject.owner, TopicType.UserTopic);
                 schemaObject.topicId = topic.topicId;
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
@@ -3123,9 +3182,9 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
         });
 
     /**
-     * Check for schemas dublicates
+     * Check for schemas duplicates
      */
-    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUBLICATES,
+    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUPLICATES,
         async (msg: {
             schemaNames: string[];
             schemas?: ISchema[];

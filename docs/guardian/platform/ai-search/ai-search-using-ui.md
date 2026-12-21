@@ -14,6 +14,8 @@ Several new fields have been incorporated into policy formulation to enhance AI 
 8. Mitigation Activity Type
 9. Sub Type
 
+In the **Categorization** section of the policy properties, the clear icon (×) of the **Sectoral scope**, **Project Scale** and **Applied Technology Type** dropdowns removes the selected value.
+
 <figure><img src="../../../.gitbook/assets/image (411).png" alt=""><figcaption></figcaption></figure>
 
 ## 2. .env file parameters

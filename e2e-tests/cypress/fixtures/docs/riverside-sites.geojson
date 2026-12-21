@@ -1,0 +1,123 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "North ridge"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -9.2,
+              38.7
+            ],
+            [
+              -9.15,
+              38.7
+            ],
+            [
+              -9.15,
+              38.74
+            ],
+            [
+              -9.2,
+              38.74
+            ],
+            [
+              -9.2,
+              38.7
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "River bend"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -9.11,
+              38.71
+            ],
+            [
+              -9.05,
+              38.71
+            ],
+            [
+              -9.05,
+              38.76
+            ],
+            [
+              -9.11,
+              38.76
+            ],
+            [
+              -9.11,
+              38.71
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "South slope"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -9.19,
+              38.78
+            ],
+            [
+              -9.13,
+              38.78
+            ],
+            [
+              -9.13,
+              38.83
+            ],
+            [
+              -9.19,
+              38.83
+            ],
+            [
+              -9.19,
+              38.78
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Access road"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -9.22,
+            38.69
+          ],
+          [
+            -9.05,
+            38.84
+          ]
+        ]
+      }
+    }
+  ]
+}

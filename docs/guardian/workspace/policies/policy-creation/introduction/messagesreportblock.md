@@ -2,7 +2,9 @@
 
 ## 1. messagesReportBlock:
 
-This Block allows to create report based on the inter-referenced messages.
+This Block allows to create report based on the inter-referenced messages. The report is the trust chain of the target document.
+
+The block also works on a policy in dry-run mode: the report is then built from the documents, topics, schemas, users and tokens created by the dry run.
 
 ![image1.png](<../../../../../.gitbook/assets/0 (7).png>)
 
@@ -76,7 +78,13 @@ Or used in conjunctions with other blocks (e.g. with grid)
 
 ![image3.png](<../../../../../.gitbook/assets/2 (3) (1).png>)
 
+When the block is used stand-alone, enter the hash or the Hedera message ID of a document in the **Hash or message ID** field and click **Search**. While the report is calculated, the block shows **Building the trust chain**; you can leave the page and come back later. If the report fails, the block shows **The report could not be built** and a **Search again** button. If no policy message references the document, the block shows **No events found**.
+
+Once the report is built, the toolbar shows the **Selected document** with a copy button, a **Clear** button that resets the report, a legend of the **Relationship** and **Selected** links, and the **Simplified** and **Advanced** buttons that switch the display mode.
+
 ### **2.1 Display** **Modes**
+
+**Simplified** is the default display mode.
 
 #### **2.1.1 Simplified** – folds all messages for a policy into a single ‘swim lane’.
 
@@ -94,11 +102,11 @@ Or used in conjunctions with other blocks (e.g. with grid)
 
 #### **2.1.3 Display layout**
 
-* Left-side panel shows hierarchical catalog of Header topics.
+* Left-side panel (**Message catalog**) shows hierarchical catalog of Header topics.
 
 ![image6.png](<../../../../../.gitbook/assets/5 (6) (1).png>)
 
-* Central area shows the timeline of the events as they have been recorded (in messages) in the specific topics
+* Central area (**Policy events**) shows the timeline of the events as they have been recorded (in messages) in the specific topics. Each event is a card, placed in the lane of its topic and in the column of its **Consensus time**; a document card shows a status chip (**Revoked**, **Failed**, **Suspended** or **Resumed**) when the document has one of these statuses. Lines link the related events. Clicking a card highlights the card, the events it refers to and the events that refer to it, and dims the others.
 
 ![image5.png](<../../../../../.gitbook/assets/4 (5) (1).png>)
 

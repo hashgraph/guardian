@@ -27,6 +27,8 @@
 
 ![image11.png](<../../../../.gitbook/assets/5 (14).png>)
 
+To save resources, a discontinued policy does not keep running. Its process is stopped when the policy is discontinued and every time guardian-service starts. The next request to the policy, from the UI, the API or a DMRV call, starts it again, which can take about a minute. After a period without requests (15 minutes by default, set with [`POLICY_DISCONTINUED_IDLE_MS`](../../../../developer-tools-and-resources/dev-environments-and-faqs/setting-up-environment-parameters.md)) it stops again. The policies list shows the state with an icon next to the status, whose tooltip reads *Stopped – starts automatically when opened and may take a minute.* or *Running – stops automatically after a period of inactivity.* If the policy cannot be started, the request fails with `Policy is discontinued and could not be started`.
+
 6. When a policy has been discontinued users can migrate data to another (currently active) policy
 
 ![image6.png](<../../../../.gitbook/assets/6 (13).png>)

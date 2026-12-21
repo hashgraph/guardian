@@ -1785,6 +1785,21 @@
             display: flex;
         }
 
+        .theme-rule-syntax-prev {
+            width: 32px;
+            height: 18px;
+            box-sizing: border-box;
+            margin: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-rule-syntax-swatch {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+        }
+
         .theme-rule-description {
             align-items: center;
             display: flex;
@@ -2568,6 +2583,10 @@
     padding: 5px 10px;
     margin: 5px;
     box-sizing: border-box;
+}
+
+.warnings-property.reference-warning {
+    white-space: pre-line;
 }
 
 .infos-properties {

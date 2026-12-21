@@ -1,0 +1,28 @@
+.properties .propHeader .ext-section-header {
+    gap: 4px !important;
+}
+
+.properties .propRow .ext-note {
+    // the global rule of the inspector cells keeps one line and cuts the rest
+    height: auto !important;
+    padding: 2px 8px 8px 0;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--guardian-disabled-color, #848FA9);
+}
+
+.ext-warning {
+    color: #9a6200;
+}
+
+.ext-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+
+.ext-indent {
+    padding-left: 12px;
+}

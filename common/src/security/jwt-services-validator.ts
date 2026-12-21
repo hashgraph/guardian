@@ -60,7 +60,7 @@ export class JwtServicesValidator {
     return errors;
   }
 
-  public static async sign(subject = ''): Promise<string> {
+  public static async sign(subject = '', claims?: { payloadId: string }): Promise<string> {
     if (process.env.QM_VERIFICATION === 'false') {
       return '';
     }
@@ -72,7 +72,7 @@ export class JwtServicesValidator {
     }
 
     return jwt.sign(
-      { serviceName: JwtServicesValidator.serviceName, subject },
+      { serviceName: JwtServicesValidator.serviceName, subject, payloadId: claims?.payloadId },
       key,
       { algorithm: 'RS256' }
     );

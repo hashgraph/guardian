@@ -1,0 +1,20 @@
+<div class="dds-dialog">
+  <div class="dds-head">{{ header }}</div>
+  <div class="dds-body">
+    @if (blocks.length) {
+      <div class="dds-notice">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div>
+          Used by @for (tag of blocks; track tag; let last = $last) { <span class="mono">{{ tag }}</span>{{ last ? '' : ', ' }} }.
+          Those blocks will show a configuration error until they pick another data source.
+        </div>
+      </div>
+    } @else {
+      <div>{{ text }}</div>
+    }
+  </div>
+  <div class="dds-foot">
+    <button type="button" class="dds-btn dds-btn--secondary" (click)="onCancel()">Cancel</button>
+    <button type="button" class="dds-btn dds-btn--danger" (click)="onDelete()">Delete</button>
+  </div>
+</div>

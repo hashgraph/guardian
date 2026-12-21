@@ -3,7 +3,7 @@
 
 ## Overview
 
-ZEV Ledger is a decentralized ledger system built on the Hedera network for managing Zero Emission Vehicle (ZEV) credits. It provides a transparent and secure platform for tracking, verifying, and trading ZEV credits, promoting the adoption of zero-emission vehicles and reducing carbon emissions. 
+ZEV Ledger is a decentralized ledger system built on the Hedera network for managing Zero Emission Vehicle (ZEV) credits. It provides a transparent and secure platform for tracking, verifying, and trading ZEV credits, promoting the adoption of zero-emission vehicles and reducing carbon emissions.
 
 ## Features
 
@@ -25,24 +25,24 @@ ZEV Ledger is a decentralized ledger system built on the Hedera network for mana
 
 1. Clone the repository:
 
-```bash
-git clone https://github.com/your-username/zev-ledger.git
-```
+   ```bash
+   git clone https://github.com/your-username/zev-ledger.git
+   ```
 
 2. Install dependencies:
 
-```bash
-cd zev-ledger
-npm install
-```
+   ```bash
+   cd zev-ledger
+   npm install
+   ```
 
 3. Configure Hedera account:
 
-```bash
-# Add your Hedera account credentials
-export HEDERA_ACCOUNT_ID=your-account-id
-export HEDERA_PRIVATE_KEY=your-private-key
-```
+   ```bash
+   # Add your Hedera account credentials
+   export HEDERA_ACCOUNT_ID=your-account-id
+   export HEDERA_PRIVATE_KEY=your-private-key
+   ```
 
 4. Start the application:
 

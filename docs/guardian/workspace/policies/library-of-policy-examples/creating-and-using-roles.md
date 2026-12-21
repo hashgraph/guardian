@@ -42,11 +42,13 @@ This would result in the following visibility of containers:
 * The ‘role 1’ container would be visible only to users with ‘_Example role 1’_
 * The ‘role 2’ container would be visible only to users with ‘_Example role 2’_
 
-5. Add a ‘**policyRolesBlock**_’_ to the ‘_no\_role’_ container and name it ‘_choose\_role’_
+5. Add a ‘**policyRolesBlock**_’_ directly to the root container, set its ‘Permissions’ property to ‘_No Role_’ and name it ‘_choose\_role’_
 
-![Adding policyRolesBlock](<../../../../.gitbook/assets/8 (6).png>)
+Since this block has the ‘_No role_’ permission setting it would only be visible to new users without an assigned role.
 
-Since this block is located inside the container ‘_no\_role_’ which has ‘_No role_’ permission setting it would only be visible to new users without an assigned role.
+{% hint style="warning" %}
+**Note:** The ‘**policyRolesBlock**’ must be a direct child of the root container. A policy with this block inside another container, a module or a tool fails validation.
+{% endhint %}
 
 6. The ‘**Available Roles**_’_ property allows to configure which roles would be available to users to chose from at this stage of the Policy workflow
 
@@ -55,8 +57,6 @@ Select ‘**Example role 1**_’ and_ ‘**Example role 2**_’_
 ![Available Roles property](<../../../../.gitbook/assets/9 (5).png>)
 
 7. Add ‘**informationBlock**’ to other containers just to display results
-
-![InformationBlock to other containers](<../../../../.gitbook/assets/10 (7).png>)
 
 ### **Results**:
 

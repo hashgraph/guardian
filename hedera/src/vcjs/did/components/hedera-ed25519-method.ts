@@ -1,6 +1,7 @@
 import { PrivateKey } from '@hiero-ledger/sdk';
 import { Hashing } from '@guardian/common/helpers/hashing';
 import { VerificationMethod } from './verification-method.js';
+import { toDidRootKey } from '../did-root-key.js';
 
 /**
  * DID document method (Ed25519VerificationKey2018)
@@ -64,7 +65,7 @@ export class HederaEd25519Method extends VerificationMethod {
         if (!key) {
             throw new Error('DID root key cannot be ' + key);
         }
-        const privateKey = typeof key === 'string' ? PrivateKey.fromString(key) : key;
+        const privateKey = toDidRootKey(key);
         const publicKey = privateKey.publicKey;
         const privateBytes = privateKey.toBytes();
         const publicBytes = publicKey.toBytes();

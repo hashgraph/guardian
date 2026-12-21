@@ -1,0 +1,29 @@
+:host {
+    display: inline-flex;
+    flex: none;
+}
+
+.rail-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--guardian-border-color);
+    border-radius: 8px;
+    background: var(--guardian-background);
+    color: color-mix(in srgb, var(--guardian-font-color) 75%, transparent);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background: var(--guardian-hover, #f9f9fd);
+        color: var(--guardian-font-color);
+    }
+
+    &-dialog {
+        border-color: transparent;
+        background: transparent;
+    }
+}

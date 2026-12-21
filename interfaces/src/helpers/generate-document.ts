@@ -1,6 +1,7 @@
 import { GenerateID, GenerateUUIDv4, SchemaCondition, SchemaField, SchemaHelper } from '../index.js';
 import { Schema } from '../models/schema.js';
 import { getAllContinents, getAllCountries, getCountriesOfContinent, getStatesOfCountry, isGeoCustomType } from './geo-data/index.js';
+import { withoutSchemaTableValues } from './table-field-core.js';
 
 interface GenerateOption {
     enableHiddenFields: boolean
@@ -80,6 +81,10 @@ export class DocumentGenerator {
                         [
                             -65.87207559158179,
                             57.60454421011647
+                        ],
+                        [
+                            -77.9584065268336,
+                            38.94149862755802
                         ]
                     ]
                 ],
@@ -141,6 +146,10 @@ export class DocumentGenerator {
                             [
                                 -65.87207559158179,
                                 57.60454421011647
+                            ],
+                            [
+                                -77.9584065268336,
+                                38.94149862755802
                             ]
                         ]
                     ]
@@ -466,13 +475,13 @@ export class DocumentGenerator {
 
         const example = DocumentGenerator._fitValue(
             field,
-            Array.isArray(field.examples) ? field.examples[0] : undefined
+            withoutSchemaTableValues(field, Array.isArray(field.examples) ? field.examples[0] : undefined)
         );
         if (example !== undefined) {
             return example;
         }
 
-        const defaultValue = DocumentGenerator._fitValue(field, field.default);
+        const defaultValue = DocumentGenerator._fitValue(field, withoutSchemaTableValues(field, field.default));
         if (defaultValue !== undefined) {
             return defaultValue;
         }
@@ -550,7 +559,7 @@ export class DocumentGenerator {
         rowPresets?: Record<string, any>,
     ): any {
         if (field.isRef) {
-            const example = field.examples?.[0];
+            const example = withoutSchemaTableValues(field, field.examples?.[0]);
             if (DocumentGenerator._isPlainObject(example)) {
                 return example;
             }
@@ -580,6 +589,25 @@ export class DocumentGenerator {
         option: GenerateOption,
         rowPresets?: Record<string, any>,
     ): any {
+        if (field.isArray && field.isRef) {
+            const preset = rowPresets?.[field.name];
+            const example = withoutSchemaTableValues(field, field.examples?.[0]);
+            // An empty preset list means no preset; the field example of a repeatable sub-schema is a list of rows
+            const rows = (Array.isArray(preset) && preset.length) ? preset : undefined;
+            const exampleRows = (!rows && Array.isArray(example) && example.length) ? example : undefined;
+            const list = rows ?? exampleRows;
+            if (list) {
+                // Every row is completed on its own and none is dropped
+                return list.map((entry) =>
+                    DocumentGenerator._generateField(field, context, option, {
+                        [field.name]: (exampleRows && DocumentGenerator._isPlainObject(entry))
+                            // A saved test value row may hold null for an untouched field
+                            ? Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null))
+                            : entry
+                    })
+                );
+            }
+        }
         return DocumentGenerator._wrapArray(
             field,
             DocumentGenerator._generateField(field, context, option, rowPresets)

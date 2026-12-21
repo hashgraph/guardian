@@ -48,16 +48,17 @@ describe('Schema field advisory text', () => {
         assert.equal(JsonToSchema.fromField({ ...json, advisoryText: '   ' }, 0, [], 'VC', new Set(), new ErrorContext()).advisoryText, undefined);
     });
 
-    it('supports simple inputs, GeoJSON and SentinelHUB only', () => {
+    it('supports simple inputs, GeoJSON, SentinelHUB and sub-schemas', () => {
         const supported = [
             field('x'), { ...field('x'), type: 'number' }, { ...field('x'), hidden: true },
             { ...field('x'), isRef: true, type: '#GeoJSON', customType: 'geo' },
             { ...field('x'), isRef: true, type: '#SentinelHUB', customType: 'sentinel' },
+            { ...field('x'), isRef: true, type: '#child', customType: 'subSchema' },
+            { ...field('x'), isRef: true, type: '#child' },
+            { ...field('x'), isRef: true, isArray: true, type: '#child', customType: 'subSchema' },
         ];
         const unsupported = [
             { ...field('x'), type: 'null' },
-            { ...field('x'), isRef: true, type: '#child', customType: 'subSchema' },
-            { ...field('x'), isRef: true, type: '#child' },
             { ...field('x'), autocalculate: true },
             { ...field('x'), readOnly: true },
             ...['policyId', 'ref', 'guardianVersion'].map(name => ({ ...field('x'), name })),
@@ -72,21 +73,23 @@ describe('Schema field advisory text', () => {
 
     it('does not save guidance on fields that cannot show it', () => {
         const save = (extra, name = 'project') => JSON.parse(SchemaHelper.buildFieldComment({ ...field('Guidance'), ...extra }, name, 'ctx'));
-        assert.equal(save({ isRef: true, type: '#child', customType: 'subSchema' }).advisoryText, undefined);
         assert.equal(save({ type: 'null' }).advisoryText, undefined);
         assert.equal(save({ autocalculate: true }).advisoryText, undefined);
         assert.equal(save({}, 'ref').advisoryText, undefined);
         assert.equal(save({ isRef: true, type: '#GeoJSON', customType: 'geo' }).advisoryText, 'Guidance');
+        assert.equal(save({ isRef: true, type: '#child', customType: 'subSchema' }).advisoryText, 'Guidance');
+        assert.equal(save({ isRef: true, isArray: true, type: '#child', customType: 'subSchema' }).advisoryText, 'Guidance');
     });
 
-    it('drops hidden guidance from a sub-schema field imported from JSON', () => {
+    it('keeps guidance on a sub-schema field imported from JSON', () => {
         const schema = new Schema({ iri: '#advisory', document: {
             $id: '#advisory', type: 'object', $defs: {}, properties: {
-                child: { $ref: '#child', $comment: JSON.stringify({ term: 'child', customType: 'subSchema', advisoryText: 'Hidden' }) },
+                child: { $ref: '#child', $comment: JSON.stringify({ term: 'child', customType: 'subSchema', advisoryText: 'Visible' }) },
             },
         } });
         schema.update(schema.fields, schema.conditions);
-        assert.equal(JSON.parse(schema.document.properties.child.$comment).advisoryText, undefined);
+        assert.equal(JSON.parse(schema.document.properties.child.$comment).advisoryText, 'Visible');
+        assert.equal(schema.fields.find(f => f.name === 'child').advisoryText, 'Visible');
     });
 
     it('leaves document validation and values unchanged', () => {

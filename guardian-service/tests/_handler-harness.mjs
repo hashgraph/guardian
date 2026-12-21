@@ -192,6 +192,15 @@ const COMMON_MODULES = {
     getArtifactExtention: 'helpers/utils',
     getArtifactType: 'helpers/utils',
     SchemaTemplateImportExport: 'import-export/schema-template',
+    ExternalConnection: 'entity/external-connection',
+    Policy: 'entity/policy',
+    PolicyTool: 'entity/tool',
+    PolicyModule: 'entity/module',
+    assertConnectionHost: 'external-data/connection',
+    connectionIssues: 'external-data/connection',
+    connectionSecretPath: 'external-data/connection',
+    findExternalReferences: 'external-data/references',
+    resolveCredential: 'external-data/request',
 };
 
 const HEDERA_MODULES = {

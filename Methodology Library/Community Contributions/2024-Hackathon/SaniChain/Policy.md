@@ -1,4 +1,5 @@
 # Policy Description
+
 SaniChain is committed to promoting healthy eating habits while minimizing carbon footprint through its innovative methodology. Our platform facilitates individuals seeking health-conscious dining options by connecting them with restaurants that prioritize sustainable practices, offer low-carbon menu options, and provide traceable ingredients.
 
 Moreover, SaniChain empowers restaurants to effortlessly generate carbon credits through our platform. By implementing sustainable practices and reducing their carbon emissions, restaurants can easily accrue carbon credits, further incentivizing their commitment to environmental responsibility.

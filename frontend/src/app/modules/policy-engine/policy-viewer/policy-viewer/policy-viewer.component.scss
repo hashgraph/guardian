@@ -348,23 +348,6 @@
     }
 }
 
-.pv-show-menu {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--guardian-border-color, #E1E7EF);
-    background: var(--guardian-background, #FFF);
-    color: var(--guardian-font-color);
-    font-size: 13px;
-    cursor: pointer;
-
-    &:hover {
-        background: var(--guardian-hover);
-    }
-}
-
 @container pv-content (max-width: 1000px) {
     .policy-container {
         flex-direction: column;
@@ -375,10 +358,6 @@
         min-height: 0;
         height: auto;
         padding: 16px;
-    }
-
-    .pv-show-menu {
-        display: none;
     }
 }
 

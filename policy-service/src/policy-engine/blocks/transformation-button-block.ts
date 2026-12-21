@@ -41,7 +41,7 @@ import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfac
             {
                 name: 'url',
                 label: 'Url',
-                title: 'Url',
+                title: 'Url. The Guardian token is sent only when this is a Guardian API URL on the same origin as the app',
                 type: PropertyType.Input,
                 default: '',
                 editable: true

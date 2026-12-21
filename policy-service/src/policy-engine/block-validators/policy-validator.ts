@@ -1,6 +1,8 @@
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { validateExternalDataSources } from './external-data-validation.js';
 import { Policy } from '@guardian/common/entity/policy';
-import { ISchema, ModuleStatus, SchemaEntity, IgnoreRule, computeReachability, buildMessagesForValidator } from '@guardian/interfaces';
+import { PolicyTool } from '@guardian/common/entity/tool';
+import { ISchema, ModuleStatus, SchemaEntity, IgnoreRule, computeReachability, buildMessagesForValidator, getPolicyDocumentationIssues } from '@guardian/interfaces';
 import { BlockValidator } from './block-validator.js';
 import { ModuleValidator } from './module-validator.js';
 import { ISerializedErrors } from './interfaces/serialized-errors.interface.js';
@@ -37,6 +39,11 @@ export class PolicyValidator {
      * @private
      */
     private readonly errors: string[];
+    /**
+     * Common warnings
+     * @private
+     */
+    private readonly warnings: string[];
     /**
      * Permissions
      * @private
@@ -87,6 +94,21 @@ export class PolicyValidator {
      * @private
      */
     private readonly reachability: boolean;
+    /**
+     * Root block id
+     * @private
+     */
+    private rootId: string;
+    /**
+     * Module and tool blocks that contain a roles block
+     * @private
+     */
+    private readonly rolesBlockContainers: BlockValidator[] = [];
+    /**
+     * Published tools read during this validation
+     * @private
+     */
+    private readonly publishedTools: Map<string, Promise<PolicyTool | null>> = new Map();
 
     constructor(
         policy: Policy,
@@ -99,6 +121,7 @@ export class PolicyValidator {
         this.tools = new Map();
         this.tags = new Map();
         this.errors = [];
+        this.warnings = [];
         this.permissions = ['NO_ROLE', 'ANY_ROLE', 'OWNER'];
         this.topicId = policy.topicId;
         this.policyTokens = policy.policyTokens || [];
@@ -119,6 +142,13 @@ export class PolicyValidator {
     }
 
     /**
+     * Get root block id
+     */
+    public getRootId(): string {
+        return this.rootId;
+    }
+
+    /**
      * Register components
      * @param policy
      */
@@ -128,7 +158,20 @@ export class PolicyValidator {
             return false;
         } else {
             this.addPermissions(policy.policyRoles);
+            this.rootId = policy.config?.id;
             await this.registerBlock(policy.config);
+
+            // Broken API aliases do not block publishing, they only warn
+            for (const issue of getPolicyDocumentationIssues(policy.config, policy.policyDocumentation)) {
+                this.warnings.push(issue.message);
+            }
+
+            // Data sources: invalid ones are errors, a missing connection only a warning
+            const external = await validateExternalDataSources(policy.config);
+            for (const message of external.errors) {
+                this.addError(message);
+            }
+            this.warnings.push(...external.warnings);
 
             const reachabilityPerBlock = this.getReachability();
 
@@ -220,18 +263,21 @@ export class PolicyValidator {
             }
         }
         if (block.blockType === 'module') {
-            const module = new ModuleValidator(block);
+            const module = new ModuleValidator(block, this.publishedTools);
             await module.build(block);
             this.modules.set(block.id, module);
+            if (await this.hasRolesBlock(block.children, new Set())) {
+                this.rolesBlockContainers.push(validator);
+            }
         } else if (block.blockType === 'tool') {
-            const tool = new ToolValidator(block);
-            const policyTool = await DatabaseServer.getTool({
-                status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
-                messageId: block.messageId,
-                hash: block.hash
-            });
+            const tool = new ToolValidator(block, this.publishedTools);
+            const policyTool = await this.getRuntimeTool(block.messageId, block.hash);
             await tool.build(policyTool);
             this.tools.set(block.id, tool);
+            const toolPath = new Set([`${block.messageId}#${block.hash}`]);
+            if (await this.hasRolesBlock(policyTool?.config?.children, toolPath)) {
+                this.rolesBlockContainers.push(validator);
+            }
         } else {
             if (Array.isArray(block.children)) {
                 for (const child of block.children) {
@@ -241,6 +287,57 @@ export class PolicyValidator {
             }
         }
         return validator;
+    }
+
+    /**
+     * Get a published or Dry Run tool, reusing published tools read during this validation
+     * @param messageId
+     * @param hash
+     */
+    private async getRuntimeTool(messageId: string, hash: string): Promise<PolicyTool | null> {
+        const key = `${messageId}#${hash}`;
+        if (this.publishedTools.has(key)) {
+            return await this.publishedTools.get(key)
+                ?? await DatabaseServer.getTool({ status: ModuleStatus.DRY_RUN, messageId, hash });
+        }
+        const tool = await DatabaseServer.getTool({
+            status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN] },
+            messageId,
+            hash
+        });
+        if (tool?.status === ModuleStatus.PUBLISHED) {
+            this.publishedTools.set(key, Promise.resolve(tool));
+        }
+        return tool;
+    }
+
+    /**
+     * Find a roles block at any depth, entering nested modules and tools
+     * @param children
+     * @param toolPath
+     */
+    private async hasRolesBlock(children: any[], toolPath: Set<string>): Promise<boolean> {
+        if (!Array.isArray(children)) {
+            return false;
+        }
+        for (const child of children) {
+            if (child?.blockType === 'policyRolesBlock') {
+                return true;
+            }
+            if (child?.blockType === 'tool') {
+                const key = `${child.messageId}#${child.hash}`;
+                if (toolPath.has(key)) {
+                    continue;
+                }
+                const tool = await this.getRuntimeTool(child.messageId, child.hash);
+                if (await this.hasRolesBlock(tool?.config?.children, new Set([...toolPath, key]))) {
+                    return true;
+                }
+            } else if (await this.hasRolesBlock(child?.children, toolPath)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -282,6 +379,9 @@ export class PolicyValidator {
         }
         for (const item of this.blocks.values()) {
             await item.validate();
+        }
+        for (const item of this.rolesBlockContainers) {
+            item.addError('Roles block is not allowed inside a module or tool');
         }
     }
 
@@ -341,7 +441,7 @@ export class PolicyValidator {
         const blocksErrors = [];
         const commonErrors = this.errors.slice();
 
-        const commonWarnings: string[] = [];
+        const commonWarnings: string[] = this.warnings.slice();
         const commonInfos: string[] = [];
 
         /**

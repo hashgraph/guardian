@@ -187,4 +187,4 @@ Once completed you will see the document that you have created with the followin
 
 <figure><img src="../../../../.gitbook/assets/image (191).png" alt=""><figcaption></figcaption></figure>
 
-For more information about different GHG versions and their IPFS timestamps, you can click [here](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/GHG%20Methodology/Remote%20WorkFlow%20Policy/README.md) to see the GHG policy versions.
+For more information about different GHG versions and their IPFS timestamps, you can click [here](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/Greenhouse%20Gas%20%28GHG%29/Remote%20Work%20Policy%20%28Scope%203%29/README.md) to see the GHG policy versions.

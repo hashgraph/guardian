@@ -82,13 +82,17 @@ When you click on Save to file, Policy is exported as a .zip file.
 
 **Note:** While importing tool via file, or policy via file or IPFS, you can change used tools in preview dialog, it will change tools references in schemas and config automatically.
 
-To get complete information about tools, please refer to [Tools](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/CDM/Tools/README.md) section.
+When the policy uses [external connections](../../../platform/external-connections/README.md), the import preview also shows a **Connections** section. Every row has a select of the connections on this instance, each shown as its name and base URL (names are chosen per instance, so the same name can be a sandbox here and production elsewhere). A connection with the same name is preselected, and you can switch it to any other. **Leave unbound** is offered only for names that do not exist on this instance; it imports with a warning, and the data sources return no records until a connection is added. To use no connection at all, import the policy and edit or delete the data source in **Policy details**. An API import without metadata binds the names that exist and leaves the rest unbound with the warning. Only the policy's own data sources are listed. See [External Data Sources](../external-data-sources/README.md).
+
+To get complete information about tools, please refer to [Tools](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/Clean%20Development%20Mechanism%20%28CDM%29/Tools/README.md) section.
 
 <figure><img src="../../../../.gitbook/assets/image (587).png" alt=""><figcaption></figcaption></figure>
 
 ### 3. Filtering Policies
 
 On the Policy page, it is now possible to filter the policies list by policy name and tags. All available tags are presented in the dropdown list, which you can create using "Create Tag" for each policy, which makes it easier using the filter.
+
+On the **Local Policies** and **Remote Policies** tabs, the **Status** filter shows only the policies in the selected statuses. It applies as soon as you change it, while the name and tag filters apply with **Apply**. The browser remembers the selected statuses for each user and tab, so they are still applied when you come back to the page.
 
 ### 4. Select and Delete Multiple Policies
 

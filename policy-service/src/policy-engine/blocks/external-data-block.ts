@@ -177,7 +177,20 @@ export class ExternalDataBlock {
         ]
     })
     @CatchErrors()
-    async receiveData(data: IPolicyDocument, actionStatus?: RecordActionStep) {
+    async receiveData(data: IPolicyDocument, actionStatus?: RecordActionStep, errorReport?: { recorded: boolean }) {
+        if (!errorReport || errorReport.recorded) {
+            return this.processData(data, actionStatus);
+        }
+        try {
+            return await this.processData(data, actionStatus);
+        } catch (error) {
+            errorReport.recorded = true;
+            actionStatus?.addError(error, PolicyComponentsUtils.GetBlockRef<AnyBlockType>(this).blockType);
+            throw error;
+        }
+    }
+
+    private async processData(data: IPolicyDocument, actionStatus?: RecordActionStep) {
         const ref = PolicyComponentsUtils.GetBlockRef<AnyBlockType>(this);
         let verify: boolean;
         try {
@@ -193,6 +206,9 @@ export class ExternalDataBlock {
         }
 
         const user: PolicyUser = await PolicyUtils.getDocumentOwner(ref, data, null);
+        if (!verify) {
+            throw new BlockActionError('Received document is not valid: its schema or proof check failed', ref.blockType, ref.uuid);
+        }
         const options = await ref.getOptions(user);
         const documentRef = await this.getRelationships(ref, data.ref);
         const schema = await this.getSchema();
@@ -215,9 +231,7 @@ export class ExternalDataBlock {
         doc.schema = options.schema;
         doc.accounts = accounts;
         doc.relayerAccount = relayerAccount;
-        doc.signature = (verify ?
-            DocumentSignature.VERIFIED :
-            DocumentSignature.INVALID);
+        doc.signature = DocumentSignature.VERIFIED;
         doc = PolicyUtils.setDocumentRef(doc, documentRef);
 
         const state: IPolicyEventState = { data: doc };

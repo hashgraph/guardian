@@ -42,6 +42,8 @@ function setup(fields: any[]) {
     return { model, fixture, view: fixture.componentInstance };
 }
 
+const italic = (element: Element): boolean => getComputedStyle(element).fontStyle === 'italic';
+
 const hints = (element: HTMLElement): HTMLElement[] => Array.from(element.querySelectorAll('.sf-advisory'));
 
 describe('Schema form advisory text', () => {
@@ -117,10 +119,24 @@ describe('Schema form advisory text', () => {
         });
     }
 
-    it('never shows guidance on an ordinary sub-schema card', () => {
+    it('shows guidance once in the header of an ordinary sub-schema card', () => {
         const { fixture } = setup([field({ isRef: true, customType: 'subSchema', type: '#child', fields: [], conditions: [] })]);
-        expect(fixture.nativeElement.querySelector('.sf-card-head')).not.toBeNull();
-        expect(hints(fixture.nativeElement).length).toBe(0);
+        const element: HTMLElement = fixture.nativeElement;
+        expect(hints(element).length).toBe(1);
+        expect(element.querySelector('.sf-card-head .sf-advisory')?.textContent).toBe('First line\n<b>plain text</b>');
+    });
+
+    it('shows guidance once in the header of an array of sub-schemas, not in every entry', () => {
+        const { fixture, model, view } = setup([field({ isRef: true, isArray: true, customType: 'subSchema', type: '#child', fields: [], conditions: [] })]);
+        const item = model.controls![0];
+        model.addItem(item);
+        model.addItem(item);
+        view.toggleOpen(item, true);
+        fixture.componentRef.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        const element: HTMLElement = fixture.nativeElement;
+        expect(hints(element).length).toBe(1);
+        expect(element.querySelector('.sf-card-head .sf-advisory')).not.toBeNull();
     });
 
     for (const customType of ['richText', 'table']) {
@@ -129,4 +145,20 @@ describe('Schema form advisory text', () => {
             expect(hints(fixture.nativeElement).length).toBe(1);
         });
     }
+    it('renders advisory text in italics', () => {
+        const { fixture } = setup([field()]);
+        expect(italic(hints(fixture.nativeElement)[0])).toBe(true);
+    });
+
+    it('renders help text in italics only when the option is on', () => {
+        const help = (name: string, extra: any = {}) =>
+            field({ name, type: 'null', advisoryText: undefined, description: name, ...extra });
+        const { fixture } = setup([help('plain'), help('slanted', { textItalic: true }), help('both', { textItalic: true, textBold: true })]);
+        const labels = Array.from(fixture.nativeElement.querySelectorAll('.sf-help-text')) as HTMLElement[];
+        const byText = (text: string) => labels.find(label => label.textContent?.trim() === text)!;
+        expect(italic(byText('plain'))).toBe(false);
+        expect(italic(byText('slanted'))).toBe(true);
+        expect(italic(byText('both'))).toBe(true);
+        expect(byText('both').querySelector('b')).not.toBeNull();
+    });
 });

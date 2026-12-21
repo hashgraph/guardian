@@ -301,8 +301,8 @@ export class Cell {
         return this;
     }
 
-    public getValue<T>(): T {
-        if (this.cell && this.cell.value) {
+    public getValue<T>(includeZeroAndFalse = false): T {
+        if (this.cell && (this.cell.value || (includeZeroAndFalse && (this.cell.value === 0 || this.cell.value === false)))) {
             if (typeof this.cell.value === 'object') {
                 if ('richText' in (this.cell.value as object)) {
                     const richText = (this.cell.value as ExcelJS.CellRichTextValue).richText;
@@ -332,10 +332,6 @@ export class Cell {
 
     public getFormat(): string {
         return this.cell?.numFmt;
-    }
-
-    public getFont(): Partial<ExcelJS.Font> {
-        return this.cell?.style?.font;
     }
 
     public getList(): string[] {

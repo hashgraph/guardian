@@ -14,10 +14,10 @@ Policy authors can define clean, human-readable API endpoint aliases for their p
 
 ### 1.1. Open the Configuration Dialog
 
-1. Open any policy in **Draft** status in the Policy Configurator.
-2. Click the **API** button in the top toolbar.
+1. Open the policy in the Policy Configurator. The documentation can be edited when the policy is Draft, Dry Run, Published or Discontinued and is not a remote policy, by a user with the policy update permission. Otherwise the dialog opens read-only.
+2. Open the **More actions** (⋮) menu in the top toolbar and select **API Documentation**.
 
-<figure><img src="../../.gitbook/assets/image (5) (1).png" alt=""><figcaption></figcaption></figure>
+   <figure><img src="../../.gitbook/assets/ui-policy-more-actions-menu.png" alt="The More actions menu of the policy editor, with API Documentation highlighted"><figcaption></figcaption></figure>
 
 ### 1.2. Add Endpoints
 
@@ -55,10 +55,23 @@ Errors appear below the corresponding row.
 
 ### 1.5. Save
 
-1. Click **Save** in the modal to apply changes locally.
-2. Click **Save** in the toolbar to persist the policy to the database.
+Click **Save** in the modal. **Save** stays disabled while any row has an error. The entries are saved immediately and only the API documentation of the policy changes: the policy configuration is not touched, and a published policy does not have to be republished. The new aliases work as soon as the dialog closes. In a draft, unsaved block changes are not saved by the dialog: save the policy with the toolbar **Save** as usual.
 
-> **Note:** URL generation (both technical and DMRV) happens server-side on policy save.
+API clients can save the same entries with `PUT /api/v1/policies/{policyId}/documentation` and the body `{ "entries": [...] }` (policy update permission).
+
+> **Note:** URL generation (both technical and DMRV) happens server-side on save.
+
+For a published, discontinued or dry-run policy the following also applies:
+
+* Each **Block** must exist in the policy configuration.
+* Renaming or removing an alias breaks external systems that still call it. The dialog shows a warning about this.
+* The API documentation is not part of the policy hash, so changing it does not make a published policy differ from its published version.
+
+### 1.6. Broken aliases
+
+If a block that has an alias is removed from a draft policy, or its tag or type changes, the alias is no longer accessible. Guardian warns about this in three places: a notification after the policy is saved with the toolbar **Save**, the result of **Validate**, and the **API Documentation** dialog, which marks the rows whose block is missing or no longer supports API calls. The warnings do not block publishing; remove the alias or select another block to resolve them.
+
+<figure><img src="../../.gitbook/assets/ui-policy-api-documentation-dialog.png" alt="The Configure API Documentation dialog, with an endpoint whose block no longer exists marked in red"><figcaption></figcaption></figure>
 
 ***
 

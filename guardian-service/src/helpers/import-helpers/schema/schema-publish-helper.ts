@@ -158,7 +158,7 @@ async function generateSchemaVersion(schema: SchemaCollection): Promise<SchemaCo
     return schema;
 }
 
-async function getPublishedTopics(topicId: string): Promise<string[]> {
+export async function getPublishedTopics(topicId: string): Promise<string[]> {
     const publishedToolsTopics = await DatabaseServer.getTools({
         status: ModuleStatus.PUBLISHED,
     }, {
@@ -186,6 +186,7 @@ export async function publishSchema(
     }
     validateSchemaFieldKeys(item);
     validateSchemaDependencies(item);
+    SchemaHelper.validateReadOnlyDefaults(item);
 
     item.context = generateSchemaContext(item);
 
@@ -406,6 +407,7 @@ export async function publishSchemasPackage(options: {
         }
         validateSchemaFieldKeys(item);
         validateSchemaDependencies(item);
+        SchemaHelper.validateReadOnlyDefaults(item);
     }
 
     for (const item of draftSchemas) {

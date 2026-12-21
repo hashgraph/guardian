@@ -61,6 +61,9 @@ import { MathConfigComponent } from '../policy-configuration/blocks/calculate/ma
 import { GlobalEventsReaderBlockComponent } from '../policy-viewer/blocks/global-events-reader-block/global-events-reader-block.component';
 import { GlobalEventsWriterBlockComponent } from "../policy-viewer/blocks/global-events-writer-block/global-events-writer-block.component";
 import { IpfsTransformationUIAddonCode } from '../policy-viewer/code/ipfs-transformation-ui-addon';
+import { ExternalTableBlockComponent } from '../policy-viewer/blocks/external-table-block/external-table-block.component';
+import { ExternalTableConfigComponent } from '../policy-configuration/blocks/main/external-table-config/external-table-config.component';
+import { ExternalLookupConfigComponent } from '../policy-configuration/blocks/main/external-lookup-config/external-lookup-config.component';
 
 const Container: IBlockSetting = {
     type: BlockType.Container,
@@ -80,6 +83,7 @@ const Container: IBlockSetting = {
         { type: BlockType.Switch },
         { type: BlockType.HttpRequest },
         { type: BlockType.DocumentsViewer },
+        { type: BlockType.ExternalTableBlock },
         { type: BlockType.Request },
         { type: BlockType.Upload },
         { type: BlockType.SendToGuardian },
@@ -132,6 +136,7 @@ const Step: IBlockSetting = {
         { type: BlockType.Switch },
         { type: BlockType.HttpRequest },
         { type: BlockType.DocumentsViewer },
+        { type: BlockType.ExternalTableBlock },
         { type: BlockType.Request },
         { type: BlockType.Upload },
         { type: BlockType.SendToGuardian },
@@ -193,6 +198,26 @@ const container: IBlockSetting = {
     header: BlockHeaders.UIComponents,
     factory: InformationBlockComponent,
     property: null,
+    code: null
+}
+
+const ExternalTable: IBlockSetting = {
+    type: BlockType.ExternalTableBlock,
+    icon: BlockIcons[BlockType.ExternalTableBlock],
+    group: BlockGroup.Main,
+    header: BlockHeaders.UIComponents,
+    factory: ExternalTableBlockComponent,
+    property: ExternalTableConfigComponent,
+    code: null
+}
+
+const ExternalLookupAddon: IBlockSetting = {
+    type: BlockType.ExternalLookupAddon,
+    icon: BlockIcons[BlockType.ExternalLookupAddon],
+    group: BlockGroup.Documents,
+    header: BlockHeaders.Addons,
+    factory: null,
+    property: ExternalLookupConfigComponent,
     code: null
 }
 
@@ -309,6 +334,9 @@ const RequestBlockAddon: IBlockSetting = {
     allowedChildren: [{
         type: BlockType.DocumentValidatorBlock,
         group: BlockGroup.UnGrouped,
+    }, {
+        type: BlockType.ExternalLookupAddon,
+        group: BlockGroup.UnGrouped,
     }],
 }
 
@@ -414,6 +442,9 @@ const Request: IBlockSetting = {
         group: BlockGroup.UnGrouped
     }, {
         type: BlockType.DocumentValidatorBlock,
+        group: BlockGroup.UnGrouped
+    }, {
+        type: BlockType.ExternalLookupAddon,
         group: BlockGroup.UnGrouped
     }]
 }
@@ -954,6 +985,8 @@ export default [
     ExtractData,
     ButtonBlockAddon,
     DropdownBlockAddon,
+    ExternalTable,
+    ExternalLookupAddon,
     RequestBlockAddon,
     DataTransformationAddon,
     TransformationButtonBlock,

@@ -42,7 +42,7 @@ Note 2: make sure that the private key of the generated account is securely save
 
 ### 1.2 Configuration
 
-To enable Guardian users to use Relayer Accounts when executing policy workflow, the policy must have ‘Set Relayer Account’ option switched on in the corresponding _requestVcDocumentBlock_, for example that which is responsible for project document. 
+To enable Guardian users to use Relayer Accounts when executing policy workflow, the policy must have ‘Set Relayer Account’ option switched on in the corresponding _requestVcDocumentBlock_, for example that which is responsible for project document.
 
 <figure><img src="../../.gitbook/assets/image (257).png" alt=""><figcaption></figcaption></figure>
 

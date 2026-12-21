@@ -243,6 +243,7 @@ export class PoliciesComponent implements OnInit {
     public user: UserPermissions = new UserPermissions();
     public policies: any[] | null;
     public loading: boolean = true;
+    public wizardLoading: boolean = false;
     public isConfirmed: boolean = false;
     public pageIndex: number;
     public pageSize: number;
@@ -1412,13 +1413,14 @@ export class PoliciesComponent implements OnInit {
                 const demo = result.demo || false;
                 const tools = result.tools;
                 const schemaTemplates = result.schemaTemplates;
+                const connections = result.connections;
                 const importRecords = !!result.importRecords;
                 const originalTracking = !!result.originalTracking;
 
                 this.loading = true;
                 if (type == 'message') {
                     this.policyEngineService
-                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, importRecords }, demo, originalTracking)
+                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, connections, importRecords }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$))
                         .subscribe((result) => {
                             const { taskId, expectation } = result;
@@ -1433,7 +1435,7 @@ export class PoliciesComponent implements OnInit {
                         });
                 } else if (type == 'file') {
                     this.policyEngineService
-                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates }, demo, originalTracking)
+                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates, connections }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$)).subscribe((result) => {
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {
@@ -1502,7 +1504,7 @@ export class PoliciesComponent implements OnInit {
         })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (res) => {
             if (res) {
-                this.schemaService.checkForDublicates({
+                this.schemaService.checkForDuplicates({
                     policyId: topicId,
                     schemaNames: xlsx.schemas.map(({ name }: { name: string }) => name)
                 }).subscribe(
@@ -1809,7 +1811,11 @@ export class PoliciesComponent implements OnInit {
     }
 
     public openPolicyWizardDialog() {
-        this.loading = true;
+        if (this.wizardLoading) {
+            return;
+        }
+        // The data for the dialog is fetched behind the page: the page-wide loading overlay would blank it out.
+        this.wizardLoading = true;
         forkJoin([
             this.tokenService.getTokens(),
             this.schemaService.getSchemasByPage(),
@@ -1849,8 +1855,8 @@ export class PoliciesComponent implements OnInit {
                     policies
                 );
             },
-            () => undefined,
-            () => (this.loading = false)
+            () => (this.wizardLoading = false),
+            () => (this.wizardLoading = false)
         );
     }
 

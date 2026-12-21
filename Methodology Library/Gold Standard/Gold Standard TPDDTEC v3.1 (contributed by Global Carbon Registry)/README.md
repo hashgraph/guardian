@@ -8,26 +8,27 @@ GCR has created a [Middleware API](https://documenter.getpostman.com/view/230578
 
 GCR platform is a one stop solution for carbon offset project creation. It has a step by step process to create a project and onboard different players/users involved in the project's development. Please view our policies subdirectory to get details on specific methodologies.
 
-### Every policy requires three user roles and one optional user role: 
+### Every policy requires three user roles and one optional user role
+
 - Standard Registry (Global Climate Regitry)
 - Project Developer/Project Proponent
 - Validation and Verification Body (VVB)/auditor
 - Credit Buyer (Optional)
 
-### Policy Schemas:
+### Policy Schemas
+
 - Project Developer Application
 - VVB Application
 - Project Listing Application
 - Project Design Document
-- Validation Report 
+- Validation Report
 - Monitoring Report
 - Verification Report
 - Registry Final Mint
 
+### Policy workflow performed through GCR Guardian Middleware API ([API documentation](https://documenter.getpostman.com/view/23057894/2sA3Bj8ZD8))
 
-### Policy workflow performed through GCR Guardian Middleware API ([API documentation](https://documenter.getpostman.com/view/23057894/2sA3Bj8ZD8)): 
-
-- Project Developer application (PDA) submission by the project developer user role 
+- Project Developer application (PDA) submission by the project developer user role
 - VVB application (VVBA) submission by the VVB user role
 - Project listing application (PLA) with general information of the project to be submitted by the project developer
 - Project design document (PDD) with details, documentation and design of the project that will be executed by the project developer
@@ -38,16 +39,16 @@ GCR platform is a one stop solution for carbon offset project creation. It has a
 - VVB will review the MR and submit a Verification report to the project developer as well as the standard registry
 - Standard Registry to review the Verification Report and issue appropriate amount of carbon credits to the project developer hedera account
 
-GCR is continously improving the GCR Guardian Middleware API and will continue to provide up-to-date changes and latest versions. 
+GCR is continously improving the GCR Guardian Middleware API and will continue to provide up-to-date changes and latest versions.
 
-## A demo of GCR platform to generate Guardian credits 
+## A demo of GCR platform to generate Guardian credits
 
-- Different users will first sign up to the GCR platform and then apply for specific user roles (Project developer/VVB). 
+- Different users will first sign up to the GCR platform and then apply for specific user roles (Project developer/VVB).
 - Once reviewed and approved by the GCR registry then Project developer can go ahead and create a project profile on the plaform by submitting PLA. They can also add all the documents, images, videos etc. about the project on the project profile
 - Project Developer can also create an organisation on the platform to represent their entity.
 - Once the project is approved and published on the platform, the project developer can submit the Project Design Document and the workflow of the policy as mentioned above will be triggered
 
-Below is a demo video of how a project creation, development and credits minting process takes place on the guardian platform. 
+Below is a demo video of how a project creation, development and credits minting process takes place on the guardian platform.
 
 [![GCR Workflow Demo](https://i3.ytimg.com/vi/GarMI-1Y-7s/maxresdefault.jpg)](https://www.youtube.com/watch?v=GarMI-1Y-7s&t=528s&ab_channel=StellaZhou)
 
@@ -61,7 +62,6 @@ GCR's policies will continue to evolve and new policies are being developed by u
 ## GCR Project Workflow Architecture
 
 <img width="1232" alt="Global Climate Registry Project Workflow" src="https://github.com/saharshkhicha18/guardian/assets/71884962/255ad96f-4005-42d5-93e4-f37ff30c87d4">
-
 
 ## GCR Platform Features and Step by Step Project Creation, Execution and carbon credits minting
 
@@ -83,12 +83,11 @@ GCR's policies will continue to evolve and new policies are being developed by u
   Creating Posts/engaging with the community
   <img width="1897" alt="image" src="https://github.com/saharshkhicha18/guardian/assets/71884962/fff8a251-d4de-40ea-8378-d24e2db833d9">
 
-
 - Project Creation/Execution
   
   1. In order for creation of project, first you will apply for the Project Developer or Validator role. Once approved by the registry admin then project developers can create a project by filling out the project listing application
 
-    <img width="1897" alt="image" src="https://github.com/saharshkhicha18/guardian/assets/71884962/01409b7f-25da-4bd3-a160-7810c5ea614b">
+     <img width="1897" alt="image" src="https://github.com/saharshkhicha18/guardian/assets/71884962/01409b7f-25da-4bd3-a160-7810c5ea614b">
 
   2. Once the project has been approved and published by the registry, PLA will reciprocate on the guardian through out middleware API. Then the Project Developer and Validator can go through the aforementioned flow
 
@@ -105,13 +104,3 @@ GCR's policies will continue to evolve and new policies are being developed by u
     <img width="1268" alt="image" src="https://github.com/saharshkhicha18/guardian/assets/71884962/8b69099a-9b2c-4c6d-bd40-c83693a6e3fa">
 
     <img width="1562" alt="image" src="https://github.com/saharshkhicha18/guardian/assets/71884962/c83342e7-0b79-4730-8757-9101d3202763">
-
-
-
-
-
-
-
-
-
-

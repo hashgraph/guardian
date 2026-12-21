@@ -1,10 +1,10 @@
 # Gold Standard Methodology – Emission Reductions from Safe Drinking Water
 
-In many regions, households and institutions rely on boiling water typically using biomass or fossil fuels to make drinking water safe. This practice leads to significant fuel consumption and associated GHG emissions. 
+In many regions, households and institutions rely on boiling water typically using biomass or fossil fuels to make drinking water safe. This practice leads to significant fuel consumption and associated GHG emissions.
 
 Gold Standard Methodology – Emission Reductions from Safe Drinking Water provides the standardize approach for quantifying greenhouse gas (GHG) emission reductions achieved through the implementation of safe water supply and water treatment technologies.
 
-This methodology enables project developers to introduce zero emission or low emission water treatment and supply technologies such as Household Water Treatment (HWT), Institutional Water Treatment (IWT), Community Water Treatment (CWT), and Community Water Supply (CWS) systems. 
+This methodology enables project developers to introduce zero emission or low emission water treatment and supply technologies such as Household Water Treatment (HWT), Institutional Water Treatment (IWT), Community Water Treatment (CWT), and Community Water Supply (CWS) systems.
 
 ## Baseline Scenarios
 
@@ -14,13 +14,15 @@ Under this baseline condition, users already boil drinking water using biomass o
 * Suppressed Demand
 Under this baseline condition, users do not boil water despite unsafe sources due to constraints such as lack of fuel, time, or suitable stoves. The methodology assumes that, in the absence of these barriers, users would boil water to meet safe drinking needs, and baseline emissions are therefore calculated as if the required water volume were boiled using locally representative fuels and stoves.
 
-## Applicability 
-The methodology is applicable under below conditions: 
+## Applicability
+
+The methodology is applicable under below conditions:
+
 * Treatment technologies include bleach/chlorine, water filter (Ceramic, Sand, Composite, Membrane, etc.), UV disinfection, etc.
 * For rehabilitation projects, the Project Developer (PD) must provide evidence that the existing technology is non-operational and that no maintenance or repairs were planned or carried out for at least three (3) months after it became non-operational.
 * End users include households and commercial or institutional premises, such as shops, schools (day or boarding), prisons, army camps, and refugee camps.
 * The project technology performance level must be demonstrated through laboratory test reports or official notifications confirming that the technology either (i) achieves a 3-star or 2-star (“Comprehensive Protection”) rating under the WHO International Scheme to Evaluate HWT Technologies, or (ii) complies with the applicable national standard or guideline for household drinking water treatment technologies. If no national standard or guideline exists, compliance with the WHO International Scheme is required.
-* Conduct annual water hygiene education campaigns for end-users. 
+* Conduct annual water hygiene education campaigns for end-users.
 * To claim SDGs, include monitoring parameters in the monitoring plan to demonstrate and confirm contributions to SDGS.
 
 ## Policy Guide
@@ -57,7 +59,7 @@ The methodology is applicable under below conditions:
 <img src="./Assets/images/pd_onboarding/image1.png" alt="User Selection" width="700"/>
 </p>
 
-* You will then be directed to the Project Developer Onboarding form. Fill in your details. 
+* You will then be directed to the Project Developer Onboarding form. Fill in your details.
 
 <p align="center">
 <img src="./Assets/images/pd_onboarding/image2.png" alt="PD Onboarding Form" width="700"/>
@@ -85,7 +87,7 @@ The methodology is applicable under below conditions:
 <img src="./Assets/images/pd_onboarding/image5.png" alt="PD Onboarding Form Approval" width="700"/>
 </p>
 
-### Validation and Verification Body (VVB) User Onboarding 
+### Validation and Verification Body (VVB) User Onboarding
 
 * To access this policy as a Validation and Verification Body (VVB), select the **Validation and Verification Body** option from the **Role** dropdown and then click **Next**.
 
@@ -142,7 +144,7 @@ The methodology is applicable under below conditions:
 </p>
 
 * Wait for approval from both the Validation and Verification Body and the Registry.
-* If the form is rejected by the Registry or Validation and Verification Body, you can submit a new Project Form by clicking **Create**. 
+* If the form is rejected by the Registry or Validation and Verification Body, you can submit a new Project Form by clicking **Create**.
 
 #### On the Validation and Verification Body’s Side
 
@@ -222,12 +224,11 @@ To approve or reject a Project Design Document (PDD), go to the **Project Design
 </p>
 
 * Wait for approval from the Registry.
-* If the form is rejected by the Registry, you can submit a new Validation Report by clicking **Create Validation Report**. 
+* If the form is rejected by the Registry, you can submit a new Validation Report by clicking **Create Validation Report**.
 
 #### On Registry’s Side
 
 * To approve or reject a Validation Report, go to the **Validation Reports** section and click **Approve** or **Reject**. If rejecting, you can add a remark explaining why. You can review the submission by clicking **View Document**.
-
 
 <p align="center">
 <img src="./Assets/images/validation_report_sub_app/image4.png" alt="Form Submission" width="700"/>
@@ -256,9 +257,10 @@ To approve or reject a Project Design Document (PDD), go to the **Project Design
 </p>
 
 * Wait for approval from the Validation and Verification Body.
-* If the form is rejected by the Validation and Verification Body, you can submit a new Monitoring Report by clicking **Create Monitoring Report**. 
+* If the form is rejected by the Validation and Verification Body, you can submit a new Monitoring Report by clicking **Create Monitoring Report**.
 
 #### On Validation and Verification Body’s Side
+
 * To approve or reject a Monitoring Report, go to the **Monitoring Reports** section and click **Approve** or **Reject**. If rejecting, you can add a remark explaining why. You can review the submission by clicking **View Document**.
 
 <p align="center">
@@ -286,7 +288,7 @@ To approve or reject a Project Design Document (PDD), go to the **Project Design
 
 #### On Registry’s Side
 
-* To approve or reject a Verification Report, go to the **Verification Reports** section and click **Approve** or **Reject**. If rejecting, you can add a remark explaining why. You can review the submission by clicking **View Document**. 
+* To approve or reject a Verification Report, go to the **Verification Reports** section and click **Approve** or **Reject**. If rejecting, you can add a remark explaining why. You can review the submission by clicking **View Document**.
 
 * Minting will start automatically if the registry approves the verification report.
 

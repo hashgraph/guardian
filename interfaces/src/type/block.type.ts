@@ -36,6 +36,8 @@ export enum BlockType {
     IntegrationButtonBlock = 'integrationButtonBlock',
     ButtonBlockAddon = 'buttonBlockAddon',
     DropdownBlockAddon = 'dropdownBlockAddon',
+    ExternalTableBlock = 'externalTableBlock',
+    ExternalLookupAddon = 'externalLookupAddon',
     TokenActionBlock = 'tokenActionBlock',
     DocumentValidatorBlock = 'documentValidatorBlock',
     TokenConfirmationBlock = 'tokenConfirmationBlock',

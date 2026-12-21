@@ -16,11 +16,11 @@ const SEEDED_MESSAGES_FILE = 'cypress/fixtures/seededMessages.json';
 const HEDERA_MESSAGE_ID = /^\d+\.\d+$/;
 
 /**
- * The suite pins a handful of Hedera message IDs in cypress.env.json, all of them published on
+ * The suite pins a handful of Hedera message IDs in cypress.expose.json, all of them published on
  * testnet. On any other network those messages do not exist, so the artefacts behind them have to
  * be published by the run itself.
  */
-export const usesSeededMessages = () => Cypress.env('hederaNet') !== 'testnet';
+export const usesSeededMessages = () => Cypress.expose('hederaNet') !== 'testnet';
 
 /** Reads a `*.policy` / `*.tool` / `*.module` archive from the fixtures folder as a Blob. */
 const readFixtureArchive = (fixtureName) =>
@@ -71,7 +71,19 @@ const yieldExportedMessageId = (response, fixtureName) => {
  * Yields the Hedera message ID of the freshly published policy.
  */
 export const publishPolicyFixture = (username, fixtureName, policyVersion = '1.0.0') =>
-    Authorization.getAccessToken(username).then((authorization) => readFixtureArchive(fixtureName)
+    Authorization.getAccessToken(username).then((authorization) =>
+        importAndPublishPolicyArchive(authorization, fixtureName, policyVersion)
+            .then((policyId) => cy.request({
+                method: METHOD.GET,
+                url: `${API.ApiServer}${API.Policies}${policyId}/${API.ExportMessage}`,
+                headers: { authorization },
+                timeout: PUBLISH_TIMEOUT,
+            }))
+            .then((exportResponse) => yieldExportedMessageId(exportResponse, fixtureName)));
+
+/** Imports a policy fixture from file and publishes it. Yields the id of the published policy. */
+const importAndPublishPolicyArchive = (authorization, fixtureName, policyVersion) =>
+    readFixtureArchive(fixtureName)
         .then((file) => importArchive(authorization, API.ApiServer + API.PolicisImportFile, file))
         .then((response) => {
             expect(response.status, `import of ${fixtureName}`).to.eq(STATUS_CODE.SUCCESS);
@@ -84,14 +96,31 @@ export const publishPolicyFixture = (username, fixtureName, policyVersion = '1.0
                 timeout: PUBLISH_TIMEOUT,
             }).then((publishResponse) => {
                 expectPublished(publishResponse, fixtureName);
-                return cy.request({
-                    method: METHOD.GET,
-                    url: `${API.ApiServer}${API.Policies}${policyId}/${API.ExportMessage}`,
-                    headers: { authorization },
-                    timeout: PUBLISH_TIMEOUT,
-                });
-            }).then((exportResponse) => yieldExportedMessageId(exportResponse, fixtureName));
-        }));
+                return cy.wrap(policyId, { log: false });
+            });
+        });
+
+/**
+ * Imports a policy fixture from file and publishes it, for a spec folder that works on a published
+ * policy of its own: the run stops the policy processes of a folder once it moves to the next one
+ * (STOP_POLICIES_BETWEEN_SUITES), and Guardian does not restart a published policy on demand.
+ * Published policies cannot be deleted, so the copy stays behind.
+ *
+ * Yields the published policy.
+ */
+export const publishOwnPolicyCopy = (username, fixtureName, policyVersion = '1.0.0') =>
+    Authorization.getAccessToken(username).then((authorization) =>
+        importAndPublishPolicyArchive(authorization, fixtureName, policyVersion)
+            .then((policyId) => cy.request({
+                method: METHOD.GET,
+                url: `${API.ApiServer}${API.Policies}${policyId}`,
+                headers: { authorization },
+                timeout: TIMEOUTS.backend,
+            }))
+            .then((response) => {
+                expect(response.status, `the published copy of ${fixtureName}`).to.eq(STATUS_CODE.OK);
+                return response.body;
+            }));
 
 /**
  * Imports a module fixture from file and publishes it. Same reasoning as publishPolicyFixture.
@@ -144,25 +173,25 @@ export const publishToolFixture = (username, fixtureName, toolVersion = '1.0.0')
  * Records the Hedera messages the seeding spec published, so the specs that consume them can look
  * them up through `seededMessageId`.
  */
-export const writeSeededMessageIds = (messageIdsByEnvKey) =>
-    cy.writeFile(SEEDED_MESSAGES_FILE, messageIdsByEnvKey);
+export const writeSeededMessageIds = (messageIdsByKey) =>
+    cy.writeFile(SEEDED_MESSAGES_FILE, messageIdsByKey);
 
 /**
  * Resolves one of the artefact message IDs the suite imports from, and is the only place that knows
- * which network the run is against: on testnet it is the ID pinned in cypress.env.json, anywhere
+ * which network the run is against: on testnet it is the ID pinned in cypress.expose.json, anywhere
  * else the one the seeding spec published on that network. Consuming specs stay network-agnostic.
  *
  * Yields the Hedera message ID.
  */
-export const seededMessageId = (envKey) => {
+export const seededMessageId = (messageKey) => {
     if (!usesSeededMessages()) {
-        return cy.wrap(Cypress.env(envKey), { log: false });
+        return cy.wrap(Cypress.expose(messageKey), { log: false });
     }
     return cy.readFile(SEEDED_MESSAGES_FILE).then((seeded) => {
-        const messageId = seeded?.[envKey];
+        const messageId = seeded?.[messageKey];
         expect(
             messageId,
-            `Hedera message seeded for "${envKey}" (published by 000_accounts_creating/seedHederaArtefacts)`
+            `Hedera message seeded for "${messageKey}" (published by 000_accounts_creating/seedHederaArtefacts)`
         ).to.match(HEDERA_MESSAGE_ID);
         return cy.wrap(messageId, { log: false });
     });
