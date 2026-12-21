@@ -4647,61 +4647,61 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scalar/client-side-rendering@npm:0.4.30":
-  version: 0.4.30
-  resolution: "@scalar/client-side-rendering@npm:0.4.30"
+"@scalar/client-side-rendering@npm:0.4.33":
+  version: 0.4.33
+  resolution: "@scalar/client-side-rendering@npm:0.4.33"
   dependencies:
-    "@scalar/helpers": "npm:0.21.2"
-    "@scalar/schemas": "npm:0.24.0"
-    "@scalar/types": "npm:0.36.0"
-    "@scalar/validation": "npm:0.6.9"
-  checksum: 10c0/746e66347132596f8e710f2eb70beba4e85abfdbd034ac2e0f83009a11efa99fb053d91888eef6c3422fcb121a9a4c291eb96e1eca6999e4689f6048ade021e7
+    "@scalar/helpers": "npm:0.21.5"
+    "@scalar/schemas": "npm:0.25.0"
+    "@scalar/types": "npm:0.37.0"
+    "@scalar/validation": "npm:0.6.11"
+  checksum: 10c0/816f9f99c9ebe217eaf2daa43faa2e8c085f6f15e1dda1b2b0b0835f38104b079eac9174cd4bc5cad4eebb48e006ef5efc149f93edc3a52a1c9c876f6938027c
   languageName: node
   linkType: hard
 
-"@scalar/helpers@npm:0.21.2":
-  version: 0.21.2
-  resolution: "@scalar/helpers@npm:0.21.2"
-  checksum: 10c0/7a932158476f9dc747a77768b7ebfba91e8d670999fcd6ccfef64c06b7625275343e97ed680ef0dae990accac1bdc80ccb73789ff46ab0d6dd84db884553b672
+"@scalar/helpers@npm:0.21.5":
+  version: 0.21.5
+  resolution: "@scalar/helpers@npm:0.21.5"
+  checksum: 10c0/f67581d9b1caae26825f505ca5fbb71898e27c26633196cacf01f0edd1cada70b7c20c43d327ec8b66c6d916407e4f6e55e81e27feff6ce16d0cf72b0d7d2259
   languageName: node
   linkType: hard
 
 "@scalar/nestjs-api-reference@npm:^1.2.11":
-  version: 1.2.48
-  resolution: "@scalar/nestjs-api-reference@npm:1.2.48"
+  version: 1.2.51
+  resolution: "@scalar/nestjs-api-reference@npm:1.2.51"
   dependencies:
-    "@scalar/client-side-rendering": "npm:0.4.30"
-  checksum: 10c0/3a9b184097535c97b7eb9406adba7d2928f7b58dd8b2f90cac4f7d2ad17929bf028fe6e90a2b51f7de8cfa7dd50efed2895434ea20b90bbae12420717fb17201
+    "@scalar/client-side-rendering": "npm:0.4.33"
+  checksum: 10c0/65901683292a17c50028053b97c0c14a4d72d6fb6b5fd59bbf352a1f8df3367a2bce6f8a9a4d6a5ef1d49433450daad9ecd53e6a4145134fe1fbe80d8c185a58
   languageName: node
   linkType: hard
 
-"@scalar/schemas@npm:0.24.0":
-  version: 0.24.0
-  resolution: "@scalar/schemas@npm:0.24.0"
+"@scalar/schemas@npm:0.25.0":
+  version: 0.25.0
+  resolution: "@scalar/schemas@npm:0.25.0"
   dependencies:
-    "@scalar/helpers": "npm:0.21.2"
-    "@scalar/types": "npm:0.36.0"
-    "@scalar/validation": "npm:0.6.9"
-  checksum: 10c0/39e94daf1034755bd913f07c88e46a43956a56c92e0a80c4bd1909ae146696d9333357159f6c9be6674887739e1c84236f8dd6c4601d0b2a60a1b850b726fc27
+    "@scalar/helpers": "npm:0.21.5"
+    "@scalar/types": "npm:0.37.0"
+    "@scalar/validation": "npm:0.6.11"
+  checksum: 10c0/aa10d21a85f5170e0b28497d6e2628911cef8ac18ce624a8cd91589dca18f05f3e4ecc6e6e68ccc5e34d9e33cbcab297dc86b97bb4d2cbe652f7460681cdd29b
   languageName: node
   linkType: hard
 
-"@scalar/types@npm:0.36.0":
-  version: 0.36.0
-  resolution: "@scalar/types@npm:0.36.0"
+"@scalar/types@npm:0.37.0":
+  version: 0.37.0
+  resolution: "@scalar/types@npm:0.37.0"
   dependencies:
-    "@scalar/helpers": "npm:0.21.2"
+    "@scalar/helpers": "npm:0.21.5"
     nanoid: "npm:^6.0.2"
     type-fest: "npm:^5.10.0"
     zod: "npm:^4.6.7"
-  checksum: 10c0/b83a2dc3b820da03ebee2b2a2f976235a8f560aa8b9ad50a94ca767a10b4c9eb75cf8be07d841b6f13cbe68fda5b3a9c4a0130b3c7ab6b548845485fb8d5cca8
+  checksum: 10c0/412c23a98c101a5431b807bc9c4ccc68d17d6bd058c2d355c6edd7efca51b157ee50103be7f5c4a83b97a32b2f33b2ffa5f7d1e2d0a23662bfe136be2fa1d6f0
   languageName: node
   linkType: hard
 
-"@scalar/validation@npm:0.6.9":
-  version: 0.6.9
-  resolution: "@scalar/validation@npm:0.6.9"
-  checksum: 10c0/91987bb3ac0417a47a68127a28dc24b8993d227c1e659089a68e84c75c05a0540a78a40829ed1bce112cbb6920cd22c85f5076a3fba2dce766738bda856aec1e
+"@scalar/validation@npm:0.6.11":
+  version: 0.6.11
+  resolution: "@scalar/validation@npm:0.6.11"
+  checksum: 10c0/21dcedee31d19be9c7c8a3b2a7bee4247891bd9be0bac2f4fccde734f9835de6b2aa384abe926ac4eb8e96aef447bbb5636c3d04da0504338232ca12b3527f43
   languageName: node
   linkType: hard
 
