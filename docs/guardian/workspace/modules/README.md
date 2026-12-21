@@ -18,6 +18,8 @@ Use modules to:
 
 You can create, import, export, and add modules in the Policy Editor.
 
+Data sources, **External table** and **External lookup** are not available in modules. See [External Data Sources](../policies/external-data-sources/README.md).
+
 ### Related
 
 * Reference: [Modules Reference](modules-using-ui.md)
