@@ -34,10 +34,10 @@ context('External data sources: import and connections', { tags: ['externalDataS
     const request = (method, url, body, failOnStatusCode = true) =>
         cy.request({ method, url, headers: { authorization }, body, failOnStatusCode, timeout: TIMEOUTS.longOperation });
 
-    // the import answers with the policy list, newest first: the copy is the row with the name that is not the source
+    // the import answers with the policy list; the copy is named `<source name>_<timestamp>`, since the source still exists
     const importedCopy = (response) => {
         const rows = parseImportResponse(response);
-        const row = (Array.isArray(rows) ? rows : [rows]).find((item) => item.name === policyName && item.id !== sourcePolicyId && !imported.includes(item.id));
+        const row = (Array.isArray(rows) ? rows : [rows]).find((item) => item.name.startsWith(`${policyName}_`) && item.id !== sourcePolicyId && !imported.includes(item.id));
         expect(row, 'the imported policy is in the answer').to.exist;
         imported.push(row.id);
         return row;
@@ -47,6 +47,16 @@ context('External data sources: import and connections', { tags: ['externalDataS
         cy.request({
             method: METHOD.POST,
             url: `${API.ApiServer}${API.PolicisImportFile}`,
+            body: Cypress.Blob.binaryStringToBlob(archive),
+            headers: { 'content-type': 'binary/octet-stream', authorization },
+            timeout: TIMEOUTS.longOperation,
+        });
+
+    // a binary request body makes cy.request answer with an ArrayBuffer: read the JSON with parseImportResponse
+    const preview = () =>
+        cy.request({
+            method: METHOD.POST,
+            url: `${API.ApiServer}policies/import/file/preview`,
             body: Cypress.Blob.binaryStringToBlob(archive),
             headers: { 'content-type': 'binary/octet-stream', authorization },
             timeout: TIMEOUTS.longOperation,
@@ -117,15 +127,9 @@ context('External data sources: import and connections', { tags: ['externalDataS
     });
 
     it('lists the connection of the policy as found when it exists here', () => {
-        cy.request({
-            method: METHOD.POST,
-            url: `${API.ApiServer}policies/import/file/preview`,
-            body: Cypress.Blob.binaryStringToBlob(archive),
-            headers: { 'content-type': 'binary/octet-stream', authorization },
-            timeout: TIMEOUTS.longOperation,
-        }).then((response) => {
+        preview().then((response) => {
             expect(response.status).to.eq(STATUS_CODE.OK);
-            expect(response.body.connections).to.deep.eq([{ name: original, dataSources: 1, blocks: 0, exists: true }]);
+            expect(parseImportResponse(response).connections).to.deep.eq([{ name: original, dataSources: 1, blocks: 0, exists: true }]);
         });
     });
 
@@ -145,14 +149,8 @@ context('External data sources: import and connections', { tags: ['externalDataS
     });
 
     it('shows the connection as missing in the preview', () => {
-        cy.request({
-            method: METHOD.POST,
-            url: `${API.ApiServer}policies/import/file/preview`,
-            body: Cypress.Blob.binaryStringToBlob(archive),
-            headers: { 'content-type': 'binary/octet-stream', authorization },
-            timeout: TIMEOUTS.longOperation,
-        }).then((response) => {
-            expect(response.body.connections[0]).to.deep.include({ name: original, exists: false });
+        preview().then((response) => {
+            expect(parseImportResponse(response).connections[0]).to.deep.include({ name: original, exists: false });
         });
     });
 

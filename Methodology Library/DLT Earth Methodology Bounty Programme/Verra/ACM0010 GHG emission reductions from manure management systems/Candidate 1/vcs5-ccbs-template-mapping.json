@@ -1,0 +1,176 @@
+{
+  "artifact": "vcs5-ccbs-template-mapping",
+  "slice": "ACM0010",
+  "date": "2026-12-15",
+  "authority": {
+    "vcs_program_details": "https://verra.org/programs/verified-carbon-standard/vcs-program-details/",
+    "vcs_v5_resources": "https://verra.org/programs/verified-carbon-standard/vcs-program-version-5-resources/",
+    "acm0010_clarification_2024_07_05": "https://verra.org/wp-content/uploads/2024/07/CC-ACM0010-final.pdf"
+  },
+  "scope": "Mapping of existing slice PD subject fields to VCS 5.0A/5.0B and VCS+CCBS program-template sections. No fabricated fields. NOT a claim of full program-template coverage.",
+  "pd_subject_fields": [
+    "id",
+    "projectName",
+    "projectDescription",
+    "website",
+    "projectStartDate",
+    "creditPeriodStart",
+    "creditPeriodEnd",
+    "projectProponents",
+    "projectProponentsWithDetails",
+    "locations",
+    "standardTemplate",
+    "standardTemplateName",
+    "methodologyTemplateTitle",
+    "methodologyTemplate",
+    "vcsProjectValidatorId",
+    "ccbProjectValidatorId",
+    "ccbStandardName",
+    "ccbDistinctions",
+    "monitoringYear",
+    "baselineAwms",
+    "livestock",
+    "parameters",
+    "methaneCapture",
+    "energyActivity",
+    "flareActivity",
+    "transportActivity",
+    "leakageActivity",
+    "exPostCalculation",
+    "anaerobicDigesterActivity"
+  ],
+  "mappings": [
+    {
+      "vcs5_section": "1.1 Summary Description of the Project",
+      "status": "PARTIAL",
+      "mapped_fields": [
+        "projectName",
+        "projectDescription",
+        "website",
+        "standardTemplate",
+        "standardTemplateName",
+        "methodologyTemplateTitle",
+        "methodologyTemplate"
+      ],
+      "notes": "Core identity/summary mapped; full VCS5 narrative not modeled."
+    },
+    {
+      "vcs5_section": "1.2 Audit History",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": "Program/audit history not in methodology slice schema; requires template extension."
+    },
+    {
+      "vcs5_section": "1.3 Sectoral Scope and Project Classification",
+      "status": "PARTIAL",
+      "mapped_fields": [
+        "methodologyTemplate",
+        "methodologyTemplateTitle",
+        "standardTemplate"
+      ],
+      "notes": "Methodology/scope implied; explicit AFOLU sectoral scope field not modeled."
+    },
+    {
+      "vcs5_section": "1.4 Project Eligibility",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": "Eligibility attestations require program-template fields."
+    },
+    {
+      "vcs5_section": "1.5 Project Proponent",
+      "status": "MAPPED",
+      "mapped_fields": [
+        "projectProponents",
+        "projectProponentsWithDetails"
+      ],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "1.6 Other Entities Involved in the Project",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "1.7 Ownership",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "1.8 Project Start Date / Initial Crediting Period Start Date",
+      "status": "PARTIAL",
+      "mapped_fields": [
+        "projectStartDate",
+        "creditPeriodStart"
+      ],
+      "notes": "Initial crediting period start not separately named."
+    },
+    {
+      "vcs5_section": "1.9 Project Crediting Period",
+      "status": "MAPPED",
+      "mapped_fields": [
+        "creditPeriodStart",
+        "creditPeriodEnd"
+      ],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "1.10 Project Scale",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "1.11 Project Location",
+      "status": "MAPPED",
+      "mapped_fields": [
+        "locations"
+      ],
+      "notes": ""
+    },
+    {
+      "vcs5_section": "2.x Safeguards & Stakeholder Engagement",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": "Program narrative; not in calculation slice."
+    },
+    {
+      "vcs5_section": "3.x AFOLU-Specific Matters",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": "Program narrative/eligibility; methodology-specific monitoring fields handled separately."
+    },
+    {
+      "vcs5_section": "4.x Quantification of GHG Emission Reductions and Removals",
+      "status": "PARTIAL",
+      "mapped_fields": [
+        "monitoringYear"
+      ],
+      "notes": "Quantification carried by methodology calculation schemas/workflow, not PD narrative fields."
+    },
+    {
+      "vcs5_section": "CCBS Community/Biodiversity sections (VCS+CCB templates)",
+      "status": "NOT_MAPPED",
+      "mapped_fields": [],
+      "notes": "CCBS-specific narrative not modeled in calculation slice; DTA supports VCS+CCB template selection only."
+    },
+    {
+      "vcs5_section": "4.x Quantification inputs (ACM0010)",
+      "status": "PARTIAL",
+      "mapped_fields": [
+        "baselineAwms",
+        "livestock",
+        "parameters",
+        "methaneCapture",
+        "energyActivity",
+        "flareActivity",
+        "transportActivity",
+        "leakageActivity",
+        "exPostCalculation",
+        "anaerobicDigesterActivity"
+      ],
+      "notes": "Methodology equation inputs; not a 1:1 VCS5 narrative field mapping."
+    }
+  ]
+}
