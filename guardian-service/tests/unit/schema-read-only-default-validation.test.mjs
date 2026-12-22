@@ -3,10 +3,12 @@ import { ModuleImportExport } from '@guardian/common/import-export/module';
 import { SchemaConverterUtils } from '@guardian/common/helpers/schema-converter-utils';
 import { Users } from '@guardian/common/helpers/users';
 import { TopicConfig } from '@guardian/hedera/topic';
+import { MessageAction } from '@guardian/hedera/message/message-action';
 import { IwaVersion, MessageAPI, Schema, SchemaCategory, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { modulesAPI } from '../../dist/api/module.service.js';
 import { schemaAPI } from '../../dist/api/schema.service.js';
 import { SchemaImportExportHelper } from '../../dist/helpers/import-helpers/index.js';
+import { publishSchemasPackage } from '../../dist/helpers/import-helpers/schema/schema-publish-helper.js';
 import { JsonToXlsx } from '../../dist/xlsx/json-to-xlsx.js';
 import { Workbook } from '../../dist/xlsx/models/workbook.js';
 import { callHandler, DatabaseServer, ok, register, restoreStubs, stub } from '../_handler-harness.mjs';
@@ -90,6 +92,39 @@ describe('Read-only Default validation on schema save paths', () => {
     });
 
     afterEach(() => restoreStubs());
+
+    it('preserves locked zero and false defaults in the published policy package and saved schema', async () => {
+        const item = makeSchema({
+            amount: { type: 'number', default: 0, $comment: '{"defaultReadOnly":true}' },
+            approved: { type: 'boolean', default: false, $comment: '{"defaultReadOnly":true}' }
+        });
+        item.topicId = '0.0.123';
+        stub(DatabaseServer, 'getTags', async () => []);
+        stub(DatabaseServer.prototype, 'updateTags', async () => {});
+        let publishedPackage;
+        const ids = await publishSchemasPackage({
+            name: 'Policy schemas', version: '1.0.0', type: MessageAction.PublishSchemas,
+            schemas: [item], owner,
+            notifier: { addStep() {}, startStep() {}, completeStep() {} },
+            server: {
+                getTopic: () => item.topicId,
+                sendMessage: async message => message
+            },
+            onPackageDocuments: ({ document }) => { publishedPackage = JSON.parse(document); }
+        });
+
+        const publishedId = ids.get('#defaults');
+        assert.equal(stored.length, 1);
+        assert.equal(stored[0].iri, publishedId);
+        for (const document of [publishedPackage[publishedId], stored[0].document]) {
+            const fields = Schema.fromDocument(document).fields;
+            for (const [name, value] of [['amount', 0], ['approved', false]]) {
+                const field = fields.find(field => field.name === name);
+                assert.equal(field.default, value);
+                assert.equal(field.defaultReadOnly, true);
+            }
+        }
+    });
 
     const run = (event, data) => callHandler(handlers, event, { owner, ...data });
     const makeImportFiles = (schema) => [

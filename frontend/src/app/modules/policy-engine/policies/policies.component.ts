@@ -1413,13 +1413,14 @@ export class PoliciesComponent implements OnInit {
                 const demo = result.demo || false;
                 const tools = result.tools;
                 const schemaTemplates = result.schemaTemplates;
+                const connections = result.connections;
                 const importRecords = !!result.importRecords;
                 const originalTracking = !!result.originalTracking;
 
                 this.loading = true;
                 if (type == 'message') {
                     this.policyEngineService
-                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, importRecords }, demo, originalTracking)
+                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, connections, importRecords }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$))
                         .subscribe((result) => {
                             const { taskId, expectation } = result;
@@ -1434,7 +1435,7 @@ export class PoliciesComponent implements OnInit {
                         });
                 } else if (type == 'file') {
                     this.policyEngineService
-                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates }, demo, originalTracking)
+                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates, connections }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$)).subscribe((result) => {
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {

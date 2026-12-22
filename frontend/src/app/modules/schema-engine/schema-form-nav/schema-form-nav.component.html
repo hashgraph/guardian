@@ -14,7 +14,6 @@
         [overviewLabel]="overviewLabel"
         (sectionSelect)="onSelect($event)"
         (selectCard)="onSelectCard($event)"
-        (hide)="toggleRail()"
         >
       </app-schema-form-rail>
     </aside>
@@ -42,12 +41,6 @@
     }
     <div class="sf-content-inner">
       <ng-content select="[navTop]"></ng-content>
-      @if (hasSections && railHidden) {
-        <button type="button" class="sf-show-menu" (click)="toggleRail()">
-          <i class="pi pi-angle-double-right" aria-hidden="true"></i>
-          Show menu
-        </button>
-      }
       <ng-content></ng-content>
     </div>
   </div>

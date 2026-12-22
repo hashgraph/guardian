@@ -206,6 +206,9 @@ export class ExternalDataBlock {
         }
 
         const user: PolicyUser = await PolicyUtils.getDocumentOwner(ref, data, null);
+        if (!verify) {
+            throw new BlockActionError('Received document is not valid: its schema or proof check failed', ref.blockType, ref.uuid);
+        }
         const options = await ref.getOptions(user);
         const documentRef = await this.getRelationships(ref, data.ref);
         const schema = await this.getSchema();
@@ -228,9 +231,7 @@ export class ExternalDataBlock {
         doc.schema = options.schema;
         doc.accounts = accounts;
         doc.relayerAccount = relayerAccount;
-        doc.signature = (verify ?
-            DocumentSignature.VERIFIED :
-            DocumentSignature.INVALID);
+        doc.signature = DocumentSignature.VERIFIED;
         doc = PolicyUtils.setDocumentRef(doc, documentRef);
 
         const state: IPolicyEventState = { data: doc };

@@ -18,17 +18,18 @@ A Read-only Default keeps the value fixed in the form and in the saved document.
 #### How it works
 
 * In the schema editor, a **Read-only** checkbox appears next to **Default** while the field has a Default value. Clearing the Default removes the lock.
-* In the form, a locked field shows its Default with a lock icon and cannot be edited. This also applies to fields inside sub-schemas and list rows.
-* When a document is submitted, from the form or through the API, Guardian writes the Default into every locked field, whatever value was sent.
-* If a condition hides a locked field, the field stays empty in the document.
-* Formulas that use a locked field calculate with its Default. A locked field can be the source of a [Repeatable Field Link](../repeatable-field-links/README.md).
+* In the form, a locked field shows its Default and cannot be edited. Single-value text, number and date fields show the value with a lock icon; Boolean, Rich Text, geographic and multiple-answer fields show it as a disabled input. This also applies to fields inside sub-schemas and list rows.
+* When a document is submitted to a request block, from the form or through the API, Guardian writes the Default into every locked field, whatever value was sent. A value copied from a preset document is replaced the same way.
+* If a condition hides a locked field, Guardian does not write its Default into the document.
+* Auto Calculate expressions that read a locked field use its Default. A locked field can be the source of a [Repeatable Field Link](../repeatable-field-links/README.md).
 * The lock is kept when the schema is exported, imported, used as a template or published. In Excel it is the **Read-only Default** column (`Yes` / `No`). Workbooks without this column import as before.
 
 #### Key distinctions
 
 * **Read-only Default is different from Hidden or Auto Calculate.** The user sees the value; it is not calculated.
-* **Settings that would change the value are refused.** A locked field cannot also be Auto Calculate, an Updatable field, the target of a Repeatable Field Link, or a readonly preset of a request block. Guardian shows an error that names the field. A Default that does not fit the field type, such as text in a Number field, is refused the same way.
-* **Not every field can be locked.** The option is not offered for Table, GeoJSON and SentinelHUB fields, Rich Text that references a file, a whole sub-schema or system fields. It is also not offered in any field of tag schemas and system schemas (for example, the Standard Registry and user profile schemas).
+* **Settings that would change the value are refused.** A locked field cannot also be Auto Calculate, an Updatable field, or the dependent field or a copied-value target of a Repeatable Field Link: saving the schema fails with an error that names the field. A Default that does not fit the field type, such as text in a Number field, is refused the same way. If a request block marks the field as a readonly preset, policy validation reports the conflict.
+* **Not every field can be locked.** The option is not offered for GeoJSON, SentinelHUB and sub-schema fields, or for Rich Text whose Default contains an uploaded file. Table, File and Help Text fields have no Default to lock.
+* **Only policy, module, tool and template schemas.** Read-only Default is not available in tag and system schemas (for example, the Standard Registry and user profile schemas).
 
 #### Related
 

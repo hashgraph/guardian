@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
-import { BooleanProperty } from '../../policy-engine/structures/storage/boolean-prop';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Optional, Output, ViewChild } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { IFormCompletion } from '../schema-form/schema-form-completion';
 import { IRailCard, IRailSection } from '../schema-form-rail/schema-form-rail.component';
+import { SchemaFormRailState } from './schema-form-rail-state.service';
 
-export const SCHEMA_FORM_RAIL_HIDDEN = 'SCHEMA_FORM_RAIL_HIDDEN';
+export { SCHEMA_FORM_RAIL_HIDDEN } from './schema-form-rail-state.service';
 
 /** The nearest ancestor that scrolls vertically, which is what the rail has to fit. */
 export function getScrollParent(element: HTMLElement): HTMLElement | null {
@@ -21,7 +22,8 @@ export function getScrollParent(element: HTMLElement): HTMLElement | null {
 /**
  * The section navigation shared by every host (edit form, read-only document, label document):
  * the rail column on wide containers, the section bar and the drawer on narrow ones (<= 1000px of
- * the shell's own width), and "Hide menu" / "Show menu". The page is projected into it.
+ * the shell's own width). The host's header icon (`SchemaFormRailState`) hides the rail column. The
+ * page is projected into it.
  */
 @Component({
     selector: 'app-schema-form-nav',
@@ -30,7 +32,7 @@ export function getScrollParent(element: HTMLElement): HTMLElement | null {
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
-export class SchemaFormNavComponent implements OnDestroy {
+export class SchemaFormNavComponent implements OnChanges, OnDestroy {
     @Input() sections: IRailSection[] = [];
     @Input() completion: IFormCompletion | null = null;
     @Input() screen: 'overview' | 'section' = 'overview';
@@ -50,7 +52,11 @@ export class SchemaFormNavComponent implements OnDestroy {
     @Output() selectCard = new EventEmitter<IRailCard>();
 
     public drawerOpen = false;
-    private readonly railHiddenProp = new BooleanProperty(SCHEMA_FORM_RAIL_HIDDEN, false);
+    private wide = false;
+    private destroyed = false;
+    private reported: boolean | null = null;
+    private widthObserver: ResizeObserver | null = null;
+    private stateSubscription: Subscription | null = null;
 
     private railElement: HTMLElement | null = null;
     private railScrollParent: HTMLElement | null = null;
@@ -67,12 +73,30 @@ export class SchemaFormNavComponent implements OnDestroy {
         this.setupRailHeightSync();
     }
 
-    constructor(private changeDetectorRef: ChangeDetectorRef) {
-        this.railHiddenProp.load();
+    constructor(
+        private changeDetectorRef: ChangeDetectorRef,
+        private elementRef: ElementRef<HTMLElement>,
+        private zone: NgZone,
+        @Optional() private railState: SchemaFormRailState | null
+    ) {
+        this.stateSubscription = this.railState?.changes$.subscribe(() => {
+            this.drawerOpen = false;
+            this.changeDetectorRef.markForCheck();
+        }) ?? null;
+        // Matches `@container sf-nav (max-width: 1000px)`: the rail column only shows above it
+        this.widthObserver = new ResizeObserver(([entry]) => {
+            const wide = entry.contentRect.width > 1000;
+            if (wide !== this.wide) {
+                this.wide = wide;
+                this.reportAvailability();
+            }
+        });
+        this.widthObserver.observe(this.elementRef.nativeElement);
     }
 
+    /** Without a host that provides the state there is no icon to bring the rail back: never hidden. */
     public get railHidden(): boolean {
-        return this.railHiddenProp.value;
+        return !!this.railState?.hidden;
     }
 
     public get hasSections(): boolean {
@@ -106,11 +130,24 @@ export class SchemaFormNavComponent implements OnDestroy {
         }
     }
 
-    public toggleRail(): void {
-        this.railHiddenProp.value = !this.railHiddenProp.value;
-        this.railHiddenProp.save();
-        this.drawerOpen = false;
-        this.changeDetectorRef.detectChanges();
+    public ngOnChanges(): void {
+        this.reportAvailability();
+    }
+
+    // Deferred and inside the zone: the host's icon sits before this nav in the tree and was already
+    // checked in this pass, and a ResizeObserver callback does not start a change detection by itself.
+    private reportAvailability(): void {
+        const state = this.railState;
+        const available = this.hasSections && this.wide;
+        if (!state || available === this.reported) {
+            return;
+        }
+        this.reported = available;
+        this.zone.run(() => Promise.resolve().then(() => {
+            if (!this.destroyed) {
+                state.setAvailable(this, available);
+            }
+        }));
     }
 
     private setupRailHeightSync(): void {
@@ -136,12 +173,23 @@ export class SchemaFormNavComponent implements OnDestroy {
         // The rail fills the visible height of the scroll area, however short the page is
         const style = getComputedStyle(this.railScrollParent);
         const padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-        const height = `${Math.max(0, this.railScrollParent.clientHeight - padding)}px`;
+        // A frame drawn around the nav takes room too; without it the nav would outgrow a scroll
+        // parent that has no height of its own, and grow on every pass
+        // The nav's own element: the rail column sits in its `.sf-nav` shell
+        const host = this.railElement.parentElement?.parentElement;
+        const hostStyle = host ? getComputedStyle(host) : null;
+        const frame = (parseFloat(hostStyle?.borderTopWidth ?? '') || 0) + (parseFloat(hostStyle?.borderBottomWidth ?? '') || 0);
+        const height = `${Math.max(0, this.railScrollParent.clientHeight - padding - frame)}px`;
         this.railElement.style.maxHeight = height;
         this.railElement.style.minHeight = height;
     }
 
     ngOnDestroy(): void {
+        this.destroyed = true;
+        this.widthObserver?.disconnect();
+        this.widthObserver = null;
+        this.stateSubscription?.unsubscribe();
+        this.railState?.setAvailable(this, false);
         this.railResizeObserver?.disconnect();
         this.railResizeObserver = null;
     }

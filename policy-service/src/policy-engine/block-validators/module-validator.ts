@@ -3,10 +3,12 @@
  */
 import { BlockValidator } from './block-validator.js';
 import { IModulesErrors } from './interfaces/modules-errors.interface.js';
-import { ISchema, ModuleStatus } from '@guardian/interfaces';
+import { ISchema } from '@guardian/interfaces';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { PolicyTool } from '@guardian/common/entity/tool';
 import { ToolValidator } from './tool-validator.js';
 import { SchemaValidator } from './schema-validator.js';
+import { externalDataOutsidePolicy } from '@guardian/common/external-data/validation';
 
 /**
  * Module Validator
@@ -72,9 +74,15 @@ export class ModuleValidator {
      * @private
      */
     private readonly variables: any[];
+    /**
+     * Published tools read during this validation
+     * @private
+     */
+    private readonly publishedTools: Map<string, Promise<PolicyTool | null>>;
 
-    constructor(moduleConfig: any) {
+    constructor(moduleConfig: any, publishedTools: Map<string, Promise<PolicyTool | null>> = new Map()) {
         this.uuid = moduleConfig.id;
+        this.publishedTools = publishedTools;
         this.blocks = new Map();
         this.tools = new Map();
         this.tags = new Map();
@@ -97,6 +105,9 @@ export class ModuleValidator {
             this.addError('Invalid module config');
             return false;
         } else {
+            for (const error of externalDataOutsidePolicy(moduleConfig, 'module')) {
+                this.addError(error);
+            }
             this.registerVariables(moduleConfig);
             if (Array.isArray(moduleConfig.children)) {
                 for (const child of moduleConfig.children) {
@@ -147,12 +158,8 @@ export class ModuleValidator {
         if (block.blockType === 'module') {
             this.errors.push(`The module can't contain another module`);
         } else if (block.blockType === 'tool') {
-            const tool = new ToolValidator(block);
-            const policyTool = await DatabaseServer.getTool({
-                status: ModuleStatus.PUBLISHED,
-                messageId: block.messageId,
-                hash: block.hash
-            });
+            const tool = new ToolValidator(block, this.publishedTools);
+            const policyTool = await ToolValidator.getPublishedTool(this.publishedTools, block.messageId, block.hash);
             await tool.build(policyTool);
             this.tools.set(block.id, tool);
         } else {

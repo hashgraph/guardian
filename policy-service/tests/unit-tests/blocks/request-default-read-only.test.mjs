@@ -5,6 +5,7 @@ import { DatabaseServer } from '@guardian/common/database-modules/database-serve
 import { Schema } from '@guardian/interfaces';
 import { RequestVcDocumentBlock } from '../../../dist/policy-engine/blocks/request-vc-document-block.js';
 import { RequestVcDocumentBlockAddon } from '../../../dist/policy-engine/blocks/request-vc-document-block-addon.js';
+import { PolicyUtils } from '../../../dist/policy-engine/helpers/utils.js';
 import { RecordActionStep } from '../../../dist/policy-engine/record-action-step.js';
 import { makeBlock, makeUser, restoreHarness } from './_block-exec-harness.mjs';
 import { nestedDefaultCases } from './_read-only-default-fixtures.mjs';
@@ -47,8 +48,115 @@ const linkedSchema = (fields, arrayDependencies, conditions = []) =>
 describe('@unit Request blocks read-only defaults', () => {
     after(() => restoreHarness());
 
+    it('enforces defaults only in submitted sections and submitted rows', () => {
+        const fields = [{ name: 'section', isRef: true, fields: [country] }, list('rows', [country])];
+        const inheritedSection = Object.freeze({});
+        const inheritedRow = Object.freeze({});
+        const document = Object.create({ section: inheritedSection });
+        document.rows = [, {}];
+        Object.setPrototypeOf(document.rows, Object.assign(Object.create(Array.prototype), { 0: inheritedRow }));
+
+        const defaults = PolicyUtils.setReadOnlyDefaultFields(fields, document);
+        defaults.finish();
+
+        assert.equal(defaults.isLockedField(inheritedSection, 'country'), false);
+        assert.equal(defaults.isLockedField(inheritedRow, 'country'), false);
+        assert.equal(Object.hasOwn(document, 'section'), false);
+        assert.equal(Object.hasOwn(document.rows, 0), false);
+        assert.deepEqual(inheritedSection, {});
+        assert.deepEqual(inheritedRow, {});
+        assert.deepEqual(document.rows[1], { country: 'Verra' });
+    });
+
+    it('writes locked fields as own data in both the document and the preview', () => {
+        const inherited = Object.freeze({ country: 'inherited' });
+        const document = Object.create(inherited);
+        const source = Object.create(inherited);
+
+        PolicyUtils.setReadOnlyDefaultFields([country], document).finish(source);
+
+        for (const result of [document, source]) {
+            assert.deepEqual({ ...result }, { country: 'Verra' });
+            assert.equal(Object.getPrototypeOf(result), inherited);
+        }
+    });
+
+    it('creates missing preview containers only when discovery is requested', () => {
+        const fields = [list('rows', [country])];
+        const document = { rows: [{}, {}] };
+        const inheritedRows = [{}, {}];
+        const source = Object.create({ rows: inheritedRows });
+        const defaults = PolicyUtils.setReadOnlyDefaultFields(fields, document);
+
+        defaults.finish(source);
+        assert.equal(Object.hasOwn(source, 'rows'), false);
+        assert.deepEqual(inheritedRows, [{}, {}]);
+
+        defaults.finish(source, true);
+        assert.deepEqual({ ...source }, { rows: [{ country: 'Verra' }, { country: 'Verra' }] });
+        assert.deepEqual(inheritedRows, [{}, {}]);
+    });
+
+    it('creates preview placeholders in an own section when the section name is inherited', async () => {
+        const inherited = Object.freeze({ amount: 99 });
+        const schema = { fields: [{ name: 'section', isRef: true, fields: [
+            lockedNumber, { name: 'note', type: 'string' }, formula('total', 'this.amount * 2')
+        ] }] };
+        const { document, source } = await prepare(schema, Object.create({ section: inherited }), 'preview', true);
+        assert.equal(Object.hasOwn(document, 'section'), true);
+        assert.deepEqual(document.section, { amount: 12.5, note: '', total: 25 });
+        assert.deepEqual(source.document.section, { amount: 12.5 });
+        assert.deepEqual(inherited, { amount: 99 });
+    });
+
+    it('compacts empty preview rows without copying an inherited row into the document', async () => {
+        const schema = { fields: [list('rows', [lockedNumber, formula('total', 'this.amount * 2')])] };
+        const rows = [null, , { amount: 1 }];
+        const inherited = { note: '' };
+        Object.setPrototypeOf(rows, Object.assign(Object.create(Array.prototype), { 1: inherited }));
+        const { document, source } = await prepare(schema, { rows }, 'preview');
+        assert.deepEqual([...document.rows], [{ amount: 12.5, total: 25 }]);
+        assert.deepEqual(source.document.rows, [{ amount: 12.5 }]);
+        assert.deepEqual(inherited, { note: '' });
+    });
+
     const examples = nestedDefaultCases();
     for (const mode of ['request', 'addon', 'preview']) {
+        it(`${mode}: calculates submitted rows and owns the result when a field name is inherited`, async () => {
+            const rowFields = [lockedNumber, formula('total', 'this.amount * 2')];
+            const schema = { fields: [
+                { name: 'section', isRef: true, fields: rowFields },
+                list('rows', rowFields),
+                formula('summary', '3')
+            ] };
+            const inheritedSection = Object.freeze({ amount: 99 });
+            const inheritedRow = Object.freeze({ amount: 77 });
+            const input = Object.create(Object.freeze({ section: inheritedSection, summary: 100 }));
+            input.rows = [, { amount: 1 }];
+            Object.setPrototypeOf(input.rows, Object.assign(Object.create(Array.prototype), { 0: inheritedRow }));
+
+            const { document } = await prepare(schema, input, mode);
+
+            assert.equal(Object.hasOwn(document, 'section'), false);
+            assert.equal(Object.hasOwn(document, 'summary'), true);
+            assert.equal(document.summary, 3);
+            assert.deepEqual(document.rows.at(-1), { amount: 12.5, total: 25 });
+            assert.equal(Object.hasOwn(inheritedRow, 'total'), false);
+            assert.equal(Object.hasOwn(inheritedSection, 'total'), false);
+        });
+
+        it(`${mode}: reapplies a locked value in a sealed section without changing its descriptor`, async () => {
+            const schema = { fields: [
+                { name: 'section', isRef: true, fields: [lockedNumber] },
+                formula('total', '(Object.seal(this.section).amount = 7)')
+            ] };
+            const { document } = await prepare(schema, { section: { amount: 1 } }, mode);
+            assert.equal(document.total, 7);
+            assert.deepEqual(Object.getOwnPropertyDescriptor(document.section, 'amount'), {
+                value: 12.5, writable: true, enumerable: true, configurable: false
+            });
+        });
+
         for (const [keyword, forbiddenBranch, paired] of [
             ['allOf', 'then', false],
             ['anyOf', 'else', false],

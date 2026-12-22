@@ -1,13 +1,15 @@
-# 2026 Hackathon Submissions
+# 2025 Hackathon Submissions
 
 Welcome! This folder is where hackathon teams can share the Guardian policies they built, so the wider community — methodology authors, VVBs, and other developers — can discover and learn from your work.
 
 ## How to submit
 
 1. **Create your team folder** under this directory:
+
+   ```text
+   Methodology Library/Community Contributions/2025-Hackathon/<your-team-name>/
    ```
-   Methodology Library/Community Contributions/2026-Hackathon/<your-team-name>/
-   ```
+
 2. **Add your files:**
    - Your exported Guardian policy file (`.policy`)
    - Your schema file(s)
@@ -59,6 +61,7 @@ thumbnail: assets/thumbnail.png   # optional, 400x300 px, PNG preferred, max 200
 ```
 
 **Notes:**
+
 - `policy_type: proof-of-concept` is the recommended default for hackathon submissions — MANIFEST_SPEC.md calls this out explicitly ("typically found in Hackathon/ ... Examples: Hackathon submissions").
 - `category` is **required**. If nothing in the enum fits your project, use `other` and fill in `category_note`.
 - Use the canonical tags `hackathon` and `community`. Add 1-2 thematic tags on top describing what your project actually does.
@@ -66,7 +69,14 @@ thumbnail: assets/thumbnail.png   # optional, 400x300 px, PNG preferred, max 200
 - Want to share a demo video, deck, or repo link? Use the `resources[]` array, not a custom field.
 - Don't add a `publications` field. Publication history is tracked separately in an auto-generated `publications.json` — you won't need this until you actually publish to testnet/mainnet.
 
+## Submissions
+
+Projects submitted during the 2025 hackathon:
+
+- [Earthrectify - Carbon Sequestration](<Earthrectify - Carbon Sequestration/README.md>)
+- [Nature-Backers-Indexer](<Nature-Backers-Indexer/README.md>)
+
 ## Questions or feedback?
 
 - 📅 Stay in the loop on future events and calls: [lu.ma/guardian](https://lu.ma/guardian)
-- 💬 Questions, feedback, or help with your PR: **guardian-feedback@hashgraph.com**
+- 💬 Questions, feedback, or help with your PR: **<guardian-feedback@hashgraph.com>**

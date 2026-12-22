@@ -14,6 +14,7 @@ import { ValidateConfiguration } from '@guardian/common/helpers/validate-configu
 import { MockService } from '@guardian/hedera/mock-service';
 import { Worker } from './api/worker.js';
 import { HederaSDKHelper } from './api/helpers/hedera-sdk-helper.js';
+import { useHeliaReader } from './api/helpers/helia-reader.js';
 import { ApplicationStates, GenerateUUIDv4 } from '@guardian/interfaces';
 import * as process from 'node:process';
 import { Module } from '@nestjs/common';
@@ -28,6 +29,8 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 class AppModule { }
 
 const channelName = (process.env.SERVICE_CHANNEL || `worker.${GenerateUUIDv4().substring(26)}`).toUpperCase();
+
+SecretManager.defaultType();
 
 Promise.all([
     MessageBrokerChannel.connect('WORKERS_SERVICE'),
@@ -77,6 +80,13 @@ Promise.all([
                 null
             );
             return false
+        }
+
+        try {
+            useHeliaReader();
+        } catch (error) {
+            await logger.error(error.message, [channelName, 'WORKER'], null);
+            return false;
         }
 
         let IPFS_STORAGE_API_KEY: string;

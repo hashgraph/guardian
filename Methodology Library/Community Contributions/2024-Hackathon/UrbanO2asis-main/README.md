@@ -1,6 +1,5 @@
 # UrbanO2asis
 
-
 UrbanO2asis is designed to encourage and facilitate urban greening initiatives that contribute to improving air quality and enhancing urban biodiversity. Increase green spaces, reduce pollutants!
 
 The idea for UrbanO2asis stemmed from a deep recognition of two interconnected challenges faced by modern urban environments – declining air quality and the need for more sustainable, green spaces in cities. As urbanization continues to accelerate, we've seen a significant impact on environmental health, particularly in air quality, which directly affects public health and quality of life. Additionally, the loss of natural green spaces in urban areas has led to a disconnect between city dwellers and the natural environment.
@@ -15,9 +14,6 @@ The idea for UrbanO2asis stemmed from a deep recognition of two interconnected c
 - [Tokens](#tokens)
 - [Usage Guidelines](#usage-guidelines)
 - [Getting Started](#getting-started)
-- [Contributing](#contributing)
-- [Support](#support)
-- [License](#license)
 
 ---
 
@@ -28,6 +24,7 @@ UrbanO2asis is an innovative policy designed to improve urban air quality and pr
 ## Policy Overview
 
 UrbanO2asis aims to:
+
 - Enhance urban air quality.
 - Increase urban green spaces.
 - Involve local communities in environmental initiatives.
@@ -39,7 +36,7 @@ UrbanO2asis aims to:
    - Designs and implements greening projects.
    - Monitors progress and reports outcomes.
    - Applies for credits upon successful verification.
-   
+
 2. **Air Quality Monitor**:
    - Establishes baseline air quality levels.
    - Regularly measures air quality.

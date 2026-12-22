@@ -11,13 +11,11 @@ Predefined schema values allow users to set up values for each field in schema (
 
 * **Default Value** - This value will be used in the document in the absence of user input. I.e. Guardian pre-populates the field with the Default Value which, if not changed explicitly by the user, would appear in the resulting document as if it was input by the user.
 * **Suggested Value** - This provides an example of the correct value a user could input into the field. Unlike ‘Default Value’ it is not inserted automatically into the document, it just serves as a visual aid for users filling out the form.
-* **Test Value** - This will be used for quick filling out the form for testing in Dry-Run mode. When the ‘Test’ button is clicked all fields in the form which have associated ‘Test Value’ will be auto-populated with these values correspondingly, so the user can quickly proceed to the next step in the policy flow with valid test data in the resulting document.
+* **Test Value** - This will be used for quick filling out the form for testing in Dry-Run mode. When the **Fill with test data** button is clicked all fields in the form which have associated ‘Test Value’ will be auto-populated with these values correspondingly, so the user can quickly proceed to the next step in the policy flow with valid test data in the resulting document.
 
 ### 1.1 Setting Predefined Values:
 
-Predefined values can be found in the schema configuration dialog.
-
-There is “Selected values” block and “Show More”/”Show Less” button there.
+Predefined values are in the field settings of the schema editor: **Default** and **Suggested** in the **Values** block, and **Test value** below it.
 
 ![](<../../../.gitbook/assets/0 (21).png>)
 
@@ -39,7 +37,7 @@ The suggest value is the value, which will be suggested when field value is empt
 
 ### 1.1.3 Test Value
 
-The test value is the value, which will be inserted after clicking on the “Test” button. **It is only available in Dry-Run mode.**
+The test value is the value, which will be inserted after clicking on the **Fill with test data** button of the form. **It is only available in Dry-Run mode.**
 
 ![](<../../../.gitbook/assets/4 (19).png>)
 

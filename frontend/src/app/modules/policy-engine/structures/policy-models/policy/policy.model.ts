@@ -1,4 +1,4 @@
-import { BlockType, GenerateUUIDv4, GroupRelationshipType, PolicyEditableFieldDTO, PolicyStatus, Schema, Token, } from '@guardian/interfaces';
+import { BlockType, GenerateUUIDv4, GroupRelationshipType, PolicyEditableFieldDTO, PolicyStatus, Schema, Token, IExternalDataSource, } from '@guardian/interfaces';
 import { PolicyRole } from './policy-role.model';
 import { PolicyGroup } from './policy-group.model';
 import { PolicyToken } from './policy-token.model';
@@ -195,6 +195,21 @@ export class PolicyTemplate {
 
     public get dataSource(): PolicyBlock[] {
         return this._dataSource;
+    }
+
+    /**
+     * Data sources of the policy: a list in the config of the root block, so they are exported, imported and
+     * versioned with the policy
+     */
+    public get externalDataSources(): IExternalDataSource[] {
+        const list = this._config?.properties?.externalDataSources;
+        return Array.isArray(list) ? list : [];
+    }
+
+    public set externalDataSources(list: IExternalDataSource[]) {
+        this._config.properties.externalDataSources = list;
+        this._config.changed = true;
+        this.changed = true;
     }
 
     public get policyGroups(): PolicyGroup[] {

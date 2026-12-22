@@ -98,6 +98,27 @@ export async function hydrateTablesInObject(
 
     const disposers: (() => void)[] = [];
     const replacements: SubmittedTableValue[] | undefined = skipField ? [] : undefined;
+    const fileTexts = new Map<string, Promise<string>>();
+    const parsedFiles = new Map<string, Promise<ReturnType<typeof parseCsvToTable>>>();
+    const loadOnce = (fileId: string): Promise<string> => {
+        const text = fileTexts.get(fileId) || loadFileText(fileId);
+        fileTexts.set(fileId, text);
+        return text;
+    };
+    const parseOnce = (fileId: string, declaredColumnKeys?: string[]): Promise<ReturnType<typeof parseCsvToTable>> => {
+        const key = JSON.stringify([fileId, declaredColumnKeys ?? null]);
+        const cached = parsedFiles.get(key);
+        if (cached) {
+            return cached.then((shared) => ({
+                columnKeys: [...shared.columnKeys],
+                rows: shared.rows.map((row) => ({ ...row })),
+                rowsTotal: shared.rowsTotal
+            }));
+        }
+        const parsed = loadOnce(fileId).then((csvText) => parseCsvToTable(csvText, delimiter, declaredColumnKeys));
+        parsedFiles.set(key, parsed);
+        return parsed;
+    };
 
     const ensureTableHydrated = async (table: ITableField & { fileId: string }) => {
         const hasColumns = !!(table as any).columnKeys;
@@ -110,8 +131,9 @@ export async function hydrateTablesInObject(
         const declaredColumnKeys = hasDeclaredColumns ? table.columnKeys : undefined;
 
         const previewCsv = PreviewScope.current() ? Reflect.get(table, 'csv') : undefined;
-        const csvText = typeof previewCsv === 'string' ? previewCsv : await loadFileText(table.fileId);
-        const parsed = parseCsvToTable(csvText, delimiter, declaredColumnKeys);
+        const parsed = typeof previewCsv === 'string'
+            ? parseCsvToTable(previewCsv, delimiter, declaredColumnKeys)
+            : await parseOnce(table.fileId, declaredColumnKeys);
 
         if (!hasDeclaredColumns) {
             defineHidden(table, 'columnKeys', parsed.columnKeys);
@@ -162,6 +184,9 @@ export async function hydrateTablesInObject(
         if (Array.isArray(node)) {
             const arrayNode = node as unknown[];
             for (let index = 0; index < arrayNode.length; index++) {
+                if (!Object.hasOwn(arrayNode, index)) {
+                    continue;
+                }
                 const original = arrayNode[index];
                 await processCandidate(original, (v) => { arrayNode[index] = v; },
                     replacements ? () => arrayNode[index] : undefined);
@@ -187,6 +212,8 @@ export async function hydrateTablesInObject(
     };
 
     await visit(root);
+    fileTexts.clear();
+    parsedFiles.clear();
     if (replacements?.length && typeof root === 'object') {
         submittedTableValues.set(root, replacements);
     }

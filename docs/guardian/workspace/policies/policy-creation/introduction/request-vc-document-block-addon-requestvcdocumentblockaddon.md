@@ -10,36 +10,25 @@ As shown in the example below, requestVcDocumentBlockAddon blocks should be plac
 
 ## Properties
 
-| Property Name                  | Description                                                      | Example                                                                                                                                     | Status |
-| ------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Button Name (_buttonName_)     | The label (name) of the button as displayed to the user.         | Add report                                                                                                                                  |        |
-| UI Class (_uiClass_)           | The UI class of the button.                                      | "btn-approve”, “btn-reject”, “btn-link                                                                                                      |        |
-| hideWhenDiscontinued           | Check if the button should be hidden when policy is discontinued | Checked/Unchecked                                                                                                                           |        |
-| Dialog Title (_dialogTitle_)   | The title of the dialog.                                         | Add report                                                                                                                                  |        |
-| Schema (_schema_)              | Schema which will be used for document creation.                 | #de62118a-d746-4c9f-ba1a-2278b13a2137                                                                                                       |        |
-| Id Type (_idTypev)_            | Type of identifier in document which will be created.            | “UUID”, “DID”, “OWNER”                                                                                                                      |        |
-| Preset (_preset_)              | Will selected document be used as preset.                        | true, false                                                                                                                                 |        |
-| Preset Schema (_presetSchema_) | Schema which will be used as a preset schema.                    | #de62118a-d746-4c9f-ba1a-2278b13a2137                                                                                                       |        |
-| Preset Fields (_presetFields_) | Preset fields configuration.                                     | <p>[</p><p>{</p><p>"name": "field0",</p><p>"title": "Project Details",</p><p>"value": "field0",</p><p>"readonly": false</p><p>}</p><p>]</p> |        |
+| Property Name                          | Description                                                                                                                    | Example                                                                                                                                     | Status |
+|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|--------|
+| Button Name (_buttonName_)             | The label (name) of the button as displayed to the user.                                                                       | Add report                                                                                                                                  |        |
+| UI Class (_uiClass_)                   | The UI class of the button.                                                                                                    | "btn-approve”, “btn-reject”, “btn-link                                                                                                      |        |
+| hideWhenDiscontinued                   | Check if the button should be hidden when policy is discontinued                                                               | Checked/Unchecked                                                                                                                           |        |
+| Dialog Title (_dialogTitle_)           | The title of the dialog.                                                                                                       | Add report                                                                                                                                  |        |
+| Schema (_schema_)                      | Schema which will be used for document creation.                                                                               | #de62118a-d746-4c9f-ba1a-2278b13a2137                                                                                                       |        |
+| Id Type (_idTypev)_                    | Type of identifier in document which will be created.                                                                          | “UUID”, “DID”, “OWNER”                                                                                                                      |        |
+| Preset Schema (_presetSchema_)         | Schema which will be used as a preset schema. The preset applies when it is set.                                               | #de62118a-d746-4c9f-ba1a-2278b13a2137                                                                                                       |        |
+| Preset Fields (_presetFields_)         | Preset fields configuration.                                                                                                   | <p>[</p><p>{</p><p>"name": "field0",</p><p>"title": "Project Details",</p><p>"value": "field0",</p><p>"readonly": false</p><p>}</p><p>]</p> |        |
+| Preset Conditions (_presetConditions_) | Conditions that show a field of the form only while a field of the preset document has a value, see "Preset conditions" below. | `[{"source": "flag", "target": "details", "value": "true"}]`                                                                                |        |
 
 <figure><img src="../../../../../.gitbook/assets/image (684).png" alt=""><figcaption></figcaption></figure>
 
 ## Preset fields
 
-A preset fills the form with values from an existing document (the document the button was pressed on). It works the same way in the requestVcDocumentBlock and in this addon.
+A preset fills the form with values from the document the button was pressed on. The addon fills the form and checks readonly fields exactly like the requestVCDocumentBlock, see [Preset fields](request-workflow-block.md#preset-fields).
 
-Each item of _presetFields_ maps one field of the block schema to one field of the preset schema:
-
-| Key                 | Description                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| name                | Field of the block schema that is filled.                                                                    |
-| value               | Field of the preset schema the value is taken from. Also `username` and `hederaAccountId`.                   |
-| title               | Field title, for display.                                                                                    |
-| readonly            | If true, the user can not change the value, and the server rejects a changed one.                            |
-| nameLevel/valueLevel| Number of arrays on the `name` and `value` paths. Stored only for nested mappings.                           |
-
-### Nested paths and arrays
-
+The settings panel works like the one of the requestVCDocumentBlock, see [Configuring in the editor](request-workflow-block.md#configuring-in-the-editor). The preset applies whenever a **Preset Schema** is selected.
 `name` and `value` can be dotted paths (`parent.child.field`) to reach fields of sub-schemas. Plain names work exactly as before, so existing policies need no change.
 
 Arrays on a path are implicit: a path that crosses an array reads and writes one value per entry, and the result is a nested array, the same convention as the Math block. For example, `places.title` with `places` an array gives `["A", "B"]`.
@@ -60,6 +49,7 @@ A readonly mapping is checked on the server when the document is submitted. The 
 * A field that is hidden by a schema condition (for example `hasProjectLocations` is false) is not part of the document, so it does not fail the check.
 * A field that is visible but missing, null or different from the preset is rejected with `Readonly preset field (name) can not be modified.`
 * Only the data is compared. The `type` and `@context` that the platform adds to sub-schema objects are ignored.
+* A list of sub-schemas that a readonly mapping fills can not get or lose entries.
 
 ### Configuring in the editor
 
@@ -70,6 +60,18 @@ In the block settings, select the **Preset Schema**. Fields of the block schema 
 * Use **Add new field** to pre-fill another field of the form, root or nested. First choose the field of this form to fill, then pick the preset field its value comes from.
 * The cross button removes the field from the preset.
 * If the type of the source does not fit the field (for example an object into a text field), the row shows a **type mismatch** warning and the source is marked in the dropdown. The mapping can still be saved, but the value will not be filled in correctly, so use fields of the same type. A readonly mapping with a type mismatch can block the user from submitting the form.
+
+## Preset conditions
+
+A condition shows a field of the form only while a field of the preset document has a given value. The option is _presetConditions_ and it works exactly as in the requestVcDocumentBlock. See [Preset conditions](request-workflow-block.md#preset-conditions) there for the item keys, how values are compared, how conditions work inside lists and the server errors.
+
+In the block settings, the **Preset conditions** section appears after you choose the **Preset Schema**.
+
+## External lookup
+
+The [externalLookupAddon](external-lookup-addon.md) (**External lookup**) can be placed under the block in a policy. It is not available when the block is inside a tool or module. When it is, a new document starts with the lookup step of the form. See [Fill a Request Form from an External Record](../../external-data-sources/fill-a-request-form-from-an-external-record.md).
+
+The block's `GET` response has `lookup.id` when the block has the addon.
 
 ## Events
 
@@ -103,7 +105,6 @@ The API for the dropdownBlockAddon has both GET and POST methods:
     ...
   },
   "idType": "UUID",
-  "preset": true,
   "presetSchema": "#de62118a-d746-4c9f-ba1a-2278b13a2137",
 }
 

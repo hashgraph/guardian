@@ -49,12 +49,12 @@ The utilization of Schema Types is pivotal for the lifecycle of digital environm
 | Duration    | Specifies a calendar date range calendar.                                                                                                   | P1D (1 day), P2W (2 weeks), P3M (3 months), P4Y (4 years), P1Y1D (1 year + 1 day)                                                                      |
 | URL         | Specifies a website.                                                                                                                        | https://github.com/hashgraph/guardian.                                                                                                                 |
 | Email       | Specifies a email address.                                                                                                                  | email@exampleemail.com.                                                                                                                                |
-| Image       | Specifies IPFS URL of an uploaded image.                                                                                                    | [ipfs://bafkreiebnkjylfsdds5oicxpk5vdink5tduwbxed5552xcmeyrbzpewfuu](https://ipfs.io/ipfs/bafkreiebnkjylfsdds5oicxpk5vdink5tduwbxed5552xcmeyrbzpewfuu) |
+| Image       | Specifies IPFS URL of an uploaded image.                                                                                                    | `ipfs://bafkreiebnkjylfsdds5oicxpk5vdink5tduwbxed5552xcmeyrbzpewfuu` |
 | Account     | Specifies Hedera Account name                                                                                                               | Custom Account                                                                                                                                         |
 | Prefix      | Specifies adding Units in front of quantity                                                                                                 | Rs                                                                                                                                                     |
 | Postfix     | Specifies adding Units after the quantity                                                                                                   | Litres, Kgs,$                                                                                                                                          |
 | Enum        | Specifies values to be added                                                                                                                | Option 1, Option 2                                                                                                                                     |
-| Help Text   | Define some help text and set some text parameters like bold, text size, text color                                                         | Text Field                                                                                                                                             |
+| Help Text   | Define some help text and set some text parameters like bold, italic, text size, text color                                                         | Text Field                                                                                                                                             |
 | GeoJSON     | Define to add polygons, lines on map                                                                                                        | Alza\_....                                                                                                                                             |
 | URI         | Example link to ipfs files                                                                                                                  | ${schema}://{auth}/….                                                                                                                                  |
 | SentinelHub | Define Geographic rastery imagery coordinates                                                                                               | Height, Width, From and To Date.                                                                                                                       |
@@ -87,13 +87,13 @@ For details and the `table` helper, see [Table Data Input Field with AutoCalcula
 1. Enum values can be added by editing or by importing it from link or from file.
 2. If we are importing files by URL. The response should be ({"enum": \["Option1", "Option2", "Option3"]}) or has same format such as importing file (Options separated by new line symbol).
 
-Example of URL which has correct format: [https://ipfs.io/ipfs/bafkreihgbx6fsqup4psfbzjcf57zjdbfwisbjbsqzvwlg4hgx5s5xyqwzm](https://ipfs.io/ipfs/bafkreihgbx6fsqup4psfbzjcf57zjdbfwisbjbsqzvwlg4hgx5s5xyqwzm)
+Example of URL which has correct format: `http://localhost:8080/ipfs/bafkreihgbx6fsqup4psfbzjcf57zjdbfwisbjbsqzvwlg4hgx5s5xyqwzm` (a file on your own IPFS node)
 
 3\. If we put more than five options, it will be automatically loaded to IPFS.
 {% endhint %}
 
 {% hint style="info" %}
-**Note:** For how the "GeoJSON" type works - drawing on the map, pasting GeoJSON, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the file size limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
+**Note:** For how the "GeoJSON" type works - entering shapes by coordinates or by clicking the map, importing `.geojson`, `.json`, `.kml` and `.kmz` files, and the size and complexity limits - see [GeoJSON Field](schema-fields-reference/geojson-field/).
 {% endhint %}
 
 {% hint style="info" %}

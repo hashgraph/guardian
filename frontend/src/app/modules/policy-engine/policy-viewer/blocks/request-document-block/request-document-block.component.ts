@@ -23,6 +23,8 @@ interface IRequestDocumentData {
     active: boolean;
     presetSchema: any;
     presetFields: any[];
+    user?: { username?: string, hederaAccountId?: string };
+    presetConditions?: any[];
     restoreData: any;
     data: any;
     relayerAccount: boolean;
@@ -30,6 +32,8 @@ interface IRequestDocumentData {
     draft: boolean;
     draftEnabled?: boolean;
     editType: 'new' | 'edit';
+    /** The external lookup addon of this block, when it has one */
+    lookup?: { id: string };
     uiMetaData: {
         type: string;
         title: string;
@@ -78,7 +82,14 @@ export class RequestDocumentBlockComponent
     public needPreset: any;
     public presetDocument: any;
     public presetFields: any;
+    // The user the server checks readonly user presets against (a virtual user in dry run)
+    public presetUser?: { username?: string, hederaAccountId?: string };
     public presetReadonlyFields: any;
+    public presetConditions: any[] | null = null;
+    public presetSource: any = null;
+    public lookup: { id: string } | null = null;
+    /** The form opens with values of an autosave or a duplicate: nothing is searched first */
+    public restored = false;
     public dialogTitle: any;
     public dialogClass: any;
     public hideWhenDiscontinued: any;
@@ -222,6 +233,7 @@ export class RequestDocumentBlockComponent
             this.ref = row;
             this.type = uiMetaData.type;
             this.edit = data.editType === 'edit';
+            this.lookup = data.lookup ?? null;
             this.schema = new Schema(schema);
             this.hideFields = {};
             this.relayerAccount = !!data.relayerAccount && !this.dryRun;
@@ -256,11 +268,16 @@ export class RequestDocumentBlockComponent
             this.isExist = true;
             this.needPreset = !!data.presetSchema;
             this.presetFields = data.presetFields || [];
+            // An edit changes the document itself, so there is no preset document to read conditions from
+            this.presetConditions = (this.needPreset && !this.edit && data.presetConditions) || null;
+            this.presetUser = data.user;
             this.restoreData = data.restoreData;
-            this.presetReadonlyFields = this.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
+            this.presetReadonlyFields = this.needPreset
+                ? this.presetFields.filter((item: any) => item.readonly && item.value)
+                : [];
+            this.presetSource = null;
             if (this.needPreset && row) {
+                this.presetSource = this.getSource(row);
                 this.rowDocument = this.getJson(row, this.presetFields);
                 this.preset(this.rowDocument);
             }
@@ -294,6 +311,11 @@ export class RequestDocumentBlockComponent
         return true;
     }
 
+    private getSource(data: any): any {
+        const subject = data?.document?.credentialSubject;
+        return (Array.isArray(subject) ? subject[0] : subject) || null;
+    }
+
     private getJson(data: any, presetFields: any[]) {
         try {
             if (data) {
@@ -303,7 +325,7 @@ export class RequestDocumentBlockComponent
                 } else {
                     cs = data.document.credentialSubject;
                 }
-                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.user);
+                const json = PresetPath.fill(cs, presetFields, this.schema?.fields, this.presetUser ?? this.user);
                 return json;
             }
         } catch (error) {
@@ -350,6 +372,7 @@ export class RequestDocumentBlockComponent
     }
 
     public onDialog() {
+        this.restored = false;
         if (this.needPreset && this.rowDocument) {
             this.preset(this.rowDocument);
         } else {
@@ -441,6 +464,7 @@ export class RequestDocumentBlockComponent
     }
 
     private async openWithValues(doc: any, duplicatedFrom: string | null = null, skipSavepoint = false) {
+        this.restored = true;
         this.preset(doc);
 
         await this.tablePersist.restoreTablesFromDraft(doc);

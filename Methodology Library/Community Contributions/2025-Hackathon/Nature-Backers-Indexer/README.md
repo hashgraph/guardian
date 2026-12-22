@@ -1,6 +1,6 @@
 # Nature Backers Indexer
 
-### Hedera Hello Future Apex Hackathon 2026 | Sustainability Track
+## Hedera Hello Future Apex Hackathon 2026 | Sustainability Track
 
 Nature Backers is a sustainability engagement application developed by Nature Wired for the Apex Hackathon.
 
@@ -42,8 +42,8 @@ Nature Backers complements that direction by exploring how selected projects can
 
 ## Demo
 
-**Live Demo:** https://main.d2falv1xg02otc.amplifyapp.com/
+**Live Demo:** <https://main.d2falv1xg02otc.amplifyapp.com/>
 
-**Demo Video:** https://youtu.be/EyN7TIWeKX0
+**Demo Video:** <https://youtu.be/EyN7TIWeKX0>
 
-**Source Repository:** https://github.com/Nature-Wired/nature-wired-apex
+**Source Repository:** <https://github.com/Nature-Wired/nature-wired-apex>

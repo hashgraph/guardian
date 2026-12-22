@@ -11,6 +11,7 @@ import { IPolicyInterfaceBlock } from '../policy-engine.interface.js';
 import { PolicyUser } from '../policy-user.js';
 import { IPreviewCalculation, IPreviewDocument, IPreviewRead, IPreviewSource, RecordActionStep } from '../record-action-step.js';
 import { PolicyUtils } from './utils.js';
+import { ownValue, writeOwnValue } from './document-field.js';
 import { getDocumentValueByPath, MathEngine, MathItemType } from './math-model/index.js';
 import { IPreviewWriteRecord, PREVIEW_SCRIPT_FILE, PreviewReadTracker } from './workers/preview-read-tracker.js';
 import { hasPreviewPresenceCheck, IPreviewCopyDiagnosis, IPreviewCopyTarget, isPreviewFieldFailure, isPreviewFiniteResult, startPreviewCopyDiagnosis } from './workers/preview-copy-diagnosis.js';
@@ -290,7 +291,7 @@ export function fillPreviewPlaceholders(fields: SchemaField[] | undefined, docum
         if (field.autocalculate || SchemaHelper.isDefaultReadOnly(field)) {
             continue;
         }
-        const current = Reflect.get(document, field.name);
+        const current = ownValue(document, field.name);
         if (field.isRef && !field.isArray && current && typeof current === 'object' && !Array.isArray(current)) {
             fillPreviewPlaceholders(field.fields, current);
             continue;
@@ -302,7 +303,7 @@ export function fillPreviewPlaceholders(fields: SchemaField[] | undefined, docum
         if (placeholder === undefined) {
             continue;
         }
-        Reflect.set(document, field.name, field.isArray ? [placeholder] : placeholder);
+        writeOwnValue(document, field.name, field.isArray ? [placeholder] : placeholder);
     }
 }
 
@@ -365,9 +366,10 @@ export function collectPreviewUnavailablePaths(
         if (!field.isRef) {
             continue;
         }
-        const value = document && typeof document === 'object' ? Reflect.get(document, field.name) : undefined;
+        const value = document && typeof document === 'object' ? ownValue(document, field.name) : undefined;
         const entries = field.isArray ? Array.isArray(value) ? value : [] : [value];
-        for (const [index, entry] of entries.entries()) {
+        for (let index = 0; index < entries.length; index++) {
+            const entry = ownValue(entries, index);
             const path = `${prefix}${field.name}.${field.isArray ? index + '.' : ''}`;
             for (const unavailablePath of collectPreviewUnavailablePaths(field.fields, field.conditions, entry, path)) {
                 unavailable.add(unavailablePath);
@@ -393,10 +395,11 @@ export function calculatePreviewAutoFields(
     const names = new Set((fields || []).map((field) => field.name));
     const paths = collectPreviewPaths(fields, prefix);
     for (const field of fields || []) {
-        const value = Reflect.get(document, field.name);
         if (field.isRef) {
+            const value = ownValue(document, field.name);
             const children = Array.isArray(value) ? value : [value];
-            for (const [index, child] of children.entries()) {
+            for (let index = 0; index < children.length; index++) {
+                const child = ownValue(children, index);
                 const childPrefix = `${fullPrefix}${field.name}.${Array.isArray(value) ? index + '.' : ''}`;
                 calculatePreviewAutoFields(field.fields, child, dependencies, errors, `${prefix}${field.name}.`, discovery, childPrefix, beforeFormula);
             }
@@ -470,7 +473,7 @@ export function calculatePreviewAutoFields(
             if (result === undefined) {
                 Reflect.deleteProperty(document, field.name);
             } else {
-                Reflect.set(document, field.name, result);
+                writeOwnValue(document, field.name, result);
             }
         } catch (error) {
             Reflect.deleteProperty(document, field.name);
@@ -514,7 +517,10 @@ export function calculatePreviewAutoFields(
             }
         }
         const fullPath = `${fullPrefix}${field.name}`;
-        dependencies[fullPath] = [...new Set([...(dependencies[fullPath] || []), ...required.map((read) => read.fullPath ?? read.path)])].filter((read) => read !== fullPath);
+        const previous = Object.hasOwn(dependencies, fullPath) ? dependencies[fullPath] : [];
+        const reads = new Set([...previous, ...required.map((read) => read.fullPath ?? read.path)]);
+        reads.delete(fullPath);
+        writeOwnValue(dependencies, fullPath, [...reads]);
     }
 }
 
@@ -882,13 +888,22 @@ export function removePreviewEmptyValues(data: unknown): void {
     const isEmpty = (value: unknown) => value === '' || value === null || value === undefined;
     const isContainer = (value: unknown): value is object => Array.isArray(value) || !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
     if (Array.isArray(data)) {
+        let kept = 0;
         for (let index = 0; index < data.length; index++) {
-            if (isEmpty(data[index])) {
-                data.splice(index, 1);
-                index--;
-            } else if (isContainer(data[index])) {
-                removePreviewEmptyValues(data[index]);
+            const value = ownValue(data, index);
+            if (isEmpty(value)) {
+                continue;
             }
+            if (isContainer(value)) {
+                removePreviewEmptyValues(value);
+            }
+            if (kept !== index) {
+                writeOwnValue(data, kept, value);
+            }
+            kept++;
+        }
+        if (kept !== data.length) {
+            data.length = kept;
         }
     } else if (isContainer(data)) {
         for (const key of Object.keys(data)) {

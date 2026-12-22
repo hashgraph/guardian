@@ -1,0 +1,97 @@
+<div class="content xd" [hidden]="!isActive" [attr.readonly-block]="readonly">
+  @if (data) {
+    @if (data.title) {
+      <h1 class="xd-title">{{ data.title }}</h1>
+    }
+    @if (data.description) {
+      <p class="xd-desc">{{ data.description }}</p>
+    }
+    @if (filters.length || (data.showRefresh && !error)) {
+      <div class="xd-card">
+        <div class="xd-filters">
+          @for (filter of filters; track filter.name) {
+            <div class="xd-field" [class.xd-field--wide]="filter.type === 'text'">
+              <label [for]="'et-' + id + '-' + filter.name">{{ filter.label }}</label>
+              @if (filter.type === 'select') {
+                <div class="xd-op">
+                  <em>Equal</em>
+                  <select [id]="'et-' + id + '-' + filter.name" [ngModel]="values[filter.name] || ''" (ngModelChange)="values[filter.name] = $event; onFilterChange()">
+                    <option value="">Not selected</option>
+                    @for (option of filter.options || []; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </div>
+              } @else if (filter.type === 'date') {
+                <input [id]="'et-' + id + '-' + filter.name" class="xd-input" type="date" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterChange()"/>
+              } @else {
+                <div class="xd-search">
+                  <i class="pi pi-search" aria-hidden="true"></i>
+                  <input [id]="'et-' + id + '-' + filter.name" class="xd-input" type="text" autocomplete="off" [(ngModel)]="values[filter.name]" (ngModelChange)="onFilterInput()"/>
+                </div>
+              }
+            </div>
+          }
+          <div class="xd-sync">
+            @if (updated) {
+              <span>{{ updated }}</span>
+            }
+            @if (data.showRefresh) {
+              <button type="button" class="xd-btn xd-btn--outline" (click)="refresh()" [disabled]="loading">
+                <i class="pi pi-refresh" aria-hidden="true"></i> Refresh
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    @if (error) {
+      <div class="xd-notice" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <div class="xd-notice__text">
+          <b>{{ errorTitle }}</b>
+          @if (error.code !== 'unauthorized' && error.code !== 'unavailable') {
+            <span>{{ error.message }}</span>
+          }
+        </div>
+        <button type="button" class="xd-btn xd-btn--secondary" (click)="refresh()">Try again</button>
+      </div>
+    } @else if (!items.length) {
+      <div class="xd-card">
+        <div class="xd-empty"><b>{{ data.emptyText || 'No records found' }}</b></div>
+      </div>
+    } @else {
+      <div class="xd-card" [style.opacity]="loading ? 0.55 : 1">
+        <table class="xd-table">
+          <thead>
+            <tr>
+              @for (column of columns; track column.path) {
+                <th>{{ column.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track $index) {
+              <tr>
+                @for (column of columns; track column.path) {
+                  <td>{{ item.fields[column.path] }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="xd-foot">
+          <span>{{ from }}–{{ to }} of {{ data.total }}</span>
+          <button type="button" class="xd-btn" (click)="previous()" [disabled]="page <= 1 || loading">Previous</button>
+          <button type="button" class="xd-btn" (click)="next()" [disabled]="!hasNext || loading">Next</button>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (loading && !data) {
+  <div class="loading">
+    <div class="preloader-image preloader-image-l-size"></div>
+  </div>
+}

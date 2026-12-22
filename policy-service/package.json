@@ -1,7 +1,7 @@
 {
     "author": "Hashgraph <guardian@hashgraph.com>",
     "dependencies": {
-        "@cortex-js/compute-engine": "^0.202.0",
+        "@cortex-js/compute-engine": "^0.225.0",
         "@formulajs/formulajs": "4.6.1",
         "@guardian/common": "workspace:*",
         "@guardian/hedera": "workspace:*",
@@ -26,7 +26,7 @@
         "moment": "2.31.0",
         "mongodb": "6.21.0",
         "nats": "^2.29.3",
-        "papaparse": "5.7.1",
+        "papaparse": "5.7.2",
         "prom-client": "15.1.3",
         "prometheus-api-metrics": "4.0.0",
         "pyodide": "0.26.4",
@@ -37,7 +37,7 @@
     "devDependencies": {
         "@types/deep-equal": "1.0.4",
         "@types/express": "5.0.6",
-        "@types/node": "24.19.4",
+        "@types/node": "24.19.5",
         "chai": "4.5.0",
         "esmock": "^2.6.7",
         "mocha": "10.8.2",
@@ -80,5 +80,5 @@
     },
     "type": "module",
     "types": "dist/index.d.ts",
-    "version": "3.8.0"
+    "version": "3.8.1"
 }

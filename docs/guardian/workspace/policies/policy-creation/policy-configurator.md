@@ -31,6 +31,8 @@ The Configurator is opened from a policy in **Draft** status and edits that draf
 
 **Reusable parts come from modules and tools.** Alongside blocks, the Configurator exposes modules and tools – self-contained fragments of policy logic that can be dropped into a policy and edited as a unit. Tools are published and versioned independently, so a policy can adopt a shared, already-validated piece of logic instead of duplicating it.
 
+**Data sources describe external APIs.** **Policy details** has a **Data sources** section: one group per data source with **Edit**, **Export** and **Delete**, and **Import**, **Export all** and **Add data source** above the list. The data source editor has **General**, **Parameters**, **Paging**, **Response**, **Fields** and the **Try it** panel. Data sources exist in policies only, not in tools or modules. See [External Data Sources](../external-data-sources/README.md).
+
 **Validation is explicit.** The Configurator can validate the entire configuration and report problems against the specific blocks that caused them. A policy that fails validation can still be saved as a draft; it cannot be meaningfully run.
 
 **Editing ends at dry run or publish.** A dry run executes the policy in an isolated environment with virtual users and no Hedera transactions, so the workflow can be exercised before it becomes permanent. Publishing releases a numbered version of the policy to the public domain, at which point the configuration is frozen – further changes require a new version.
@@ -48,3 +50,4 @@ The Configurator is opened from a policy in **Draft** status and edits that draf
 * [Creating a Policy through Policy Configurator](../../../tutorials/creating-a-policy-through-policy-configurator/) – step-by-step construction of a policy in the editor
 * [Getting Started with the Policy Workflows](../../../tutorials/creating-a-policy-through-policy-configurator/getting-started-with-the-policy-workflows.md) – the first blocks of a working policy
 * [Available Policy Workflow Blocks](introduction/) – the specification for every block type and its properties
+* [External Data Sources](../external-data-sources/README.md) – describing an external API in a policy and reading it from blocks

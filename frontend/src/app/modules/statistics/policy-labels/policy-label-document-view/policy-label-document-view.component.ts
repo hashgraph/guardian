@@ -15,6 +15,7 @@ import { PolicyLabelsService } from 'src/app/services/policy-labels.service';
 import { IRailCard } from '../../../schema-engine/schema-form-rail/schema-form-rail.component';
 import { IOverviewCard, IOverviewTile } from '../../../schema-engine/schema-form-nav/schema-form-overview.component';
 import { buildLabelChecks, buildLabelGroups, checkStatus, ILabelCheck, ILabelGroup } from './policy-label-document-checks';
+import { SchemaFormRailState } from '../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 
 @Component({
     selector: 'app-policy-label-document-view',
@@ -24,6 +25,7 @@ import { buildLabelChecks, buildLabelGroups, checkStatus, ILabelCheck, ILabelGro
         '../../styles/top-bar-extras.scss',
         './policy-label-document-view.component.scss'
     ],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class PolicyLabelDocumentViewComponent implements OnInit {

@@ -99,17 +99,6 @@
         </p-select>
       </td>
     </tr>
-    <tr class="propRow">
-      <td class="propRowCol"></td>
-      <td class="propRowCell cellName">Preset</td>
-      <td class="propRowCell">
-        <p-toggleswitch
-          [(ngModel)]="properties.preset"
-          [disabled]="readonly"
-          (onChange)="onSave()">
-        </p-toggleswitch>
-      </td>
-    </tr>
     <tr class="propHeader" (click)="onHide(propHidden, 'main')">
       <td class="propRowCol"></td>
       <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.main">
@@ -274,15 +263,12 @@
                   @if (row.sourceMissing) {
                     <span class="preset-chip preset-chip-warning" pTooltip="The preset field of this mapping is not in the preset schema any more" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">preset field missing</span>
                   }
-                  <div class="preset-path" [pTooltip]="row.name" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">
-                    <i class="pi pi-sitemap"></i>
-                    @for (part of row.pathParts; track $index; let last = $last) {
-                      <span class="preset-path-part" [class.preset-path-last]="last">{{ part }}</span>
-                      @if (!last) {
-                        <span class="preset-path-sep">&rsaquo;</span>
-                      }
-                    }
-                  </div>
+                  @if (row.nested) {
+                    <span class="preset-path" [pTooltip]="row.fullPath" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 200}">
+                      <i class="pi pi-sitemap"></i>
+                      <span>See full path</span>
+                    </span>
+                  }
                 </div>
                 <div class="preset-controls">
                   <p-select
@@ -372,6 +358,140 @@
         }
       </td>
     </tr>
+    @if (properties.presetSchema && hasBlockSchema) {
+      <tr class="propHeader" (click)="onHide(propHidden, 'conditions')">
+        <td class="propRowCol"></td>
+        <td class="propHeaderCell cellName request-section-header" [attr.collapse]="propHidden.conditions">
+          <i class="pi pi-chevron-down chevron-icon"></i>
+          <span>Preset conditions</span>
+          @if (isEditMode) {
+            <span class="condition-off-chip">not applied in Edit mode</span>
+          }
+        </td>
+        <td class="propHeaderCell"></td>
+      </tr>
+      <tr class="propRow" [attr.collapse]="propHidden.conditions">
+        <td class="propRowCol"></td>
+        <td class="presetCell" colspan="2">
+          @if (isEditMode) {
+            <div class="condition-issue condition-edit-hint"><i class="pi pi-exclamation-triangle"></i> Conditions do not apply while Edit type is "Edit": the form changes an existing document and has no preset document to read them from. They stay saved and are ignored.</div>
+          }
+          <div class="preset-hint">Show a field of this form only while a field of the preset document has the value. Otherwise the field is hidden and not submitted. Turn on Required to make users fill the field while it is shown.</div>
+          <div class="preset-list" [class.conditions-disabled]="isEditMode" [attr.inert]="isEditMode ? '' : null">
+            @for (condition of conditions; track $index) {
+              <div class="preset-item" [class.stale]="!!conditionIssue(condition)">
+                <div class="condition-line">
+                  <span class="condition-word">Show</span>
+                  <p-select
+                    class="preset-select guardian-dropdown"
+                    panelStyleClass="guardian-dropdown-panel sc-cond-panel"
+                    [ngModel]="condition.target"
+                    (ngModelChange)="setConditionField(condition, 'target', $event)"
+                    [disabled]="readonly"
+                    placeholder="Field of this form"
+                    [options]="conditionTargets()"
+                    [group]="true"
+                    optionLabel="label"
+                    optionValue="value"
+                    optionGroupLabel="label"
+                    optionGroupChildren="items"
+                    [filter]="true"
+                    filterBy="label,fullLabel"
+                    [resetFilterOnHide]="true"
+                    [virtualScroll]="true"
+                    [virtualScrollItemSize]="38"
+                    appendTo="body"
+                    >
+                    <ng-template pTemplate="group" let-group>
+                      <ng-container *ngTemplateOutlet="groupRow; context: { $implicit: group }"></ng-container>
+                    </ng-template>
+                    <ng-template pTemplate="item" let-option>
+                      <ng-container *ngTemplateOutlet="optionRow; context: { $implicit: option }"></ng-container>
+                    </ng-template>
+                  </p-select>
+                  @if (!readonly) {
+                    <button type="button" class="preset-icon-button" pTooltip="Remove this condition" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}" (click)="removeCondition($index)">
+                      <i class="pi pi-times"></i>
+                    </button>
+                  }
+                </div>
+                <div class="condition-line">
+                  <span class="condition-word">when</span>
+                  <p-select
+                    class="preset-select guardian-dropdown"
+                    panelStyleClass="guardian-dropdown-panel sc-cond-panel"
+                    [ngModel]="condition.source"
+                    (ngModelChange)="setConditionField(condition, 'source', $event)"
+                    [disabled]="readonly"
+                    placeholder="Preset field"
+                    [options]="conditionSources()"
+                    [group]="true"
+                    optionLabel="label"
+                    optionValue="value"
+                    optionGroupLabel="label"
+                    optionGroupChildren="items"
+                    [filter]="true"
+                    filterBy="label,fullLabel"
+                    [resetFilterOnHide]="true"
+                    [virtualScroll]="true"
+                    [virtualScrollItemSize]="38"
+                    appendTo="body"
+                    >
+                    <ng-template pTemplate="group" let-group>
+                      <ng-container *ngTemplateOutlet="groupRow; context: { $implicit: group }"></ng-container>
+                    </ng-template>
+                    <ng-template pTemplate="item" let-option>
+                      <ng-container *ngTemplateOutlet="optionRow; context: { $implicit: option }"></ng-container>
+                    </ng-template>
+                  </p-select>
+                </div>
+                <div class="condition-line condition-line-wrap">
+                  @if (conditionComparatorOptions(condition).length > 1) {
+                    <p-select
+                      class="condition-comparator guardian-dropdown"
+                      panelStyleClass="guardian-dropdown-panel"
+                      [ngModel]="conditionComparator(condition)"
+                      (ngModelChange)="setConditionComparator(condition, $event)"
+                      [disabled]="readonly"
+                      [options]="conditionComparatorOptions(condition)"
+                      optionLabel="label"
+                      optionValue="value"
+                      appendTo="body">
+                    </p-select>
+                  } @else {
+                    <span class="condition-word">equals</span>
+                  }
+                  <input class="condition-value" [(ngModel)]="condition.value" (ngModelChange)="onSave()" [readonly]="readonly" placeholder="Value, e.g. true" />
+                  @if (condition.target) {
+                    <label class="preset-readonly condition-required" [pTooltip]="isTargetRequired(condition) ? 'Required by the schema of this form' : 'Users must fill this field while it is shown. Off: it may stay empty, and it is not allowed while hidden.'" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">
+                      <span>Required</span>
+                      <p-toggleswitch
+                        [ngModel]="!!condition.required || isTargetRequired(condition)"
+                        (ngModelChange)="setConditionRequired(condition, $event)"
+                        [disabled]="readonly || isTargetRequired(condition)">
+                      </p-toggleswitch>
+                    </label>
+                  }
+                </div>
+                @if (conditionIssue(condition); as issue) {
+                  <div class="condition-issue">{{ issue }}</div>
+                } @else if (conditionWarning(condition); as warning) {
+                  <div class="condition-issue"><i class="pi pi-exclamation-triangle"></i> {{ warning }}</div>
+                }
+              </div>
+            }
+          </div>
+          @if (!readonly && !isEditMode) {
+            <div class="preset-add">
+              <button type="button" class="condition-add" (click)="addCondition()">
+                <i class="pi pi-plus"></i>
+                <span>Add preset condition</span>
+              </button>
+            </div>
+          }
+        </td>
+      </tr>
+    }
   </table>
 }
 
@@ -389,6 +509,9 @@
     <span class="sc-cond-opt-label" [pTooltip]="option.fullLabel" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">{{ option.label }}</span>
     @if (option.mismatch) {
       <i class="pi pi-exclamation-triangle preset-opt-warn" pTooltip="The type differs from this field" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}"></i>
+    }
+    @if (option.required) {
+      <span class="preset-opt-required" pTooltip="This field is required" tooltipPosition="top" tooltipStyleClass="preset-tooltip" [tooltipOptions]="{showDelay: 300}">required</span>
     }
     <span class="preset-opt-type">{{ option.type }}</span>
   </span>

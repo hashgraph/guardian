@@ -8,6 +8,7 @@ import {
     IArtifact,
     IChainItem,
     IContract,
+    IExternalConnection,
     IOwner,
     IRetirementMessage,
     IRetirePool,
@@ -28,6 +29,8 @@ import {
     RetireTokenPool,
     RetireTokenRequest,
     SchemaNode,
+    SchemaReferenceFinding,
+    SchemaReferenceValidationRequest,
     SuggestionsOrderPriority
 } from '@guardian/interfaces';
 import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
@@ -86,6 +89,12 @@ interface ResponseAndCount<U> {
 }
 
 /**
+ * Upper bound for the schema reference check. The check only advises, so a missing reply must not
+ * hold the user's action: the request fails and the interface continues without it.
+ */
+export const SCHEMA_REFERENCES_TIMEOUT_MS = 30 * 1000;
+
+/**
  * Guardians service
  */
 @Singleton
@@ -115,6 +124,55 @@ export class Guardians extends NatsService {
      */
     public async getSettings(user: IAuthUser): Promise<CommonSettings> {
         return await this.sendMessage<CommonSettings>(MessageAPI.GET_SETTINGS, { user });
+    }
+
+    /**
+     * Get external connections
+     * @param user
+     * @param name
+     */
+    public async getConnections(user: IAuthUser, name?: string): Promise<IExternalConnection[]> {
+        return await this.sendMessage<IExternalConnection[]>(MessageAPI.GET_CONNECTIONS, { user, name });
+    }
+
+    /**
+     * Create external connection
+     * @param user
+     * @param connection
+     * @param key
+     */
+    public async createConnection(user: IAuthUser, connection: any, key?: string): Promise<IExternalConnection> {
+        return await this.sendMessage<IExternalConnection>(MessageAPI.CREATE_CONNECTION, { user, connection, key });
+    }
+
+    /**
+     * Update external connection
+     * @param user
+     * @param name
+     * @param connection
+     * @param key
+     */
+    public async updateConnection(user: IAuthUser, name: string, connection: any, key?: string): Promise<IExternalConnection> {
+        return await this.sendMessage<IExternalConnection>(MessageAPI.UPDATE_CONNECTION, { user, name, connection, key });
+    }
+
+    /**
+     * Delete external connection
+     * @param user
+     * @param name
+     */
+    public async deleteConnection(user: IAuthUser, name: string): Promise<{ usedBy: any[] }> {
+        return await this.sendMessage<{ usedBy: any[] }>(MessageAPI.DELETE_CONNECTION, { user, name });
+    }
+
+    /**
+     * Test external connection
+     * @param user
+     * @param name
+     * @param path
+     */
+    public async testConnection(user: IAuthUser, name: string, path: string): Promise<any> {
+        return await this.sendMessage<any>(MessageAPI.TEST_CONNECTION, { user, name, path });
     }
 
     /**
@@ -841,6 +899,12 @@ export class Guardians extends NatsService {
      */
     public async getSchemaById(user: IAuthUser, id: string): Promise<ISchema> {
         return await this.sendMessage(MessageAPI.GET_SCHEMA, { user, id });
+    }
+
+    public async validateSchemaReferences(
+        request: SchemaReferenceValidationRequest, owner: IOwner, category?: 'system' | 'regular'
+    ): Promise<SchemaReferenceFinding[]> {
+        return this.sendMessageWithTimeout(MessageAPI.VALIDATE_SCHEMA_REFERENCES, SCHEMA_REFERENCES_TIMEOUT_MS, { request, owner, category });
     }
 
     /**

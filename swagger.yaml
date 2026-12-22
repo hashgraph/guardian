@@ -17194,6 +17194,74 @@ paths:
       summary: Validates policy.
       tags:
         - policies
+  /policies/{policyId}/data-sources/try:
+    post:
+      description: >-
+        Builds the request of an unsaved data source with the sample filter
+        values and sends it through the server with the key of its connection.
+        Draft and dry-run policies only. The answer is never cached; the body is
+        cut to a preview. Requires the permissions to update policies and to
+        read external connections.
+      operationId: PolicyApi_tryDataSource
+      parameters:
+        - name: policyId
+          required: true
+          in: path
+          description: Policy Identifier
+          schema:
+            example: 69aeb71ef8c5b278e3bab4e5
+            type: string
+      requestBody:
+        required: true
+        description: >-
+          Data source and sample values: { dataSource, bindings?, filters?,
+          page?, pageSize? }.
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: >-
+            Request, status, content type, a preview of the body and the time of
+            the answer.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+              example:
+                statusCode: 500
+                message: Error message
+      security:
+        - bearer: []
+      summary: Sends a request of a data source as it is edited.
+      tags:
+        - policies
   /policies/{policyId}/disconnect:
     put:
       description: >-
@@ -25996,6 +26064,157 @@ paths:
       summary: Returns a sample payload for the schema by schema Id.
       tags:
         - schema
+  /schemas/validate-references:
+    post:
+      operationId: SchemaApi_validateReferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required:
+                    - schemas
+                  properties:
+                    schemas:
+                      type: array
+                      minItems: 1
+                      items:
+                        type: object
+                        required:
+                          - document
+                        description: A schema without id needs iri or document.$id.
+                        properties:
+                          id:
+                            type: string
+                            pattern: ^[a-fA-F0-9]{24}$
+                          iri:
+                            type: string
+                          name:
+                            type: string
+                          document:
+                            type: object
+                - type: object
+                  required:
+                    - schemaId
+                  properties:
+                    schemaId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+                - type: object
+                  required:
+                    - policyId
+                  properties:
+                    policyId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+                - type: object
+                  required:
+                    - toolId
+                  properties:
+                    toolId:
+                      type: string
+                      pattern: ^[a-fA-F0-9]{24}$
+      responses:
+        '200':
+          description: >-
+            The check succeeded. Warnings, if any, are returned in the warnings
+            array.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - warnings
+                properties:
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - level
+                        - parentName
+                        - rule
+                        - ruleText
+                        - path
+                        - reason
+                        - message
+                        - identity
+                        - relatedIris
+                      properties:
+                        level:
+                          type: string
+                          enum:
+                            - warning
+                        parentIri:
+                          type: string
+                        parentName:
+                          type: string
+                        rule:
+                          type: string
+                          enum:
+                            - condition
+                            - link
+                        ruleText:
+                          type: string
+                        path:
+                          type: array
+                          items:
+                            type: string
+                        reason:
+                          type: string
+                        message:
+                          type: string
+                        identity:
+                          type: string
+                        relatedIris:
+                          type: array
+                          items:
+                            type: string
+        '400':
+          description: The request does not match any of the request shapes.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: |-
+            The user has no permission for this kind of check.
+
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+              example:
+                code: 500
+                message: Error message
+        '504':
+          description: >-
+            The check did not answer in time. Nothing was checked; the action
+            can continue.
+      security:
+        - bearer: []
+      summary: Check conditions and Repeatable Links for stale schema references.
+      tags:
+        - schemas
   /schemas:
     get:
       description: >-
@@ -30343,6 +30562,300 @@ paths:
       summary: Returns package version.
       tags:
         - settings
+  /settings/connections:
+    get:
+      description: >-
+        Returns the external connections of this instance with the policies that
+        use them. The key is never returned; `keySet` tells whether it is
+        stored.
+      operationId: ExternalConnectionsApi_getConnections
+      parameters: []
+      responses:
+        '200':
+          description: Successful operation.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Returns external connections.
+      tags:
+        - settings
+    post:
+      description: >-
+        Creates a connection. The `key` is stored in the Secret Manager and
+        cannot be read back.
+      operationId: ExternalConnectionsApi_createConnection
+      parameters: []
+      requestBody:
+        required: true
+        description: Connection with the key.
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                name: verra-project-hub
+                title: Verra Project Hub
+                baseUrl: https://api.example.org/v1
+                auth:
+                  type: apiKey
+                  placements:
+                    - in: header
+                      name: x-api-key
+                timeoutMs: 10000
+                key: secret
+      responses:
+        '200':
+          description: Created connection.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Creates an external connection.
+      tags:
+        - settings
+  /settings/connections/{name}:
+    get:
+      description: Returns the connection with the given name. The key is never returned.
+      operationId: ExternalConnectionsApi_getConnection
+      parameters:
+        - name: name
+          required: true
+          in: path
+          description: Connection name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful operation.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Returns an external connection.
+      tags:
+        - settings
+    put:
+      description: >-
+        Updates the connection. Send `key` only to replace it; without it the
+        stored key stays. The name cannot be changed.
+      operationId: ExternalConnectionsApi_updateConnection
+      parameters:
+        - name: name
+          required: true
+          in: path
+          description: Connection name
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: Connection, optionally with a new key.
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated connection.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Updates an external connection.
+      tags:
+        - settings
+    delete:
+      description: >-
+        Deletes the connection and overwrites its key. Never blocked: returns
+        the policies that used it, and their owners are notified.
+      operationId: ExternalConnectionsApi_deleteConnection
+      parameters:
+        - name: name
+          required: true
+          in: path
+          description: Connection name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The policies that used the connection.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Deletes an external connection.
+      tags:
+        - settings
+  /settings/connections/{name}/test:
+    post:
+      description: >-
+        Sends a GET to the given path with the stored key and returns the status
+        and latency.
+      operationId: ExternalConnectionsApi_testConnection
+      parameters:
+        - name: name
+          required: true
+          in: path
+          description: Connection name
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: Path to request.
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                path: /projects?pageSize=1
+      responses:
+        '200':
+          description: Result of the request.
+        '401':
+          description: Unauthorized request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorDTO'
+              example:
+                statusCode: 401
+                message: Unauthorized request
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorDTO'
+              example:
+                message: Forbidden resource
+                error: Forbidden
+                statusCode: 403
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorDTO'
+      security:
+        - bearer: []
+      summary: Tests an external connection.
+      tags:
+        - settings
   /tags:
     post:
       description: Creates new tag.
@@ -30761,8 +31274,8 @@ paths:
                   owner: did:hedera:testnet:Cvzp5kKVUuipBCQjcF54fBjdicvaKsB8zHeQ6Qq22U2Z_0.0.8200599
                   messageId: '1773670900.819264517'
                   category: TAG
-                  documentURL: https://ipfs.io/ipfs/example
-                  contextURL: https://ipfs.io/ipfs/example
+                  documentURL: ipfs://example
+                  contextURL: ipfs://example
                   document: {}
                   context: {}
         '401':
@@ -31001,8 +31514,8 @@ paths:
                   owner: did:hedera:testnet:Cvzp5kKVUuipBCQjcF54fBjdicvaKsB8zHeQ6Qq22U2Z_0.0.8200599
                   messageId: '1773670900.819264517'
                   category: TAG
-                  documentURL: https://ipfs.io/ipfs/example
-                  contextURL: https://ipfs.io/ipfs/example
+                  documentURL: ipfs://example
+                  contextURL: ipfs://example
                   document: {}
                   context: {}
         '401':
@@ -31089,8 +31602,8 @@ paths:
                   owner: did:hedera:testnet:Cvzp5kKVUuipBCQjcF54fBjdicvaKsB8zHeQ6Qq22U2Z_0.0.8200599
                   messageId: '1773670900.819264517'
                   category: TAG
-                  documentURL: https://ipfs.io/ipfs/example
-                  contextURL: https://ipfs.io/ipfs/example
+                  documentURL: ipfs://example
+                  contextURL: ipfs://example
                   document: {}
                   context: {}
         '401':
@@ -31168,8 +31681,8 @@ paths:
                   owner: did:hedera:testnet:Cvzp5kKVUuipBCQjcF54fBjdicvaKsB8zHeQ6Qq22U2Z_0.0.8200599
                   messageId: '1773670900.819264517'
                   category: TAG
-                  documentURL: https://ipfs.io/ipfs/example
-                  contextURL: https://ipfs.io/ipfs/example
+                  documentURL: ipfs://example
+                  contextURL: ipfs://example
                   document: {}
                   context: {}
         '401':
@@ -53249,7 +53762,7 @@ info:
     leverages a customizable Policy Workflow Engine and Web3 technology to
     ensure transparent and fraud-proof operations, making it a key tool for
     transforming sustainability practices and carbon markets.
-  version: 3.8.0
+  version: 3.8.1
   contact:
     name: API developer
     url: https://hashgraph.com
@@ -60786,6 +61299,10 @@ components:
               - TAGS_TAG_CREATE
               - SUGGESTIONS_SUGGESTIONS_READ
               - SUGGESTIONS_SUGGESTIONS_UPDATE
+              - SETTINGS_CONNECTIONS_READ
+              - SETTINGS_CONNECTIONS_CREATE
+              - SETTINGS_CONNECTIONS_UPDATE
+              - SETTINGS_CONNECTIONS_DELETE
               - PERMISSIONS_ROLE_READ
               - PERMISSIONS_ROLE_CREATE
               - PERMISSIONS_ROLE_UPDATE
@@ -60900,6 +61417,10 @@ components:
             - TAGS_TAG_CREATE
             - SUGGESTIONS_SUGGESTIONS_READ
             - SUGGESTIONS_SUGGESTIONS_UPDATE
+            - SETTINGS_CONNECTIONS_READ
+            - SETTINGS_CONNECTIONS_CREATE
+            - SETTINGS_CONNECTIONS_UPDATE
+            - SETTINGS_CONNECTIONS_DELETE
             - PERMISSIONS_ROLE_READ
             - PERMISSIONS_ROLE_CREATE
             - PERMISSIONS_ROLE_UPDATE
@@ -61000,6 +61521,7 @@ components:
             - TAG
             - SYSTEM_SCHEMA
             - THEME
+            - CONNECTIONS
             - TOKEN
             - TRUST_CHAIN
             - ROLE

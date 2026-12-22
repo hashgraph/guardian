@@ -51,6 +51,7 @@ export const SCHEMA_FIELD_PROPERTIES: Record<keyof SchemaField, ISchemaFieldProp
     textSize: { xlsx: 'Parameter', editor: 'Text style' },
     textColor: { xlsx: 'Parameter', editor: 'Text style' },
     textBold: { xlsx: 'Parameter', editor: 'Text style' },
+    textItalic: { xlsx: 'Parameter', editor: 'Text style' },
     fields: { xlsx: 'Sub-Schema', editor: 'Type' },
     conditions: { xlsx: 'Visibility', editor: 'Conditions' },
     readOnly: { xlsx: null, editor: null, exempt: 'System fields only (policyId, ref, guardianVersion)' },

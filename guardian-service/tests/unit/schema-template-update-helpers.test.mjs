@@ -1871,7 +1871,7 @@ describe('buildSchemaTemplateUpdatePreviewFromContext — condition removal', ()
         assert.equal(preview.conflicts.length, 0);
         assert.ok(preview.changes.some((c) =>
             c.type === 'CONDITION_REMOVE' &&
-            c.fieldName === '(cross-schema target)' &&
+            /Conditions are locked/.test(c.message) &&
             c.after === 'Removed'
         ));
     });

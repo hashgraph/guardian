@@ -480,6 +480,14 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         return !!this.formModel?.rootForm?.isManagedArray(item);
     }
 
+    public isPresetLockedGroup(item: IFieldControl<any>): boolean {
+        return !!this.formModel?.rootForm?.isPresetLockedGroup(item);
+    }
+
+    public isRemoveLockedArray(item: IFieldControl<any>): boolean {
+        return !!this.formModel?.rootForm?.isRemoveLockedArray(item);
+    }
+
     public entryTitleLabel(item: IFieldControl<any>): string {
         return this.formModel?.getEntryTitleLabel(item) || 'Source entry';
     }
@@ -533,7 +541,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         if (this.previewValidation && !item.control) {
             return item.required;
         }
-        return item.required && !item.control.disabled;
+        return item.required && !!item.control && !item.control.disabled;
     }
 
     public isRules(item: IFieldControl<any>) {
@@ -1139,6 +1147,7 @@ export class SchemaFormComponent implements OnInit, DoCheck {
             addFileObs
                 .subscribe((res) => {
                     if (item.pattern === '^((https):\/\/)?ipfs.io\/ipfs\/.+') {
+                        // Legacy schemas validate this exact form; only the CID is ever read from it.
                         control.patchValue(API_IPFS_GATEWAY_URL + res);
                     } else {
                         control.patchValue(IPFS_SCHEMA + res);
@@ -1250,8 +1259,11 @@ export class SchemaFormComponent implements OnInit, DoCheck {
         this.updatableBtnEvent.emit()
     }
 
+    private readonly remoteFileLoads = new WeakSet<IFieldControl<any>>();
+
     private updateRemoteFiles(item: IFieldControl<any>) {
-        if (item.remoteLink && item.fileUploading === true) {
+        if (item.remoteLink && item.fileUploading === true && !this.remoteFileLoads.has(item)) {
+            this.remoteFileLoads.add(item);
             this.ipfs
                 .loadJsonFileByLink(item.remoteLink)
                 .pipe(takeUntil(this.destroy$))

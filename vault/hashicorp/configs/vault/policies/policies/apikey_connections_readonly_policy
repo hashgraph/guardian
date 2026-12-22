@@ -1,0 +1,1 @@
+"# Read-only permission on secrets stored at 'secret/data/+/+/apikey/connections/*'\npath\"secret/data/+/+/apikey/connections/*\" {\n  capabilities = [ \"read\", \"list\" ]\n}"

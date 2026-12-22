@@ -1,11 +1,12 @@
 import { CheckResult, LocationType, Schema, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { PolicyUtils } from '../helpers/utils.js';
-import { checkReadonlyPreset } from '../helpers/preset-check.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { BlockActionError } from '../errors/index.js';
 import { ActionCallback, StateField } from '../helpers/decorators/index.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyGetData, IPolicyRequestBlock, IPolicyValidatorBlock } from '../policy-engine.interface.js';
 import { IPolicyEvent, PolicyInputEventType, PolicyOutputEventType } from '../interfaces/index.js';
 import { ChildrenType, ControlType } from '../interfaces/block-about.js';
+import { lookupInfo, sanitizeLookupDraft } from '../helpers/external-data-service.js';
 import { EventBlock } from '../helpers/decorators/event-block.js';
 import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
 import { VcHelper } from '@guardian/hedera/vc-helper';
@@ -171,6 +172,11 @@ export class RequestVcDocumentBlock {
             },
             presetSchema: options.presetSchema,
             presetFields: options.presetFields,
+            presetConditions: options.presetConditions,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             editType: options.editType || 'new',
             relayerAccount: !!options.relayerAccount,
             enableAdditionalData: !!options.enableAdditionalData,
@@ -179,6 +185,7 @@ export class RequestVcDocumentBlock {
             data: sources && sources.length && sources[0] || null,
             restoreData,
             draftEnabled,
+            ...lookupInfo(ref),
         };
     }
 
@@ -248,7 +255,7 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate preset
-            const presetCheck = await this.checkPreset(ref, document, documentRef, user);
+            const presetCheck = await this.checkPreset(ref, document, documentRef, user, !draft && !preview);
             if (!presetCheck.valid) {
                 throw new BlockActionError(
                     JSON.stringify(presetCheck.error),
@@ -260,7 +267,10 @@ export class RequestVcDocumentBlock {
             //Validate
             if (!draft && !preview) {
                 const _vcHelper = new VcHelper();
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(JSON.stringify(res.error), ref.blockType, ref.uuid);
                 }
@@ -283,6 +293,10 @@ export class RequestVcDocumentBlock {
             item.draftId = draftId;
             if (draft) {
                 item.draftRef = credentialSubject?.ref;
+                const lookup = sanitizeLookupDraft(Reflect.get(data, 'lookup'));
+                if (lookup) {
+                    item.option = { ...(item.option || {}), lookup };
+                }
             }
             if (editType === 'edit') {
                 item.startMessageId = documentRef?.startMessageId;
@@ -389,10 +403,15 @@ export class RequestVcDocumentBlock {
         ref: AnyBlockType,
         document: any,
         documentRef: VcDocumentCollection,
-        user?: PolicyUser
+        user?: PolicyUser,
+        enforceRequired: boolean = true
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        if (!readonly.valid) {
+            return readonly;
+        }
+        return checkPresetConditions(options, this._schema, document, documentRef, enforceRequired);
     }
 
     private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {

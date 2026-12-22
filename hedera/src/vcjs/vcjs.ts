@@ -5,7 +5,7 @@ import { Ed25519Signature2018 } from '@digitalbazaar/ed25519-signature-2018';
 import { Ed25519VerificationKey2018 } from '@digitalbazaar/ed25519-verification-key-2018';
 import { PrivateKey } from '@hiero-ledger/sdk';
 import { SchemaValidationResult } from './schema-validation-result.js';
-import { GenerateUUIDv4, ICredentialSubject, ISchemaArrayDependency, IVC, Schema, SchemaCondition, SchemaField, SchemaHelper, SignatureType } from '@guardian/interfaces';
+import { coerceConditionValue, GenerateUUIDv4, ICredentialSubject, ISchemaArrayDependency, IVC, Schema, SchemaCondition, SchemaField, SchemaHelper, SignatureType } from '@guardian/interfaces';
 import { VcDocument } from './vc-document.js';
 import { VpDocument } from './vp-document.js';
 import { VcSubject } from './vc-subject.js';
@@ -20,6 +20,7 @@ import axios from 'axios';
 import { BbsBlsSignature2020, BbsBlsSignatureProof2020, Bls12381G2KeyPair, KeyPairOptions } from '@mattrglobal/jsonld-signatures-bbs';
 import { CommonDidDocument, HederaBBSMethod, HederaDidDocument, HederaEd25519Method } from './did/index.js';
 import { validateGeoConsistency } from './geo-validator.js';
+import { makeOptional } from './optional-paths.js';
 import { ArrayGroupValidationError, validateArrayGroups } from './array-group-validator.js';
 import { collectConditionsFromRoot, validateLinkedArrayConditions } from './linked-array-condition-validator.js';
 
@@ -682,73 +683,8 @@ export class VCJS {
         }
     }
 
-    /**
-     * Converts the nested JSON Schema `if` node into a readable condition string
-     */
-    private describeIfCondition(node: any): string {
-        if (!node) { return ''; }
-        if (Array.isArray(node.anyOf)) {
-            return node.anyOf.map((b: any) => this.describeIfCondition(b)).filter(Boolean).join(' OR ');
-        }
-        if (Array.isArray(node.allOf)) {
-            return node.allOf.map((b: any) => this.describeIfCondition(b)).filter(Boolean).join(' AND ');
-        }
-        if (node.properties) {
-            return Object.entries(node.properties as Record<string, any>)
-                .map(([key, val]) => this.describeIfConditionLeaf(val, key))
-                .filter(Boolean)
-                .join(', ');
-        }
-        return '';
-    }
-
-    private describeIfConditionLeaf(node: any, leafKey: string): string {
-        if (!node) { return ''; }
-        const leaf = SchemaHelper.readConstLeaf(node);
-        if (leaf) {
-            if (leaf.comparator === 'contains') {
-                return `${leafKey} contains '${leaf.value}'`;
-            }
-            if (leaf.comparator === 'equals') {
-                return `every element of ${leafKey} = '${leaf.value}'`;
-            }
-            return `${leafKey} = '${leaf.value}'`;
-        }
-        if (node.properties) {
-            return Object.entries(node.properties as Record<string, any>)
-                .map(([key, val]) => this.describeIfConditionLeaf(val, key))
-                .filter(Boolean)
-                .join(', ');
-        }
-        if (Array.isArray(node.anyOf)) {
-            return node.anyOf.map((b: any) => this.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' OR ');
-        }
-        if (Array.isArray(node.allOf)) {
-            return node.allOf.map((b: any) => this.describeIfConditionLeaf(b, leafKey)).filter(Boolean).join(' AND ');
-        }
-        return '';
-    }
-
     private coerceConditionConsts(schema: any): void {
         const rootDefs = schema.$defs || {};
-
-        const coerceConst = (value: any, type: string): any => {
-            if (type === 'number' || type === 'integer') {
-                const n = Number(value);
-                return isNaN(n) ? value : n;
-            }
-            if (type === 'boolean') {
-                if (typeof value === 'boolean') { return value; }
-                const s = String(value).trim().toLowerCase();
-                if (s === 'true' || s === '1') { return true; }
-                if (s === 'false' || s === '0') { return false; }
-                return value;
-            }
-            if (type === 'string' && value !== null && value !== undefined) {
-                return String(value);
-            }
-            return value;
-        };
 
         // Mirrors describeIfConditionLeaf's shape: const, nested container, or anyOf/allOf of either.
         const coerceValueNode = (val: any, contextProp: any, context: any): void => {
@@ -757,17 +693,26 @@ export class VCJS {
                 const type = contextProp?.type === 'array'
                     ? contextProp?.items?.type
                     : contextProp?.type;
-                if (type) { val.const = coerceConst(val.const, type); }
+                if (type) { val.const = coerceConditionValue(val.const, type); }
                 return;
             }
             if (val.contains && 'const' in val.contains) {
                 const type = contextProp?.items?.type;
-                if (type) { val.contains.const = coerceConst(val.contains.const, type); }
+                if (type) { val.contains.const = coerceConditionValue(val.contains.const, type); }
                 return;
             }
             if (val.items && 'const' in val.items) {
                 const type = contextProp?.items?.type;
-                if (type) { val.items.const = coerceConst(val.items.const, type); }
+                if (type) { val.items.const = coerceConditionValue(val.items.const, type); }
+                return;
+            }
+            // A repeatable sub-schema on the path of a condition: `items` (each entry) or `contains`
+            // (some entry) holds the nested properties that carry the consts.
+            const entries = val.items?.properties ? val.items : (val.contains?.properties ? val.contains : null);
+            if (entries) {
+                const ref = this.readRef(contextProp);
+                const subContext = ref ? (context.$defs?.[ref] ?? rootDefs[ref]) : null;
+                if (subContext) { walkIfNode(entries, subContext); }
                 return;
             }
             if (val.properties) {
@@ -827,7 +772,7 @@ export class VCJS {
             const condEntry = owner.allOf[parseInt(idx, 10)];
             if (!condEntry?.if) { return error; }
             const fieldName = (error.instancePath as string).split('/').filter(Boolean).pop() || 'field';
-            const condition = this.describeIfCondition(condEntry.if) || 'condition not met';
+            const condition = SchemaHelper.describeIfCondition(condEntry.if) || 'condition not met';
             return {
                 ...error,
                 message: `Field '${fieldName}' is not allowed unless: ${condition}`,
@@ -842,7 +787,7 @@ export class VCJS {
      *
      * @returns {SchemaValidationResult} - is verified
      */
-    public async verifySubject(subject: any): Promise<SchemaValidationResult> {
+    public async verifySubject(subject: any, optionalPaths?: string[]): Promise<SchemaValidationResult> {
         if (!this.schemaLoader) {
             throw new Error('Schema Loader not found');
         }
@@ -864,6 +809,7 @@ export class VCJS {
 
         this.prepareSchema(schema);
         this.coerceConditionConsts(schema);
+        makeOptional(schema, optionalPaths);
 
         const schemaObject = Schema.fromDocument(schema);
         const linkedConditions = this.readLinkedConditions(linkedSource, Schema.fromDocument);

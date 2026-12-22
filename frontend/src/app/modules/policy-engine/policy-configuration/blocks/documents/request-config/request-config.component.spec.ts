@@ -19,7 +19,7 @@ const makeSchema = (iri: string, fields: any[]) => {
 
 // block form: title, projectLocations[] { location, details { code } }
 const blockFields = () => [
-    field('title'),
+    field('title', { required: true }),
     field('owner'),
     field('projectLocations', {
         isRef: true, isArray: true, type: '#Loc&1',
@@ -36,13 +36,13 @@ const presetFields = () => [
     })
 ];
 
-function create(properties: any = {}) {
+function create(properties: any = {}, presetExtra: any[] = []) {
     const component = new RequestConfigComponent(null as any);
     const block: any = {
         moduleVariables: {
             schemas: [
                 { value: '#Block', data: makeSchema('#Block', blockFields()) },
-                { value: '#Preset', data: makeSchema('#Preset', presetFields()) }
+                { value: '#Preset', data: makeSchema('#Preset', [...presetFields(), ...presetExtra]) }
             ]
         },
         properties: { schema: '#Block', presetSchema: '#Preset', ...properties },
@@ -265,14 +265,15 @@ describe('RequestConfigComponent presets', () => {
         expect(row.title).toBe('Gone');
     });
 
-    it('shortens a long path and keeps the first and last segments', () => {
+    it('keeps the whole path of a nested row for its tooltip, without shortening', () => {
         const { component } = create({
             presetFields: [{ name: 'a.b.c.d.e.f', title: 'f', value: 'title', readonly: false }]
         });
         const row = component.rows.find((r) => r.name === 'a.b.c.d.e.f')!;
-        expect(row.pathParts).toEqual(['a', '…', 'e', 'f']);
+        expect(row.nested).toBe(true);
+        expect(row.fullPath).toBe('a \u203a b \u203a c \u203a d \u203a e \u203a f');
         const root = create({ presetFields: [{ name: 'title', title: 'title', value: 'title', readonly: false }] });
-        expect(root.component.rows[0].pathParts).toEqual(['title']);
+        expect(root.component.rows[0].nested).toBe(false);
     });
 
     it('clear preset removes the schema and every mapping', () => {
@@ -283,5 +284,174 @@ describe('RequestConfigComponent presets', () => {
         expect(block.properties.presetSchema).toBeUndefined();
         expect(block.properties.presetFields).toEqual([]);
         expect(component.rows).toEqual([]);
+    });
+});
+
+describe('RequestConfigComponent visibility conditions', () => {
+    const values = (groups: any[]) => groups.flatMap((group) => group.items.map((item: any) => item.value));
+
+    it('offers value fields as sources and every field as a target', () => {
+        const { component } = create();
+        expect(values(component.conditionSources())).toContain('places.title');
+        expect(values(component.conditionSources())).not.toContain('places');
+        expect(values(component.conditionTargets())).toContain('projectLocations.details');
+        expect(values(component.conditionTargets())).toContain('projectLocations.details.code');
+    });
+
+    it('starts incomplete and stores the array levels of the chosen fields', () => {
+        const { component, block } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        expect(component.conditionIssue(condition)).toMatch(/Choose both fields/);
+        component.setConditionField(condition, 'target', 'projectLocations.details');
+        component.setConditionField(condition, 'source', 'places.title');
+        expect(block.properties.presetConditions[0]).toEqual({
+            source: 'places.title', target: 'projectLocations.details', comparator: 'equals', value: ''
+        });
+        // like a schema condition, an empty value is a value: it compares to an empty string
+        expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    describe('comparator', () => {
+        const withTags = () => create({}, [field('tags', { isArray: true })]);
+
+        it('offers only "=" for a source that is not a list of plain values', () => {
+            const { component } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'title');
+            expect(component.conditionComparatorOptions(condition)).toEqual([{ label: '=', value: 'equals' }]);
+            component.setConditionField(condition, 'source', 'places.title');
+            expect(component.conditionComparatorOptions(condition).map((o) => o.value)).toEqual(['equals']);
+        });
+
+        it('offers "each" and "contains" for a list of plain values', () => {
+            const { component } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            expect(component.conditionComparatorOptions(condition)).toEqual([
+                { label: 'each', value: 'equals' },
+                { label: 'contains', value: 'contains' }
+            ]);
+        });
+
+        it('stores the chosen comparator and reads equals when none is stored', () => {
+            const { component, block } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            component.setConditionComparator(condition, 'contains');
+            expect(block.properties.presetConditions[0].comparator).toBe('contains');
+            expect(component.conditionComparator(condition)).toBe('contains');
+            component.setConditionComparator(condition, 'equals');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+            delete condition.comparator;
+            expect(component.conditionComparator(condition)).toBe('equals');
+        });
+
+        it('falls back to equals when the source changes to a field that has no contains', () => {
+            const { component, block } = withTags();
+            component.addCondition();
+            const [condition] = component.conditions;
+            component.setConditionField(condition, 'source', 'tags');
+            component.setConditionComparator(condition, 'contains');
+            component.setConditionField(condition, 'source', 'title');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+            component.setConditionField(condition, 'source', 'tags');
+            expect(block.properties.presetConditions[0].comparator).toBe('equals');
+        });
+
+        it('keeps a contains that is already saved while the source is still a list of values', () => {
+            const { component, block } = create(
+                { presetConditions: [{ source: 'tags', target: 'owner', comparator: 'contains', value: 'a' }] },
+                [field('tags', { isArray: true })]
+            );
+            const [condition] = component.conditions;
+            component.setConditionRequired(condition, true);
+            expect(block.properties.presetConditions[0].comparator).toBe('contains');
+        });
+    });
+
+    it('warns, without blocking, when the target field is required', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'source', 'places.title');
+        component.setConditionField(condition, 'target', 'title');
+        expect(component.conditionWarning(condition)).toMatch(/Change it to optional/);
+        component.setConditionField(condition, 'target', 'owner');
+        expect(component.conditionWarning(condition)).toBeNull();
+        const flags = component.conditionTargets().flatMap((g) => g.items).filter((i) => i.required).map((i) => i.value);
+        expect(flags).toEqual(['title']);
+    });
+
+    it('stores the required toggle on the condition and drops it when off', () => {
+        const { component, block } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'owner');
+        component.setConditionField(condition, 'source', 'title');
+        expect(component.isTargetRequired(condition)).toBe(false);
+        component.setConditionRequired(condition, true);
+        expect(block.properties.presetConditions[0].required).toBe(true);
+        component.setConditionRequired(condition, false);
+        expect('required' in block.properties.presetConditions[0]).toBe(false);
+        component.setConditionField(condition, 'target', 'title');
+        expect(component.isTargetRequired(condition)).toBe(true);
+    });
+
+    it('keeps the conditions when a schema is missing from the list, and flags them', () => {
+        const { component, block } = create({
+            presetConditions: [{ source: 'places.title', target: 'title', value: 'x' }]
+        });
+        block.moduleVariables.schemas = block.moduleVariables.schemas.filter((e: any) => e.value !== '#Preset');
+        component.load(block);
+        expect(block.properties.presetConditions).toHaveLength(1);
+        expect(component.conditionIssue(block.properties.presetConditions[0])).toMatch(/not in its schema/);
+    });
+
+    it('a source outside lists governs a target inside a list', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'projectLocations.details');
+        component.setConditionField(condition, 'source', 'title');
+        condition.value = 'true';
+        expect(component.conditionIssue(condition)).toBeNull();
+    });
+
+    it('flags a source inside a list for a target outside of lists', () => {
+        const { component } = create();
+        component.addCondition();
+        const [condition] = component.conditions;
+        component.setConditionField(condition, 'target', 'title');
+        component.setConditionField(condition, 'source', 'places.title');
+        condition.value = 'true';
+        expect(component.conditionIssue(condition)).toMatch(/inside as many lists/);
+    });
+
+    it('removing the last condition leaves no empty property, clearing the preset drops them', () => {
+        const { component, block } = create();
+        component.addCondition();
+        component.removeCondition(0);
+        expect(block.properties.presetConditions).toBeUndefined();
+        component.addCondition();
+        component.clearPreset();
+        expect(block.properties.presetConditions).toBeUndefined();
+    });
+});
+
+describe('RequestConfigComponent edit mode', () => {
+    const load = (properties: any) => {
+        const component = new RequestConfigComponent(null as any);
+        component.currentBlock = { properties, moduleVariables: { schemas: [] } } as any;
+        component.ngOnInit();
+        return component;
+    };
+
+    it('conditions are off in Edit mode', () => {
+        expect(load({ editType: 'edit' }).isEditMode).toBe(true);
+        expect(load({ editType: 'new' }).isEditMode).toBe(false);
     });
 });

@@ -54,6 +54,10 @@ import { CommonPropertyComponent } from './policy-configuration/common-property/
 import { GroupManagerConfigComponent } from './policy-configuration/blocks/main/group-manager-config/group-manager-config.component';
 import { ButtonBlockAddonComponent } from './policy-viewer/blocks/button-block-addon/button-block-addon.component';
 import { DropdownBlockAddonComponent } from './policy-viewer/blocks/dropdown-block-addon/dropdown-block-addon.component';
+import { RequestLookupStepComponent } from './policy-viewer/blocks/request-document-block/lookup/request-lookup-step.component';
+import { ExternalTableBlockComponent } from './policy-viewer/blocks/external-table-block/external-table-block.component';
+import { ExternalTableConfigComponent } from './policy-configuration/blocks/main/external-table-config/external-table-config.component';
+import { ExternalLookupConfigComponent } from './policy-configuration/blocks/main/external-lookup-config/external-lookup-config.component';
 import { RequestAddonConfigComponent } from './policy-configuration/blocks/documents/request-addon-config/request-addon-config.component';
 import { RequestDocumentBlockAddonComponent } from './policy-viewer/blocks/request-document-block-addon/request-document-block-addon.component';
 //Viewer
@@ -136,6 +140,9 @@ import { TooltipModule } from 'primeng/tooltip';
 import { TabsModule } from 'primeng/tabs';
 import { DialogModule } from 'primeng/dialog';
 import { DeleteDialogComponent } from './dialogs/delete-dialog/delete-dialog.component';
+import { DataSourceDeleteDialogComponent } from './policy-configuration/data-sources/data-source-delete-dialog.component';
+import { DataSourceDialogComponent } from './policy-configuration/data-sources/data-source-dialog.component';
+import { PolicyDataSourcesComponent } from './policy-configuration/data-sources/policy-data-sources.component';
 import { PolicyDocumentationDialogComponent } from './dialogs/policy-documentation-dialog/policy-documentation-dialog.component';
 import { PolicyApiConfigDialogComponent } from './dialogs/policy-api-config-dialog/policy-api-config-dialog.component';
 import { ProgressTrackerComponent } from './policy-viewer/progress-tracker/progress-tracker.component';
@@ -297,6 +304,9 @@ import { ManageSchemaTemplatesDialog } from './dialogs/manage-schema-templates-d
         SearchBlocksComponent,
         DeleteDialogComponent,
         PolicyDocumentationDialogComponent,
+        DataSourceDeleteDialogComponent,
+        DataSourceDialogComponent,
+        PolicyDataSourcesComponent,
         PolicyApiConfigDialogComponent,
         ProgressTrackerComponent,
         RecordControllerComponent,
@@ -313,6 +323,10 @@ import { ManageSchemaTemplatesDialog } from './dialogs/manage-schema-templates-d
         NewImportFileDialog,
         ButtonBlockAddonComponent,
         DropdownBlockAddonComponent,
+        ExternalTableBlockComponent,
+        RequestLookupStepComponent,
+        ExternalTableConfigComponent,
+        ExternalLookupConfigComponent,
         RequestAddonConfigComponent,
         RequestDocumentBlockAddonComponent,
         RequestDocumentFormComponent,

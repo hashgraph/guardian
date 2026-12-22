@@ -14,6 +14,7 @@ import {
     IPolicyValidatorBlock,
 } from '../policy-engine.interface.js';
 import { ChildrenType, ControlType } from '../interfaces/block-about.js';
+import { lookupInfo } from '../helpers/external-data-service.js';
 import { PolicyUser } from '../policy-user.js';
 import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
 import { VcHelper } from '@guardian/hedera/vc-helper';
@@ -26,7 +27,7 @@ import {
 } from '@guardian/interfaces';
 import { BlockActionError } from '../errors/block-action-error.js';
 import { PolicyUtils } from '../helpers/utils.js';
-import { checkReadonlyPreset } from '../helpers/preset-check.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { PolicyInputEventType, PolicyOutputEventType } from '../interfaces/policy-event-type.js';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
 import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
@@ -154,6 +155,10 @@ export class RequestVcDocumentBlockAddon {
                 user.location === LocationType.REMOTE
             ),
             ...options,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             // Lightweight schema reference; the client resolves the full schema by id.
             schema: {
                 id: this._schema.id,
@@ -162,6 +167,7 @@ export class RequestVcDocumentBlockAddon {
                 name: this._schema.name,
                 version: this._schema.version,
             },
+            ...lookupInfo(ref),
         };
         return data;
     }
@@ -270,7 +276,10 @@ export class RequestVcDocumentBlockAddon {
                     _vcHelper.addDryRunContext(credentialSubject);
                 }
 
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(
                         JSON.stringify(res.error),
@@ -361,6 +370,10 @@ export class RequestVcDocumentBlockAddon {
         user?: PolicyUser
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-        return checkReadonlyPreset(options, this._schema, document, documentRef);
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        if (!readonly.valid) {
+            return readonly;
+        }
+        return checkPresetConditions(options, this._schema, document, documentRef);
     }
 }

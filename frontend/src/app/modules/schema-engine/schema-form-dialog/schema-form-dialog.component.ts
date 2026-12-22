@@ -3,6 +3,7 @@ import { DocumentGenerator, Schema } from '@guardian/interfaces';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { SchemaService } from '../../../services/schema.service';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
 
 
 /**
@@ -12,6 +13,7 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
     selector: 'schema-form-dialog',
     templateUrl: './schema-form-dialog.component.html',
     styleUrls: ['./schema-form-dialog.component.scss'],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class SchemaFormDialog {

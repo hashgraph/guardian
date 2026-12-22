@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { PolicyActionStatus } from '@guardian/interfaces';
 import { ExternalPoliciesService } from 'src/app/services/external-policy.service';
+import { SchemaFormRailState } from '../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 import {
     getDocumentBanner,
     getDocumentType,
@@ -41,6 +42,7 @@ function text(value: any): string {
         '../request-common.scss',
         './request-details-dialog.component.scss'
     ],
+    providers: [SchemaFormRailState],
     standalone: false
 })
 export class RequestDetailsDialog implements OnInit {

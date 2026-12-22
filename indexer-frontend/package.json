@@ -1,7 +1,7 @@
 {
     "author": "Hashgraph <guardian@hashgraph.com>",
     "name": "indexer-frontend",
-    "version": "3.8.0",
+    "version": "3.8.1",
     "scripts": {
         "ng": "ng",
         "start": "ng serve --proxy-config ./proxy.conf.json",
@@ -33,7 +33,7 @@
         "mathlive": "^0.111.1",
         "ngx-echarts": "^17.1.0",
         "ol": "^9.2.2",
-        "papaparse": "5.5.3",
+        "papaparse": "5.7.1",
         "primeicons": "^7.0.0",
         "primeng": "17.16.1",
         "rxjs": "~7.8.0",

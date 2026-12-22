@@ -334,10 +334,6 @@ export class Cell {
         return this.cell?.numFmt;
     }
 
-    public getFont(): Partial<ExcelJS.Font> {
-        return this.cell?.style?.font;
-    }
-
     public getList(): string[] {
         try {
             if (

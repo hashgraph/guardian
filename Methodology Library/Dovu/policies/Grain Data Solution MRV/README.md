@@ -1,4 +1,4 @@
-## Grain Data Solution MRV
+# Grain Data Solution MRV
 
 This MRV is based upon qualitative data that has been extracted through satellite imagery with connected to a standalone report.
 
@@ -13,5 +13,3 @@ It uses these fields below:
 - Report Link
 - Conclusion
 - Carbon (mintable)
-
-

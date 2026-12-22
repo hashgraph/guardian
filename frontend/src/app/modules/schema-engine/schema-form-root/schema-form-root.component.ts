@@ -79,6 +79,8 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
 
     @Input('private-fields') hide: { [x: string]: boolean };
     @Input('readonly-fields') readonly: any;
+    @Input('preset-conditions') presetConditions: any[] | null = null;
+    @Input('preset-source') presetSource: any = null;
     @Input('delimiter-hide') delimiterHide: boolean = false;
     @Input('preset') presetDocument: any = null;
     @Input('example') example: boolean = false;
@@ -333,6 +335,7 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
         if (this.isPreviewBusy) this.previewBusyChange.emit(false);
         if (this.previewBuildFrame !== null) cancelAnimationFrame(this.previewBuildFrame);
         if (this.previewFocusTimer !== null) clearTimeout(this.previewFocusTimer);
+        if (this.readonlySettling !== null) clearTimeout(this.readonlySettling);
         this.formulaSub?.unsubscribe();
         this.controlsSub?.unsubscribe();
         this.completionSub?.unsubscribe();
@@ -340,6 +343,16 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
         if (this.model) {
             this.model.destroy();
         }
+    }
+
+    /**
+     * Read-only fields are disabled one tick after the build; until then they still count as
+     * required and answered, so the progress is held back instead of flashing a wrong count.
+     */
+    private readonlySettling: ReturnType<typeof setTimeout> | null = null;
+
+    public get completionPending(): boolean {
+        return this.previewRequirementsStale || this.readonlySettling !== null;
     }
 
     private buildFields() {
@@ -354,6 +367,8 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
             preset: this.presetDocument,
             privateFields: this.hide,
             readonlyFields: this.readonly,
+            presetConditions: this.presetConditions,
+            presetSource: this.presetSource,
             schema: this.schema,
             fields: this.fields,
             conditions: this.conditions,
@@ -379,7 +394,24 @@ export class SchemaFormRootComponent implements OnInit, AfterViewInit {
         this.group.updateValueAndValidity();
         this.buildFormulaModel();
         this.recompute();
+        this.holdProgressForReadonly();
         this.form.emit(this.group);
+    }
+
+    private holdProgressForReadonly(): void {
+        if (this.readonlySettling !== null) {
+            clearTimeout(this.readonlySettling);
+            this.readonlySettling = null;
+        }
+        if (!this.readonly?.length) {
+            return;
+        }
+        // Queued after the timers the model set while building
+        this.readonlySettling = setTimeout(() => {
+            this.readonlySettling = null;
+            this.recompute();
+            this.changeDetectorRef.markForCheck();
+        });
     }
 
     private buildFormulaModel() {

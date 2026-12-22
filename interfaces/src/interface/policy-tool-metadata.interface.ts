@@ -18,6 +18,10 @@ export interface PolicyToolMetadata {
         };
     };
     /**
+     * External connections mapping: connection name in the exported policy -> connection name on this instance
+     */
+    connections?: { [sourceName: string]: string };
+    /**
      * Copy recorded steps flag
      */
     importRecords?: boolean;

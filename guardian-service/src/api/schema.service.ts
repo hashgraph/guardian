@@ -29,6 +29,7 @@ import {
     SchemaHelper,
     SchemaNode,
     SchemaStatus,
+    SchemaReferenceValidationRequest,
     TopicType,
     IwaVersion,
     resolveIwaVersion
@@ -51,10 +52,12 @@ import {
     updateToolConfig,
     readSchemaTemplateXlsx
 } from '../helpers/import-helpers/index.js'
+import { getPublishedTopics } from '../helpers/import-helpers/schema/schema-publish-helper.js';
+import { checkSchemaReferences } from '../helpers/import-helpers/schema/schema-reference-validation.js';
 import { validateSchemaDependencies } from '../helpers/import-helpers/schema/schema-dependency-validator.js';
 import { validateSchemaFieldKeys } from '../helpers/import-helpers/schema/schema-field-key-validator.js';
 import { getFormulaWarnings, validateFormulaLinksForReplace } from '../helpers/import-helpers/schema/schema-formula-validator.js';
-import { PolicyEngine } from '../policy-engine/policy-engine.js';
+import { PolicyAccessCode, PolicyEngine } from '../policy-engine/policy-engine.js';
 import { getPageOptions } from './helpers/index.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -585,6 +588,48 @@ async function resolveTemplateSchemaContext(item: ISchema, owner: IOwner): Promi
  * Connect to the message broker methods of working with schemas.
  */
 export async function schemaAPI(logger: PinoLogger): Promise<void> {
+    ApiResponse(MessageAPI.VALIDATE_SCHEMA_REFERENCES,
+        async (msg: { request: SchemaReferenceValidationRequest; owner: IOwner; category?: 'system' | 'regular' }) => {
+            try {
+                const { request, owner, category } = msg;
+                const scope: FilterObject<SchemaCollection> = category === 'system'
+                    ? { category: SchemaCategory.SYSTEM }
+                    : category === 'regular' ? { category: { $ne: SchemaCategory.SYSTEM } } : {};
+                const findings = await checkSchemaReferences(request, owner, {
+                    findSchemasByIds: ids => DatabaseServer.getSchemas({ ...scope, id: { $in: ids } }),
+                    findDraftParents: async iris => {
+                        const filter = { ...scope, defs: { $in: iris }, status: { $ne: SchemaStatus.PUBLISHED } };
+                        const [own, system] = await Promise.all([
+                            DatabaseServer.getSchemas({ ...filter, owner: owner.owner }),
+                            DatabaseServer.getSchemas({ ...filter, system: true })
+                        ]);
+                        return [...new Map([...own, ...system].map(schema => [schema.id, schema])).values()];
+                    },
+                    canAccessPolicy: async policyId => await new PolicyEngine(logger).accessPolicyCode(
+                        await DatabaseServer.getPolicyById(policyId), owner) === PolicyAccessCode.AVAILABLE,
+                    findPackage: async input => {
+                        const item = 'policyId' in input
+                            ? await DatabaseServer.getPolicyById(input.policyId)
+                            : await DatabaseServer.getToolById(input.toolId);
+                        if (!item?.topicId || item.owner !== owner.owner) {
+                            throw new Error('Policy or tool not found.');
+                        }
+                        return {
+                            topicId: item.topicId,
+                            schemas: await DatabaseServer.getSchemas({ topicId: item.topicId })
+                        };
+                    },
+                    findPackageChildren: async (iris, topicId) => DatabaseServer.getSchemas({
+                        iri: { $in: iris },
+                        topicId: { $in: await getPublishedTopics(topicId) }
+                    })
+                });
+                return new MessageResponse(findings);
+            } catch (error) {
+                return new MessageError(error);
+            }
+        });
+
     /**
      * Create schema
      *

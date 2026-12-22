@@ -16,7 +16,7 @@ import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
 import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
 import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, SERVICE_CREDENTIAL_SCHEMAS, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -27,6 +27,7 @@ import { IHederaCredentials, IRelayerAccount, PolicyUser, UserCredentials } from
 import { guardianVersion } from '../../version.js';
 import { buildTableHelper } from '../helpers/table-field-core.js';
 import { withSubmittedTableValues } from './table-field.js';
+import { ownValue, writeOwnValue } from './document-field.js';
 import { assertPreviewFiniteResult, collectPreviewUnavailablePaths, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
 
 interface ReadOnlyDefaultTarget {
@@ -2103,11 +2104,13 @@ export class PolicyUtils {
                 if (SchemaHelper.isDefaultReadOnly(field)) {
                     targets.push({ field, parent: node, path: [...prefix, field.name] });
                 } else if (field.isRef) {
-                    const value = Reflect.get(node, field.name);
+                    const value = ownValue(node, field.name);
                     const path = [...prefix, field.name];
                     hasConditions ||= !!field.conditions?.length;
                     if (Array.isArray(value)) {
-                        value.forEach((entry, index) => collect(field.fields, entry, [...path, String(index)]));
+                        for (let index = 0; index < value.length; index++) {
+                            collect(field.fields, ownValue(value, index), [...path, String(index)]);
+                        }
                     } else {
                         collect(field.fields, value, path);
                     }
@@ -2143,7 +2146,7 @@ export class PolicyUtils {
                 originals.set(parent, saved);
             }
             if (!saved.has(name)) {
-                saved.set(name, { present: Object.hasOwn(parent, name), value: Reflect.get(parent, name) });
+                saved.set(name, { present: Object.hasOwn(parent, name), value: ownValue(parent, name) });
             }
         };
         const restoreOriginal = (parent: object, name: string): boolean => {
@@ -2153,7 +2156,7 @@ export class PolicyUtils {
                 return false;
             }
             if (original.present) {
-                Reflect.set(parent, name, original.value);
+                writeOwnValue(parent, name, original.value);
             } else {
                 Reflect.deleteProperty(parent, name);
             }
@@ -2163,20 +2166,12 @@ export class PolicyUtils {
         const readPath = (root: unknown, path: string[]): unknown => {
             let node = root;
             for (const part of path) {
-                if (!node || typeof node !== 'object' || !Object.hasOwn(node, part)) {
+                if (!node || typeof node !== 'object') {
                     return undefined;
                 }
-                node = Reflect.get(node, part);
+                node = ownValue(node, part);
             }
             return node;
-        };
-        const writeLinkValue = (parent: object, name: string, value: unknown): void => {
-            const copy = structuredClone(value);
-            if (Object.hasOwn(parent, name)) {
-                Reflect.set(parent, name, copy);
-            } else {
-                Object.defineProperty(parent, name, { value: copy, enumerable: true, writable: true, configurable: true });
-            }
         };
         const collectLinkTargets = (): Map<string, ReadOnlyLinkTarget[]> => {
             const outgoing = new Map<string, ReadOnlyLinkTarget[]>();
@@ -2188,7 +2183,8 @@ export class PolicyUtils {
                 }
                 const length = Math.min(from.length, to.length);
                 for (let index = 0; index < length; index++) {
-                    if (!from[index] || typeof from[index] !== 'object') {
+                    const sourceRow = ownValue(from, index);
+                    if (!sourceRow || typeof sourceRow !== 'object') {
                         continue;
                     }
                     const row = String(index);
@@ -2249,7 +2245,7 @@ export class PolicyUtils {
                 const previous = linkedWrites.get(key);
                 changed ||= !previous || previous.target.parent !== target.parent || !Object.is(previous.value, value);
                 saveOriginal(target.parent, target.name);
-                writeLinkValue(target.parent, target.name, value);
+                writeOwnValue(target.parent, target.name, structuredClone(value));
             }
             linkedWrites = active;
             return changed;
@@ -2273,7 +2269,7 @@ export class PolicyUtils {
                     if (visible(path)) {
                         if (!enforced.has(target)) {
                             saveOriginal(parent, name);
-                            Reflect.set(parent, name, structuredClone(readDefault(field)));
+                            writeOwnValue(parent, name, structuredClone(readDefault(field)));
                             enforced.add(target);
                             changed = true;
                         }
@@ -2298,22 +2294,24 @@ export class PolicyUtils {
                             parent = undefined;
                             break;
                         }
-                        current = Reflect.get(current, part);
-                        if (includeDiscoveredDefaults && !Object.hasOwn(parent, part)) {
-                            Object.defineProperty(parent, part, {
-                                value: Array.isArray(current) ? [] : {}, enumerable: true, writable: true, configurable: true
-                            });
+                        current = ownValue(current, part);
+                        if (!current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
                         }
-                        parent = Reflect.get(parent, part);
+                        if (includeDiscoveredDefaults && !Object.hasOwn(parent, part)) {
+                            writeOwnValue(parent, part, Array.isArray(current) ? [] : {});
+                        }
+                        parent = ownValue(parent, part);
                     }
-                    if (parent && typeof parent === 'object') {
-                        Reflect.set(parent, field.name, structuredClone(readDefault(field)));
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeOwnValue(parent, field.name, structuredClone(readDefault(field)));
                     }
                 }
                 for (const { target, value } of linkedWrites.values()) {
                     const parent = readPath(source, target.path.slice(0, -1));
                     if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
-                        writeLinkValue(parent, target.name, value);
+                        writeOwnValue(parent, target.name, structuredClone(value));
                     }
                 }
             }
@@ -2343,18 +2341,21 @@ export class PolicyUtils {
         }
         for (const field of fields) {
             if (field.isRef) {
-                if (Array.isArray(document[field.name])) {
-                    for (const element of document[field.name]) {
-                        PolicyUtils.autoCalculateFields(field.fields, element, beforeFormula);
+                const child = ownValue(document, field.name);
+                if (Array.isArray(child)) {
+                    for (let index = 0; index < child.length; index++) {
+                        PolicyUtils.autoCalculateFields(field.fields, ownValue(child, index), beforeFormula);
                     }
-                } else if (typeof document[field.name] === 'object') {
-                    PolicyUtils.autoCalculateFields(field.fields, document[field.name], beforeFormula);
+                } else {
+                    PolicyUtils.autoCalculateFields(field.fields, child, beforeFormula);
                 }
             } else if (field.autocalculate) {
                 beforeFormula?.();
-                document[field.name] = PolicyUtils.autoCalculateField(field, document);
-                if (document[field.name] === undefined) {
+                const result = PolicyUtils.autoCalculateField(field, document);
+                if (result === undefined) {
                     delete document[field.name];
+                } else {
+                    writeOwnValue(document, field.name, result);
                 }
             }
         }
@@ -2635,7 +2636,7 @@ export class PolicyUtils {
     /**
      * Get integration credentials for a user and service type.
      * Priority: policyId-specific first, then global (null policyId).
-     * Returns token string or null if not found.
+     * Returns the service token (see `extractIntegrationToken`) or null if not found.
      */
     public static async getIntegrationUserCredentials(
         ref: AnyBlockType,
@@ -2674,9 +2675,40 @@ export class PolicyUtils {
             const token = await PolicyUtils.getAccountKey(
                 ref, record.ownerId, KeyType.INTEGRATION_KEY, keyPath, user.userId
             );
-            return token || null;
+            return PolicyUtils.extractIntegrationToken(serviceType, token);
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Get the token of a service from the value stored in the wallet.
+     * The credential service stores the credential fields as a JSON object
+     * (`{"bearerToken": "..."}`); the token is the first field of the service schema.
+     * A value that is not a JSON object is a plain token and is returned as it is.
+     * @param serviceType
+     * @param raw
+     */
+    private static extractIntegrationToken(serviceType: string, raw: string | null): string | null {
+        if (!raw) {
+            return null;
+        }
+
+        let fields: any;
+        try {
+            fields = JSON.parse(raw);
+        } catch (e) {
+            return raw;
+        }
+        if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+            return raw;
+        }
+
+        const schema = SERVICE_CREDENTIAL_SCHEMAS.find(s => s.serviceType === serviceType);
+        if (!schema) {
+            return raw;
+        }
+        const token = fields[schema.fields[0].name];
+        return (typeof token === 'string' && token) || null;
     }
 }

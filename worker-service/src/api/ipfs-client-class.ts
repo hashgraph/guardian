@@ -1,4 +1,5 @@
 import { axiosGetWithRetry } from './helpers/utils.js';
+import { readHeliaFile, useHeliaReader } from './helpers/helia-reader.js';
 import { create } from 'kubo-rpc-client'
 import { FilebaseClient } from '@filebase/client';
 import CID from 'cids';
@@ -26,7 +27,7 @@ export class IpfsClientClass {
      * IPFS public gateway
      * @private
      */
-    private readonly IPFS_PUBLIC_GATEWAY = process.env.IPFS_PUBLIC_GATEWAY || 'https://ipfs.io/ipfs/{cid}';
+    private readonly IPFS_PUBLIC_GATEWAY = process.env.IPFS_PUBLIC_GATEWAY || 'http://localhost:8080/ipfs/{cid}';
 
     /**
      * IPFS client instance
@@ -155,6 +156,9 @@ export class IpfsClientClass {
      */
     public async getFile(cid: string): Promise<any> {
         const _cid = this.parseCID(cid);
+        if (useHeliaReader()) {
+            return readHeliaFile(_cid);
+        }
         const fileRes = await axiosGetWithRetry(
             'IPFS gateway',
             this.IPFS_PUBLIC_GATEWAY

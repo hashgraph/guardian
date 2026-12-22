@@ -10,6 +10,7 @@ import { pinoLoggerInitialization } from '@guardian/common/helpers/pino-logger-i
 import { Users } from '@guardian/common/helpers/users';
 import { Wallet } from '@guardian/common/helpers/wallet';
 import { OldSecretManager } from '@guardian/common/secret-manager/old-style/old-secret-manager';
+import { SecretManager } from '@guardian/common/secret-manager/secret-manager';
 import { MockService } from '@guardian/hedera/mock-service';
 import { entities } from '@guardian/common/entities';
 import { ApplicationStates } from '@guardian/interfaces';
@@ -45,6 +46,8 @@ if (!isPythonSandboxDisabled()) {
     requirePositiveIntEnv('PYTHON_SANDBOX_TIMEOUT_MS');
 }
 requirePositiveIntEnv('DRY_RUN_BLOCK_TIMEOUT_MS');
+
+SecretManager.defaultType();
 
 Promise.all([
     MikroORM.init<MongoDriver>({

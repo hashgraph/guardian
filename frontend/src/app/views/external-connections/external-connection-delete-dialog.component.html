@@ -1,0 +1,28 @@
+<div class="dialog">
+  <div class="dialog-header">Delete “{{ connection.title || connection.name }}”?</div>
+  <div class="dialog-body">
+    @if (usedBy.length) {
+      <div class="notice">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div>
+          {{ usedBy.length }} {{ usedBy.length === 1 ? 'policy uses' : 'policies use' }} this connection. Their registry lookups and
+          tables will stop working; users can still create documents manually.
+        </div>
+      </div>
+      <ul class="used-by">
+        @for (item of usedBy; track item.id) {
+          <li><b>{{ item.name }}</b> · {{ statusLabel(item) }}</li>
+        }
+      </ul>
+      <div class="hint">The owners of these policies will get a notification.</div>
+      <label class="field-label" for="confirm-name">Type <span class="mono">{{ connection.name }}</span> to confirm</label>
+      <input id="confirm-name" class="uline mono" type="text" [(ngModel)]="typed" [placeholder]="connection.name" autocomplete="off"/>
+    } @else {
+      <div>No policy uses this connection.</div>
+    }
+  </div>
+  <div class="dialog-footer">
+    <button type="button" class="btn-secondary" (click)="onClose()">Cancel</button>
+    <button type="button" class="btn-delete" [disabled]="!canDelete" (click)="onDelete()">Delete</button>
+  </div>
+</div>

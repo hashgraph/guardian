@@ -481,6 +481,34 @@ describe('RequestDocumentFormComponent', () => {
             fixture.destroy();
         }));
 
+        it('gives the uploaded tables back to the browser when the request fails after the upload, and stores them on retry', fakeAsync(() => {
+            const { fixture, component } = create();
+            const target = component as any;
+            const steps: string[] = [];
+            target.storage = { delete: async () => undefined };
+            target.tablePersist = {
+                persistTablesInDocument: async () => { steps.push('upload'); },
+                rollbackIpfsUploads: async () => { steps.push('rollback'); },
+            };
+            target.geoFilePersist = { persistGeoFilesInDocument: async () => undefined, rollbackGridFsUploads: async () => undefined };
+            apiCall.mockReturnValueOnce(throwError(() => ({ error: 'failed' })));
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+            target.onSubmit(false);
+            tick(0);
+
+            expect(steps).toEqual(['upload', 'rollback']);
+            expect(component.loading).toBe(false);
+
+            apiCall.mockReturnValueOnce(of({ response: { document: { id: 'urn:uuid:1' } } }));
+            target.onSubmit(false);
+            tick(1000);
+
+            expect(steps).toEqual(['upload', 'rollback', 'upload']);
+            expect(component.screen).toBe('submitted');
+            fixture.destroy();
+        }));
+
         it('clears the timer on destroy', fakeAsync(() => {
             const { fixture, component } = create();
             submit(component, false);

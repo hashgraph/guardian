@@ -9,7 +9,7 @@
     class="sf-grid"
     >
     @for (item of renderedControls; track item; let i = $index) {
-      @if (item.visibility && i < previewRenderLimit) {
+      @if (item.visibility && !item.valuesHidden && i < previewRenderLimit) {
         <div
           [attr.inert]="previewBusy ? '' : null"
           class="form-field-container"
@@ -35,6 +35,9 @@
                   @if (isDefaultValue(item)) {
                     <span class="sf-chip sf-chip-default">Default</span>
                   }
+                  @if (item.readonly && item.readonlyTag) {
+                    <span class="sf-chip sf-chip-source"><i class="pi pi-lock" aria-hidden="true"></i>{{ item.readonlyTag }}</span>
+                  }
                 </div>
                 @if (item.advisoryText) {
                   <div class="sf-advisory">{{ item.advisoryText }}</div>
@@ -49,7 +52,8 @@
                   [attr.data-field-id]="item.id"
                   [ngStyle]="{
                       color: item.textColor,
-                      'font-size': item.textSize
+                      'font-size': item.textSize,
+                      'font-style': item.textItalic ? 'italic' : null
                   }"
                   >
                   @if (ifRequiredField(item)) {
@@ -130,7 +134,7 @@
                         [item]="item"
                         [formulaActions]="getTableFormulaActions(item)"
                         [required]="item.required"
-                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                        [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || item.control?.disabled"
                         [policyId]="policyId"
                         [blockId]="blockId"
                       ></table-field>
@@ -480,7 +484,7 @@
                                   [ownerField]="item.field"
                                   [formulaActions]="getTableFormulaActions(item)"
                                   [required]="item.required"
-                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable)"
+                                  [readonly]="readonly?.[item.fullPath] || (isEditMode && !item.isUpdatable) || listItem.control?.disabled"
                                   [policyId]="policyId"
                                   [blockId]="blockId"
                                 ></table-field>
@@ -760,6 +764,7 @@
                             @if (
                               item.control &&
                               !item.required &&
+                              !isPresetLockedGroup(item) &&
                               canEditContainer(item) && (!isEditMode || item?.isUpdatable)
                               ) {
                               <button
@@ -883,6 +888,7 @@
                       <!-- array of sub schemas -->
                       @if (ifSubSchemaArray(item)) {
                         @let managed = isManagedArray(item);
+                        @let removeLocked = isRemoveLockedArray(item);
                         @let err = showError(item);
                         <div
                           class="sf-card form-field-group schema-form-field-array-group sub-schemas sub-schema-{{ item.customType }}"
@@ -971,7 +977,7 @@
                                       {{ listItem.open ? 'Close' : 'Edit' }}
                                     </button>
                                     @if (
-                                      canEditContainer(item) && !managed && (!isEditMode || item?.isUpdatable)
+                                      canEditContainer(item) && !managed && !removeLocked && (!isEditMode || item?.isUpdatable)
                                       ) {
                                       <button
                                         type="button"

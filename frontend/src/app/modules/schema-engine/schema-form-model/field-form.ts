@@ -1,5 +1,5 @@
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, ValidatorFn, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType } from '@guardian/interfaces';
+import { IPresetCondition, PresetPath, Schema, SchemaCondition, SchemaConditionTarget, SchemaField, SchemaHelper, SchemaPredicateComparator, SchemaRuleValidateResult, GenerateUUIDv4, formatSchemaFieldValue, isGeoCustomType, withoutSchemaTableValues } from '@guardian/interfaces';
 import { fullFormats } from 'ajv-formats/dist/formats';
 import moment from 'moment';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -40,6 +40,7 @@ function isEmptyValue(value: any): boolean {
 export interface IFieldControl<T extends UntypedFormControl | UntypedFormGroup | UntypedFormArray> extends SchemaField {
     id: string;
     hide: boolean;
+    valuesHidden?: boolean;
     field: SchemaField;
     path: string;
     fullPath: string;
@@ -51,6 +52,8 @@ export interface IFieldControl<T extends UntypedFormControl | UntypedFormGroup |
     displayRequired?: boolean;
     previewNamed?: boolean;
     readonly?: boolean;
+    /** A tag shown next to the label of a field that a preset made read-only, naming where its value came from */
+    readonlyTag?: string;
     list?: IFieldIndexControl<any>[];
     open: boolean;
     autocalculate: boolean;
@@ -112,7 +115,9 @@ export class FieldForm {
     private conditions: SchemaCondition[] | null;
 
     private privateFields: { [x: string]: boolean; };
-    private readonlyFields: { name: string }[];
+    private readonlyFields: { name: string; tag?: string }[];
+    private presetConditions: IPresetCondition[] | null = null;
+    private presetSource: any = null;
     private readonly defaultReadOnlyControls = new WeakSet<AbstractControl>();
     private hasReadOnlyDefaultControl = false;
     private readonly presetReadOnlyControls = new WeakSet<AbstractControl>();
@@ -132,6 +137,7 @@ export class FieldForm {
     private readonly conditionFields: Set<string>;
     /** Every then/else field name, including user-ordered ones that conditionFields skips. */
     private readonly conditionalNames: Set<string>;
+    private readonly conditionRequiredNames = new Set<string>();
     private ownParentControlledFields: Set<string>;
     private readonly childControlledFields: Map<string, Set<string>>;
     private readonly ancestorChildPaths: Map<string, Set<string>>;
@@ -226,6 +232,8 @@ export class FieldForm {
         preset?: any;
         privateFields?: { [x: string]: boolean; };
         readonlyFields?: any;
+        presetConditions?: IPresetCondition[] | null;
+        presetSource?: any;
         ownParentControlledFields?: Set<string>;
         requiredFields?: string[] | null;
         keepDefaultLabels?: boolean;
@@ -240,6 +248,12 @@ export class FieldForm {
         }
         if (data.readonlyFields) {
             this.readonlyFields = data.readonlyFields;
+        }
+        if (data.presetConditions !== undefined) {
+            this.presetConditions = data.presetConditions;
+        }
+        if (data.presetSource !== undefined) {
+            this.presetSource = data.presetSource;
         }
         if (data.schema) {
             this.schema = data.schema;
@@ -319,11 +333,15 @@ export class FieldForm {
 
         this.conditionFields.clear();
         this.conditionalNames.clear();
+        this.conditionRequiredNames.clear();
         this.childControlledFields.clear();
         if (conditions) {
             for (const condition of conditions) {
                 for (const field of [...(condition.thenFields || []), ...(condition.elseFields || [])]) {
                     this.conditionalNames.add(field.name);
+                    if (field.required && field.conditionUserOrdered) {
+                        this.conditionRequiredNames.add(field.name);
+                    }
                     if (!field.conditionUserOrdered) { this.conditionFields.add(field.name); }
                 }
                 const allTargets: SchemaConditionTarget[] = [
@@ -369,6 +387,15 @@ export class FieldForm {
             const path = p.path && entryIndex !== null
                 ? this.injectEntryIndex(p.path, entryIndex)
                 : p.path;
+            // A comparator on a path through repeatable fields tests every entry together.
+            if (p.path && p.comparator !== undefined) {
+                const aggregated = SchemaHelper.resolveAggregatedConditionValues(
+                    this.form.getRawValue(), p.path.split('.')
+                );
+                if (aggregated.crossed) {
+                    return SchemaHelper.testAggregatedValues(p.comparator, aggregated, p.value, equalsLoosely);
+                }
+            }
             const c = path ? this.form.get(path) : this.form.controls[p.name];
             if (!c) return false;
             return SchemaHelper.testPredicateValue(p.comparator, c.value, p.value, equalsLoosely);
@@ -440,7 +467,10 @@ export class FieldForm {
 
     private getEntryIndexes(item: ICrossSchemaConditionItem): (number | null)[] {
         const targetSize = this.getGroupSize(item.fieldPath);
+        // A row with a comparator tests the whole list of entries together, so it does not pair
+        // an entry of its array with an entry of the target.
         const ifSizes = item.expr.pairs
+            .filter(p => p.comparator === undefined)
             .map(p => this.getGroupSize(p.path ? p.path.split('.') : []))
             .filter((size): size is number => size !== null);
         // A condition that reads no repeatable entry (a plain field of this form) governs every
@@ -455,6 +485,19 @@ export class FieldForm {
         return Array.from({ length: size }, (_, index) => index);
     }
 
+    /**
+     * A field the block hides by its own condition on the preset document is not built at
+     * all, so it is neither shown nor required nor part of the submitted document.
+     */
+    private isHiddenByPreset(field: SchemaField): boolean {
+        const root = this.rootForm;
+        if (!root?.presetConditions?.length) {
+            return false;
+        }
+        const path = [this.previewPath(), field.name].filter(Boolean).join('.');
+        return !!PresetPath.hiddenBy(root.presetSource, root.presetConditions, path);
+    }
+
     private buildFields(fields: SchemaField[] | undefined): IFieldControl<any>[] | null {
         if (!fields) {
             return null;
@@ -463,6 +506,9 @@ export class FieldForm {
         const controls: IFieldControl<any>[] = [];
         for (const field of fields) {
             if (this.privateFields[field.name] || this.conditionFields.has(field.name) || this.ownParentControlledFields.has(field.name)) {
+                continue;
+            }
+            if (this.isHiddenByPreset(field)) {
                 continue;
             }
             const item = this.createFieldControl(field, this.preset);
@@ -557,21 +603,44 @@ export class FieldForm {
         // Must be set before this loop: findControl (used by resolveChildModels below) falls back to it.
         this.conditionControls = controls;
 
-        for (const item of this.crossSchemaItems) {
-            for (const entryIndex of this.getEntryIndexes(item)) {
-                const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
-                if (!childModels.length) { continue; }
-                const visible = this.checkCrossConditionValue(item, entryIndex);
-                item.visibilityByEntry.set(entryIndex, visible);
-                if (visible) {
+        this.applyCrossSchemaConditions(false);
+
+        return controls;
+    }
+
+    /**
+     * A cross-schema condition may read a field that another cross-schema condition (or a
+     * condition of the sub-schema it lands in) reveals. Those fields are added silently, so
+     * the conditions are re-checked until no visibility changes.
+     *
+     * Each target takes its value from the preset of the sub-form it is added to, which is
+     * the matching entry when the path runs through a list of sub-schemas.
+     */
+    private applyCrossSchemaConditions(force: boolean): void {
+        const maxPasses = this.crossSchemaItems.length || 1;
+        for (let pass = 0; pass < maxPasses; pass++) {
+            const reapply = force && pass === 0;
+            let changed = false;
+            for (const item of this.crossSchemaItems) {
+                for (const entryIndex of this.getEntryIndexes(item)) {
+                    const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
+                    if (!childModels.length) { continue; }
+                    const visible = this.checkCrossConditionValue(item, entryIndex);
+                    const wasVisible = item.visibilityByEntry.get(entryIndex);
+                    if (!reapply && visible === wasVisible) { continue; }
+                    item.visibilityByEntry.set(entryIndex, visible);
+                    changed = changed || visible !== !!wasVisible;
                     for (const childModel of childModels) {
-                        childModel.addParentControlledField(item.field, this.getPresetForPath(item.fieldPath));
+                        if (visible) {
+                            childModel.addParentControlledField(item.field, childModel.preset);
+                        } else {
+                            childModel.removeParentControlledField(item.field.name);
+                        }
                     }
                 }
             }
+            if (!changed) { break; }
         }
-
-        return controls;
     }
 
     private checkCrossConditionValue(
@@ -593,6 +662,8 @@ export class FieldForm {
         if (item.control) {
             this.form.addControl(item.name, item.control, { emitEvent: false });
         }
+
+        this.rebuildConditions(false);
         this.controls = this.rebuildControls();
         this.rootForm.controlsChanged$.next();
     }
@@ -622,6 +693,7 @@ export class FieldForm {
         const item = this.fieldControls[idx];
         this.fieldControls.splice(idx, 1);
         this.form.removeControl(item.name, { emitEvent: false });
+        this.rebuildConditions(false);
         this.controls = this.rebuildControls();
         this.rootForm.controlsChanged$.next();
     }
@@ -633,24 +705,7 @@ export class FieldForm {
             }
             return;
         }
-        for (const item of this.crossSchemaItems) {
-            for (const entryIndex of this.getEntryIndexes(item)) {
-                const childModels = this.resolveChildModels(item.fieldPath, entryIndex);
-                if (!childModels.length) { continue; }
-                const visible = this.checkCrossConditionValue(item, entryIndex);
-                const wasVisible = item.visibilityByEntry.get(entryIndex);
-                if (force || visible !== wasVisible) {
-                    item.visibilityByEntry.set(entryIndex, visible);
-                    for (const childModel of childModels) {
-                        if (visible) {
-                            childModel.addParentControlledField(item.field, this.getPresetForPath(item.fieldPath));
-                        } else {
-                            childModel.removeParentControlledField(item.field.name);
-                        }
-                    }
-                }
-            }
-        }
+        this.applyCrossSchemaConditions(force);
         if (this.rootForm.arrayDependencies?.length) {
             this.rootForm.syncArrayDependencyValues();
         }
@@ -700,7 +755,52 @@ export class FieldForm {
 
     public isManagedArray(item: IFieldControl<any>): boolean {
         this.getArrayGroups();
-        return this.managedSet!.has(item);
+        return this.managedSet!.has(item) || this.isPresetLockedArray(item);
+    }
+
+    /**
+     * The entries of a list of sub-schemas come from the preset document when a readonly
+     * mapping writes into them, so the user can neither add nor remove an entry.
+     */
+    private isPresetLockedArray(item: IFieldControl<any>): boolean {
+        return !!item?.isArray && this.hasPresetReadonlyInside(item);
+    }
+
+    /**
+     * A single sub-schema object can not be removed while a readonly mapping writes into it
+     * (at any depth), because the removal would drop the value the preset gave.
+     */
+    public isPresetLockedGroup(item: IFieldControl<any>): boolean {
+        return !item?.isArray && this.hasPresetReadonlyInside(item);
+    }
+
+    private hasPresetReadonlyInside(item: IFieldControl<any>): boolean {
+        if (!item?.isRef || !item.path) {
+            return false;
+        }
+        const prefix = `${item.path}.`;
+        return !!this.readonlyFields?.some((mapping: any) =>
+            typeof mapping.name === 'string'
+            && mapping.name.startsWith(prefix)
+            && PresetPath.isCompatible(mapping)
+        );
+    }
+
+    /**
+     * A condition whose preset field sits inside a list decides entry by entry, by the entry index.
+     * Removing an entry would move the indexes of the entries after it, so such a list can only grow:
+     * a new entry gets the next index and keeps its own answer.
+     */
+    public isRemoveLockedArray(item: IFieldControl<any>): boolean {
+        if (!item?.isArray || !item.isRef || !item.path) {
+            return false;
+        }
+        const prefix = `${item.path}.`;
+        return !!this.presetConditions?.some((condition) =>
+            PresetPath.isCondition(condition)
+            && condition.target.startsWith(prefix)
+            && PresetPath.sourceDepth(this.presetSource, condition.source) > 0
+        );
     }
 
     private alignArrayGroups(): void {
@@ -734,6 +834,7 @@ export class FieldForm {
             ordered.push(...pending.splice(Math.max(next, 0), 1));
         }
         let changed = false;
+        const copiedInto = new Set<FieldForm>();
         let readOnlyLinkSources: WeakMap<AbstractControl, AbstractControl> | undefined;
         const linkedControls = new WeakSet<AbstractControl>();
         for (const dependency of ordered) {
@@ -761,13 +862,27 @@ export class FieldForm {
                     targetControl.setValue(value, { emitEvent: false });
                     targetControl.disable({ emitEvent: false });
                     changed = true;
+                    const entryModel = target.control.list?.[index]?.model;
+                    if (entryModel instanceof FieldForm) { copiedInto.add(entryModel); }
                 }
             }
         }
         this.readOnlyLinkSources = readOnlyLinkSources;
         this.linkedControls = linkedControls;
-        // The writes above are silent, so tell the views that cache required counts.
+        // The writes above are silent, so the conditions that read a copied value are re-checked here.
+        for (const model of copiedInto) { model.refreshConditions(); }
+        // They are silent too, so tell the views that cache required counts.
         if (changed) { this.rootForm.controlsChanged$.next(); }
+    }
+
+    private refreshConditions(): void {
+        this.rebuildConditions(false);
+        for (const item of this.controls || []) {
+            if (item.model instanceof FieldForm) { item.model.refreshConditions(); }
+            for (const entry of item.list || []) {
+                if (entry.model instanceof FieldForm) { entry.model.refreshConditions(); }
+            }
+        }
     }
 
     private subscribeArrayDependencyValues(): void {
@@ -864,15 +979,6 @@ export class FieldForm {
             models = next;
         }
         return models;
-    }
-
-    private getPresetForPath(fieldPath: string[]): any {
-        let val = this.preset;
-        for (let i = 0; i < fieldPath.length - 1; i++) {
-            if (val == null) { return undefined; }
-            val = val[fieldPath[i]];
-        }
-        return val;
     }
 
     private getMergedChildPaths(fieldName: string): Set<string> | undefined {
@@ -1294,13 +1400,33 @@ export class FieldForm {
         };
     }
 
+    /**
+     * True if a preset condition that targets this field asks for it to be filled while it is shown.
+     * A hidden field is not built at all, so this only matters for the shown ones.
+     */
+    private isRequiredByPreset(field: SchemaField, parentPath: string = this.previewPath()): boolean {
+        const conditions = this.rootForm?.presetConditions;
+        if (!conditions?.length) {
+            return false;
+        }
+        const { name } = PresetPath.splitIndexes([parentPath, field.name].filter(Boolean).join('.'));
+        return conditions.some((item) => item.required && item.target === name && PresetPath.isCondition(item));
+    }
+
+    private isSchemaRequired(field: SchemaField): boolean {
+        return !!field.required || (!!field.conditionUserOrdered && this.conditionRequiredNames.has(field.name));
+    }
+
     private isFieldRequired(field: SchemaField, parentPath: string = this.previewPath()): boolean {
         const requiredFields = this.rootForm.requiredFields;
         if (!requiredFields) {
-            return !!field.required;
+            return this.isSchemaRequired(field) || this.isRequiredByPreset(field, parentPath);
         }
         if (field.hidden || field.autocalculate) {
             return false;
+        }
+        if (this.isRequiredByPreset(field, parentPath)) {
+            return true;
         }
         const path = parentPath ? `${parentPath}.${field.name}` : field.name;
         if (requiredFields.has(path) || requiredFields.has(field.path || field.name)) {
@@ -1373,6 +1499,9 @@ export class FieldForm {
         const defaultReadOnly = !this.rootForm.editPresets && SchemaHelper.isDefaultReadOnly(field);
         const item: IFieldControl<any> = {
             ...field,
+            default: withoutSchemaTableValues(field, field.default),
+            suggest: withoutSchemaTableValues(field, field.suggest),
+            examples: field.examples?.map((example) => withoutSchemaTableValues(field, example)),
             defaultReadOnly,
             hide: false,
             autocalculate: !!comment?.autocalculate,
@@ -1388,6 +1517,8 @@ export class FieldForm {
             visibility: true,
             model: null
         };
+        item.valuesHidden = this.rootForm.editPresets && field.customType === 'table';
+        item.hidden = item.hidden || item.valuesHidden;
         item.visibility = !item.hide && !item.hidden && !item.autocalculate;
         item.required = this.isFieldRequired(field);
         if (field.isArray) {
@@ -1395,7 +1526,7 @@ export class FieldForm {
         }
         item.preset = defaultReadOnly
             ? structuredClone(field.isArray && !Array.isArray(field.default) ? [field.default] : field.default)
-            : field.default;
+            : item.default;
         if (preset && !defaultReadOnly) {
             item.isPreset = !this.rootForm.keepDefaultLabels;
             item.preset = preset[field.name];
@@ -1422,7 +1553,7 @@ export class FieldForm {
         if (!field.isArray && field.isRef) {
             item.fields = field.fields;
             item.displayRequired = item.fields?.some((refField: any) => this.isFieldRequired(refField));
-            if (field.required || item.preset) {
+            if (this.isSchemaRequired(field) || this.isRequiredByPreset(field) || item.preset) {
                 item.control = this.createSubSchemaControl(item);
                 item.model = this.createSubForm(
                     item.customType,
@@ -1453,7 +1584,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required) {
+            } else if (this.isSchemaRequired(field) || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item);
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
@@ -1476,7 +1607,7 @@ export class FieldForm {
                     item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
                 }
                 // this.form.updateValueAndValidity();
-            } else if (field.required) {
+            } else if (this.isSchemaRequired(field) || this.isRequiredByPreset(field)) {
                 const listItem = this.createListControl(item); //todo
                 item.list.push(listItem);
                 item.control.push(listItem.control, { emitEvent: false, onlySelf: true });
@@ -1486,6 +1617,9 @@ export class FieldForm {
             item.model = null;
         }
 
+        const readonlyPreset = this.readonlyFields?.find((readonlyItem) =>
+            readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
+        );
         if (defaultReadOnly) {
             if (item.control) {
                 this.rootForm.defaultReadOnlyControls.add(item.control);
@@ -1493,10 +1627,9 @@ export class FieldForm {
             }
             item.readonly = true;
             item.control?.disable({ emitEvent: false });
-        } else if (this.readonlyFields?.find((readonlyItem) =>
-            readonlyItem.name === field.name || (field.path && readonlyItem.name === field.path)
-        )) {
+        } else if (readonlyPreset) {
             item.readonly = true;
+            item.readonlyTag = readonlyPreset.tag;
             if (item.control) { this.rootForm.presetReadOnlyControls.add(item.control); }
             setTimeout(() => {
                 item.control?.disable();

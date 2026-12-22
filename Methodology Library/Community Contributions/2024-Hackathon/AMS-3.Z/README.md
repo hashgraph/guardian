@@ -1,4 +1,5 @@
 # AMS-3.Z
+
 An Auditable methodology for Fuel Switch, process improvement and energy efficiency in brick manufacture
 
 ## Table of contents
@@ -44,8 +45,6 @@ This policy is published to Hedera network and can be imported via Github (.poli
 
 Carbon Reduction Credit (CRC), each equivalent to one tonne of CO2 saved through sustainable practices in brick manufacturing.
 
-### Sources 
+### Sources
 
- 1. AMS-3.Z - https://cdm.unfccc.int/methodologies/DB/VLZZ1DVT1QI3KHZKSM6QECOAKNSCXZ
-
-
+ 1. AMS-3.Z - <https://cdm.unfccc.int/methodologies/DB/VLZZ1DVT1QI3KHZKSM6QECOAKNSCXZ>

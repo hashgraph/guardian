@@ -318,6 +318,82 @@ describe('table-field helpers', () => {
             assert.equal(root.table.rows, undefined);
         });
 
+        it('loads a file shared by several tables once', async () => {
+            const root = {
+                source: { type: 'table', fileId: 'f1' },
+                copies: [{ type: 'table', fileId: 'f1' }, JSON.stringify({ type: 'table', fileId: 'f1' })],
+                other: { type: 'table', fileId: 'f2' }
+            };
+            const calls = [];
+            const loader = async (id) => {
+                calls.push(id);
+                return id === 'f1' ? 'a\n1' : 'a\n2';
+            };
+            await hydrateTablesInObject(root, loader);
+            assert.deepEqual(calls, ['f1', 'f2']);
+            assert.deepEqual(root.source.rows, [{ a: '1' }]);
+            assert.deepEqual(root.copies[0].rows, [{ a: '1' }]);
+            assert.deepEqual(root.copies[1].rows, [{ a: '1' }]);
+            assert.deepEqual(root.other.rows, [{ a: '2' }]);
+            root.source.rows.shift();
+            assert.deepEqual(root.copies[0].rows, [{ a: '1' }]);
+            assert.deepEqual(root.copies[1].rows, [{ a: '1' }]);
+        });
+
+        it('keeps the first table and every later copy of a shared file independent', async () => {
+            const root = {
+                source: { type: 'table', fileId: 'f1' },
+                copies: [{ type: 'table', fileId: 'f1' }, { type: 'table', fileId: 'f1' }]
+            };
+            await hydrateTablesInObject(root, async () => 'a\n1\n2');
+            root.copies[0].rows[0].a = 'changed';
+            root.copies[0].rows.pop();
+            root.copies[0].columnKeys.push('b');
+            assert.deepEqual(root.source.rows, [{ a: '1' }, { a: '2' }]);
+            assert.deepEqual(root.source.columnKeys, ['a']);
+            assert.deepEqual(root.copies[1].rows, [{ a: '1' }, { a: '2' }]);
+            assert.deepEqual(root.copies[1].columnKeys, ['a']);
+        });
+
+        it('loads and parses again in a new hydration, without reusing the previous one', async () => {
+            let calls = 0;
+            const loader = async () => {
+                calls++;
+                return 'a\n1';
+            };
+            const first = { table: { type: 'table', fileId: 'f1' } };
+            const second = { table: { type: 'table', fileId: 'f1' } };
+            await hydrateTablesInObject(first, loader);
+            first.table.rows[0].a = 'changed';
+            await hydrateTablesInObject(second, loader);
+            assert.equal(calls, 2);
+            assert.deepEqual(second.table.rows, [{ a: '1' }]);
+        });
+
+        it('parses a shared file again only for a copy with other declared columns', async () => {
+            const declared = (keys) => ({ type: 'table', fileId: 'f1', columnNames: keys, columnKeys: keys });
+            const root = { source: declared(['a', 'b']), same: declared(['a', 'b']), other: declared(['x', 'y']) };
+            let calls = 0;
+            let parses = 0;
+            class CountedText extends String {
+                charCodeAt(index) {
+                    parses++;
+                    return super.charCodeAt(index);
+                }
+            }
+            await hydrateTablesInObject(root, async () => {
+                calls++;
+                return new CountedText('a,b\n1,2');
+            });
+            assert.equal(calls, 1);
+            assert.equal(parses, 2);
+            assert.deepEqual(root.source.rows, [{ a: '1', b: '2' }]);
+            assert.deepEqual(root.other.rows, [{ x: '1', y: '2' }]);
+            root.source.rows[0].a = 'changed';
+            root.source.rows.push({ a: '3', b: '4' });
+            assert.deepEqual(root.same.rows, [{ a: '1', b: '2' }]);
+        });
+
         it('uses declared keys only when columnNames marks the fixed-column path', async () => {
             const root = {
                 table: {
