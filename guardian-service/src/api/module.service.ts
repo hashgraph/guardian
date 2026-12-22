@@ -1,6 +1,21 @@
 import { ApiResponse } from '../api/helpers/api-response.js';
-import { BinaryMessageResponse, DatabaseServer, INotificationStep, MessageAction, MessageError, MessageResponse, MessageServer, MessageType, ModuleImportExport, ModuleMessage, NewNotifier, PinoLogger, PolicyModule, TagMessage, TopicConfig, TopicHelper, Users } from '@guardian/common';
-import { GenerateUUIDv4, IOwner, MessageAPI, ModuleStatus, PolicyEvents, SchemaCategory, TagType, TopicType } from '@guardian/interfaces';
+import { BinaryMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { ModuleImportExport } from '@guardian/common/import-export/module';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { PolicyModule } from '@guardian/common/entity/module';
+import { Users } from '@guardian/common/helpers/users';
+import { loadErrorCode } from '@guardian/hedera/message/message-load.error';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { ModuleMessage } from '@guardian/hedera/message/module-message';
+import { TagMessage } from '@guardian/hedera/message/tag-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { GenerateUUIDv4, IOwner, MessageAPI, ModuleStatus, PolicyEvents, SchemaCategory, SchemaHelper, TagType, TopicType } from '@guardian/interfaces';
 import { ISerializedErrors } from '../policy-engine/policy-validation-results-container.js';
 import { importTag } from '../helpers/import-helpers/index.js';
 import { GuardiansService } from '../helpers/guardians.js';
@@ -567,7 +582,8 @@ export async function modulesAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(preview);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], userId);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 
@@ -583,6 +599,11 @@ export async function modulesAPI(logger: PinoLogger): Promise<void> {
                 const preview = await ModuleImportExport.parseZipFile(Buffer.from(zip.data));
 
                 const { module, tags, schemas } = preview;
+                if (Array.isArray(schemas)) {
+                    for (const schema of schemas) {
+                        SchemaHelper.validateReadOnlyDefaults(schema, SchemaCategory.MODULE);
+                    }
+                }
                 delete module._id;
                 delete module.id;
                 delete module.messageId;
@@ -685,7 +706,8 @@ export async function modulesAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(item);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], userId);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 

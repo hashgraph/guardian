@@ -8,17 +8,19 @@ import { SchemaEngineModule } from '../schema-engine/schema-engine.module';
 import { CommonComponentsModule } from '../common/common-components.module';
 import { AngularSvgIconModule } from 'angular-svg-icon';
 import { DialogService, DynamicDialogModule } from 'primeng/dynamicdialog';
+import { GuardianDialogService } from '../../services/guardian-dialog.service';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
+import { ButtonModule } from 'primeng/button';
 import { NewPolicyStatisticsDialog } from './policy-statistics/dialogs/new-policy-statistics-dialog/new-policy-statistics-dialog.component';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { CodemirrorModule } from '@ctrl/ngx-codemirror';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ScoreDialog } from './policy-statistics/dialogs/score-dialog/score-dialog.component';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { PopoverModule } from 'primeng/popover';
 import { DragDropModule } from 'primeng/dragdrop';
 import { TreeModule } from 'primeng/tree';
 import { TreeDragDropService } from 'primeng/api';
@@ -36,7 +38,6 @@ import { PolicyLabelPreviewDialog } from './policy-labels/dialogs/policy-label-p
 import { SchemaRulesComponent } from './schema-rules/schema-rules/schema-rules.component';
 import { NewSchemaRuleDialog } from './schema-rules/dialogs/new-schema-rule-dialog/new-schema-rule-dialog.component';
 import { SchemaRuleConfigurationComponent } from './schema-rules/schema-rule-configuration/schema-rule-configuration.component';
-import { SchemaRulesPreviewDialog } from './schema-rules/dialogs/schema-rules-preview-dialog/schema-rules-preview-dialog.component';
 import { SchemaRuleConfigDialog } from './schema-rules/dialogs/schema-rule-config-dialog/schema-rule-config-dialog.component';
 import { SearchLabelDialog } from './policy-labels/dialogs/search-label-dialog/search-label-dialog.component';
 import { PolicyLabelDocumentsComponent } from './policy-labels/policy-label-documents/policy-label-documents.component';
@@ -67,7 +68,6 @@ import { PolicyLabelDocumentConfigurationComponent } from './policy-labels/polic
         SchemaRulesComponent,
         SchemaRuleConfigurationComponent,
         NewSchemaRuleDialog,
-        SchemaRulesPreviewDialog,
         SchemaRuleConfigDialog
     ],
     imports: [
@@ -81,13 +81,14 @@ import { PolicyLabelDocumentConfigurationComponent } from './policy-labels/polic
         TableModule,
         TooltipModule,
         InputTextModule,
-        DropdownModule,
-        TabViewModule,
+        SelectModule,
+        ButtonModule,
+        TabsModule,
         CheckboxModule,
         RadioButtonModule,
         CodemirrorModule,
         MultiSelectModule,
-        OverlayPanelModule,
+        PopoverModule,
         DragDropModule,
         TreeModule,
         TieredMenuModule,
@@ -95,7 +96,7 @@ import { PolicyLabelDocumentConfigurationComponent } from './policy-labels/polic
     ],
     exports: [],
     providers: [
-        DialogService,
+        { provide: DialogService, useClass: GuardianDialogService },
         TreeDragDropService
     ],
 })

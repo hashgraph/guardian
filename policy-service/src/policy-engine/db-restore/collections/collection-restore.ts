@@ -1,6 +1,6 @@
-import { RestoreEntity } from '@guardian/common';
+import { RestoreEntity } from '@guardian/common/models/restore-entity';
 import { DiffActionType, ICollectionDiff, IDiffAction } from '../index.js';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import { ObjectId } from '@mikro-orm/mongodb';
 
 export abstract class CollectionRestore<T extends RestoreEntity> {

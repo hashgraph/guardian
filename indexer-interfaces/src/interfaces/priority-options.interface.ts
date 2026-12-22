@@ -1,4 +1,4 @@
-import { PriorityStatus } from '../types';
+import { PriorityStatus } from '../types/priority-status.type.js';
 
 /**
  * Search item
@@ -17,7 +17,11 @@ export class PriorityOptions {
      */
     priorityStatusDate?: Date;
     /**
-     * Priority timestamp
+     * Priority Timestamp
      */
     priorityTimestamp?: number;
+    /**
+     * Inherit Priority
+     */
+    inheritPriority?: boolean;
 }

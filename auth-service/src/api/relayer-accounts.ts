@@ -1,4 +1,12 @@
-import { DatabaseServer, IAuthUser, KeyType, MessageError, MessageResponse, NatsService, PinoLogger, Singleton, Wallet, Workers } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { KeyType, Wallet } from '@guardian/common/helpers/wallet';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { Workers } from '@guardian/common/helpers/workers';
+import { containsRegex } from '@guardian/common/helpers/utils';
 import { AuthEvents, GenerateUUIDv4, WorkerTaskType } from '@guardian/interfaces';
 import { RelayerAccount } from '../entity/relayer-account.js';
 import { User } from '../entity/user.js';
@@ -70,7 +78,7 @@ export class RelayerAccountsService extends NatsService {
 
                     const workers = new Workers();
                     const balance = await workers.addNonRetryableTask({
-                        type: WorkerTaskType.GET_USER_BALANCE_REST,
+                        type: WorkerTaskType.GET_USER_BALANCE,
                         data: {
                             hederaAccountId: relayerAccount
                         }
@@ -162,10 +170,11 @@ export class RelayerAccountsService extends NatsService {
                         owner: user.did
                     };
                     if (search) {
+                        const searchFilter = containsRegex(search);
                         query.$or = [{
-                            name: { $regex: '.*' + search + '.*', $options: 'i' },
+                            name: searchFilter,
                         }, {
-                            account: { $regex: '.*' + search + '.*', $options: 'i' }
+                            account: searchFilter
                         }]
                     }
 
@@ -427,16 +436,17 @@ export class RelayerAccountsService extends NatsService {
                     }];
 
                     if (search) {
+                        const searchFilter = containsRegex(search);
                         aggregate.push({
                             $match: {
                                 $or: [{
-                                    username: { $regex: '.*' + search + '.*', $options: 'i' },
+                                    username: searchFilter,
                                 }, {
-                                    hederaAccountId: { $regex: '.*' + search + '.*', $options: 'i' }
+                                    hederaAccountId: searchFilter
                                 }, {
-                                    relayerAccountId: { $regex: '.*' + search + '.*', $options: 'i' }
+                                    relayerAccountId: searchFilter
                                 }, {
-                                    relayerAccountName: { $regex: '.*' + search + '.*', $options: 'i' }
+                                    relayerAccountName: searchFilter
                                 }]
                             }
                         })

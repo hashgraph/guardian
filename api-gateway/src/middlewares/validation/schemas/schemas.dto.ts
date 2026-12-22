@@ -133,6 +133,26 @@ export class SchemaDTO {
 
     @ApiProperty({
         type: 'string',
+        required: false,
+        nullable: true,
+        example: Examples.DB_ID
+    })
+    @IsOptional()
+    @IsString()
+    templateId?: string;
+
+    @ApiProperty({
+        type: 'string',
+        required: false,
+        nullable: true,
+        example: Examples.UUID
+    })
+    @IsOptional()
+    @IsString()
+    templateSchemaId?: string;
+
+    @ApiProperty({
+        type: 'string',
         example: Examples.IPFS
     })
     @IsOptional()
@@ -212,12 +232,33 @@ export class SchemaDTO {
     codeVersion?: string;
 
     @ApiProperty({
+        type: 'string',
+        required: false,
+        nullable: true,
+        description: 'IWA dMRV specification version the field properties are authored against. Absent means v1.',
+        example: '3.0.0'
+    })
+    iwaVersion?: string;
+
+    @ApiProperty({
         type: 'number',
         required: false,
         nullable: true,
         example: 1
     })
     topicCount?: number;
+
+    @ApiProperty({
+        type: 'array',
+        items: {
+            type: 'string'
+        },
+        required: false,
+        example: ['#f3b2a9c1e4d5678901234567']
+    })
+    @IsOptional()
+    @IsArray()
+    defs?: string[];
 }
 
 export class SchemaParentDTO {
@@ -422,6 +463,18 @@ export class SchemaImportDuplicatesRequestDTO {
     })
     @IsArray()
     schemaNames: string[];
+
+    @ApiProperty({
+        type: 'array',
+        items: {
+            type: 'object'
+        },
+        required: false,
+        description: 'Schemas from the imported package. When set, the response also lists formula links that replacing the existing schemas would break.'
+    })
+    @IsOptional()
+    @IsArray()
+    schemas?: any[];
 }
 
 export class SystemSchemaDTO {

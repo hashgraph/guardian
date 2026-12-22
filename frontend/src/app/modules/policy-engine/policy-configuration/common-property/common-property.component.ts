@@ -4,6 +4,7 @@ import { PolicyBlock, RoleVariables, SchemaVariables, } from '../../structures';
 import { DialogService } from 'primeng/dynamicdialog';
 import { CodeEditorDialogComponent } from '../../dialogs/code-editor-dialog/code-editor-dialog.component';
 import { CustomConfirmDialogComponent } from 'src/app/modules/common/custom-confirm-dialog/custom-confirm-dialog.component';
+import { resetMathLinkSchemas } from './math-schema-reset';
 
 /**
  * common property
@@ -13,6 +14,7 @@ import { CustomConfirmDialogComponent } from 'src/app/modules/common/custom-conf
     templateUrl: './common-property.component.html',
     styleUrls: ['./common-property.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 export class CommonPropertyComponent implements OnInit {
     @Input('block') currentBlock!: PolicyBlock;
@@ -40,6 +42,7 @@ export class CommonPropertyComponent implements OnInit {
     }
 
     groupCollapse: boolean = false;
+    private groupCollapseInitialized: boolean = false;
     itemCollapse: any = {};
     needUpdate: boolean = true;
 
@@ -77,6 +80,10 @@ export class CommonPropertyComponent implements OnInit {
             } else if (this.property.type === 'Array') {
                 if (!Array.isArray(this.data[this.property.name])) {
                     this.data[this.property.name] = [];
+                }
+                if (!this.groupCollapseInitialized) {
+                    this.groupCollapse = !this.data[this.property.name].length;
+                    this.groupCollapseInitialized = true;
                 }
             } else if (
                 this.property.type === 'Select' ||
@@ -144,7 +151,7 @@ export class CommonPropertyComponent implements OnInit {
                     { name: 'Yes', class: 'primary' }
                 ]
             }
-        });
+        })!;
 
         dialogRef.onClose.subscribe(result => {
             if (result !== 'Yes') {
@@ -160,10 +167,34 @@ export class CommonPropertyComponent implements OnInit {
         if (this.property.confirmation && this.property.confirmation.condition == this.value) {
             this.openConfirmationDialog(this.property.confirmation);
         } else {
+            this.resetMathSchemas();
             this.lastValue = this.value;
             this.needUpdate = true;
             this.update.emit();
         }
+    }
+
+    /**
+     * Math block: reset per-field schemas of links when input/output schema is changed
+     */
+    private resetMathSchemas() {
+        if (
+            this.currentBlock?.blockType !== 'mathBlock' ||
+            !this.data?.expression ||
+            (this.property?.name !== 'inputSchema' && this.property?.name !== 'outputSchema')
+        ) {
+            return;
+        }
+        const isInput = this.property.name === 'inputSchema';
+        const previous = {
+            inputSchema: isInput ? this.lastValue : this.data.inputSchema,
+            outputSchema: isInput ? this.data.outputSchema : this.lastValue,
+        };
+        const next = {
+            inputSchema: this.data.inputSchema,
+            outputSchema: this.data.outputSchema,
+        };
+        resetMathLinkSchemas(this.data.expression, previous, next);
     }
 
     editCode($event: MouseEvent) {
@@ -176,7 +207,7 @@ export class CommonPropertyComponent implements OnInit {
                 expression: this.value,
                 readonly: this.readonly
             }
-        })
+        })!
         dialogRef.onClose.subscribe(result => {
             if (result) {
                 this.value = result.expression;
@@ -205,12 +236,16 @@ export class CommonPropertyComponent implements OnInit {
             }
         }
         this.value.push(item);
+        this.groupCollapse = false;
         this.update.emit();
     }
 
     removeItems(i: number) {
         this.needUpdate = true;
         this.value.splice(i, 1);
+        if (!this.value.length) {
+            this.groupCollapse = true;
+        }
         this.update.emit();
     }
 

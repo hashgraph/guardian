@@ -1,15 +1,23 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
 
-context("Indexer MGS. Comparing", { tags: ['mgs-comparing', 'all'] }, () => {
+// Skipped until the shared remote Guardian environment and its credentials are available: see pending-issues/folders-blocked-by-environment.md
+context.skip('Indexer MGS. Comparing', { tags: ['mgs-comparing', 'api-all', 'all'] }, () => {
 
-    const MGSIndexerAPIToken = Cypress.env('MGSIndexerAPIToken');
-    const MGSAdminUsername = Cypress.env('MGSAdmin');
-    const MGSStoreUsername = "storeData"
-    let prev, tenantId, schema;
+    let MGSIndexerAPIToken;
+    let MGSAdminUsername;
 
-    it("Get list of registries", () => {
+    before(() => {
+        cy.env(['MGSIndexerAPIToken', 'MGSAdmin']).then((secrets) => {
+            MGSIndexerAPIToken = secrets.MGSIndexerAPIToken;
+            MGSAdminUsername = secrets.MGSAdmin;
+        });
+    });
+    const MGSStoreUsername = 'storeData'
+    let prev; let tenantId; let schema;
+
+    it('Get list of registries', () => {
         Authorization.getAccessTokenMGS(MGSAdminUsername, null).then((authorization) => {
             cy.request({
                 method: METHOD.POST,
@@ -18,14 +26,14 @@ context("Indexer MGS. Comparing", { tags: ['mgs-comparing', 'all'] }, () => {
                     authorization,
                 },
                 body: {
-                    "pageSize": 10,
-                    "pageIndex": 0,
-                    "sortDirection": "desc"
+                    'pageSize': 10,
+                    'pageIndex': 0,
+                    'sortDirection': 'desc'
                 }
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 response.body.tenants.forEach(element => {
-                    if (element.tenantName == MGSStoreUsername) {
+                    if (element.tenantName === MGSStoreUsername) {
                         tenantId = element.id
                     }
                 })
@@ -43,10 +51,10 @@ context("Indexer MGS. Comparing", { tags: ['mgs-comparing', 'all'] }, () => {
                             url: API.ApiMGS + API.Schemas + API.SchemasWithSubSchemas,
                             headers: {
                                 authorization,
-                                "Accept-Encoding": "gzip, deflate, br"
+                                'Accept-Encoding': 'gzip, deflate, br'
                             },
                             qs: {
-                                category: "POLICY",
+                                category: 'POLICY',
                                 schemaId: response.body.at(0).id,
                                 topicId: response.body.at(0).topicId
                             }
@@ -56,18 +64,18 @@ context("Indexer MGS. Comparing", { tags: ['mgs-comparing', 'all'] }, () => {
                             prev = JSON.parse(response.body.schema.document.properties.indexerMGSStat.enum.at(0));
                             cy.request({
                                 method: METHOD.GET,
-                                url: "https://indexer.guardianservice.app/api/v1/testnet/landing/analytics",
+                                url: 'https://indexer.guardianservice.app/api/v1/testnet/landing/analytics',
                                 headers: {
-                                    authorization: "Bearer " + MGSIndexerAPIToken,
+                                    authorization: 'Bearer ' + MGSIndexerAPIToken,
                                 },
                             }).then((response) => {
                                 expect(response.status).eql(STATUS_CODE.OK);
                                 let current = response.body[0];
                                 cy.request({
                                     method: METHOD.GET,
-                                    url: "https://indexer.guardianservice.app/api/v1/testnet/entities/tokens",
+                                    url: 'https://indexer.guardianservice.app/api/v1/testnet/entities/tokens',
                                     headers: {
-                                        authorization: "Bearer " + MGSIndexerAPIToken,
+                                        authorization: 'Bearer ' + MGSIndexerAPIToken,
                                     },
                                 }).then((response) => {
                                     expect(parseInt(response.body.total)).to.be.at.least(parseInt(prev.tokens));

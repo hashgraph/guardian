@@ -1,6 +1,6 @@
 # **Mobile Combustion (Road)**
 
-### **Tool Summary**
+## **Tool Summary**
 
 This methodology provides a standardized framework for reporting
 organizations in Korea to quantify, report, and verify direct greenhouse
@@ -13,7 +13,7 @@ combustion (road) sector. All parameters---such as calorific values,
 emission factors, and vehicle classification---are based on national
 default coefficients.
 
-### **This methodology is applicable for**
+## **This methodology is applicable for**
 
 - Any company with owned vehicles (Scope 1) using transport fuels
   (Passenger Car, Van, and Truck).
@@ -28,7 +28,7 @@ default coefficients.
   their upstream or downstream emissions (Scope 3 category 4 and 9).
 <br><br>
 
-### **User Input**
+## **User Input**
 
 - Vehicle type
 
@@ -68,14 +68,14 @@ results
 
 **[Unit Conversion]**
 
-**Extrapolated Driving Distance (km)**
+### Extrapolated Driving Distance (km)
 
 = (Fuel Spend (KRW) / Fuel Cost (KRW/L) x Fuel Efficiency (km/L))
 
 OR = (Fuel Consumption (L) x Fuel Efficiency (km/L))
 <br><br>
 
-### **Applied Vehicle Types**
+## **Applied Vehicle Types**
 
 | **Type**  | **Size**   | **Description**                                                                                                                                              | **Fuel Type**                 |
 | --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
@@ -91,9 +91,10 @@ OR = (Fuel Consumption (L) x Fuel Efficiency (km/L))
 | Truck     | Small      | Maximum payload ≤ 1 ton AND gross vehicle weight ≤ 3.5 tons                                                                                                  | Diesel                        |
 |           | Medium     | 1 ton \< Maximum payload \< 5 tons OR 3.5 tons \< gross vehicle weight \< 10 tons                                                                            | Diesel                        |
 |           | Large      | 5 tons ≤ Maximum payload OR 10 tons ≤ Gross vehicle weight                                                                                                   | Diesel                        |
+
 <br><br>
 
-### **Applied Emission Factors**
+## **Applied Emission Factors**
 
 - National emission factors by each vehicle type must be used to
   calculate emissions
@@ -159,7 +160,7 @@ driving road
 
 Source: Greenhouse Gas Inventory and Research Center of Korea
 
-### **Fuel Efficiency & Cost**
+## **Fuel Efficiency & Cost**
 
 - Based on 2024 January data
 
@@ -319,7 +320,7 @@ Source: Greenhouse Gas Inventory and Research Center of Korea
 Source: Opinet & Transportation Integrated Operation System
 <br><br>
 
-### **Emission Calculation**
+## **Emission Calculation**
 
 <p><strong><em>E<sub>i,j</sub> = Distance<sub>i,k,l,m</sub> × EF<sub>i,j,k,l</sub> × 10<sup>-6</sup></em></strong></p>
 
@@ -340,9 +341,9 @@ Source: Opinet & Transportation Integrated Operation System
 </ul>
 <br><br>
 
-### **Use case: Calculation of Mobile Combustion Emissions for General Companies**
+## **Use case: Calculation of Mobile Combustion Emissions for General Companies**
 
-**Scenario**
+### Scenario
 
 Company A owns a fleet of vehicles, including passenger cars, vans, and
 trucks, for business operations. These vehicles run on various fuels
@@ -352,7 +353,7 @@ driving conditions. To comply with ESG management and legal obligations
 reports its Scope 1 greenhouse gas emissions from the combustion of
 transport fuels in its owned vehicles.
 
-**1) Data Collection**
+### 1) Data Collection
 
 Priority 1 -- Direct activity data
 
@@ -367,25 +368,25 @@ Priority 2 -- Cost based proxy
 - The average cost of fuel and mileage are applied to estimate driving
   distance
 
-**2) Emission Factor Application**
+### 2) Emission Factor Application
 
 - Apply emission factor provided by the GHG Inventory and Research
   Center according to the vehicle type and size.
 
-**3) Emission Calculation Procedure**
+### 3) Emission Calculation Procedure
 
-1.  Obtain a vehicle's driving distance (km) data.
+1. Obtain a vehicle's driving distance (km) data.
 
     A. Measured via odometer, GPS, or mapping service API
 
-2.  If a driving distance data is unavailable, estimate a driving
+2. If a driving distance data is unavailable, estimate a driving
     distance by fuel spend (KRW) data or fuel consumption (L) data with
     the average fuel cost and mileage.
 
-3.  Calculate the appropriate emission factors based on vehicle and fuel
+3. Calculate the appropriate emission factors based on vehicle and fuel
     type.
 
-4.  Apply calculation formula
+4. Apply calculation formula
 
     A. _E~i,j~ = Distance~i,k,l,m~ × EF~i,j,k,l~ × 10^-6^_
 
@@ -405,7 +406,7 @@ Calculation Example:
 
 - Emissions (CO₂) = 15,000 km x 149.99 CO₂g/km*×* 10^-6^ = 2.25 ton CO₂
 
-**4) Result Application**
+### 4) Result Application
 
 - Sustainability reporting / ESG disclosure: Reflect in Scope 1
   emissions

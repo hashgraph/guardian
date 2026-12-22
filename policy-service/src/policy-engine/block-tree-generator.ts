@@ -1,7 +1,17 @@
-import { DataBaseHelper, IAuthUser, JwtServicesValidator, MessageError, MessageResponse, NatsService, PinoLogger, Policy, Singleton, Users } from '@guardian/common';
-import { GenerateUUIDv4, IUser, PolicyAvailability, PolicyEvents, PolicyStatus } from '@guardian/interfaces';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { withLargePayloadHeader } from '@guardian/common/mq/zip-codec';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { Users } from '@guardian/common/helpers/users';
+import { BlockErrorActions, GenerateUUIDv4, IUser, PolicyAvailability, PolicyEvents, PolicyStatus } from '@guardian/interfaces';
 import { headers } from 'nats';
 import { Inject } from '../helpers/decorators/inject.js';
+import { IdleStop } from '../helpers/idle-stop.js';
 import { PolicyValidator } from '../policy-engine/block-validators/index.js';
 import { ComponentsService } from './helpers/components-service.js';
 import { blockCompleteEvent, PolicyComponentsUtils } from './policy-components-utils.js';
@@ -13,6 +23,8 @@ import { PolicyActionsService } from './actions-service.js';
 import { RecordActionStep } from './record-action-step.js';
 import { MintService } from './mint/mint-service.js';
 import { PolicyVcDocumentsUtils } from './policy-vc-documents-utils.js';
+import { GridActionResolver } from './external/grid-action-resolver.js';
+import { runPreview } from './helpers/preview.js';
 
 /**
  * Block tree generator
@@ -59,6 +71,20 @@ export class BlockTreeGenerator extends NatsService {
     }
 
     /**
+     * Idle watcher of a discontinued policy process
+     * @private
+     */
+    private idleStop: IdleStop | null = null;
+
+    /**
+     * Set idle watcher, every request except a liveness check counts as activity
+     * @param idleStop
+     */
+    public setIdleStop(idleStop: IdleStop): void {
+        this.idleStop = idleStop;
+    }
+
+    /**
      * Get messages
      * @param subject
      * @param cb
@@ -67,6 +93,9 @@ export class BlockTreeGenerator extends NatsService {
         this.connection.subscribe([policyId, subject].join('-'), {
             queue: this.messageQueueName,
             callback: async (error, msg) => {
+                if (subject !== PolicyEvents.CHECK_IF_ALIVE) {
+                    this.idleStop?.touch();
+                }
                 let token = '';
 
                 try {
@@ -83,18 +112,35 @@ export class BlockTreeGenerator extends NatsService {
                         const head = headers();
                         head.append('messageId', messageId);
                         head.append('serviceToken', token);
-                        const respond = await cb(await this.codec.decode(msg.data), msg.headers);
-                        msg.respond(await this.codec.encode(respond), { headers: head });
+                        const data = await this.codec.decode(
+                            msg.data,
+                            msg.headers,
+                            () => JwtServicesValidator.verify(msg.headers.get('serviceToken'))
+                        );
+                        const respond = await cb(data, msg.headers);
+                        msg.respond(withLargePayloadHeader(await this.codec.encode(respond), head), { headers: head });
                     }
                 } catch (error) {
                     const messageId = msg.headers.get('messageId');
                     const head = headers();
                     head.append('messageId', messageId);
                     head.append('serviceToken', token);
-                    msg.respond(await this.codec.encode(new MessageError(error.message)), { headers: head });
+                    msg.respond(withLargePayloadHeader(await this.codec.encode(new MessageError(error.message, error.code, error.data)), head), { headers: head });
                 }
             }
         });
+    }
+
+    /**
+     * When to stop waiting for a remote policy. The caller gives up after
+     * `timeout` ms, so stop a little earlier to leave time for the reply.
+     */
+    public static remoteWaitDeadline(timeout: number | undefined, now: number = Date.now()): number | undefined {
+        const ms = Number(timeout);
+        if (!timeout || !Number.isFinite(ms) || ms <= 0) {
+            return undefined;
+        }
+        return now + ms - Math.min(1000, ms / 10);
     }
 
     /**
@@ -108,13 +154,25 @@ export class BlockTreeGenerator extends NatsService {
         syncEvents: boolean | undefined,
         history: boolean | undefined,
         waitRemotePolicy: boolean | undefined,
+        timeout?: number,
     ): Promise<MessageResponse<any> | MessageError<any>> {
+        const waitUntil = BlockTreeGenerator.remoteWaitDeadline(timeout);
         // <-- Available
         const error = await PolicyComponentsUtils.isAvailableSetData(block, userFull);
         if (error) {
             return error;
         }
         // Available -->
+
+        if (data?.preview === true) {
+            return await runPreview(
+                block,
+                userFull,
+                data,
+                (target, user, previewData, actionStatus) => PolicyComponentsUtils.blockSetData(target, user, previewData, actionStatus),
+                !!history
+            );
+        }
 
         const baseEvent = {
             blockType: block.blockType ?? '',
@@ -139,7 +197,7 @@ export class BlockTreeGenerator extends NatsService {
             0, syncEvents, history
         );
 
-        const res = await PolicyComponentsUtils.blockSetData(block, userFull, data, actionstep, waitRemotePolicy);
+        const res = await PolicyComponentsUtils.blockSetData(block, userFull, data, actionstep, waitRemotePolicy, waitUntil);
 
         actionstep.finish();
 
@@ -272,12 +330,13 @@ export class BlockTreeGenerator extends NatsService {
                 data: any,
                 syncEvents?: boolean,
                 history?: boolean,
-                waitRemotePolicy?: boolean
+                waitRemotePolicy?: boolean,
+                timeout?: number
             }) => {
-                const { user, blockId, data, syncEvents, history, waitRemotePolicy } = msg;
+                const { user, blockId, data, syncEvents, history, waitRemotePolicy, timeout } = msg;
                 const userFull = await this.getUser(policyInstance, user);
                 const block = PolicyComponentsUtils.GetBlockByUUID<IPolicyInterfaceBlock>(blockId);
-                return this.executeSetBlockData(block, userFull, data, policyId, syncEvents, history, waitRemotePolicy);
+                return this.executeSetBlockData(block, userFull, data, policyId, syncEvents, history, waitRemotePolicy, timeout);
             });
 
         this.getPolicyMessages(PolicyEvents.SET_BLOCK_DATA_BY_TAG, policyId,
@@ -288,12 +347,13 @@ export class BlockTreeGenerator extends NatsService {
                 data: any,
                 syncEvents?: boolean,
                 history?: boolean,
-                waitRemotePolicy?: boolean
+                waitRemotePolicy?: boolean,
+                timeout?: number
             }) => {
-                const { user, tag, data, syncEvents, history, waitRemotePolicy } = msg;
+                const { user, tag, data, syncEvents, history, waitRemotePolicy, timeout } = msg;
                 const userFull = await this.getUser(policyInstance, user);
                 const block = PolicyComponentsUtils.GetBlockByTag<IPolicyInterfaceBlock>(policyId, tag);
-                return this.executeSetBlockData(block, userFull, data, policyId, syncEvents, history, waitRemotePolicy);
+                return this.executeSetBlockData(block, userFull, data, policyId, syncEvents, history, waitRemotePolicy, timeout);
             });
 
         this.getPolicyMessages(PolicyEvents.RETRY_MINT, policyId,
@@ -325,17 +385,47 @@ export class BlockTreeGenerator extends NatsService {
 
         this.getPolicyMessages(PolicyEvents.MRV_DATA, policyId, async (msg: any) => {
             const { data } = msg;
+            const strict = data.strict === true && !data.syncEvents;
 
             const actionstep = new RecordActionStep((recordActionId, actionTimestemp) => RecordUtils.RecordExternalData(policyId, data.data, recordActionId, actionTimestemp), 0, data.syncEvents, data.history);
+            let received = false;
+            let errorCount = 0;
+            let blockError: string;
+            let retrying = false;
 
             for (const block of PolicyComponentsUtils.ExternalDataBlocks.values()) {
                 if (PolicyComponentsUtils.isAvailableReceiveData(block, policyId)) {
-                    await PolicyComponentsUtils.blockReceiveData(block, data.data, actionstep);
+                    received = true;
+                    if (strict && block.blockType === 'externalDataBlock' && 'receiveData' in block && typeof block.receiveData === 'function') {
+                        await block.receiveData(data.data, actionstep, { recorded: false });
+                    } else {
+                        await PolicyComponentsUtils.blockReceiveData(block, data.data, actionstep);
+                    }
+                    if (strict) {
+                        const errors = actionstep.getErrors();
+                        if (errors.length > errorCount) {
+                            if (block.options.onErrorAction === BlockErrorActions.RETRY) {
+                                retrying = true;
+                            } else {
+                                blockError ??= errors[errorCount].message;
+                            }
+                            errorCount = errors.length;
+                        }
+                    }
                 }
             }
 
             actionstep.finish();
 
+            if (strict) {
+                if (!received) {
+                    return new MessageError('Block not found', 404);
+                }
+                if (blockError !== undefined) {
+                    return new MessageError(blockError, 422);
+                }
+                return new MessageResponse(retrying ? { retrying: true } : {});
+            }
             if (data.syncEvents) {
                 const results = actionstep.getResults();
 
@@ -351,17 +441,32 @@ export class BlockTreeGenerator extends NatsService {
 
         this.getPolicyMessages(PolicyEvents.MRV_DATA_CUSTOM, policyId, async (msg: any) => {
             const { data } = msg;
+            const strict = data.strict === true && !data.syncEvents;
 
             const block = PolicyComponentsUtils.GetBlockByTag(policyId, data.blockTag);
 
             const actionstep = new RecordActionStep((recordActionId, actionTimestemp) => RecordUtils.RecordExternalData(policyId, data.data, recordActionId, actionTimestemp), 0, data.syncEvents, data.history);
 
             if (PolicyComponentsUtils.isAvailableReceiveData(block, policyId)) {
-                await PolicyComponentsUtils.blockReceiveData(block, data.data, actionstep);
+                if (strict && block.blockType === 'externalDataBlock' && 'receiveData' in block && typeof block.receiveData === 'function') {
+                    await block.receiveData(data.data, actionstep, { recorded: false });
+                } else {
+                    await PolicyComponentsUtils.blockReceiveData(block, data.data, actionstep);
+                }
+            } else if (strict) {
+                return new MessageError('Block not found', 404);
             }
 
             actionstep.finish();
 
+            if (strict) {
+                const error = actionstep.getErrors()[0];
+                if (error) {
+                    return block.options.onErrorAction === BlockErrorActions.RETRY
+                        ? new MessageResponse({ retrying: true })
+                        : new MessageError(error.message, 422);
+                }
+            }
             if (data.syncEvents) {
                 const results = actionstep.getResults();
 
@@ -380,6 +485,68 @@ export class BlockTreeGenerator extends NatsService {
             const userFull = await this.getUser(policyInstance, user, params.savepointIds);
             const navigation = PolicyComponentsUtils.GetNavigation<IPolicyNavigationStep[]>(policyId, userFull);
             return new MessageResponse(navigation);
+        });
+
+        this.getPolicyMessages(PolicyEvents.GET_POLICY_GRIDS, policyId, async (msg: any) => {
+            try {
+                const { user } = msg;
+                const userFull = await this.getUser(policyInstance, user);
+                const grids = await GridActionResolver.getGrids(policyId, userFull);
+                return new MessageResponse(grids);
+            } catch (error) {
+                return new MessageError(error.message, error.code || 500);
+            }
+        });
+
+        this.getPolicyMessages(PolicyEvents.GET_GRID_ACTIONS, policyId, async (msg: any) => {
+            try {
+                const { user, gridId } = msg;
+                const userFull = await this.getUser(policyInstance, user);
+                const actions = await GridActionResolver.getActions(policyId, gridId, userFull);
+                return new MessageResponse(actions);
+            } catch (error) {
+                return new MessageError(error.message, error.code || 500);
+            }
+        });
+
+        this.getPolicyMessages(PolicyEvents.GET_GRID_RECORDS, policyId, async (msg: any) => {
+            try {
+                const { user, gridId, params } = msg;
+                const userFull = await this.getUser(policyInstance, user);
+                const result = await GridActionResolver.getRecords(policyId, gridId, userFull, params || {});
+                return new MessageResponse(result);
+            } catch (error) {
+                return new MessageError(error.message, error.code || 500);
+            }
+        });
+
+        this.getPolicyMessages(PolicyEvents.EXECUTE_GRID_ACTION, policyId, async (msg: any) => {
+            try {
+                const { user, gridId, recordId, actionId, body, syncEvents } = msg;
+                const userFull = await this.getUser(policyInstance, user);
+
+                const resolution = GridActionResolver.resolveAction(policyId, gridId, actionId);
+                if (!resolution) {
+                    return new MessageError('Action not found', 404);
+                }
+
+                const actionstep = new RecordActionStep(
+                    (recordActionId, actionTimestamp) =>
+                        RecordUtils.RecordSetBlockData(
+                            policyId, userFull,
+                            resolution.actionBlock as IPolicyInterfaceBlock,
+                            body, recordActionId, actionTimestamp
+                        ),
+                    0, syncEvents
+                );
+                const result = await GridActionResolver.executeAction(
+                    policyId, gridId, recordId, actionId, body, userFull, actionstep, resolution
+                );
+                actionstep.finish();
+                return new MessageResponse(result);
+            } catch (error) {
+                return new MessageError(error.message, error.code || 500);
+            }
         });
 
         this.getPolicyMessages(PolicyEvents.CREATE_VIRTUAL_USER, policyId, async (msg: any) => {
@@ -561,6 +728,16 @@ export class BlockTreeGenerator extends NatsService {
             return new MessageResponse(result);
         });
 
+        this.getPolicyMessages(PolicyEvents.PAUSE_RECORDING, policyId, async (msg: any) => {
+            const result = await RecordUtils.PauseRecording(policyId);
+            return new MessageResponse(result);
+        });
+
+        this.getPolicyMessages(PolicyEvents.RESUME_RECORDING, policyId, async (msg: any) => {
+            const result = await RecordUtils.ResumeRecording(policyId);
+            return new MessageResponse(result);
+        });
+
         this.getPolicyMessages(PolicyEvents.STOP_RECORDING, policyId, async (msg: any) => {
             const result = await RecordUtils.StopRecording(policyId);
             return new MessageResponse(result);
@@ -634,6 +811,7 @@ export class BlockTreeGenerator extends NatsService {
                     const service = new PolicyActionsService(policyId, policyInstance, policy, policyOwnerId);
                     await service.init();
                     PolicyComponentsUtils.RegisterActionsService(policyId, service);
+                    service.start();
                 }
             }
             if (policy.status === PolicyStatus.VIEW) {
@@ -646,6 +824,7 @@ export class BlockTreeGenerator extends NatsService {
                     const service = new PolicyActionsService(policyId, policyInstance, policy, policyOwnerId);
                     await service.init();
                     PolicyComponentsUtils.RegisterActionsService(policyId, service);
+                    service.start();
                 }
             }
         } catch (error) {

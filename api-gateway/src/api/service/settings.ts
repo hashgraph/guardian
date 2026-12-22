@@ -3,15 +3,14 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/commo
 import { ApiBody, ApiExtraModels, ApiInternalServerErrorResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ObjectExamples, AboutResponseDTO, SettingsDTO, InternalServerErrorDTO } from '#middlewares';
 import { Auth, AuthUser } from '#auth';
-import { Guardians, InternalException } from '#helpers';
-import { IAuthUser, PinoLogger } from '@guardian/common';
-import fs from 'node:fs';
+import { Guardians, InternalException, getGuardianVersion } from '#helpers';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { GeospatialLimits, getGeospatialLimits } from '@guardian/common/helpers/geospatial-limits';
 
 @Controller('settings')
 @ApiTags('settings')
 export class SettingsApi {
-    private cachedVersion?: string;
-
     constructor(private readonly logger: PinoLogger) {
     }
 
@@ -156,6 +155,25 @@ export class SettingsApi {
         }
     }
 
+    @Get('/geospatial-limits')
+    @Auth()
+    @ApiOperation({
+        summary: 'Returns geospatial file limits.',
+        description: 'Returns geospatial preview and upload limits in megabytes.',
+    })
+    @ApiOkResponse({
+        description: 'Successful operation.',
+        type: Object,
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+    })
+    @HttpCode(HttpStatus.OK)
+    getGeospatialLimits(): GeospatialLimits {
+        return getGeospatialLimits();
+    }
+
     /**
      * Get about
      */
@@ -191,27 +209,7 @@ export class SettingsApi {
     @ApiExtraModels(AboutResponseDTO, InternalServerErrorDTO)
     @HttpCode(HttpStatus.OK)
     async getAbout(): Promise<AboutInterface> {
-        let version = this.cachedVersion;
-
-        if (!version) {
-            const envVersion = process.env.npm_package_version;
-            if (envVersion) {
-                version = envVersion;
-            } else {
-                const unknown = 'Unknown';
-                try {
-                    const packageJsonUrl = new URL('../../../package.json', import.meta.url);
-                    const raw = fs.readFileSync(packageJsonUrl, 'utf-8');
-                    const parsed = JSON.parse(raw);
-
-                    version = parsed.version || unknown;
-                } catch (error) {
-                    version = unknown;
-                }
-            }
-
-            this.cachedVersion = version;
-        }
+        const version = getGuardianVersion();
 
         return { version };
     }

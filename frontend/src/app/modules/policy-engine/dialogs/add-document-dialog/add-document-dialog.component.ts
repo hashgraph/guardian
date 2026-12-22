@@ -2,11 +2,14 @@ import { Component, ElementRef, ViewChild } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Schema } from '@guardian/interfaces';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { SchemaFormRailState } from '../../../schema-engine/schema-form-nav/schema-form-rail-state.service';
 
 @Component({
     selector: 'add-document-dialog',
     templateUrl: './add-document-dialog.component.html',
     styleUrls: ['./add-document-dialog.component.scss'],
+    providers: [SchemaFormRailState],
+    standalone: false
 })
 export class AddDocumentDialog {
     public loading = true;

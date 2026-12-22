@@ -1,7 +1,7 @@
-import { BaseEntity } from '../models/index.js';
+import { BaseEntity } from '../models/base-entity.js';
 import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
 import { ObjectId } from '@mikro-orm/mongodb';
-import { DataBaseHelper } from '../helpers/index.js';
+import { DataBaseHelper } from '../helpers/db-helper.js';
 
 /**
  * Record collection
@@ -49,6 +49,13 @@ export class Record extends BaseEntity {
      */
     @Property({ nullable: true, type: 'unknown' })
     time?: Date;
+
+    /**
+     * Paused time accumulated before this row. Subtract from `time` for elapsed
+     * recording time; `time` itself stays wall-clock.
+     */
+    @Property({ nullable: true })
+    pausedOffset?: number;
 
     /**
      * User

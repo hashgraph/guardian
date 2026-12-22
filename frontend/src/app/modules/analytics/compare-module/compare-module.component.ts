@@ -3,7 +3,8 @@ import {Component, EventEmitter, Input, OnInit, Output, SimpleChanges} from '@an
 @Component({
     selector: 'app-compare-module',
     templateUrl: './compare-module.component.html',
-    styleUrls: ['./compare-module.component.css']
+    styleUrls: ['./compare-module.component.css'],
+    standalone: false
 })
 export class CompareModuleComponent implements OnInit {
     @Input('value') value!: any;
@@ -108,7 +109,7 @@ export class CompareModuleComponent implements OnInit {
         this.inputEvents = inputEvents?.report;
         this.outputEvents = outputEvents?.report;
         this.variables = variables?.report;
-        this.blocks = blocks?.report;
+        this.blocks = Array.isArray(blocks?.report) ? blocks.report : [];
 
         let max = 0;
         for (let i = 0; i < this.blocks.length; i++) {

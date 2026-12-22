@@ -1,16 +1,16 @@
 import { HttpResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, ViewContainerRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IUser, PolicyStatus, UserPermissions } from '@guardian/interfaces';
 import { DialogService } from 'primeng/dynamicdialog';
-import { forkJoin, interval, Subject, Subscription, of } from 'rxjs';
-import { audit, takeUntil, map, catchError, switchMap, tap } from 'rxjs/operators';
+import { EMPTY, forkJoin, Subject, Subscription, of } from 'rxjs';
+import { takeUntil, map, catchError, switchMap, tap, finalize, debounceTime } from 'rxjs/operators';
 import { VCViewerDialog } from 'src/app/modules/schema-engine/vc-dialog/vc-dialog.component';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
-import { ProfileService } from 'src/app/services/profile.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { RecordControllerComponent } from '../../record/record-controller/record-controller.component';
-import { PolicyProgressService } from '../../services/policy-progress.service';
+import { ActiveStep, PolicyProgressService } from '../../services/policy-progress.service';
+import { BooleanProperty } from '../../structures/storage/boolean-prop';
 import { IStep } from '../../structures';
 import { ExternalPoliciesService } from 'src/app/services/external-policy.service';
 import { RestoreSavepointDialog, IRestoreSavepointAction } from 'src/app/modules/policy-engine/policy-viewer/dialogs/restore-savepoint-dialog/restore-savepoint-dialog.component';
@@ -25,6 +25,9 @@ import { CustomConfirmDialogComponent } from 'src/app/modules/common/custom-conf
 import { IImportEntityResult, ImportEntityDialog, ImportEntityType } from 'src/app/modules/common/import-entity-dialog/import-entity-dialog.component';
 import { MockDialog } from '../../dialogs/mock-dialog/mock-dialog.component';
 import { PolicyTestAutomationService } from '../policy-test-automation/policy-test-automation.service';
+import { shortDid } from 'src/app/utils/short-did';
+import { ViewerProfileService } from '../viewer-profile.service';
+import { FormTakeoverService } from '../form-takeover/form-takeover.service';
 
 type MockItemType = 'IPFS' | 'MESSAGE' | 'TOKEN' | 'ACCOUNT' | 'API';
 const MockTabs = ['API', 'IPFS', 'Topics'];
@@ -36,7 +39,12 @@ const MockTabs = ['API', 'IPFS', 'Topics'];
 @Component({
     selector: 'app-policy-viewer',
     templateUrl: './policy-viewer.component.html',
-    styleUrls: ['./policy-viewer.component.scss'],
+    styleUrls: [
+        '../../styles/top-toolbar.scss',
+        './policy-viewer.component.scss'
+    ],
+    providers: [ViewerProfileService, FormTakeoverService],
+    standalone: false
 })
 export class PolicyViewerComponent implements OnInit, OnDestroy {
     private subscription = new Subscription();
@@ -46,8 +54,10 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     public policyInfo: any | null;
     public role!: any;
     public loading: boolean = true;
+    public isStarting: boolean = false;
     public isConfirmed: boolean = false;
     public virtualUsers: any[] = [];
+    private prefetchedVirtualUsers: any[] | null = null;
     public view: string = 'policy';
     public documents: any[] = [];
     public columns: string[] = [];
@@ -56,6 +66,37 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         artifacts: ['createDate', 'type', 'owner', 'document'],
         ipfs: ['createDate', 'size', 'url', 'document'],
     };
+    public viewLabels: any = {
+        policy: 'Policy',
+        transactions: 'Transactions',
+        artifacts: 'Artifacts',
+        ipfs: 'IPFS',
+        mock_config: 'Mock config',
+        mock_data: 'Mock data',
+    };
+    public viewIcons: any = {
+        policy: 'list',
+        transactions: 'arrow-right-arrow-left',
+        artifacts: 'paperclip',
+        ipfs: 'cloud',
+        mock_config: 'cog',
+        mock_data: 'database',
+    };
+    public viewHints: any = {
+        policy: 'Run the policy and fill in forms',
+        transactions: 'Messages sent to Hedera',
+        artifacts: 'Documents produced by blocks',
+        ipfs: 'Files stored off-chain',
+        mock_config: 'Choose which Hedera and IPFS calls are simulated',
+        mock_data: 'Simulated messages, files and tokens',
+    };
+    public viewMenuGroups: { title: string, items: string[] }[] = [
+        { title: '', items: ['policy'] },
+        { title: 'Technical views', items: ['transactions', 'artifacts', 'ipfs'] },
+        { title: 'Developer tools', items: ['mock_config', 'mock_data'] },
+    ];
+    public tabLabels: string[] = ['General', 'Export Documents', 'Mint Requests'];
+    public copiedField: string = '';
     public pageIndex: number;
     public pageSize: number;
     public documentCount: any;
@@ -65,10 +106,11 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     public userGroup!: string;
     public recordingActive: boolean = false;
     public steps: IStep[] = [];
-    public navigationFooterDisabled = false;
-    public prevButtonDisabled = false;
-    public nextButtonDisabled = false;
-    public permissions: UserPermissions;
+    private navHiddenProp = new BooleanProperty('POLICY_VIEWER_NAV_HIDDEN');
+    public navHidden: boolean = this.navHiddenProp.load();
+    public activeStep: ActiveStep | null = null;
+    // The template reads it from the first change detection, before the viewer profile arrives.
+    public permissions: UserPermissions = new UserPermissions();
     public newRequestsExist: boolean = false;
     public newActionsExist: boolean = false;
     public timer: any;
@@ -83,6 +125,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     private forceAdminAfterReload = false;
 
     public mockTab: string = 'API';
+    public mockTabIndex: number = 0;
     public mockConfig: any = {
         enabled: false,
         blocks: []
@@ -95,7 +138,6 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
 
     constructor(
-        private profileService: ProfileService,
         private policyEngineService: PolicyEngineService,
         private wsService: WebSocketService,
         private route: ActivatedRoute,
@@ -106,7 +148,8 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         private router: Router,
         private savepointFlow: SavepointFlowService,
         private indexedDb: IndexedDbRegistryService,
-        private policyTest: PolicyTestAutomationService
+        private policyTest: PolicyTestAutomationService,
+        private viewerProfile: ViewerProfileService
     ) {
         this.policy = null;
         this.pageIndex = 0;
@@ -122,6 +165,50 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 this.policyInfo.status === PolicyStatus.DEMO
             )
         );
+    }
+
+    private formTakeover = inject(FormTakeoverService);
+    private ngZone = inject(NgZone);
+
+    @ViewChild('takeoverHost', { read: ViewContainerRef })
+    public set takeoverHost(vcr: ViewContainerRef | undefined) {
+        this.formTakeover.setHost(vcr ?? null);
+    }
+
+    public takeoverActive$ = this.formTakeover.active$;
+
+    public policyBodyWide = false;
+    private policyBodyObserver: ResizeObserver | null = null;
+
+    @ViewChild('policyBody')
+    public set policyBody(ref: ElementRef<HTMLElement> | undefined) {
+        this.policyBodyObserver?.disconnect();
+        this.policyBodyObserver = null;
+        const element = ref?.nativeElement;
+        if (!element) {
+            return;
+        }
+        // Matches `@container pv-content (max-width: 1000px)`: the rail only shows above it
+        this.policyBodyObserver = new ResizeObserver(([entry]) => {
+            const wide = entry.contentRect.width > 1000;
+            if (wide !== this.policyBodyWide) {
+                // Inside the zone: the icon is created by this pass, and its listeners must belong to it
+                this.ngZone.run(() => {
+                    this.policyBodyWide = wide;
+                    this.changeDetector.detectChanges();
+                });
+            }
+        });
+        this.policyBodyObserver.observe(element);
+    }
+
+    /** The workflow rail can show, so its toggle in the header is meaningful. */
+    public get showNavToggle(): boolean {
+        return this.view === 'policy'
+            && !!this.steps?.length
+            && (this.isDryRun || this.activeTabIndex === 0)
+            && this.policyBodyWide
+            && !this.formTakeover.active$.value;
     }
 
     private _recordController!: RecordControllerComponent | undefined;
@@ -187,7 +274,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         this.subscription.add(
             this.route.queryParams.subscribe((queryParams) => {
                 if (queryParams.tab) {
-                    this.activeTabIndex = queryParams.tab;
+                    this.activeTabIndex = Number(queryParams.tab);
                 }
 
                 this.loadPolicy();
@@ -196,10 +283,20 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
         this.subscription.add(
             this.wsService.subscribeUserInfo((message) => {
+                // the gateway sends the event to every tab of the user, whatever policy it shows
+                if (message?.policyId !== this.policyId) {
+                    return;
+                }
                 const { userRole, userGroup, userGroups } = message;
+                const group = userGroup?.groupLabel || userGroup?.uuid;
+                const changed = this.userRole !== userRole || this.userGroup !== group;
                 this.userRole = userRole;
-                this.userGroup = userGroup?.groupLabel || userGroup?.uuid;
+                this.userGroup = group;
                 this.groups = userGroups;
+                this.policyProgressService.setRole(userRole);
+                if (changed && this.policyId && this.isConfirmed) {
+                    this.reloadNavigation();
+                }
             })
         );
         this.subscription.add(
@@ -218,7 +315,17 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             })
         );
 
-        this.updateNavigationButtons();
+        this.subscription.add(
+            this.policyProgressService.navigationInvalidated$
+                .pipe(
+                    debounceTime(50),
+                    switchMap(() => this.policyEngineService.getPolicyNavigation(this.policyId, this.savepointIds).pipe(
+                        // a failed reload keeps the current menu and must not end the subscription
+                        catchError(() => EMPTY)
+                    ))
+                )
+                .subscribe((data: any) => this.applyNavigation(data))
+        );
 
         this.timer = setInterval(() => {
             this.updateRemotePolicyRequests();
@@ -226,6 +333,10 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
+        this.policyBodyObserver?.disconnect();
+        this.policyBodyObserver = null;
+        this.formTakeover.close();
+        this.policyProgressService.clearPolicy();
         this.subscription.unsubscribe();
         clearInterval(this.timer);
         this.destroy$.next(true);
@@ -255,7 +366,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         this.isConfirmed = false;
         this.loading = true;
         this.recordingActive = false;
-        this.profileService.getProfile().subscribe(
+        this.viewerProfile.profile$.subscribe(
             (profile: IUser | null) => {
                 this.permissions = new UserPermissions(profile);
                 this.isConfirmed = !!(profile && profile.confirmed);
@@ -290,16 +401,34 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     async loadPolicyById(policyId: string) {
+        this.formTakeover.close();
         this.loading = true;
 
+        this.isStarting = false;
+        this.prefetchedVirtualUsers = null;
         this.ensureAdminIfNeeded(policyId).pipe(
             switchMap(() => forkJoin([
-                this.policyEngineService.policy(policyId),
+                // A discontinued policy that is stopped starts on demand by the requests below,
+                // which can take a while. policy() does not start it and answers first, so the
+                // flag is set while the other requests are still pending.
+                this.policyEngineService.policy(policyId).pipe(
+                    tap((policyInfo: any) => {
+                        // isRunning is only set for discontinued policies
+                        this.isStarting = policyInfo?.isRunning === false;
+                    })
+                ),
                 this.policyEngineService.policyBlock(policyId, null),
                 this.policyEngineService.getGroups(policyId, this.savepointIds),
                 this.externalPoliciesService.getActionRequestsCount({ policyId }),
                 this.policyEngineService.getParametersConfig(policyId),
-            ]))
+                // navigation is optional: a failure must not stop the policy from loading
+                this.policyEngineService.getPolicyNavigation(policyId, this.savepointIds).pipe(
+                    catchError(() => of(null))
+                ),
+            ])),
+            finalize(() => {
+                this.isStarting = false;
+            })
         ).subscribe(
             (value) => {
                 this.policyInfo = value[0];
@@ -307,6 +436,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 this.groups = value[2] || [];
                 const count: any = value[3]?.body || {};
                 this.editableParameters = value[4];
+                const navigation = value[5];
 
                 this.virtualUsers = [];
                 this.isMultipleGroups = !!(this.policyInfo?.policyGroups && this.groups?.length);
@@ -325,21 +455,11 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 }
 
                 this.policyProgressService.updateData({ role: this.policyInfo.userRole });
+                this.policyProgressService.setPolicy(policyId, this.policyInfo.name);
 
                 this.refreshSavepointsCount();
 
-                this.policyProgressService.data$
-                    .pipe(audit(ev => interval(1000)), takeUntil(this.destroy$))
-                    .subscribe(() => {
-                        this.policyEngineService.getPolicyNavigation(this.policyId, this.savepointIds).subscribe((data: any) => {
-                            this.updatePolicyProgress(data);
-                            if (data && data.length > 0) {
-                                this.policyProgressService.setHasNavigation(true);
-                            } else {
-                                // this.policyProgressService.setHasNavigation(false);
-                            }
-                        })
-                    })
+                this.applyNavigation(navigation);
 
                 setTimeout(() => this.openOnLoadRestoreSavepointDialog(), 500);
 
@@ -355,7 +475,11 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     loadDryRunOptions() {
-        this.policyEngineService.getVirtualUsers(this.policyInfo.id, this.savepointIds).subscribe((value) => {
+        const users$ = this.prefetchedVirtualUsers
+            ? of(this.prefetchedVirtualUsers)
+            : this.policyEngineService.getVirtualUsers(this.policyInfo.id, this.savepointIds);
+        this.prefetchedVirtualUsers = null;
+        users$.subscribe((value) => {
             this.virtualUsers = value;
             setTimeout(() => {
                 this.loading = false;
@@ -377,7 +501,6 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                     hasAction: false,
                 };
             })
-            this.updateNavigationButtons();
         } else {
             this.steps = [];
         }
@@ -386,6 +509,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     setGroup(item: any, group: any) {
         group?.toggle(false);
         this.loading = true;
+        this.viewerProfile.reset();
         this.policyEngineService
             .setGroup(this.policyInfo.id, item ? item.uuid : null)
             .subscribe(
@@ -416,6 +540,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     setVirtualUser(item: any, menu: any) {
         menu?.toggle(false)
         this.loading = true;
+        this.viewerProfile.reset();
         this.policyEngineService
             .loginVirtualUser(this.policyInfo.id, item.did)
             .subscribe(
@@ -432,6 +557,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
     restartDryRun() {
         this.loading = true;
+        this.viewerProfile.reset();
 
         this.policyEngineService.restartDryRun(this.policyInfo.id).subscribe(
             (users) => {
@@ -462,7 +588,11 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         this.policyTest.reset();
     }
 
-    onView(view: string) {
+    onView(view: string, menu?: any) {
+        if (menu) { menu.hide(); }
+        if (view !== 'policy') {
+            this.formTakeover.close();
+        }
         this.view = view;
         this.columns = this.columnsMap[this.view];
         if (this.view === 'mock_config' || this.view === 'mock_data') {
@@ -526,7 +656,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 title: 'Document',
                 type: 'JSON',
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => { });
     }
 
@@ -538,7 +668,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             data: {
                 policyId: this.policyId
             },
-        });
+        })!;
 
         dialogRef.onClose.subscribe(async (result) => { });
     }
@@ -577,65 +707,19 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             );
     }
 
-    updateNavigationButtons() {
-        const progressFooter = document.getElementById('block-progress-footer');
-        if (!progressFooter) {
-            this.navigationFooterDisabled = false;
-        } else {
-            this.navigationFooterDisabled = true;
-        }
-
-        this.prevButtonDisabled = true;
-        this.nextButtonDisabled = true;
-        const currentStepIndex = this.policyProgressService.getCurrentStepIndex();
-        for (let i = (currentStepIndex - 1); i >= 0; i--) {
-            const step = this.steps[i];
-            if (!step || !step.blockId) {
-                continue;
-            }
-            const hasAction = this.policyProgressService.stepHasAction(step.blockId);
-
-            if (step.level == 1 && hasAction) {
-                this.prevButtonDisabled = false;
-            }
-        }
-        for (let i = (currentStepIndex + 1); i < this.steps.length; i++) {
-            const step = this.steps[i];
-            if (!step.blockId) {
-                continue;
-            }
-            const hasAction = this.policyProgressService.stepHasAction(step.blockId);
-
-            if (step.level == 1 && hasAction) {
-                this.nextButtonDisabled = false;
-            }
-        }
+    private applyNavigation(navigation: any) {
+        this.updatePolicyProgress(navigation);
+        this.policyProgressService.setHasNavigation(!!navigation?.length);
     }
 
-    onNavigationPrevButton() {
-        const currentStepIndex = this.policyProgressService.getCurrentStepIndex();
-        for (let i = (currentStepIndex - 1); i >= 0; i--) {
-            const step = this.steps[i];
-            const hasAction = this.policyProgressService.stepHasAction(step.blockId);
-
-            if (step.level == 1 && hasAction) {
-                this.policyProgressService.runStepAction(step.blockId);
-                break;
-            }
-        }
+    reloadNavigation() {
+        this.policyProgressService.invalidateNavigation();
     }
 
-    onNavigationNextButton() {
-        const currentStepIndex = this.policyProgressService.getCurrentStepIndex();
-        for (let i = (currentStepIndex + 1); i < this.steps.length; i++) {
-            const step = this.steps[i];
-            const hasAction = this.policyProgressService.stepHasAction(step.blockId);
-
-            if (step.level == 1 && hasAction) {
-                this.policyProgressService.runStepAction(step.blockId);
-                break;
-            }
-        }
+    onNavHiddenChange(hidden: boolean) {
+        this.navHidden = hidden;
+        this.navHiddenProp.value = hidden;
+        this.navHiddenProp.save();
     }
 
     public updatePolicy() {
@@ -653,6 +737,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             this.userRole = this.policyInfo.userRole;
             this.userGroup = this.policyInfo.userGroup?.groupLabel || this.policyInfo.userGroup?.uuid;
             this.changeDetector.detectChanges();
+            this.reloadNavigation();
         }, (e) => {
             this.loading = false;
         });
@@ -687,10 +772,76 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             })
     }
 
-    public onTabChange(index: number) {
+    public onSelectTab(index: number) {
+        this.activeTabIndex = index;
+        this.onTabChange(index);
+    }
+
+    public get isMockView(): boolean {
+        return this.view === 'mock_config' || this.view === 'mock_data';
+    }
+
+    public get hasRoleMenu(): boolean {
+        return this.isMultipleGroups || !!this.editableParameters?.length;
+    }
+
+    public get isPublicPolicy(): boolean {
+        return this.policyInfo?.availability === 'public' && !!this.policyInfo?.messageId;
+    }
+
+    public get messageTimestampDate(): Date | null {
+        const seconds = Number(String(this.policyInfo?.messageId || '').split('.')[0]);
+        return seconds > 0 ? new Date(seconds * 1000) : null;
+    }
+
+    public get actingAsLabel(): string {
+        const role = this.userRole || this.policyInfo?.userRoles?.[0];
+        if (role && role !== 'No role') {
+            return role;
+        }
+        return this.virtualUsers.find((user) => user.active)?.username || 'No role';
+    }
+
+    public virtualUserLabel(user: any): string {
+        const role = user?.role;
+        if (role && role !== 'No role' && role !== user.username) {
+            return `${user.username} – ${role}`;
+        }
+        return user?.username;
+    }
+
+    public shortDid = shortDid;
+
+    public openVirtualUsersMenu(event: Event, menu: any) {
+        menu.toggle(event);
+        this.policyEngineService
+            .getVirtualUsers(this.policyId, this.savepointIds)
+            .subscribe((users) => this.virtualUsers = users);
+    }
+
+    public copyIdentity(field: string, value: string | undefined, event?: Event): void {
+        event?.stopPropagation();
+        if (!value) {
+            return;
+        }
+        navigator.clipboard.writeText(value).then(() => {
+            this.copiedField = field;
+            setTimeout(() => {
+                if (this.copiedField === field) {
+                    this.copiedField = '';
+                }
+            }, 1500);
+        }).catch(() => {
+            this.copiedField = '';
+        });
+    }
+
+    public onTabChange(index: string | number | undefined) {
+        this.formTakeover.close();
+        const tabIndex = typeof index === 'number' ? index : 0;
         this.router.navigate([], {
             relativeTo: this.route,
-            queryParams: { tab: index },
+            queryParams: { tab: tabIndex },
             queryParamsHandling: 'merge',
         });
     }
@@ -701,7 +852,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             closable: false,
             width: '560px',
             styleClass: 'guardian-dialog add-savepoint-dialog'
-        });
+        })!;
 
         ref.onClose.subscribe((result?: AddSavepointResult) => {
             if (!result || result.type !== 'add') return;
@@ -850,7 +1001,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                         width: '90%',
                         styleClass: 'guardian-dialog restore-onload-dialog',
                         data: { policyId: this.policyId, items, currentSavepointId: currentId }
-                    });
+                    })!;
 
                     ref.onClose.subscribe((res?: { type: 'apply' | 'close'; savepoint?: any }) => {
                         this.restoreDialogOpened = false;
@@ -909,13 +1060,19 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         }
 
         return this.policyEngineService.getVirtualUsers(policyId, this.savepointIds).pipe(
-            map(users => this.findAdminUser(users)),
-            switchMap(admin => admin?.did
-                ? this.policyEngineService.loginVirtualUser(policyId, admin.did)
-                : of(null)
-            ),
+            switchMap((users) => {
+                const admin = this.findAdminUser(users);
+                if (!admin?.did) {
+                    this.prefetchedVirtualUsers = users;
+                    return of(null);
+                }
+                return this.policyEngineService.loginVirtualUser(policyId, admin.did);
+            }),
             catchError(() => of(null)),
-            tap(() => { this.forceAdminAfterReload = false; })
+            tap(() => {
+                this.forceAdminAfterReload = false;
+                this.viewerProfile.reset();
+            })
         );
     }
 
@@ -935,7 +1092,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                     class: 'primary'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Reconnect') {
                 this.loading = true;
@@ -950,8 +1107,9 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
         });
     }
 
-    public onMockTab(tab: any) {
-        this.mockTab = MockTabs[tab.index] || 'IPFS';
+    public onMockTab(index: string | number | undefined) {
+        const tabIndex = typeof index === 'number' ? index : 0;
+        this.mockTab = MockTabs[tabIndex] || 'IPFS';
     }
 
     private serializeMockData(type: MockItemType, item: any) {
@@ -1053,7 +1211,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 type,
                 item: this.serializeMockData(type, item)
             }
-        });
+        })!;
         dialogRef.onClose.subscribe((result: any | null) => {
             if (result) {
                 const newItem: any = this.deserializeMockData(type, result);
@@ -1117,7 +1275,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: any | null) => {
             if (result === 'Delete') {
                 if (type === 'IPFS') {
@@ -1156,7 +1314,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 action: 'Add',
                 type
             }
-        });
+        })!;
         dialogRef.onClose.subscribe((result: any | null) => {
             if (result) {
                 const newItem: any = this.deserializeMockData(type, result);
@@ -1219,7 +1377,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
                 type: ImportEntityType.Mock,
                 policyId: this.policyInfo.id
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result: IImportEntityResult | null) => {
             if (result) {
                 this.loading = true;

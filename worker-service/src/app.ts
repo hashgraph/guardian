@@ -1,8 +1,22 @@
-import { ApplicationState, GenerateTLSOptionsNats, JwtServicesValidator, LargePayloadContainer, MessageBrokerChannel, MockService, mongoForLoggingInitialization, NotificationService, OldSecretManager, PinoLogger, pinoLoggerInitialization, SecretManager, Users, ValidateConfiguration } from '@guardian/common';
+import { ApplicationState } from '@guardian/common/helpers/application-state';
+import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
+import { LargePayloadContainer } from '@guardian/common/mq/large-payload-container';
+import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
+import { mongoForLoggingInitialization } from '@guardian/common/helpers/mongo-logging-initialization';
+import { NotificationService } from '@guardian/common/notification/notification.service';
+import { OldSecretManager } from '@guardian/common/secret-manager/old-style/old-secret-manager';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { pinoLoggerInitialization } from '@guardian/common/helpers/pino-logger-initialization';
+import { SecretManager } from '@guardian/common/secret-manager/secret-manager';
+import { Users } from '@guardian/common/helpers/users';
+import { ValidateConfiguration } from '@guardian/common/helpers/validate-configuration';
+import { MockService } from '@guardian/hedera/mock-service';
 import { Worker } from './api/worker.js';
 import { HederaSDKHelper } from './api/helpers/hedera-sdk-helper.js';
+import { useHeliaReader } from './api/helpers/helia-reader.js';
 import { ApplicationStates, GenerateUUIDv4 } from '@guardian/interfaces';
-import * as process from 'process';
+import * as process from 'node:process';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
@@ -15,6 +29,8 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 class AppModule { }
 
 const channelName = (process.env.SERVICE_CHANNEL || `worker.${GenerateUUIDv4().substring(26)}`).toUpperCase();
+
+SecretManager.defaultType();
 
 Promise.all([
     MessageBrokerChannel.connect('WORKERS_SERVICE'),
@@ -66,24 +82,14 @@ Promise.all([
             return false
         }
 
-        let IPFS_STORAGE_KEY: string;
-        let IPFS_STORAGE_PROOF: string;
-        let IPFS_STORAGE_API_KEY: string;
-
-        if (process.env.IPFS_PROVIDER === 'web3storage') {
-            IPFS_STORAGE_KEY = process.env.IPFS_STORAGE_KEY;
-            IPFS_STORAGE_PROOF = process.env.IPFS_STORAGE_PROOF;
-
-            if (IPFS_STORAGE_KEY?.length > 4 && IPFS_STORAGE_PROOF?.length > 4) {
-                await secretManager.setSecrets('apikey/ipfs', { IPFS_STORAGE_API_KEY: `${IPFS_STORAGE_KEY};${IPFS_STORAGE_PROOF}` });
-            } else {
-                const keyAndProof = await secretManager.getSecrets('apikey/ipfs');
-
-                const [key, proof] = keyAndProof.IPFS_STORAGE_API_KEY.split(';')
-                IPFS_STORAGE_KEY = key;
-                IPFS_STORAGE_PROOF = proof;
-            }
+        try {
+            useHeliaReader();
+        } catch (error) {
+            await logger.error(error.message, [channelName, 'WORKER'], null);
+            return false;
         }
+
+        let IPFS_STORAGE_API_KEY: string;
 
         if (process.env.IPFS_PROVIDER === 'filebase') {
             IPFS_STORAGE_API_KEY = process.env.IPFS_STORAGE_API_KEY;
@@ -101,7 +107,7 @@ Promise.all([
         });
 
         await state.updateState(ApplicationStates.INITIALIZING);
-        const w = new Worker(IPFS_STORAGE_KEY, IPFS_STORAGE_PROOF, IPFS_STORAGE_API_KEY, channelName, logger);
+        const w = new Worker(IPFS_STORAGE_API_KEY, channelName, logger);
         await w.setConnection(cn).init();
 
         return true;

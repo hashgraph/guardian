@@ -17,6 +17,9 @@ export class PolicyRolesBlock {
      */
     public static async validate(validator: BlockValidator, ref: IBlockProp): Promise<void> {
         try {
+            if (!validator.isRootChild()) {
+                validator.addError('Roles block must be a direct child of the root container');
+            }
             await CommonBlock.validate(validator, ref);
         } catch (error) {
             validator.addError(

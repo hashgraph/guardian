@@ -24,6 +24,7 @@ interface IColumn {
     selector: 'app-policy-repository',
     templateUrl: './policy-repository.component.html',
     styleUrls: ['./policy-repository.component.scss'],
+    standalone: false
 })
 export class PolicyRepositoryComponent implements OnInit {
     public readonly title: string = 'Policy Workflow Repository';
@@ -217,7 +218,6 @@ export class PolicyRepositoryComponent implements OnInit {
             maskStyleClass: 'guardian-fullscreen-dialog',
             data: {
                 type: 'VC',
-                backLabel: 'Back to Policy',
                 title: schema,
                 viewDocument: true,
                 dryRun: !!row.dryRunId,
@@ -230,7 +230,7 @@ export class PolicyRepositoryComponent implements OnInit {
                 commentsReadonly: true,
                 destroy: this._destroy$
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => { });
     }
 

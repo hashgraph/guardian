@@ -1,0 +1,246 @@
+<div class="ds-dialog">
+  <div class="ds-head">
+    <span class="guardian-avatar"><i class="pi pi-database"></i></span>
+    <div class="ds-identity">
+      <b>{{ isNew ? 'New data source' : ds.name }}</b>
+      <small>Data source</small>
+    </div>
+    <div class="ds-spacer"></div>
+    <button type="button" class="ds-btn" (click)="onExport()"><i class="pi pi-download"></i> Export</button>
+    <button type="button" class="ds-btn ds-btn--outline" (click)="onCancel()">Cancel</button>
+    @if (!readonly) {
+      <button type="button" class="ds-btn ds-btn--primary" (click)="onSave()"><i class="pi pi-check"></i> Save</button>
+    }
+  </div>
+
+  @if (submitted && problems.length) {
+    <div class="ds-error">{{ problems[0] }}</div>
+  }
+
+  <div class="ds-body">
+    <div class="ds-main">
+      <div class="ds-section">General</div>
+      <div class="ds-grid">
+        <div class="ds-field">
+          <label for="ds-name">Name</label>
+          <input id="ds-name" class="ds-input" type="text" [(ngModel)]="ds.name" [readonly]="readonly" placeholder="Verra projects"/>
+        </div>
+        <div class="ds-field">
+          <label for="ds-connection">Connection</label>
+          <select id="ds-connection" class="ds-input" [(ngModel)]="ds.connection" [disabled]="readonly">
+            <option value="">Choose a connection</option>
+            @if (ds.connection && !connection && connections.length) {
+              <option [value]="ds.connection">{{ ds.connection }} (not on this instance)</option>
+            }
+            @for (item of connections; track item.name) {
+              <option [value]="item.name">{{ item.title }} · {{ item.name }}</option>
+            }
+          </select>
+          <div class="ds-hint">
+            @switch (connectionState) {
+              @case ('ready') { <span class="pill pill--ok pill--dot">Connected</span> Base URL and key are set on the External Connections page. }
+              @case ('nokey') { <span class="pill pill--wait pill--dot">Key not set</span> }
+              @case ('missing') { <span class="pill pill--bad pill--dot">Not set up on this instance</span> }
+              @default { Connections are managed on the External Connections page. }
+            }
+          </div>
+        </div>
+        <div class="ds-field">
+          <label for="ds-method">Method</label>
+          <select id="ds-method" class="ds-input" disabled><option>GET</option></select>
+        </div>
+        <div class="ds-field">
+          <label for="ds-path">Path</label>
+          <input id="ds-path" class="ds-input mono" type="text" [(ngModel)]="ds.path" [readonly]="readonly"/>
+          <div class="ds-hint">Added to the base URL. Values are never inserted into the path.</div>
+        </div>
+      </div>
+
+      <div class="ds-section">Parameters <span class="muted">sent as query parameters</span></div>
+      @if (ds.parameters.length) {
+        <table class="ds-table ds-fixed ds-params">
+          <colgroup><col style="width: 18%"><col style="width: 18%"><col style="width: 170px"><col><col style="width: 40px"></colgroup>
+          <thead>
+            <tr><th>Name</th><th>Label</th><th>Use</th><th>Value / input type</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (p of ds.parameters; track p; let i = $index) {
+              <tr>
+                <td><input class="ds-input mono" type="text" [(ngModel)]="p.name" [readonly]="readonly" placeholder="query name"/></td>
+                <td><input class="ds-input" type="text" [(ngModel)]="p.label" [readonly]="readonly" placeholder="shown to users"/></td>
+                <td>
+                  <select class="ds-input" [ngModel]="p.mode" (ngModelChange)="setUse(p, $event)" [disabled]="readonly">
+                    @for (use of uses; track use.value) { <option [value]="use.value">{{ use.label }}</option> }
+                  </select>
+                </td>
+                <td>
+                  @if (p.mode === 'fixed') {
+                    <input class="ds-input mono" type="text" [(ngModel)]="p.value" [readonly]="readonly" placeholder="value"/>
+                  } @else {
+                    <div class="ds-inline">
+                      <select class="ds-input ds-input--input" [ngModel]="input(p)" (ngModelChange)="setInput(p, $event)" [disabled]="readonly">
+                        @for (kind of inputs; track kind.value) { <option [value]="kind.value">{{ kind.label }}</option> }
+                      </select>
+                      @if (input(p) === 'options') {
+                        <button type="button" class="ds-link" (click)="toggleOptions(i)">
+                          {{ (p.options || []).length }} {{ (p.options || []).length === 1 ? 'option' : 'options' }} <i class="pi" [class.pi-chevron-down]="optionsOpen === i" [class.pi-chevron-right]="optionsOpen !== i"></i>
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="ds-cell-end">
+                  @if (!readonly) {
+                    <button type="button" class="ds-icon" title="Remove" (click)="removeParameter(i)"><i class="pi pi-trash"></i></button>
+                  }
+                </td>
+              </tr>
+              @if (p.mode === 'filter' && input(p) === 'options' && optionsOpen === i) {
+                <tr class="ds-options-row">
+                  <td colspan="5">
+                    <div class="ds-options-head">
+                      <b>Options for “{{ p.label || p.name || 'new parameter' }}”</b>
+                      <span class="muted">Value is sent to the API; label is what users see in the dropdown.</span>
+                      <span class="ds-spacer"></span>
+                      <button type="button" class="ds-btn ds-btn--small" [disabled]="!parsed || readonly" (click)="takeValues(p)"
+                        [title]="parsed ? '' : 'Send a request in Try it first'">Take values from the response</button>
+                    </div>
+                    @for (o of p.options; track o; let j = $index) {
+                      <div class="ds-option">
+                        <input class="ds-input mono" type="text" [(ngModel)]="o.value" [readonly]="readonly" placeholder="value"/>
+                        <input class="ds-input" type="text" [(ngModel)]="o.label" [readonly]="readonly" placeholder="label"/>
+                        @if (!readonly) {
+                          <button type="button" class="ds-icon" title="Remove" (click)="removeOption(p, j)"><i class="pi pi-trash"></i></button>
+                        }
+                      </div>
+                    }
+                    <div class="ds-options-foot">
+                      @if (!readonly) {
+                        <button type="button" class="ds-add" (click)="addOption(p)"><i class="pi pi-plus"></i> Add option</button>
+                      }
+                      <span class="ds-spacer"></span>
+                      <span class="muted">Users also get “Not selected”, which leaves the parameter out of the request.</span>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="muted">No parameters yet.</div>
+      }
+      @if (!readonly) {
+        <button type="button" class="ds-add" (click)="addParameter()"><i class="pi pi-plus"></i> Add parameter</button>
+      }
+      <div class="muted">Fixed values are always sent. Filters become inputs for users; blocks can still fix or hide them.</div>
+
+      @if (ds.paging) {
+        <div class="ds-section">Paging</div>
+        <div class="ds-row">
+          <div class="ds-field"><label for="ds-page">Page parameter</label><input id="ds-page" class="ds-input mono" type="text" [(ngModel)]="ds.paging.pageParam" [readonly]="readonly"/></div>
+          <div class="ds-field"><label for="ds-size">Size parameter</label><input id="ds-size" class="ds-input mono" type="text" [(ngModel)]="ds.paging.sizeParam" [readonly]="readonly"/></div>
+          <div class="ds-field ds-field--short"><label for="ds-first">First page</label><input id="ds-first" class="ds-input" type="number" min="0" [(ngModel)]="ds.paging.firstPage" [readonly]="readonly"/></div>
+          <div class="ds-field ds-field--short"><label for="ds-max">Max page size</label><input id="ds-max" class="ds-input" type="number" min="1" [(ngModel)]="ds.paging.maxPageSize" [readonly]="readonly"/></div>
+        </div>
+      }
+
+      <div class="ds-section">Response <span class="muted">click in the Try it response to fill these</span></div>
+      <div class="ds-grid">
+        <div class="ds-field"><label for="ds-items">Items path</label><input id="ds-items" class="ds-input mono" type="text" [(ngModel)]="ds.response.itemsPath" [readonly]="readonly"/></div>
+        <div class="ds-field"><label for="ds-total">Total path</label><input id="ds-total" class="ds-input mono" type="text" [(ngModel)]="ds.response.totalPath" [readonly]="readonly"/></div>
+      </div>
+      <table class="ds-table ds-fixed">
+        <colgroup><col style="width: 40%"><col><col style="width: 40px"></colgroup>
+        <thead><tr><th>Field path</th><th>Label</th><th></th></tr></thead>
+        <tbody>
+          @for (f of ds.fields; track f; let i = $index) {
+            <tr>
+              <td class="mono">{{ f.path }}</td>
+              <td><input class="ds-input" type="text" [(ngModel)]="f.label" [readonly]="readonly"/></td>
+              <td class="ds-cell-end">
+                @if (!readonly) {
+                  <button type="button" class="ds-icon" title="Remove" (click)="removeField(i)"><i class="pi pi-trash"></i></button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="muted">Send a request in Try it and click fields in the response.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ds-try">
+      <div class="ds-try-head"><b>Try it</b><span class="muted">through the server, with the instance key</span></div>
+      <div class="ds-try-body">
+        @if (filters.length) {
+          <div class="ds-grid">
+            @for (p of filters; track p.name) {
+              <div class="ds-field">
+                <label [for]="'try-' + p.name">{{ p.label || p.name }}</label>
+                @if (input(p) === 'options') {
+                  <select [id]="'try-' + p.name" class="ds-input" [(ngModel)]="samples[p.name]">
+                    <option value="">Not selected</option>
+                    @for (o of p.options; track o.value) { <option [value]="o.value">{{ o.label || o.value }}</option> }
+                  </select>
+                } @else {
+                  <input [id]="'try-' + p.name" class="ds-input" [type]="input(p) === 'date' ? 'date' : 'text'" [(ngModel)]="samples[p.name]"/>
+                }
+              </div>
+            }
+          </div>
+        }
+        <button type="button" class="ds-btn ds-btn--primary" [disabled]="!canTry" (click)="send()"><i class="pi pi-play"></i> Send request</button>
+        <div class="ds-request mono">{{ requestLine }}</div>
+
+        @if (connectionState === 'missing') {
+          <div class="ds-notice">The connection “{{ ds.connection }}” is not set up on this instance.</div>
+        } @else if (trying) {
+          <div class="muted">Sending request…</div>
+        } @else if (result?.error) {
+          <div class="ds-notice">{{ result.error.message }}</div>
+        } @else if (result) {
+          <div class="ds-status"><span class="pill pill--dot" [class.pill--ok]="statusClass === 'ok'" [class.pill--bad]="statusClass === 'bad'">{{ result.status }}</span></div>
+          @if (tree.length) {
+            <div class="ds-json">
+              <span>{{ '{' }}</span>
+              <div class="ds-nest"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: tree }"></ng-container></div>
+              <span>{{ '}' }}</span>
+            </div>
+          } @else {
+            <pre class="ds-raw">{{ result.raw }}</pre>
+          }
+          @if (result.truncated) {
+            <div class="muted">The response is cut to a preview.</div>
+          }
+        } @else {
+          <div class="muted ds-empty">Send a request to see the response and pick fields from it.</div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #nodes let-list>
+  @for (node of list; track node.path; let last = $last) {
+    <div class="ds-line">
+      @if (!isItem(node)) {
+        <span class="ds-key" [class.ds-key--picked]="isPicked(node)" (click)="pick(node)">"{{ node.key }}"</span>:
+      }
+      @switch (node.kind) {
+        @case ('value') { <span [class]="valueClass(node)">{{ node.preview }}</span>{{ last ? '' : ',' }} }
+        @case ('array') {
+          [
+          <div class="ds-nest"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: node.children }"></ng-container></div>
+          ]{{ last ? '' : ',' }}
+        }
+        @default {
+          {{ '{' }}
+          <div class="ds-nest"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: node.children }"></ng-container></div>
+          {{ last ? '}' : '},' }}
+        }
+      }
+    </div>
+  }
+</ng-template>

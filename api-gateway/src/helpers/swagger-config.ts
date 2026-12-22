@@ -1,18 +1,20 @@
 import { DocumentBuilder } from '@nestjs/swagger';
+import { getGuardianVersion } from './guardian-version.js';
 
 export const SwaggerConfig = new DocumentBuilder()
     .setTitle('Guardian')
+    .setOpenAPIVersion('3.2.0')
     .setDescription(
-        'The Guardian is a modular open-source solution that includes best-in-class identity ' +
-        'management and decentralized ledger technology (DLT) libraries. At the heart of the ' +
-        'Guardian solution is a sophisticated Policy Workflow Engine (PWE) that enables applications ' +
-        'to offer a requirements-based tokenization implementation.'
+        'The Guardian is an innovative open-source platform that streamlines the creation, ' +
+        'management, and verification of digital environmental assets. It leverages a customizable ' +
+        'Policy Workflow Engine and Web3 technology to ensure transparent and fraud-proof operations, ' +
+        'making it a key tool for transforming sustainability practices and carbon markets.'
     )
-    .setVersion(process.env.npm_package_version)
+    .setVersion(getGuardianVersion())
     .setContact(
         'API developer',
-        'https://envisionblockchain.com',
-        'info@envisionblockchain.com'
+        'https://hashgraph.com',
+        'guardian@hashgraph.com'
     )
     .setLicense(
         'Apache 2.0',
@@ -20,7 +22,7 @@ export const SwaggerConfig = new DocumentBuilder()
     )
     .addServer(
         '/api/v1',
-        'version 1.0'
+        'API v1'
     )
     .addSecurity(
         'bearer',

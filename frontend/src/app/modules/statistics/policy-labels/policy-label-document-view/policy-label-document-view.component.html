@@ -1,340 +1,376 @@
 <div class="guardian-page">
-    <div *ngIf="loading" class="guardian-loading">
+  @if (loading) {
+    <div class="guardian-loading">
+      <div class="guardian-loading-image"></div>
+    </div>
+  }
+
+  @if (!isConfirmed) {
+    <div class="guardian-user-not-registered">
+      Before starting work you need to get DID
+      <a [routerLink]="['/profile']">here</a>
+    </div>
+  }
+
+  <div class="top-toolbar">
+    <app-schema-form-rail-toggle></app-schema-form-rail-toggle>
+    <nav class="pc-breadcrumb">
+      <div (click)="onDocuments()" class="pc-back-crumb" title="Back to documents">
+        <i class="pi pi-arrow-left"></i>
+      </div>
+      <a (click)="onLabels()" class="pc-crumb-link">Policy Labels</a>
+      <i class="pi pi-chevron-right pc-breadcrumb-sep"></i>
+      <a (click)="onDocuments()" class="pc-crumb-link">Documents</a>
+      <i class="pi pi-chevron-right pc-breadcrumb-sep"></i>
+    </nav>
+    <div (click)="identityMenu.toggle($event)" class="policy-identity">
+      <span class="type-icon">
+        <svg-icon src="/assets/images/icons/hashtag.svg"></svg-icon>
+      </span>
+      <div class="policy-identity-text">
+        <span class="policy-identity-name"
+          [title]="definition?.name || 'Untitled label'">{{ definition?.name || 'Untitled label' }}</span>
+        <span class="policy-identity-meta">Policy: {{ policy?.name }} · Document details</span>
+      </div>
+      <i class="pi pi-chevron-down policy-identity-caret"></i>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <div class="view-segment">
+      <div class="view-segment-item" [class.active]="view === 'document'" (click)="onView('document')">
+        <svg-icon src="/assets/images/icons/16/file-fill.svg"></svg-icon>
+        <span>Document</span>
+      </div>
+      <div class="view-segment-item" [class.active]="view === 'relationships'" (click)="onView('relationships')">
+        <svg-icon src="/assets/images/icons/16/tree.svg"></svg-icon>
+        <span>Relationships</span>
+      </div>
+    </div>
+  </div>
+
+  <p-popover #identityMenu>
+    <div class="identity-popover">
+      <div class="identity-popover-header">Document details</div>
+      @if (definition) {
+        <div class="kv-grid">
+          <span class="kv-label">Name</span>
+          <span class="kv-value">{{ definition.name }}</span>
+          <span class="kv-label">Policy Name</span>
+          <span class="kv-value">{{ policy?.name }}</span>
+          <span class="kv-label">Policy Version</span>
+          <span class="kv-value">{{ policy?.version }}</span>
+          <span class="kv-label">Policy Topic ID</span>
+          <span class="kv-value">{{ document?.policyInstanceTopicId }}</span>
+          <span class="kv-label">Topic ID</span>
+          <span class="kv-value">{{ document?.topicId }}</span>
+          <span class="kv-label">Message ID</span>
+          <span class="kv-value">{{ document?.messageId }}</span>
+          <span class="kv-label">Target Document</span>
+          <span class="kv-value">{{ document?.target }}</span>
+          @if (token) {
+            <span class="kv-label">Token Id</span>
+            <span class="kv-value">{{ token.tokenId }}</span>
+            <span class="kv-label">Amount</span>
+            <span class="kv-value">{{ token.amount }}</span>
+          }
+        </div>
+      }
+    </div>
+  </p-popover>
+
+  <div class="body-container">
+
+    @if (navLoading) {
+      <div class="guardian-loading">
         <div class="guardian-loading-image"></div>
-    </div>
+      </div>
+    }
 
-    <div *ngIf="!isConfirmed" class="guardian-user-not-registered">
-        Before starting work you need to get DID
-        <a [routerLink]="['/profile']">here</a>
-    </div>
-
-    <div class="header-container">
-        <div class="guardian-user-back-button">
-            <button 
-                (click)="onBack()" 
-                class="guardian-button guardian-button-primary">
-                <div class="guardian-button-icon">
-                    <svg-icon class="icon-btn svg-icon"
-                        src="/assets/images/icons/left-arrow.svg"
-                        svgClass="icon-color-secondary">
-                    </svg-icon>
-                </div>
-                <div class="guardian-button-label">Back to Labels</div>
-            </button>
-        </div>
-    
-        <div class="guardian-user-page-header">
-            <span>{{definition?.name}}</span>
-            <div *ngIf="policy" class="policy-name">
-                <span>Policy Name: {{policy.name}}</span>
-                <span class="policy-version">Version: {{policy.version}}</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="step-container">
-        <div class="guardian-step-container">
-            <div class="guardian-stepper horizontal-stepper">
-                <div class="guardian-step" [attr.action]="stepper[0]" (click)="onStep(0)">
-                    <div class="guardian-step-icon">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/list.svg">
-                        </svg-icon>
-                    </div>
-                    <div class="guardian-step-name">Overview</div>
-                </div>
-                <div class="guardian-step-separator"></div>
-                <div class="guardian-step" [attr.action]="stepper[1]" (click)="onStep(1)">
-                    <div class="guardian-step-icon">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/file-fill.svg">
-                        </svg-icon>
-                    </div>
-                    <div class="guardian-step-name">Document</div>
-                </div>
-                <div class="guardian-step-separator"></div>
-                <div class="guardian-step" [attr.action]="stepper[2]" (click)="onStep(2)">
-                    <div class="guardian-step-icon">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/tree.svg">
-                        </svg-icon>
-                    </div>
-                    <div class="guardian-step-name">Relationships</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="body-container">
-
-        <div *ngIf="navLoading" class="guardian-loading">
-            <div class="guardian-loading-image"></div>
-        </div>
-
-        <div *ngIf="stepper[0]" class="nav-body-container">
-            <div *ngIf="definition" class="step-body-container">
-                <div class="fields-container">
-                    <div class="field-container">
-                        <div class="field-name">Name</div>
-                        <div class="field-value">{{definition.name}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Policy Name</div>
-                        <div class="field-value">{{policy.name}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Policy Version</div>
-                        <div class="field-value">{{policy.version}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Policy Topic ID</div>
-                        <div class="field-value">{{document.policyInstanceTopicId}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Topic ID</div>
-                        <div class="field-value">{{document.topicId}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Message ID</div>
-                        <div class="field-value">{{document.messageId}}</div>
-                    </div>
-                    <div class="field-container">
-                        <div class="field-name">Target Document</div>
-                        <div class="field-value">{{document.target}}</div>
-                    </div>
-                    <ng-container *ngIf="token">
-                        <div class="field-container">
-                            <div class="field-name">Token Id</div>
-                            <div class="field-value">{{token.tokenId}}</div>
-                        </div>
-                        <div class="field-container">
-                            <div class="field-name">Amount</div>
-                            <div class="field-value">{{token.amount}}</div>
-                        </div>
-                    </ng-container>
-                </div>
-            </div>
-        </div>
-
-        <div *ngIf="stepper[1]" class="nav-body-container">
-            <div class="step-body-container">
-                <div class="node-container" *ngFor="let current of steps">
-                    <div *ngIf="current.type === 'validate'" class="node-header">
-                        <span class="node-status" [attr.status]="current.item.status"></span>
-                        <span *ngIf="current.prefix" class="node-prefix">{{current.prefix}}</span>
-                        <span>{{current.title}}</span>
-                    </div>
-
-                    <div *ngIf="current.type !== 'validate'" class="node-body">
-                        <div class="node-sub-header">
-                            <span *ngIf="current.prefix" class="node-prefix">{{current.name}}</span>
-                        </div>
-
-                        <ng-container *ngIf="current.type === 'variables'">
-                            <div *ngFor="let variable of current.config" class="field-container">
-                                <div class="field-name">
-                                    {{variable.fieldDescription}}
-                                </div>
-                                <ng-container *ngIf="variable.isArray">
-                                    <div class="field-value-array">
-                                        <div *ngFor="let v of variable.value" class="field-value">
-                                            {{getVariableValue(v)}}
-                                        </div>
-                                    </div>
-                                </ng-container>
-                                <ng-container *ngIf="!variable.isArray">
-                                    <div class="field-value">
-                                        {{getVariableValue(variable.value)}}
-                                    </div>
-                                </ng-container>
-        
-                            </div>
-                        </ng-container>
-        
-                        <ng-container *ngIf="current.type === 'scores'">
-                            <div *ngFor="let score of current.config" class="score-container">
-                                <div *ngIf="score.relationships" class="fields-container">
-                                    <div *ngFor="let variable of score._relationships" class="field-container">
-                                        <div class="field-name">
-                                            {{variable.fieldDescription}}
-                                        </div>
-                                        <ng-container *ngIf="variable.isArray">
-                                            <div class="field-value-array">
-                                                <div *ngFor="let v of variable.value" class="field-value">
-                                                    {{getVariableValue(v)}}
-                                                </div>
-                                            </div>
-                                        </ng-container>
-                                        <ng-container *ngIf="!variable.isArray">
-                                            <div class="field-value">
-                                                {{getVariableValue(variable.value)}}
-                                            </div>
-                                        </ng-container>
-                                    </div>
-                                </div>
-                                <div class="score-name">
-                                    {{score.description}}
-                                </div>
-                                <div *ngIf="score._options" class="options-container">
-                                    <div *ngFor="let option of score._options" class="option-container">
-                                        <div class="option-checkbox">
-                                            <p-radioButton 
-                                                class="guardian-radio-button radio-button-24"
-                                                [name]="score.id" 
-                                                [value]="option.value" 
-                                                [(ngModel)]="score.value"
-                                                [inputId]="option.id"
-                                                readonly="true"
-                                                disabled="true"
-                                            ></p-radioButton>
-                                        </div>
-                                        <label class="option-name" [for]="option.id">
-                                            {{option.description}}
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </ng-container>
-        
-                        <ng-container *ngIf="current.type === 'formulas'">
-                            <div *ngFor="let formula of current.config" class="field-container">
-                                <div class="field-name">
-                                    {{formula.description}}
-                                </div>
-                                <div class="field-value">
-                                    {{formula.value}}
-                                </div>
-                            </div>
-                        </ng-container>
-
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div *ngIf="stepper[2]" class="nav-body-container">
-            <div class="tree-container">
-                <app-tree-graph 
-                    (init)="initTree($event)"
-                    (render)="createNodes($event)"
-                    (select)="onSelectNode($event)"
+    @if (view === 'document') {
+      <div class="nav-body-container sf-lv-flush">
+        @if (checks.length) {
+          <app-schema-form-nav
+            mode="view"
+            title="Label checks"
+            [sections]="checks"
+            [screen]="screen"
+            [activeIndex]="activeIndex"
+            [cards]="railCards"
+            [barLabel]="barLabel"
+            (sectionSelect)="onNavSelect($event)"
+            (selectCard)="onNavCard($event)"
+            >
+            @if (screen === 'overview') {
+              <app-schema-form-overview
+                [tiles]="overviewTiles"
+                [cards]="overviewCards"
+                [footerLink]="firstCheckLink"
+                (open)="openCheck($event)"
+                (footer)="openCheck(0)"
                 >
-                    <ng-template 
-                        #nodeTemplate 
-                        let-node="node" 
-                    >
-                        <div  class="tree-node {{node.type}}-node selected-type-{{node.selected}}">
-                            <div class="node-header">
-                                {{node.data.schemaName}}
+                <div overviewHead class="sf-lv-head">
+                  <div class="sf-eyebrow">Overview · Label document</div>
+                  <h2 class="sf-overview-title">{{ definition?.name }}</h2>
+                  <p class="sf-lead">Results of each label check for this document.</p>
+                  <span
+                    class="sf-chip sf-lv-label-status"
+                    [class.sf-chip-ok]="labelStatus === 'ok'"
+                    [class.sf-chip-err]="labelStatus === 'bad'"
+                    >Label: {{ statusText(labelStatus) }}</span>
+                </div>
+                @if (groups.length) {
+                  <ul overviewExtra class="sf-lv-groups">
+                    @for (group of groups; track group.id) {
+                      <li class="sf-lv-group">
+                        <span class="sf-lv-group-name">
+                          @if (group.prefix) {
+                            <span class="sf-lv-prefix">{{ group.prefix }}</span>
+                          }{{ group.title }}
+                        </span>
+                        <span
+                          class="sf-chip"
+                          [class.sf-chip-ok]="group.status === 'ok'"
+                          [class.sf-chip-err]="group.status === 'bad'"
+                          >{{ statusText(group.status) }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </app-schema-form-overview>
+            } @else {
+              @if (check; as current) {
+                <div class="sf-section-head">
+                  <h2 class="sf-section-title">
+                    @if (current.prefix) {
+                      <span class="sf-lv-prefix">{{ current.prefix }}</span>
+                    }{{ current.title }}
+                  </h2>
+                  <span
+                    class="sf-chip"
+                    [class.sf-chip-ok]="current.status === 'ok'"
+                    [class.sf-chip-err]="current.status === 'bad'"
+                    >{{ statusText(current.status) }}</span>
+                </div>
+                <section class="sf-lv-card">
+                  @for (part of current.parts; track part.name) {
+                    <div class="sf-lv-part" [attr.data-part]="partId(current, part)">
+                      <div class="sf-lv-part-head">{{ part.name }}</div>
+                      <div class="sf-lv-grid">
+                        @if (part.type === 'variables') {
+                          @for (variable of part.config; track variable) {
+                            <ng-container *ngTemplateOutlet="variableCell; context: { $implicit: variable }"></ng-container>
+                          }
+                        }
+                        @if (part.type === 'scores') {
+                          @for (score of part.config; track score) {
+                            @for (variable of score._relationships; track variable) {
+                              <ng-container *ngTemplateOutlet="variableCell; context: { $implicit: variable }"></ng-container>
+                            }
+                            <div class="sf-ro-cell sf-full">
+                              <div class="sf-ro-label"><span class="sf-ro-lt">{{ score.description }}</span></div>
+                              <ul class="sf-lv-options">
+                                @for (option of score._options; track option) {
+                                  <li class="sf-lv-option" [class.sf-lv-option-on]="option.value === score.value">
+                                    <i
+                                      class="pi"
+                                      [class.pi-check-circle]="option.value === score.value"
+                                      [class.pi-circle]="option.value !== score.value"
+                                      aria-hidden="true"
+                                    ></i>
+                                    <span>{{ option.description }}</span>
+                                    @if (option.value === score.value) {
+                                      <span class="sf-lv-sr">Selected</span>
+                                    }
+                                  </li>
+                                }
+                              </ul>
                             </div>
-                        </div>
-                    </ng-template>
-                </app-tree-graph>
-            </div>
+                          }
+                        }
+                        @if (part.type === 'formulas') {
+                          @for (formula of part.config; track formula) {
+                            <div class="sf-ro-cell">
+                              <div class="sf-ro-label">
+                                <span class="sf-lv-fx" aria-hidden="true"><svg-icon src="/assets/images/icons/function.svg" svgClass="icon-color-primary"></svg-icon></span>
+                                <span class="sf-ro-lt">{{ formula.description }}</span>
+                              </div>
+                              <div class="sf-ro-value">{{ formula.value }}</div>
+                            </div>
+                          }
+                        }
+                      </div>
+                    </div>
+                  }
+                </section>
+                <div class="sf-section-links">
+                  @if (activeIndex > 0) {
+                    <button type="button" class="sf-section-link" (click)="openCheck(activeIndex - 1)">
+                      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+                      {{ checks[activeIndex - 1].title }}
+                    </button>
+                  } @else {
+                    <button type="button" class="sf-section-link" (click)="openOverview()">
+                      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+                      Overview
+                    </button>
+                  }
+                  @if (activeIndex < checks.length - 1) {
+                    <button type="button" class="sf-section-link" (click)="openCheck(activeIndex + 1)">
+                      {{ checks[activeIndex + 1].title }}
+                      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </app-schema-form-nav>
+        } @else {
+          <div class="sf-lv-empty">This label has no checks to show.</div>
+        }
+      </div>
+    }
 
-            <div class="zoom-toolbar" [attr.hidden-schema]="!selectedNode">
-                <div class="zoom-button">
-                    <button 
-                        class="guardian-icon-button" 
-                        (click)="onZoom(0)">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/center.svg"
-                            svgClass="icon-color-primary">
-                        </svg-icon>
-                    </button>
+    <ng-template #variableCell let-variable>
+      <div class="sf-ro-cell">
+        <div class="sf-ro-label"><span class="sf-ro-lt">{{ variable.fieldDescription }}</span></div>
+        @if (variable.isArray) {
+          <div class="sf-ro-value sf-ro-chips">
+            @for (v of variable.value; track $index) {
+              <span class="sf-ro-chip" [class.sf-lv-na]="v === undefined">{{ getVariableValue(v) }}</span>
+            }
+          </div>
+        } @else {
+          <div class="sf-ro-value" [class.sf-lv-na]="variable.value === undefined">{{ getVariableValue(variable.value) }}</div>
+        }
+      </div>
+    </ng-template>
+    @if (view === 'relationships') {
+      <div class="nav-body-container">
+        <div class="tree-container">
+          <app-tree-graph
+            (init)="initTree($event)"
+            (render)="createNodes($event)"
+            (select)="onSelectNode($event)"
+            >
+            <ng-template
+              #nodeTemplate
+              let-node="node"
+              >
+              <div  class="tree-node {{node.type}}-node selected-type-{{node.selected}}">
+                <div class="node-header">
+                  {{node.data.schemaName}}
                 </div>
-                <div class="zoom-button">
-                    <button 
-                        class="guardian-icon-button" 
-                        (click)="onZoom(1)">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/add.svg"
-                            svgClass="icon-color-primary">
-                        </svg-icon>
-                    </button>
-                </div>
-                <div class="zoom-button">
-                    <div class="zoom-label">{{zoom}}%</div>
-                </div>
-                <div class="zoom-button">
-                    <button 
-                        class="guardian-icon-button" 
-                        (click)="onZoom(-1)">
-                        <svg-icon
-                            class="icon-btn svg-icon-16"
-                            src="/assets/images/icons/16/minus.svg"
-                            svgClass="icon-color-primary">
-                        </svg-icon>
-                    </button>
-                </div>
-            </div>
-            <div class="schema-fields" [attr.hidden-schema]="!selectedNode">
-                <div *ngIf="nodeLoading" class="guardian-loading">
-                    <div class="guardian-loading-image"></div>
-                </div>
-                <div *ngIf="selectedNode" class="schema-fields-container">
-                    <div class="schema-name">
-                        {{selectedNode.data.schemaName}}
-                        <div class="schema-close" (click)="onClearNode()">
-                            <svg-icon 
-                                src="/assets/images/icons/close.svg" 
-                                svgClass="icon-color-close"></svg-icon>
-                        </div>
-                    </div>
-                    <div *ngIf="selectedNode.entity === 'vp'" class="schema-config">
-                        <div class="fields-container">
-                            <div class="field-container">
-                                <div class="field-name">Message ID</div>
-                                <div class="field-value">{{selectedNode.data?.messageId}}</div>
-                            </div>
-                            <div class="field-container">
-                                <div class="field-name">Issuer</div>
-                                <div class="field-value">{{selectedNode.data?.document?.issuer}}</div>
-                            </div>
-                        </div>
-                        <button 
-                            (click)="openVPDocument(selectedNode.data)" 
-                            class="guardian-button guardian-button-secondary">
-                            <div class="guardian-button-icon">
-                                <svg-icon class="icon-btn svg-icon"
-                                    src="/assets/images/icons/document.svg"
-                                    svgClass="icon-color-primary">
-                                </svg-icon>
-                            </div>
-                            <div class="guardian-button-label">View document</div>
-                        </button>
-                    </div>
-                    <div *ngIf="selectedNode.entity !== 'vp'" class="schema-config">
-                        <div class="fields-container">
-                            <div class="field-container">
-                                <div class="field-name">Message ID</div>
-                                <div class="field-value">{{selectedNode.data?.messageId}}</div>
-                            </div>
-                            <div class="field-container">
-                                <div class="field-name">Issuer</div>
-                                <div class="field-value">{{selectedNode.data?.document?.issuer}}</div>
-                            </div>
-                        </div>
-                        <button 
-                            (click)="openVCDocument(selectedNode.data)" 
-                            class="guardian-button guardian-button-secondary">
-                            <div class="guardian-button-icon">
-                                <svg-icon class="icon-btn svg-icon"
-                                    src="/assets/images/icons/document.svg"
-                                    svgClass="icon-color-primary">
-                                </svg-icon>
-                            </div>
-                            <div class="guardian-button-label">View document</div>
-                        </button>
-                    </div>
-                    
-                </div>
-            </div>
-
+              </div>
+            </ng-template>
+          </app-tree-graph>
         </div>
-    </div>
+        <div class="zoom-toolbar" [attr.hidden-schema]="!selectedNode">
+          <div class="zoom-button">
+            <button
+              class="guardian-icon-button"
+              (click)="onZoom(0)">
+              <svg-icon
+                class="icon-btn svg-icon-16"
+                src="/assets/images/icons/16/center.svg"
+                svgClass="icon-color-primary">
+              </svg-icon>
+            </button>
+          </div>
+          <div class="zoom-button">
+            <button
+              class="guardian-icon-button"
+              (click)="onZoom(1)">
+              <svg-icon
+                class="icon-btn svg-icon-16"
+                src="/assets/images/icons/16/add.svg"
+                svgClass="icon-color-primary">
+              </svg-icon>
+            </button>
+          </div>
+          <div class="zoom-button">
+            <div class="zoom-label">{{zoom}}%</div>
+          </div>
+          <div class="zoom-button">
+            <button
+              class="guardian-icon-button"
+              (click)="onZoom(-1)">
+              <svg-icon
+                class="icon-btn svg-icon-16"
+                src="/assets/images/icons/16/minus.svg"
+                svgClass="icon-color-primary">
+              </svg-icon>
+            </button>
+          </div>
+        </div>
+        <div class="schema-fields" [attr.hidden-schema]="!selectedNode">
+          @if (nodeLoading) {
+            <div class="guardian-loading">
+              <div class="guardian-loading-image"></div>
+            </div>
+          }
+          @if (selectedNode) {
+            <div class="schema-fields-container">
+              <div class="schema-name">
+                {{selectedNode.data.schemaName}}
+                <div class="schema-close" (click)="onClearNode()">
+                  <svg-icon
+                    src="/assets/images/icons/close.svg"
+                  svgClass="icon-color-close"></svg-icon>
+                </div>
+              </div>
+              @if (selectedNode.entity === 'vp') {
+                <div class="schema-config">
+                  <div class="fields-container">
+                    <div class="field-container">
+                      <div class="field-name">Message ID</div>
+                      <div class="field-value">{{selectedNode.data?.messageId}}</div>
+                    </div>
+                    <div class="field-container">
+                      <div class="field-name">Issuer</div>
+                      <div class="field-value">{{selectedNode.data?.document?.issuer}}</div>
+                    </div>
+                  </div>
+                  <button
+                    (click)="openVPDocument(selectedNode.data)"
+                    class="guardian-button guardian-button-secondary">
+                    <div class="guardian-button-icon">
+                      <svg-icon class="icon-btn svg-icon"
+                        src="/assets/images/icons/document.svg"
+                        svgClass="icon-color-primary">
+                      </svg-icon>
+                    </div>
+                    <div class="guardian-button-label">View document</div>
+                  </button>
+                </div>
+              }
+              @if (selectedNode.entity !== 'vp') {
+                <div class="schema-config">
+                  <div class="fields-container">
+                    <div class="field-container">
+                      <div class="field-name">Message ID</div>
+                      <div class="field-value">{{selectedNode.data?.messageId}}</div>
+                    </div>
+                    <div class="field-container">
+                      <div class="field-name">Issuer</div>
+                      <div class="field-value">{{selectedNode.data?.document?.issuer}}</div>
+                    </div>
+                  </div>
+                  <button
+                    (click)="openVCDocument(selectedNode.data)"
+                    class="guardian-button guardian-button-secondary">
+                    <div class="guardian-button-icon">
+                      <svg-icon class="icon-btn svg-icon"
+                        src="/assets/images/icons/document.svg"
+                        svgClass="icon-color-primary">
+                      </svg-icon>
+                    </div>
+                    <div class="guardian-button-label">View document</div>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
 </div>

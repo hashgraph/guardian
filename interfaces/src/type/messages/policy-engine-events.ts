@@ -23,11 +23,13 @@ export enum PolicyEngineEvents {
     PUBLISH_POLICIES = 'policy-engine-event-publish-policies',
     PUBLISH_POLICIES_ASYNC = 'policy-engine-event-publish-policies-async',
     DRY_RUN_POLICIES = 'policy-engine-event-dry-run-policies',
+    DRY_RUN_POLICIES_ASYNC = 'policy-engine-event-dry-run-policies-async',
     DRAFT_POLICIES = 'policy-engine-event-draft-policies',
     DISCONNECT_POLICY = 'policy-engine-event-disconnect-policy',
     RECONNECT_POLICY = 'policy-engine-event-reconnect-policy',
     RESTART_POLICY_INSTANCE = 'policy-engine-restart-policy-instance',
     VALIDATE_POLICIES = 'policy-engine-event-validate-policies',
+    TRY_DATA_SOURCE = 'policy-engine-event-try-data-source',
     POLICY_BLOCKS = 'policy-engine-event-get-policy-blocks',
     GET_BLOCK_DATA = 'policy-engine-event-get-block-data',
     GET_BLOCK_DATA_BY_TAG = 'policy-engine-event-get-block-data-by-tag',
@@ -128,8 +130,14 @@ export enum PolicyEngineEvents {
     GET_All_NEW_VERSION_VC_DOCUMENTS = 'policy-engine-get-all-new-version-vc-documents',
 
     SAVE_POLICY_PARAMETERS_VALUES = 'policy-engine-save-policy-parameters-values',
+    SAVE_POLICY_DOCUMENTATION = 'policy-engine-save-policy-documentation',
     GET_POLICY_PARAMETERS_VALUES = 'policy-engine-get-policy-parameters-values',
 
     RETRY_MINT = 'policy-engine-event-retry-mint',
-    GET_MINT_REQUESTS = 'policy-engine-event-get-mint-requests'
+    GET_MINT_REQUESTS = 'policy-engine-event-get-mint-requests',
+
+    GET_POLICY_GRIDS = 'policy-engine-event-get-policy-grids',
+    GET_GRID_ACTIONS = 'policy-engine-event-get-grid-actions',
+    GET_GRID_RECORDS = 'policy-engine-event-get-grid-records',
+    EXECUTE_GRID_ACTION = 'policy-engine-event-execute-grid-action'
 }

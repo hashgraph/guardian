@@ -13,6 +13,7 @@ class FakeValidator {
         this.checked = [];
     }
     addError(msg) { this.errors.push(msg); }
+    isRootChild() { return true; }
     async getArtifact() { return {}; }
     getErrorMessage(err) { return err?.message ?? String(err); }
     checkBlockError(error) { if (error) this.checked.push(error); }

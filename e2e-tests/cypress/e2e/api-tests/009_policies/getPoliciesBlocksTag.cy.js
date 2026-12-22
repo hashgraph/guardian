@@ -1,12 +1,13 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
-	const SRUsername = Cypress.env('SRUser');
+context('Policies', { tags: ['policies', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+	const SRUsername = Cypress.expose('SRUser');
 
 	let policyId;
-	const tag = "approve_registrant_btn";
+	const tag = 'approve_registrant_btn';
 
 	before(() => {
 		Authorization.getAccessToken(SRUsername).then((authorization) => {
@@ -23,16 +24,16 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
 		})
 	});
 
-	it("Get block data by tag", () => {
+	it('Get block data by tag', () => {
 		Authorization.getAccessToken(SRUsername).then((authorization) => {
 			cy.request({
 				method: METHOD.GET,
 				url:
-					API.ApiServer + "policies/" + policyId + "/tag/" + tag + "/blocks",
+					API.ApiServer + 'policies/' + policyId + '/tag/' + tag + '/blocks',
 				headers: {
 					authorization,
 				},
-				timeout: 180000
+				timeout: TIMEOUTS.backend
 			}).then((response) => {
 				expect(response.status).to.eq(STATUS_CODE.OK);
 			});

@@ -1,26 +1,22 @@
-import {
-    HederaDidDocument,
-    IAuthUser,
-    KeyType,
-    NotificationHelper,
-    Schema as SchemaCollection,
-    Token,
-    Topic,
-    TopicConfig,
-    TopicHelper,
-    Users,
-    VcDocument as VcDocumentCollection,
-    VcDocumentDefinition as VcDocument,
-    VcDocumentDefinition as HVcDocument,
-    VcSubject,
-    VpDocumentDefinition as VpDocument,
-    Wallet,
-    Workers,
-    EncryptVcHelper,
-    SchemaConverterUtils,
-    Tag
-} from '@guardian/common';
-import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, Schema, SchemaEntity, SchemaField, SignatureType, TagType, TopicType, WorkerTaskType } from '@guardian/interfaces';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { KeyType, Wallet } from '@guardian/common/helpers/wallet';
+import { NotificationHelper } from '@guardian/common/notification/notification-helper';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { Token } from '@guardian/common/entity/token';
+import { Topic } from '@guardian/common/entity/topic';
+import { Users } from '@guardian/common/helpers/users';
+import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { Workers } from '@guardian/common/helpers/workers';
+import { EncryptVcHelper } from '@guardian/common/helpers/encrypt-vc-helper';
+import { SchemaConverterUtils } from '@guardian/common/helpers/schema-converter-utils';
+import { Tag } from '@guardian/common/entity/tag';
+import { HederaDidDocument } from '@guardian/hedera/vcjs/did/hedera-did-document';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { VcDocument, VcDocument as HVcDocument } from '@guardian/hedera/vcjs/vc-document';
+import { VcSubject } from '@guardian/hedera/vcjs/vc-subject';
+import { VpDocument } from '@guardian/hedera/vcjs/vp-document';
+import { DidDocumentStatus, DocumentSignature, DocumentStatus, ISchema, SERVICE_CREDENTIAL_SCHEMAS, Schema, SchemaCondition, SchemaEntity, SchemaField, SchemaHelper, SignatureType, TagType, TopicType, WorkerTaskType, createReadOnlyDefaultValidator } from '@guardian/interfaces';
 import { TokenId, TopicId } from '@hiero-ledger/sdk';
 import { FilterQuery } from '@mikro-orm/core';
 import * as mathjs from 'mathjs';
@@ -30,6 +26,32 @@ import { AnyBlockType, IPolicyDocument } from '../policy-engine.interface.js';
 import { IHederaCredentials, IRelayerAccount, PolicyUser, UserCredentials } from '../policy-user.js';
 import { guardianVersion } from '../../version.js';
 import { buildTableHelper } from '../helpers/table-field-core.js';
+import { withSubmittedTableValues } from './table-field.js';
+import { ownValue, writeOwnValue } from './document-field.js';
+import { assertPreviewFiniteResult, collectPreviewUnavailablePaths, evaluatePreviewFormula, isPreviewRelayerAccount, keepPreviewDocumentOrigins } from './preview.js';
+
+interface ReadOnlyDefaultTarget {
+    field: SchemaField;
+    parent: object;
+    path: string[];
+}
+
+interface ReadOnlyLinkTarget {
+    parent: object;
+    path: string[];
+    name: string;
+}
+
+interface ReadOnlyLinkWrite {
+    target: ReadOnlyLinkTarget;
+    value: unknown;
+}
+
+interface ReadOnlyDefaults {
+    refresh(): void;
+    finish(source?: object, includeDiscoveredDefaults?: boolean): void;
+    isLockedField(parent: object, name: string): boolean;
+}
 
 export enum QueryType {
     eq = 'equal',
@@ -163,9 +185,10 @@ export class PolicyUtils {
         let amount = 0;
         for (const element of vcs) {
             const scope = PolicyUtils.getVCScope(element);
-            const value = parseFloat(PolicyUtils.evaluateFormula(rule, scope));
+            const value = parseFloat(evaluatePreviewFormula(rule, scope, element));
             amount += value;
         }
+        assertPreviewFiniteResult(amount);
         return amount;
     }
 
@@ -313,7 +336,7 @@ export class PolicyUtils {
      */
     public static getSchemaContext(ref: AnyBlockType, schema: SchemaCollection): string {
         if (ref.dryRun) {
-            return `schema${schema.iri}`;
+            return `schema:${schema.iri.slice(1)}`;
         } else {
             return schema.contextURL;
         }
@@ -421,33 +444,292 @@ export class PolicyUtils {
     }
 
     /**
+     * Coerce a string config/document value to the best comparable type:
+     * 'null'/'true'/'false' -> primitives, numeric string -> number,
+     * ISO date string (YYYY-MM-DD…) -> timestamp number, anything else -> string.
+     */
+    public static coerceComparable(v: any): any {
+        if (typeof v !== 'string') { return v; }
+        if (v === 'null') { return null; }
+        if (v === 'true') { return true; }
+        if (v === 'false') { return false; }
+        const n = Number(v);
+        if (!isNaN(n) && v.trim() !== '') { return n; }
+        if (/^\d{4}-\d{2}-\d{2}/.test(v)) {
+            const d = new Date(v);
+            if (!isNaN(d.getTime())) { return d.getTime(); }
+        }
+        return v;
+    }
+
+    /**
+     * Resolve a dot-notation field path against a value.
+     * When an intermediate segment is an array the remainder of the path is
+     * mapped over each element, returning an array of leaf values.
+     * @param data
+     * @param field
+     */
+    public static resolveFieldPath(data: any, field: string): any {
+        if (!field || data === null || data === undefined) {
+            return null;
+        }
+        const dot = field.indexOf('.');
+        const key = dot === -1 ? field : field.slice(0, dot);
+        const rest = dot === -1 ? null : field.slice(dot + 1);
+
+        if (Array.isArray(data)) {
+            if (key === 'L') {
+                const last = data[data.length - 1];
+                if (rest === null) {
+                    return last ?? null;
+                }
+                return PolicyUtils.resolveFieldPath(last, rest);
+            }
+            const idx = Number(key);
+            if (Number.isInteger(idx) && idx >= 0 && String(idx) === key) {
+                const item = data[idx];
+                if (rest === null) {
+                    return item ?? null;
+                }
+                return PolicyUtils.resolveFieldPath(item, rest);
+            }
+            return data.map((item) => PolicyUtils.resolveFieldPath(item, field));
+        }
+
+        const value = data[key];
+        if (rest === null) {
+            return value ?? null;
+        }
+        return PolicyUtils.resolveFieldPath(value, rest);
+    }
+
+    private static compareScalarPair(left: any, type: string, right: any): boolean {
+        // A field that's simply absent resolves to null/undefined. Every operator but
+        // an explicit `equal` null check must fail closed here - otherwise not_equal/
+        // not_in trivially pass for a side that lacks the field, validating nothing.
+        if (left === null || left === undefined) {
+            // Both sides unresolved - nothing to compare, so the condition is not applicable.
+            if (right === null || right === undefined) {
+                return true;
+            }
+            return type === 'equal' && PolicyUtils.coerceComparable(right) === null;
+        }
+        switch (type) {
+            case 'equal':
+                return PolicyUtils.comparableEquals(left, right);
+            case 'not_equal':
+                return !PolicyUtils.comparableEquals(left, right);
+            case 'in': {
+                const list = String(right).split(',').map((v: string) => v.trim());
+                return list.includes(String(left));
+            }
+            case 'not_in': {
+                const list = String(right).split(',').map((v: string) => v.trim());
+                return !list.includes(String(left));
+            }
+            case 'gt':
+                return PolicyUtils.coerceComparable(left) > PolicyUtils.coerceComparable(right);
+            case 'gte':
+                return PolicyUtils.coerceComparable(left) >= PolicyUtils.coerceComparable(right);
+            case 'lt':
+                return PolicyUtils.coerceComparable(left) < PolicyUtils.coerceComparable(right);
+            case 'lte':
+                return PolicyUtils.coerceComparable(left) <= PolicyUtils.coerceComparable(right);
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Evaluate a condition against resolved field values with for-all array semantics.
+     * @param left
+     * @param type
+     * @param right
+     */
+    public static evaluateFieldCondition(left: any, type: string, right: any): boolean {
+        const leftIsArray = Array.isArray(left);
+        const rightIsArray = Array.isArray(right);
+
+        // in/not_in must come before the pairwise branch (otherwise equal-length arrays
+        // get positional comparison instead of membership) and before the empty-array
+        // guard, which is inverted for not_in: a scalar is trivially not in the empty set.
+        if (type === 'in' || type === 'not_in') {
+            if (leftIsArray) {
+                if (left.length === 0) { return false; }
+                return left.every((l: any) => PolicyUtils.evaluateFieldCondition(l, type, right));
+            }
+            if (rightIsArray) {
+                // coerce both sides — consistent with compareScalarPair's string path
+                const cl = PolicyUtils.coerceComparable(left);
+                const haystack = right.flat(Infinity).map((v: any) => PolicyUtils.coerceComparable(v));
+                return type === 'in' ? haystack.includes(cl) : !haystack.includes(cl);
+            }
+            return PolicyUtils.compareScalarPair(left, type, right);
+        }
+
+        // Empty array vs scalar — no elements to validate, fail-closed. [] vs [] passes.
+        if (leftIsArray && left.length === 0 && !rightIsArray) { return false; }
+        if (rightIsArray && right.length === 0 && !leftIsArray) { return false; }
+
+        if (leftIsArray && rightIsArray) {
+            if (left.length !== right.length) { return false; }
+            return left.every((l: any, i: number) =>
+                PolicyUtils.evaluateFieldCondition(l, type, right[i])
+            );
+        }
+        // Array-left + scalar-right: for-all broadcast - resolveFieldPath maps over a
+        // collection and returns an array of leaf values, so this is the normal case for
+        // conditions like `items[].amount gt 5` (every item's amount must satisfy the threshold).
+        if (leftIsArray) {
+            return left.every((l: any) => PolicyUtils.evaluateFieldCondition(l, type, right));
+        }
+        // Scalar-left + array-right on non-in/not_in: reject rather than fall through to
+        // compareScalarPair, which would coerce the array via String() and produce
+        // inconsistent results (e.g. 5 gt [3] -> true, 5 gt [3,4] -> false via NaN).
+        // A scalar left with an array right means the condition paths are misconfigured —
+        // the collection field should always be on the left.
+        if (rightIsArray) { return false; }
+        return PolicyUtils.compareScalarPair(left, type, right);
+    }
+
+    /**
+     * Key-order-independent structural stringification, used so two values loaded
+     * from different documents (objects/arrays with the same content but different
+     * key order or reference identity) compare equal.
+     * @param value
+     */
+    private static stableStringify(value: any): string {
+        if (value === null || typeof value !== 'object') {
+            return JSON.stringify(value) ?? 'undefined';
+        }
+        if (Array.isArray(value)) {
+            return `[${value.map((item) => PolicyUtils.stableStringify(item)).join(',')}]`;
+        }
+        const keys = Object.keys(value).sort();
+        return `{${keys.map((key) => `${JSON.stringify(key)}:${PolicyUtils.stableStringify(value[key])}`).join(',')}}`;
+    }
+
+    /**
+     * Equality that coerces both sides and compares objects/arrays structurally
+     * instead of by reference, so two structurally identical values loaded from two
+     * different documents compare equal.
+     * @param left
+     * @param right
+     */
+    public static comparableEquals(left: any, right: any): boolean {
+        const l = PolicyUtils.coerceComparable(left);
+        const r = PolicyUtils.coerceComparable(right);
+        if (l === r) {
+            return true;
+        }
+        if (l && r && typeof l === 'object' && typeof r === 'object') {
+            return PolicyUtils.stableStringify(l) === PolicyUtils.stableStringify(r);
+        }
+        return false;
+    }
+
+    /**
      * Check Document Field
      * @param document
      * @param filter
      */
     public static checkDocumentField(document: any, filter: any): boolean {
-        if (document) {
-            const value = PolicyUtils.getObjectValue(document, filter.field);
-            switch (filter.type) {
-                case 'equal':
-                    return filter.value === value;
-                case 'not_equal':
-                    return filter.value !== value;
-                case 'in':
-                    if (Array.isArray(value)) {
-                        return value.indexOf(filter.value) > -1;
+        if (!document) { return false; }
+
+        // New-style condition (valueSource explicitly set): array-aware resolution
+        if (filter.valueSource !== undefined) {
+            const left = PolicyUtils.resolveFieldPath(document, filter.field);
+            const right = filter.valueSource === 'document'
+                ? PolicyUtils.resolveFieldPath(document, filter.value)
+                : filter.value;
+            return PolicyUtils.evaluateFieldCondition(left, filter.type, right);
+        }
+
+        // Legacy path (no valueSource): keeps old policies working, but fails closed
+        // when the field is missing from the document.
+        const value = PolicyUtils.getObjectValue(document, filter.field);
+        // A field the document doesn't carry resolves to null/undefined. Every
+        // operator but an explicit `equal` null check must fail closed here -
+        // otherwise not_equal/not_in trivially pass for a document that simply
+        // lacks the field, validating nothing.
+        if (value === null || value === undefined) {
+            return filter.type === 'equal' && PolicyUtils.coerceComparable(filter.value) === null;
+        }
+        switch (filter.type) {
+            case 'equal':
+                return PolicyUtils.comparableEquals(value, filter.value);
+            case 'not_equal':
+                return !PolicyUtils.comparableEquals(value, filter.value);
+            case 'in': {
+                if (Array.isArray(value)) {
+                    return value.indexOf(filter.value) > -1;
+                }
+                const list = String(filter.value).split(',').map((v: string) => v.trim());
+                return list.includes(String(value));
+            }
+            case 'not_in': {
+                if (Array.isArray(value)) {
+                    return value.indexOf(filter.value) === -1;
+                }
+                const list = String(filter.value).split(',').map((v: string) => v.trim());
+                return !list.includes(String(value));
+            }
+            case 'gt':
+                return PolicyUtils.coerceComparable(value) > PolicyUtils.coerceComparable(filter.value);
+            case 'gte':
+                return PolicyUtils.coerceComparable(value) >= PolicyUtils.coerceComparable(filter.value);
+            case 'lt':
+                return PolicyUtils.coerceComparable(value) < PolicyUtils.coerceComparable(filter.value);
+            case 'lte':
+                return PolicyUtils.coerceComparable(value) <= PolicyUtils.coerceComparable(filter.value);
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Walk the array structure to find the first scalar pair that fails the condition,
+     * returning descriptive sentinels for empty or length-mismatched arrays.
+     * @param left
+     * @param type
+     * @param right
+     */
+    public static firstFailingPair(left: any, type: string, right: any): [any, any] {
+        const leftIsArray = Array.isArray(left);
+        const rightIsArray = Array.isArray(right);
+
+        if (type === 'in' || type === 'not_in') {
+            if (leftIsArray) {
+                if (left.length === 0) { return ['(empty array)', right]; }
+                for (const l of left) {
+                    if (!PolicyUtils.evaluateFieldCondition(l, type, right)) {
+                        return PolicyUtils.firstFailingPair(l, type, right);
                     }
-                    return false;
-                case 'not_in':
-                    if (Array.isArray(value)) {
-                        return value.indexOf(filter.value) === -1;
-                    }
-                    return false;
-                default:
-                    return false;
+                }
+            }
+            return [left, right];
+        }
+
+        if (leftIsArray && rightIsArray) {
+            if (left.length === 0)  { return ['(empty array)', '(empty array)']; }
+            if (left.length !== right.length) {
+                return [`(${left.length} element(s))`, `(${right.length} element(s) – length mismatch)`];
+            }
+            for (let i = 0; i < left.length; i++) {
+                if (!PolicyUtils.evaluateFieldCondition(left[i], type, right[i])) {
+                    return PolicyUtils.firstFailingPair(left[i], type, right[i]);
+                }
+            }
+        } else if (leftIsArray) {
+            if (left.length === 0) { return ['(empty array)', right]; }
+            for (const l of left) {
+                if (!PolicyUtils.evaluateFieldCondition(l, type, right)) {
+                    return PolicyUtils.firstFailingPair(l, type, right);
+                }
             }
         }
-        return false;
+
+        return [left, right];
     }
 
     /**
@@ -1042,6 +1324,9 @@ export class PolicyUtils {
             const userFull = await ref.components.getVirtualUser(did);
             return userFull?.hederaAccountId;
         } else {
+            if (relayerAccount && isPreviewRelayerAccount(did, relayerAccount)) {
+                return relayerAccount;
+            }
             const config = await PolicyUtils.users.getUserRelayerAccount(did, relayerAccount, userId);
             return config?.account;
         }
@@ -1464,6 +1749,7 @@ export class PolicyUtils {
         if (document.document) {
             clone.document = JSON.parse(JSON.stringify(document.document));
         }
+        keepPreviewDocumentOrigins(document, clone);
         return clone as VcDocumentCollection;
     }
 
@@ -1796,35 +2082,288 @@ export class PolicyUtils {
         }
     }
 
-    public static setAutoCalculateFields(schema: Schema, document: any): void {
-        PolicyUtils.autoCalculateFields(schema.fields, document);
+    public static setReadOnlyDefaultFields(
+        fields: SchemaField[] | undefined,
+        document: unknown,
+        conditions?: SchemaCondition[],
+        schema?: Pick<Schema, 'document' | 'arrayDependencies'>
+    ): ReadOnlyDefaults | undefined {
+        const hasLockedField = (scope: SchemaField[]): boolean =>
+            (scope || []).some(field => SchemaHelper.isDefaultReadOnly(field) || (field.isRef && hasLockedField(field.fields)));
+        if (!hasLockedField(fields)) {
+            return;
+        }
+
+        const targets: ReadOnlyDefaultTarget[] = [];
+        let hasConditions = !!conditions?.length;
+        const collect = (scope: SchemaField[], node: unknown, prefix: string[]): void => {
+            if (!node || typeof node !== 'object' || Array.isArray(node)) {
+                return;
+            }
+            for (const field of scope || []) {
+                if (SchemaHelper.isDefaultReadOnly(field)) {
+                    targets.push({ field, parent: node, path: [...prefix, field.name] });
+                } else if (field.isRef) {
+                    const value = ownValue(node, field.name);
+                    const path = [...prefix, field.name];
+                    hasConditions ||= !!field.conditions?.length;
+                    if (Array.isArray(value)) {
+                        for (let index = 0; index < value.length; index++) {
+                            collect(field.fields, ownValue(value, index), [...path, String(index)]);
+                        }
+                    } else {
+                        collect(field.fields, value, path);
+                    }
+                }
+            }
+        };
+        collect(fields, document, []);
+
+        const originals = new WeakMap<object, Map<string, { present: boolean; value: unknown }>>();
+        const lockedNames = new WeakMap<object, Set<string>>();
+        for (const { field, parent } of targets) {
+            const names = lockedNames.get(parent) || new Set<string>();
+            names.add(field.name);
+            lockedNames.set(parent, names);
+        }
+        const links = schema
+            ? SchemaHelper.collectArrayDependencies(schema.document, schema.arrayDependencies)
+                .filter(link => Array.isArray(link?.on) && Array.isArray(link.field) &&
+                    Array.isArray(link.valueMappings) && link.valueMappings.length > 0)
+            : [];
+        const convertedDefaults = new Map<SchemaField, unknown>();
+        const validateDefault = createReadOnlyDefaultValidator();
+        const readDefault = (field: SchemaField): unknown => {
+            if (!convertedDefaults.has(field)) {
+                convertedDefaults.set(field, SchemaHelper.getReadOnlyDefaultValue(field, validateDefault));
+            }
+            return convertedDefaults.get(field);
+        };
+        const saveOriginal = (parent: object, name: string): void => {
+            let saved = originals.get(parent);
+            if (!saved) {
+                saved = new Map();
+                originals.set(parent, saved);
+            }
+            if (!saved.has(name)) {
+                saved.set(name, { present: Object.hasOwn(parent, name), value: ownValue(parent, name) });
+            }
+        };
+        const restoreOriginal = (parent: object, name: string): boolean => {
+            const saved = originals.get(parent);
+            const original = saved?.get(name);
+            if (!original) {
+                return false;
+            }
+            if (original.present) {
+                writeOwnValue(parent, name, original.value);
+            } else {
+                Reflect.deleteProperty(parent, name);
+            }
+            saved.delete(name);
+            return true;
+        };
+        const readPath = (root: unknown, path: string[]): unknown => {
+            let node = root;
+            for (const part of path) {
+                if (!node || typeof node !== 'object') {
+                    return undefined;
+                }
+                node = ownValue(node, part);
+            }
+            return node;
+        };
+        const collectLinkTargets = (): Map<string, ReadOnlyLinkTarget[]> => {
+            const outgoing = new Map<string, ReadOnlyLinkTarget[]>();
+            for (const link of links) {
+                const from = readPath(document, link.on);
+                const to = readPath(document, link.field);
+                if (!Array.isArray(from) || !Array.isArray(to)) {
+                    continue;
+                }
+                const length = Math.min(from.length, to.length);
+                for (let index = 0; index < length; index++) {
+                    const sourceRow = ownValue(from, index);
+                    if (!sourceRow || typeof sourceRow !== 'object') {
+                        continue;
+                    }
+                    const row = String(index);
+                    for (const mapping of link.valueMappings) {
+                        if (!Array.isArray(mapping?.source) || !mapping.source.length ||
+                            !Array.isArray(mapping.target) || !mapping.target.length) {
+                            continue;
+                        }
+                        const path = [...link.field, row, ...mapping.target];
+                        const parent = readPath(document, path.slice(0, -1));
+                        if (!parent || typeof parent !== 'object' || Array.isArray(parent)) {
+                            continue;
+                        }
+                        const key = JSON.stringify([...link.on, row, ...mapping.source]);
+                        const target = { parent, path, name: path.at(-1) };
+                        const destinations = outgoing.get(key);
+                        if (destinations) {
+                            destinations.push(target);
+                        } else {
+                            outgoing.set(key, [target]);
+                        }
+                    }
+                }
+            }
+            return outgoing;
+        };
+        let linkedWrites = new Map<string, ReadOnlyLinkWrite>();
+        const synchronizeLinks = (
+            outgoing: Map<string, ReadOnlyLinkTarget[]>,
+            lockedPaths: Set<string>,
+            enforced: Set<ReadOnlyDefaultTarget>,
+            visible: (path: string[]) => boolean
+        ): boolean => {
+            const reachable = new Map<string, unknown>();
+            for (const { field, path } of enforced) {
+                reachable.set(JSON.stringify(path), readDefault(field));
+            }
+            const active = new Map<string, ReadOnlyLinkWrite>();
+            for (const [key, value] of reachable) {
+                for (const target of outgoing.get(key) || []) {
+                    const targetKey = JSON.stringify(target.path);
+                    if (lockedPaths.has(targetKey) || reachable.has(targetKey) || !visible(target.path)) {
+                        continue;
+                    }
+                    reachable.set(targetKey, value);
+                    active.set(targetKey, { target, value });
+                }
+            }
+
+            let changed = false;
+            for (const [key, { target }] of linkedWrites) {
+                if (active.get(key)?.target.parent !== target.parent) {
+                    restoreOriginal(target.parent, target.name);
+                    changed = true;
+                }
+            }
+            for (const [key, { target, value }] of active) {
+                const previous = linkedWrites.get(key);
+                changed ||= !previous || previous.target.parent !== target.parent || !Object.is(previous.value, value);
+                saveOriginal(target.parent, target.name);
+                writeOwnValue(target.parent, target.name, structuredClone(value));
+            }
+            linkedWrites = active;
+            return changed;
+        };
+        const apply = (source?: object, includeDiscoveredDefaults = false): void => {
+            const enforced = new Set<ReadOnlyDefaultTarget>();
+            const outgoing = links.length ? collectLinkTargets() : null;
+            const lockedPaths = outgoing && new Set(targets.map(({ path }) => JSON.stringify(path)));
+            const linkedTargetCount = outgoing ? [...outgoing.values()].reduce((count, next) => count + next.length, 0) : 0;
+            const maxPasses = targets.length + linkedTargetCount;
+            for (let pass = 0; pass <= maxPasses; pass++) {
+                const unavailable = hasConditions
+                    ? new Set(withSubmittedTableValues(document, () => collectPreviewUnavailablePaths(fields, conditions, document)))
+                    : null;
+                const visible = (path: string[]): boolean =>
+                    !unavailable || !path.some((_, index) => unavailable.has(path.slice(0, index + 1).join('.')));
+                let changed = false;
+                for (const target of targets) {
+                    const { field, parent, path } = target;
+                    const { name } = field;
+                    if (visible(path)) {
+                        if (!enforced.has(target)) {
+                            saveOriginal(parent, name);
+                            writeOwnValue(parent, name, structuredClone(readDefault(field)));
+                            enforced.add(target);
+                            changed = true;
+                        }
+                    } else if (restoreOriginal(parent, name)) {
+                        enforced.delete(target);
+                        changed = true;
+                    }
+                }
+                if (outgoing && (outgoing.size || linkedWrites.size)) {
+                    changed = synchronizeLinks(outgoing, lockedPaths, enforced, visible) || changed;
+                }
+                if (!changed || !hasConditions) {
+                    break;
+                }
+            }
+            if (source) {
+                for (const { field, path } of enforced) {
+                    let parent: unknown = source;
+                    let current: unknown = document;
+                    for (const part of path.slice(0, -1)) {
+                        if (!parent || typeof parent !== 'object' || !current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
+                        }
+                        current = ownValue(current, part);
+                        if (!current || typeof current !== 'object') {
+                            parent = undefined;
+                            break;
+                        }
+                        if (includeDiscoveredDefaults && !Object.hasOwn(parent, part)) {
+                            writeOwnValue(parent, part, Array.isArray(current) ? [] : {});
+                        }
+                        parent = ownValue(parent, part);
+                    }
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeOwnValue(parent, field.name, structuredClone(readDefault(field)));
+                    }
+                }
+                for (const { target, value } of linkedWrites.values()) {
+                    const parent = readPath(source, target.path.slice(0, -1));
+                    if (parent && typeof parent === 'object' && !Array.isArray(parent)) {
+                        writeOwnValue(parent, target.name, structuredClone(value));
+                    }
+                }
+            }
+        };
+        const refresh = (source?: object, includeDiscoveredDefaults = false): void => {
+            targets.length = 0;
+            collect(fields, document, []);
+            if (targets.length || linkedWrites.size) {
+                apply(source, includeDiscoveredDefaults);
+            }
+        };
+        if (targets.length) { apply(); }
+        return {
+            refresh,
+            isLockedField: (parent, name) => lockedNames.get(parent)?.has(name) || originals.get(parent)?.has(name) || false,
+            finish: refresh
+        };
     }
 
-    private static autoCalculateFields(fields: SchemaField[], document: any): any {
+    public static setAutoCalculateFields(schema: Schema, document: any, beforeFormula?: () => void): void {
+        PolicyUtils.autoCalculateFields(schema.fields, document, beforeFormula);
+    }
+
+    private static autoCalculateFields(fields: SchemaField[], document: any, beforeFormula?: () => void): any {
         if (!document || typeof document !== 'object' || Array.isArray(document)) {
             return;
         }
         for (const field of fields) {
             if (field.isRef) {
-                if (Array.isArray(document[field.name])) {
-                    for (const element of document[field.name]) {
-                        PolicyUtils.autoCalculateFields(field.fields, element);
+                const child = ownValue(document, field.name);
+                if (Array.isArray(child)) {
+                    for (let index = 0; index < child.length; index++) {
+                        PolicyUtils.autoCalculateFields(field.fields, ownValue(child, index), beforeFormula);
                     }
-                } else if (typeof document[field.name] === 'object') {
-                    PolicyUtils.autoCalculateFields(field.fields, document[field.name]);
+                } else {
+                    PolicyUtils.autoCalculateFields(field.fields, child, beforeFormula);
                 }
             } else if (field.autocalculate) {
-                document[field.name] = PolicyUtils.autoCalculateField(field, document);
-                if (document[field.name] === undefined) {
+                beforeFormula?.();
+                const result = PolicyUtils.autoCalculateField(field, document);
+                if (result === undefined) {
                     delete document[field.name];
+                } else {
+                    writeOwnValue(document, field.name, result);
                 }
             }
         }
     }
 
-    private static autoCalculateField(field: SchemaField, document: any): any {
+    public static autoCalculateField(field: SchemaField, document: any, compile: (name: string, body: string) => Function = Function): any {
         try {
-            const func = Function('table', `with (this) { return ${field.expression} }`);
+            const func = compile('table', `with (this) { return ${field.expression} }`);
 
             const table = buildTableHelper();
 
@@ -2097,7 +2636,7 @@ export class PolicyUtils {
     /**
      * Get integration credentials for a user and service type.
      * Priority: policyId-specific first, then global (null policyId).
-     * Returns token string or null if not found.
+     * Returns the service token (see `extractIntegrationToken`) or null if not found.
      */
     public static async getIntegrationUserCredentials(
         ref: AnyBlockType,
@@ -2136,9 +2675,40 @@ export class PolicyUtils {
             const token = await PolicyUtils.getAccountKey(
                 ref, record.ownerId, KeyType.INTEGRATION_KEY, keyPath, user.userId
             );
-            return token || null;
+            return PolicyUtils.extractIntegrationToken(serviceType, token);
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Get the token of a service from the value stored in the wallet.
+     * The credential service stores the credential fields as a JSON object
+     * (`{"bearerToken": "..."}`); the token is the first field of the service schema.
+     * A value that is not a JSON object is a plain token and is returned as it is.
+     * @param serviceType
+     * @param raw
+     */
+    private static extractIntegrationToken(serviceType: string, raw: string | null): string | null {
+        if (!raw) {
+            return null;
+        }
+
+        let fields: any;
+        try {
+            fields = JSON.parse(raw);
+        } catch (e) {
+            return raw;
+        }
+        if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+            return raw;
+        }
+
+        const schema = SERVICE_CREDENTIAL_SCHEMAS.find(s => s.serviceType === serviceType);
+        if (!schema) {
+            return raw;
+        }
+        const token = fields[schema.fields[0].name];
+        return (typeof token === 'string' && token) || null;
     }
 }

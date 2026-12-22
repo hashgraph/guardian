@@ -1,10 +1,12 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { IAuthUser, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { IOwner, PolicyHelper, UserRole } from '@guardian/interfaces';
 import { PolicyEngine } from './policy-engine.js';
 
 interface MessageError extends Error {
     code: number;
+    data?: any;
 }
 
 /**
@@ -103,7 +105,12 @@ export async function InternalException(error: HttpException | string | MessageE
         throw new HttpException(error, HttpStatus.INTERNAL_SERVER_ERROR);
     } else {
         if (error.code) {
-            throw new HttpException(error.message, error.code);
+            throw new HttpException(
+                error.data
+                    ? { statusCode: error.code, message: error.message, data: error.data }
+                    : error.message,
+                error.code
+            );
         } else {
             throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
         }

@@ -1,32 +1,27 @@
 import { ApiResponse } from '../api/helpers/api-response.js';
-import {
-    Contract,
-    ContractMessage,
-    DatabaseServer,
-    KeyType,
-    MessageAction,
-    MessageError,
-    MessageResponse,
-    MessageServer,
-    NewNotifier,
-    NotificationHelper,
-    PinoLogger,
-    RetirePool,
-    RetireRequest,
-    Schema as SchemaCollection,
-    Topic,
-    TopicConfig,
-    TopicHelper,
-    Users,
-    VcDocument,
-    VcDocument as VcDocumentCollection,
-    VcHelper,
-    VCMessage,
-    Wallet,
-    WiperRequest,
-    Workers,
-    Environment,
-} from '@guardian/common';
+import { Contract } from '@guardian/common/entity/contract';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { KeyType, Wallet } from '@guardian/common/helpers/wallet';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { NotificationHelper } from '@guardian/common/notification/notification-helper';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { RetirePool } from '@guardian/common/entity/retire-pool';
+import { RetireRequest } from '@guardian/common/entity/retire-request';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { Topic } from '@guardian/common/entity/topic';
+import { Users } from '@guardian/common/helpers/users';
+import { VcDocument, VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { WiperRequest } from '@guardian/common/entity/wiper-request';
+import { Workers } from '@guardian/common/helpers/workers';
+import { Environment } from '@guardian/common/helpers/environment';
+import { ContractMessage } from '@guardian/hedera/message/contract-message';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { VcHelper } from '@guardian/hedera/vc-helper';
+import { VCMessage } from '@guardian/hedera/message/vc-message';
 import {
     ContractAPI,
     ContractParamType,
@@ -56,6 +51,11 @@ const retireAbi = new ethers.Interface([
     'function setPool(tuple(address, int64)[], bool)',
 ]);
 
+// Not backwards compatible with contracts deployed before the 'Version' -> 'VersionInfo' event
+// rename: their version event carries a different topic, `getContractVersion` below cannot match it
+// and fails, instead of the wipe events of what is really a 1.0.1 contract being decoded with
+// the 1.0.0 ABI. The bytecode file ids in `configs/*.guardian.system` have to come from a build of
+// this same generation.
 const versionEventsAbi = new ethers.Interface([
     'event VersionInfo(uint256[3])',
 ]);
@@ -231,18 +231,18 @@ export function getTokenContractId(wipeKey: { _type: string; key: string }) {
     return '0.0.' + id.toString();
 }
 
-async function setPool(
+/**
+ * Reads the tokens of a pool from the mirror node. This has to happen before the pool is set on the
+ * contract: a token the mirror node has not indexed yet fails here, while nothing has changed.
+ */
+async function getPoolTokenInfos(
     workers: Workers,
-    dataBaseServer: DatabaseServer,
-    contractId: string,
-    options: { tokens: RetireTokenPool[]; immediately: boolean },
+    tokens: RetireTokenPool[],
     userId: string | null
 ) {
-    const pool = JSON.parse(JSON.stringify(options));
-    pool.contractId = contractId;
-    pool.tokens = await Promise.all(
-        options.tokens.map(async (item) => {
-            const tokenInfo = await workers.addRetryableTask(
+    return await Promise.all(
+        tokens.map((item) =>
+            workers.addRetryableTask(
                 {
                     type: WorkerTaskType.GET_TOKEN_INFO,
                     data: { tokenId: item.token, payload: { userId } },
@@ -250,7 +250,24 @@ async function setPool(
                 {
                     priority: 10
                 }
-            );
+            )
+        )
+    );
+}
+
+async function setPool(
+    workers: Workers,
+    dataBaseServer: DatabaseServer,
+    contractId: string,
+    options: { tokens: RetireTokenPool[]; immediately: boolean },
+    tokenInfos: any[],
+    userId: string | null
+) {
+    const pool = JSON.parse(JSON.stringify(options));
+    pool.contractId = contractId;
+    pool.tokens = await Promise.all(
+        options.tokens.map(async (item, index) => {
+            const tokenInfo = tokenInfos[index];
             const wipeContractId = getTokenContractId(tokenInfo.wipe_key);
 
             let isWiper = false;
@@ -405,7 +422,7 @@ export async function setPoolContract(
         hederaAccountKey,
         retireAbi.encodeFunctionData('setPool', [
             tokens.map((token) => [
-                TokenId.fromString(token.token).toSolidityAddress(),
+                TokenId.fromString(token.token).toEvmAddress(),
                 token.count,
             ]),
             immediately,
@@ -518,8 +535,8 @@ export async function syncWipeContracts(
         }
     });
 
-    for (const [contractId, lastSyncEventTimeStamp] of contractIds) {
-        await syncWipeContract(
+    await syncEachContract('wipe', contractIds, (contractId, lastSyncEventTimeStamp) =>
+        syncWipeContract(
             dataBaseServer,
             workers,
             users,
@@ -528,6 +545,31 @@ export async function syncWipeContracts(
                 version: contractVersions.get(contractId)
             },
             lastSyncEventTimeStamp
+        )
+    );
+}
+
+/**
+ * Synchronizes the contracts one by one. A contract that fails (for example one left over from an
+ * incompatible bytecode generation, whose events cannot be decoded) does not stop the others: the
+ * failures are collected and reported together once every contract has been tried.
+ */
+async function syncEachContract(
+    type: string,
+    contractIds: Map<string, string>,
+    sync: (contractId: string, lastSyncEventTimeStamp: string) => Promise<void>
+): Promise<void> {
+    const failures: string[] = [];
+    for (const [contractId, lastSyncEventTimeStamp] of contractIds) {
+        try {
+            await sync(contractId, lastSyncEventTimeStamp);
+        } catch (error) {
+            failures.push(`${contractId}: ${error?.message ?? error}`);
+        }
+    }
+    if (failures.length) {
+        throw new Error(
+            `Synchronization of ${failures.length} ${type} contract(s) failed: ${failures.join('; ')}`
         );
     }
 }
@@ -590,9 +632,7 @@ export async function syncWipeContract(
 
             switch (eventName) {
                 case 'WiperAdded': {
-                    const retireContractId = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const retireContractId = AccountId.fromEvmAddress(0, 0, data[0]).toString();
 
                     if (isFirstVersion) {
                         await setContractWiperPermissions(
@@ -604,9 +644,7 @@ export async function syncWipeContract(
                             true
                         );
                     } else {
-                        const token = TokenId.fromSolidityAddress(
-                            data[1]
-                        ).toString();
+                        const token = TokenId.fromEvmAddress(0, 0, data[1]).toString();
                         await setContractWiperPermissions(
                             dataBaseServer,
                             retireContractId,
@@ -618,9 +656,7 @@ export async function syncWipeContract(
                     break;
                 }
                 case 'WiperRemoved': {
-                    const retireContractId = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const retireContractId = AccountId.fromEvmAddress(0, 0, data[0]).toString();
 
                     if (isFirstVersion) {
                         await setContractWiperPermissions(
@@ -630,9 +666,7 @@ export async function syncWipeContract(
                             false
                         );
                     } else {
-                        const token = TokenId.fromSolidityAddress(
-                            data[1]
-                        ).toString();
+                        const token = TokenId.fromEvmAddress(0, 0, data[1]).toString();
                         await setContractWiperPermissions(
                             dataBaseServer,
                             retireContractId,
@@ -644,9 +678,7 @@ export async function syncWipeContract(
                     break;
                 }
                 case 'WipeRequestAdded': {
-                    const user: string = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const user: string = AccountId.fromEvmAddress(0, 0, data[0]).toString();
 
                     if (isFirstVersion) {
                         await dataBaseServer.deleteEntity(WiperRequest, {
@@ -672,9 +704,7 @@ export async function syncWipeContract(
                             )
                         );
                     } else {
-                        const token: string = TokenId.fromSolidityAddress(
-                            data[1]
-                        ).toString();
+                        const token: string = TokenId.fromEvmAddress(0, 0, data[1]).toString();
                         await dataBaseServer.deleteEntity(WiperRequest, {
                             user,
                             contractId,
@@ -703,9 +733,7 @@ export async function syncWipeContract(
                     break;
                 }
                 case 'WipeRequestRemoved': {
-                    const user: string = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const user: string = AccountId.fromEvmAddress(0, 0, data[0]).toString();
 
                     if (isFirstVersion) {
                         await dataBaseServer.deleteEntity(WiperRequest, {
@@ -713,9 +741,7 @@ export async function syncWipeContract(
                             user,
                         });
                     } else {
-                        const token: string = TokenId.fromSolidityAddress(
-                            data[1]
-                        ).toString();
+                        const token: string = TokenId.fromEvmAddress(0, 0, data[1]).toString();
                         await dataBaseServer.deleteEntity(WiperRequest, {
                             contractId,
                             user,
@@ -730,9 +756,7 @@ export async function syncWipeContract(
                             contractId,
                         });
                     } else {
-                        const user: string = AccountId.fromSolidityAddress(
-                            data[0]
-                        ).toString();
+                        const user: string = AccountId.fromEvmAddress(0, 0, data[0]).toString();
                         await dataBaseServer.deleteEntity(WiperRequest, {
                             contractId,
                             user
@@ -879,15 +903,15 @@ export async function syncRetireContracts(
             );
         }
     });
-    for (const [contractId, lastSyncEventTimeStamp] of contractIds) {
-        await syncRetireContract(
+    await syncEachContract('retire', contractIds, (contractId, lastSyncEventTimeStamp) =>
+        syncRetireContract(
             dataBaseServer,
             workers,
             users,
             contractId,
             lastSyncEventTimeStamp
-        );
-    }
+        )
+    );
 }
 
 async function resolveNumericAccountId(
@@ -975,11 +999,9 @@ export async function syncRetireContract(
 
             switch (eventName) {
                 case 'Retire': {
-                    const retireUser = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const retireUser = AccountId.fromEvmAddress(0, 0, data[0]).toString();
                     const tokens = data[1].map((item) =>
-                        TokenId.fromSolidityAddress(item[0]).toString()
+                        TokenId.fromEvmAddress(0, 0, item[0]).toString()
                     );
                     const user = await users.getUserByAccount(retireUser, userId);
                     if (!sendNotifications || !user?.id) {
@@ -994,7 +1016,7 @@ export async function syncRetireContract(
                 }
                 case 'PoolAdded': {
                     const tokens: RetireTokenPool[] = data[0].map((item) => ({
-                        token: TokenId.fromSolidityAddress(item[0]).toString(),
+                        token: TokenId.fromEvmAddress(0, 0, item[0]).toString(),
                         count: Number(item[1]),
                     }));
 
@@ -1006,6 +1028,7 @@ export async function syncRetireContract(
                             tokens,
                             immediately: data[1],
                         },
+                        await getPoolTokenInfos(workers, tokens, userId),
                         userId
                     );
                     if (!sendNotifications) {
@@ -1037,7 +1060,7 @@ export async function syncRetireContract(
                 }
                 case 'PoolRemoved': {
                     const tokenIds = data[0].map((item) =>
-                        TokenId.fromSolidityAddress(item).toString()
+                        TokenId.fromEvmAddress(0, 0, item).toString()
                     );
                     await dataBaseServer.deleteEntity(RetirePool, {
                         $and: [
@@ -1080,9 +1103,7 @@ export async function syncRetireContract(
                     break;
                 }
                 case 'RetireRequestAdded': {
-                    const retireUser = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const retireUser = AccountId.fromEvmAddress(0, 0, data[0]).toString();
 
                     const userAccountId = await resolveNumericAccountId(workers, retireUser, userId);
                     await setRetireRequest(
@@ -1091,9 +1112,7 @@ export async function syncRetireContract(
                         contractId,
                         retireUser,
                         data[1].map((item) => ({
-                            token: TokenId.fromSolidityAddress(
-                                item[0]
-                            ).toString(),
+                            token: TokenId.fromEvmAddress(0, 0, item[0]).toString(),
                             count: Number(item[1]),
                             serials: item[2].map((serial) => Number(serial)),
                         })),
@@ -1115,11 +1134,9 @@ export async function syncRetireContract(
                     break;
                 }
                 case 'RetireRequestRemoved': {
-                    const user = AccountId.fromSolidityAddress(
-                        data[0]
-                    ).toString();
+                    const user = AccountId.fromEvmAddress(0, 0, data[0]).toString();
                     const tokenIds = data[1].map((item) =>
-                        TokenId.fromSolidityAddress(item).toString()
+                        TokenId.fromEvmAddress(0, 0, item).toString()
                     );
                     await dataBaseServer.deleteEntity(RetireRequest, {
                         $and: [
@@ -1327,16 +1344,14 @@ async function isContractWiper(
                 case 'WiperAdded': {
                     if (isFirstVersion) {
                         if (
-                            AccountId.fromSolidityAddress(data[0]).toString() ===
-                            retireContractId
+                            AccountId.fromEvmAddress(0, 0, data[0]).toString() === retireContractId
                         ) {
                             return true;
                         }
                     } else {
                         if (
-                            (AccountId.fromSolidityAddress(data[0]).toString() ===
-                                retireContractId) && (TokenId.fromSolidityAddress(data[1]).toString() ===
-                                    token)
+                            (AccountId.fromEvmAddress(0, 0, data[0]).toString() === retireContractId) &&
+                            (TokenId.fromEvmAddress(0, 0, data[1]).toString() === token)
                         ) {
                             return true;
                         }
@@ -1346,16 +1361,14 @@ async function isContractWiper(
                 case 'WiperRemoved': {
                     if (isFirstVersion) {
                         if (
-                            AccountId.fromSolidityAddress(data[0]).toString() ===
-                            retireContractId
+                            AccountId.fromEvmAddress(0, 0, data[0]).toString() === retireContractId
                         ) {
                             return false;
                         }
                     } else {
                         if (
-                            (AccountId.fromSolidityAddress(data[0]).toString() ===
-                                retireContractId) && (TokenId.fromSolidityAddress(data[1]).toString() ===
-                                    token)
+                            (AccountId.fromEvmAddress(0, 0, data[0]).toString() === retireContractId) &&
+                            (TokenId.fromEvmAddress(0, 0, data[1]).toString() === token)
                         ) {
                             return false;
                         }
@@ -1391,6 +1404,14 @@ async function getContractPermissions(
     return Number(new ethers.AbiCoder().decode(['uint8'], result)[0]);
 }
 
+/**
+ * Reads the version a contract announced when it was created.
+ *
+ * A contract that announced no version is of the first generation, '1.0.0'. A version event that
+ * cannot be decoded is an error: claiming '1.0.0' for it makes a contract deployed from mismatched
+ * bytecode look like an old but supported one, and the wipe event ABI picked from it then fails to
+ * decode anything: see `e2e-tests/pending-issues/contract-bytecode-must-match-the-service-abi.md`.
+ */
 export async function getContractVersion(log: any): Promise<string> {
     if (!log) {
         return '1.0.0';
@@ -1405,8 +1426,10 @@ export async function getContractVersion(log: any): Promise<string> {
         );
         return version[0].join('.');
     } catch (error) {
-        console.error(error);
-        return '1.0.0';
+        throw new Error(
+            `Cannot identify the version of the contract: ${error?.message ?? error}. ` +
+            'Its bytecode is probably not of the same generation as this service.'
+        );
     }
 }
 
@@ -2210,7 +2233,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: AccountId.fromString(
                         request.user
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 }]
 
                 if (contract.version !== '1.0.0') {
@@ -2218,7 +2241,7 @@ export async function contractAPI(
                         type: ContractParamType.ADDRESS,
                         value: TokenId.fromString(
                             request.token
-                        ).toSolidityAddress(),
+                        ).toEvmAddress(),
                     })
                 }
 
@@ -2294,7 +2317,7 @@ export async function contractAPI(
                 type: ContractParamType.ADDRESS,
                 value: AccountId.fromString(
                     request.user
-                ).toSolidityAddress(),
+                ).toEvmAddress(),
             }]
 
             if (contract.version !== '1.0.0') {
@@ -2302,7 +2325,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: TokenId.fromString(
                         request.token
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 })
             }
 
@@ -2382,7 +2405,7 @@ export async function contractAPI(
                                 type: ContractParamType.ADDRESS,
                                 value: AccountId.fromString(
                                     hederaId
-                                ).toSolidityAddress(),
+                                ).toEvmAddress(),
                             }]
                         );
                         await dataBaseServer.deleteEntity(WiperRequest, {
@@ -2406,7 +2429,7 @@ export async function contractAPI(
                                     type: ContractParamType.ADDRESS,
                                     value: AccountId.fromString(
                                         userHederaId
-                                    ).toSolidityAddress(),
+                                    ).toEvmAddress(),
                                 }]
                             );
                         }
@@ -2736,7 +2759,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: AccountId.fromString(
                         hederaId
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 },
             ];
             if (contract.version !== '1.0.0') {
@@ -2744,7 +2767,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: TokenId.fromString(
                         tokenId
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 })
             }
 
@@ -2812,7 +2835,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: AccountId.fromString(
                         hederaId
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 },
             ];
             if (contract.version !== '1.0.0') {
@@ -2820,7 +2843,7 @@ export async function contractAPI(
                     type: ContractParamType.ADDRESS,
                     value: TokenId.fromString(
                         tokenId
-                    ).toSolidityAddress(),
+                    ).toEvmAddress(),
                 })
             }
 
@@ -3290,6 +3313,8 @@ export async function contractAPI(
                 throw new Error(error);
             }
 
+            const tokenInfos = await getPoolTokenInfos(workers, options.tokens, userId);
+
             await setPoolContract(
                 workers,
                 contractId,
@@ -3308,6 +3333,7 @@ export async function contractAPI(
                     dataBaseServer,
                     contractId,
                     options,
+                    tokenInfos,
                     userId
                 )
             );
@@ -3366,7 +3392,7 @@ export async function contractAPI(
                         {
                             type: ContractParamType.ADDRESS_ARRAY,
                             value: pool.tokens.map((token) =>
-                                TokenId.fromString(token.token).toSolidityAddress()
+                                TokenId.fromString(token.token).toEvmAddress()
                             ),
                         },
                     ]
@@ -3431,12 +3457,12 @@ export async function contractAPI(
                             type: ContractParamType.ADDRESS,
                             value: AccountId.fromString(
                                 request.user
-                            ).toSolidityAddress(),
+                            ).toEvmAddress(),
                         },
                         {
                             type: ContractParamType.ADDRESS_ARRAY,
                             value: request.tokens.map((token) =>
-                                TokenId.fromString(token.token).toSolidityAddress()
+                                TokenId.fromString(token.token).toEvmAddress()
                             ),
                         },
                     ]
@@ -3521,7 +3547,7 @@ export async function contractAPI(
                 rootKey,
                 retireAbi.encodeFunctionData('retire', [
                     tokens.map((token) => [
-                        TokenId.fromString(token.token).toSolidityAddress(),
+                        TokenId.fromString(token.token).toEvmAddress(),
                         token.count,
                         token.serials,
                     ]),
@@ -3622,12 +3648,12 @@ export async function contractAPI(
                                 type: ContractParamType.ADDRESS,
                                 value: AccountId.fromString(
                                     request.user
-                                ).toSolidityAddress(),
+                                ).toEvmAddress(),
                             },
                             {
                                 type: ContractParamType.ADDRESS_ARRAY,
                                 value: request.tokens.map((token) =>
-                                    TokenId.fromString(token.token).toSolidityAddress()
+                                    TokenId.fromString(token.token).toEvmAddress()
                                 ),
                             },
                         ]
@@ -3642,9 +3668,9 @@ export async function contractAPI(
                         retireAbi.encodeFunctionData('approveRetire', [
                             AccountId.fromString(
                                 request.user
-                            ).toSolidityAddress(),
+                            ).toEvmAddress(),
                             request.tokens.map((token) => [
-                                TokenId.fromString(token.token).toSolidityAddress(),
+                                TokenId.fromString(token.token).toEvmAddress(),
                                 token.count,
                                 token.serials,
                             ])
@@ -3722,7 +3748,7 @@ export async function contractAPI(
                         {
                             type: ContractParamType.ADDRESS_ARRAY,
                             value: request.tokens.map((token) =>
-                                TokenId.fromString(token.token).toSolidityAddress()
+                                TokenId.fromString(token.token).toEvmAddress()
                             ),
                         },
                     ]

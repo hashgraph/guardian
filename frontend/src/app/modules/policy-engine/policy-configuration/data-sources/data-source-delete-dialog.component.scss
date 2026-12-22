@@ -1,0 +1,97 @@
+$border: var(--guardian-border-color, #E1E7EF);
+
+.dds-dialog {
+    font-family: var(--guardian-font-family, Inter, sans-serif);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--guardian-font-color, #23252E);
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+}
+
+.mono {
+    font-family: var(--font-mono, monospace);
+    font-size: 12.5px;
+}
+
+.dds-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid $border;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.dds-body {
+    padding: 18px 20px;
+}
+
+.dds-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, #DA9B22 35%, transparent);
+    border-radius: 10px;
+    background: #FFF2D8;
+    font-size: 13px;
+
+    .pi {
+        margin-top: 3px;
+        font-size: 14px;
+    }
+}
+
+.dds-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid $border;
+}
+
+.dds-btn {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--secondary {
+        border-color: var(--guardian-border-strong-color, #C3CAD8);
+        background: var(--guardian-background, #fff);
+        color: var(--guardian-font-color, #23252E);
+
+        &:hover {
+            background: var(--guardian-sunken-background, #EFF3F7);
+        }
+    }
+
+    &--danger {
+        background: #FF432A;
+        color: #fff;
+
+        &:hover {
+            background: #E63A22;
+        }
+    }
+}
+
+// The dialog fills the whole PrimeNG dialog, as in the mockup. The global rule for `.guardian-dialog` sets
+// the padding with !important, so this one has to be as specific.
+::ng-deep body .guardian-dialog.ds-delete-dialog {
+    overflow: hidden;
+
+    .p-dialog-content {
+        padding: 0 !important;
+        overflow: hidden;
+        border-radius: inherit;
+    }
+}

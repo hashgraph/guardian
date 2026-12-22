@@ -1,6 +1,6 @@
-import { JwtServicesValidator, NatsService, Singleton } from '@guardian/common';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { Singleton } from '@guardian/common/decorators/singleton';
 import { GenerateUUIDv4, PolicyEvents } from '@guardian/interfaces';
-import { headers } from 'nats';
 
 class MessageError extends Error {
     public code: number;
@@ -8,6 +8,10 @@ class MessageError extends Error {
         super(message);
         this.code = code;
     }
+}
+
+interface PolicyHooks {
+    ensureRunning: (policyId: string) => Promise<boolean>;
 }
 
 /**
@@ -36,12 +40,66 @@ export class GuardiansService extends NatsService {
     }
 
     /**
+     * Hooks for policies that are started on demand
+     */
+    private policyHooks: PolicyHooks | null = null;
+
+    /**
+     * Lifecycle subjects that must never trigger an on-demand start
+     */
+    private static readonly NO_START_SUBJECTS: string[] = [
+        PolicyEvents.DELETE_POLICY,
+        PolicyEvents.REFRESH_MODEL
+    ];
+
+    /**
+     * Set hooks for policies that are started on demand
+     * @param hooks
+     */
+    public setPolicyHooks(hooks: PolicyHooks | null): void {
+        this.policyHooks = hooks;
+    }
+
+    /**
+     * Start the policy if it is stopped on purpose (discontinued)
+     * @param subject
+     * @param policyId
+     * @returns true if the policy was started
+     */
+    private async startOnDemand(subject: string, policyId: string): Promise<boolean> {
+        if (!this.policyHooks || GuardiansService.NO_START_SUBJECTS.includes(subject)) {
+            return false;
+        }
+        try {
+            return await this.policyHooks.ensureRunning(policyId);
+        } catch (error: any) {
+            throw new MessageError(
+                `Policy is discontinued and could not be started: ${error?.message || error}`,
+                503
+            );
+        }
+    }
+
+    /**
      * If policy started
      * @param policyId
      */
     public async checkIfPolicyAlive(policyId: string): Promise<boolean> {
-        const exist = await this.sendPolicyMessage<boolean>(PolicyEvents.CHECK_IF_ALIVE, policyId, {}, 1000)
-        return !!exist
+        // Fast fail: no subscriber on the subject -> immediate "no responders".
+        const subject = [policyId, PolicyEvents.CHECK_IF_ALIVE].join('-');
+        try {
+            const alive = await this.requestOrThrow<boolean>(subject, {}, 1000, { policyId });
+            return !!alive;
+        } catch (error: any) {
+            // Only a genuine "no responders" proves the policy is not loaded.
+            // Any other failure (slow responder, decode/auth error) means a
+            // subscriber exists, so report the policy alive rather than let
+            // generateModel issue a spurious GENERATE_POLICY reload.
+            if (error?.code === 'NO_RESPONDERS') {
+                return false;
+            }
+            return true;
+        }
     }
 
     /**
@@ -51,39 +109,33 @@ export class GuardiansService extends NatsService {
      * @param data
      * @param awaitInterval
      */
-    public async sendPolicyMessage<T>(subject: string, policyId: string, data: unknown, awaitInterval: number = 100000): Promise<T> {
-        const messageId = GenerateUUIDv4();
-        const head = headers();
-        head.append('messageId', messageId);
-        head.append('policyId', policyId);
-        const token = await JwtServicesValidator.sign([policyId, subject].join('-'));
-        head.append('serviceToken', token);
-
-        return Promise.race([
-            new Promise<T>(async (resolve, reject) => {
-                this.responseCallbacksMap.set(messageId, (d: T, error?) => {
-                    if (error) {
-                        reject(new Error(error));
-                        return
+    public async sendPolicyMessage<T>(subject: string, policyId: string, data: unknown, awaitInterval: number = 100000, timeoutAsError: boolean = false): Promise<T> {
+        const full = [policyId, subject].join('-');
+        let startTried = false;
+        for (; ;) {
+            try {
+                return await this.requestOrThrow<T>(full, data, awaitInterval, { policyId });
+            } catch (error: any) {
+                if (error?.code === 'NO_RESPONDERS' && !startTried) {
+                    startTried = true;
+                    if (await this.startOnDemand(subject, policyId)) {
+                        continue;
                     }
-                    resolve(d);
-                })
-
-                this.connection.publish([policyId, subject].join('-'), await this.codec.encode(data), {
-                    reply: this.replySubject,
-                    headers: head
-                })
-            }),
-            new Promise<T>((resolve, reject) => {
-                setTimeout(() => {
-                    this.responseCallbacksMap.delete(messageId);
-                    resolve(null);
-                }, awaitInterval)
-            }),
-        ])
+                }
+                // No host / slow -> null (soft contract); responder error propagates.
+                if (error?.code === 'REQUEST_TIMEOUT' && timeoutAsError) {
+                    throw error;
+                }
+                if (error?.code === 'NO_RESPONDERS' || error?.code === 'REQUEST_TIMEOUT') {
+                    return null;
+                }
+                throw error;
+            }
+        }
     }
+
     /**
-     * sendPolicyMessage
+     * sendBlockMessage
      * @param subject
      * @param policyId
      * @param data
@@ -95,34 +147,39 @@ export class GuardiansService extends NatsService {
         data: unknown,
         awaitInterval: number = 5 * 60 * 1000
     ): Promise<T> {
-        const messageId = GenerateUUIDv4();
-        const head = headers();
-        head.append('messageId', messageId);
-        head.append('policyId', policyId);
-        const token = await JwtServicesValidator.sign([policyId, subject].join('-'));
-        head.append('serviceToken', token);
+        const full = [policyId, subject].join('-');
+        const deadline = Date.now() + awaitInterval;
+        const retryDelay = 500;
+        let startTried = false;
 
-        return Promise.race([
-            new Promise<T>(async (resolve, reject) => {
-                this.responseCallbacksMap.set(messageId, (body: T, error?: string, code?: number) => {
-                    if (error) {
-                        reject(new MessageError(error, code));
-                        return
+        for (; ;) {
+            const remaining = deadline - Date.now();
+            if (remaining <= 0) {
+                throw new MessageError('Block Timeout', 504);
+            }
+            try {
+                return await this.requestOrThrow<T>(full, data, remaining, { policyId });
+            } catch (error: any) {
+                // No host -> not delivered, safe to retry until the deadline.
+                if (error?.code === 'NO_RESPONDERS') {
+                    if (!startTried) {
+                        startTried = true;
+                        if (await this.startOnDemand(subject, policyId)) {
+                            continue;
+                        }
                     }
-                    resolve(body);
-                })
-
-                this.connection.publish([policyId, subject].join('-'), await this.codec.encode(data), {
-                    reply: this.replySubject,
-                    headers: head
-                })
-            }),
-            new Promise<T>((resolve, reject) => {
-                setTimeout(() => {
-                    this.responseCallbacksMap.delete(messageId);
-                    reject(new MessageError('Block Timeout', 504));
-                }, awaitInterval)
-            }),
-        ])
+                    if (Date.now() + retryDelay >= deadline) {
+                        throw new MessageError('Block Timeout', 504);
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, retryDelay));
+                    continue;
+                }
+                // Slow responder may have been delivered; do not retry.
+                if (error?.code === 'REQUEST_TIMEOUT') {
+                    throw new MessageError('Block Timeout', 504);
+                }
+                throw error;
+            }
+        }
     }
 }

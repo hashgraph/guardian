@@ -35,7 +35,7 @@ export class PropertiesModel {
                 result.push(hash);
             }
         }
-        return result.join(',');
+        return JSON.stringify(result);
     }
 
     /**
@@ -97,7 +97,7 @@ export class PropertiesModel {
         const list: PropertyModel<any>[] = [];
         const keys = Object.keys(properties);
         for (const key of keys) {
-            PropertiesModel.createProp(key, properties[key], 1, key, list);
+            PropertiesModel.createProp(key, properties[key], 1, [key], list);
         }
         return list;
     }
@@ -116,7 +116,7 @@ export class PropertiesModel {
         name: string,
         value: any,
         lvl: number,
-        path: string,
+        path: (string | number)[],
         properties: PropertyModel<any>[]
     ): PropertyModel<any>[] {
         if (value === undefined) {
@@ -134,14 +134,14 @@ export class PropertiesModel {
             if (Array.isArray(value)) {
                 properties.push(new ArrayPropertyModel(name, value.length, lvl, path));
                 for (let index = 0; index < value.length; index++) {
-                    PropertiesModel.createProp(String(index), value[index], lvl + 1, `${path}.${index}`, properties);
+                    PropertiesModel.createProp(String(index), value[index], lvl + 1, [...path, index], properties);
                 }
                 return properties;
             } else {
                 const keys = Object.keys(value);
                 properties.push(new ObjectPropertyModel(name, !!keys.length, lvl, path));
                 for (const key of keys) {
-                    PropertiesModel.createProp(key, value[key], lvl + 1, `${path}.${key}`, properties);
+                    PropertiesModel.createProp(key, value[key], lvl + 1, [...path, key], properties);
                 }
                 return properties;
             }

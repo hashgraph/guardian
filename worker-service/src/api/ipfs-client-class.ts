@@ -1,11 +1,7 @@
-import axios from 'axios';
+import { axiosGetWithRetry } from './helpers/utils.js';
+import { readHeliaFile, useHeliaReader } from './helpers/helia-reader.js';
 import { create } from 'kubo-rpc-client'
 import { FilebaseClient } from '@filebase/client';
-import { StoreMemory } from '@storacha/client/stores/memory';
-import * as Proof from '@storacha/client/proof';
-import { Signer } from '@storacha/client/principal/ed25519';
-import * as Client from '@storacha/client';
-import * as url from 'url';
 import CID from 'cids';
 
 /**
@@ -13,7 +9,6 @@ import CID from 'cids';
  */
 enum IpfsProvider {
     FILEBASE = 'filebase',
-    WEB3STORAGE = 'web3storage',
     LOCAL = 'local',
 }
 
@@ -32,10 +27,10 @@ export class IpfsClientClass {
      * IPFS public gateway
      * @private
      */
-    private readonly IPFS_PUBLIC_GATEWAY = process.env.IPFS_PUBLIC_GATEWAY || 'https://ipfs.io/ipfs/{cid}';
+    private readonly IPFS_PUBLIC_GATEWAY = process.env.IPFS_PUBLIC_GATEWAY || 'http://localhost:8080/ipfs/{cid}';
 
     /**
-     * Web3storage instance
+     * IPFS client instance
      * @private
      */
     private client: any;
@@ -47,17 +42,9 @@ export class IpfsClientClass {
     private readonly options: { [key: string]: any } = {};
 
     constructor(
-        w3sKey?: string,
-        w3sProof?: string,
         filebaseKey?: string
     ) {
         this.options.nodeAddress = process.env.IPFS_NODE_ADDRESS;
-        if (w3sKey && w3sProof) {
-            this.options.w3s = {
-                key: w3sKey,
-                proof: w3sProof
-            }
-        }
         if (filebaseKey) {
             this.options.filebase = filebaseKey
         }
@@ -81,21 +68,6 @@ export class IpfsClientClass {
         let client: any;
 
         switch (this.IPFS_PROVIDER) {
-            case IpfsProvider.WEB3STORAGE: {
-                if (!this.options.w3s) {
-                    throw new Error('Web3Storage key and proof are not set');
-                }
-                const principal = Signer.parse(this.options.w3s.key);
-                client = await Client.create({
-                    principal,
-                    store: new StoreMemory()
-                });
-                const proof = await Proof.parse(this.options.w3s.proof.replace(/[\r\n]+/g, ''));
-                const space = await client.addSpace(proof);
-                await client.setCurrentSpace(space.did());
-                break;
-            }
-
             case IpfsProvider.FILEBASE: {
                 if (!this.options.filebase) {
                     throw new Error('Filebase Bucket token is not set')
@@ -109,12 +81,7 @@ export class IpfsClientClass {
                 if (!this.options.nodeAddress) {
                     throw new Error('IPFS_NODE_ADDRESS variable is not set');
                 }
-                const { protocol, hostname, port } = url.parse(this.options.nodeAddress);
-                client = create({
-                    protocol,
-                    host: hostname,
-                    port: parseInt(port, 10),
-                });
+                client = create(this.options.nodeAddress);
                 break;
             }
 
@@ -134,13 +101,6 @@ export class IpfsClientClass {
         this.assertClientReady();
         let cid: string;
         switch (this.IPFS_PROVIDER) {
-            case IpfsProvider.WEB3STORAGE: {
-                const result = await this.client.uploadFile(new Blob([new Uint8Array(file)]));
-
-                cid = result.toString()
-                break;
-            }
-
             case IpfsProvider.FILEBASE: {
                 cid = await this.client.storeBlob(new Blob([new Uint8Array(file)]))
                 break;
@@ -179,11 +139,6 @@ export class IpfsClientClass {
                 return true;
             }
 
-            case IpfsProvider.WEB3STORAGE: {
-                await this.client.remove(cid, { shards: true });
-                return true;
-            }
-
             case IpfsProvider.FILEBASE: {
                 await this.client.delete(cid);
                 return true;
@@ -201,7 +156,11 @@ export class IpfsClientClass {
      */
     public async getFile(cid: string): Promise<any> {
         const _cid = this.parseCID(cid);
-        const fileRes = await axios.get(
+        if (useHeliaReader()) {
+            return readHeliaFile(_cid);
+        }
+        const fileRes = await axiosGetWithRetry(
+            'IPFS gateway',
             this.IPFS_PUBLIC_GATEWAY
                 ?.replace('${cid}', _cid)
                 ?.replace('{cid}', _cid),

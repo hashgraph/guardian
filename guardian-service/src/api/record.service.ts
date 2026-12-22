@@ -1,21 +1,17 @@
 import { CompareOptions, IChildrenLvl, IEventsLvl, IIdLvl, IKeyLvl, IRefLvl, IPropertiesLvl, RecordComparator, RecordLoader } from '../analytics/index.js';
 import { ApiResponse } from '../api/helpers/api-response.js';
-import {
-    BinaryMessageResponse,
-    DatabaseServer,
-    VcDocument as VcDocumentCollection,
-    VpDocument as VpDocumentCollection,
-    IRecordResult,
-    MessageError,
-    MessageResponse, PinoLogger,
-    Policy,
-    PolicyRecordMessage,
-    RecordImportExport,
-    Record as RecordEntity,
-    MessageServer,
-    MessageType,
-    MessageAction
-} from '@guardian/common';
+import { BinaryMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { VpDocument as VpDocumentCollection } from '@guardian/common/entity/vp-document';
+import { IRecordResult, RecordImportExport } from '@guardian/common/import-export/record';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
+import { Record as RecordEntity } from '@guardian/common/entity/record';
+import { PolicyRecordMessage } from '@guardian/hedera/message/policy-record-message';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { MessageAction } from '@guardian/hedera/message/message-action';
 import { IOwner, MessageAPI, PolicyEvents, PolicyHelper, GenerateUUIDv4 } from '@guardian/interfaces';
 import { GuardiansService } from '../helpers/guardians.js';
 import { FilterObject } from '@mikro-orm/core';
@@ -806,6 +802,50 @@ export async function recordAPI(logger: PinoLogger): Promise<void> {
                 const guardiansService = new GuardiansService();
                 const result = await guardiansService
                     .sendPolicyMessage(PolicyEvents.START_RECORDING, policyId, options);
+                return new MessageResponse(result);
+            } catch (error) {
+                await logger.error(error, ['GUARDIAN_SERVICE'], userId);
+                return new MessageError(error);
+            }
+        });
+
+    ApiResponse(MessageAPI.PAUSE_RECORDING,
+        async (msg: { policyId: string, owner: IOwner, userId: string | null }) => {
+            const userId = msg?.userId;
+            try {
+                if (!msg) {
+                    throw new Error('Invalid parameters');
+                }
+                const { policyId, owner } = msg;
+                await checkPolicy(policyId, owner);
+                const guardiansService = new GuardiansService();
+                const result = await guardiansService.sendPolicyMessage(
+                    PolicyEvents.PAUSE_RECORDING,
+                    policyId,
+                    null
+                );
+                return new MessageResponse(result);
+            } catch (error) {
+                await logger.error(error, ['GUARDIAN_SERVICE'], userId);
+                return new MessageError(error);
+            }
+        });
+
+    ApiResponse(MessageAPI.RESUME_RECORDING,
+        async (msg: { policyId: string, owner: IOwner, userId: string | null }) => {
+            const userId = msg?.userId;
+            try {
+                if (!msg) {
+                    throw new Error('Invalid parameters');
+                }
+                const { policyId, owner } = msg;
+                await checkPolicy(policyId, owner);
+                const guardiansService = new GuardiansService();
+                const result = await guardiansService.sendPolicyMessage(
+                    PolicyEvents.RESUME_RECORDING,
+                    policyId,
+                    null
+                );
                 return new MessageResponse(result);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], userId);

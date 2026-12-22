@@ -104,6 +104,18 @@ export interface ISchema {
      */
     category?: SchemaCategory;
     /**
+     * Template id
+     */
+    templateId?: string;
+    /**
+     * Stable schema id inside a schema template
+     */
+    templateSchemaId?: string;
+    /**
+     * Denormalized copy of the schema's featured flag in the owning template's config
+     */
+    templateFeatured?: boolean;
+    /**
      * Is system schema
      */
     system?: boolean;
@@ -116,9 +128,19 @@ export interface ISchema {
      */
     codeVersion?: string;
     /**
+     * IWA dMRV specification version the field properties are authored against.
+     * Absent means IWA v1.
+     */
+    iwaVersion?: string;
+    /**
      * Errors
      */
     errors?: any[];
+
+    /**
+     * Schema definitions referenced by the document.
+     */
+    defs?: string[];
 
     /**
      * Topic count

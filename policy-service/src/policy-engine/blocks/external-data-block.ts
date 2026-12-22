@@ -8,11 +8,9 @@ import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyValidatorBlock
 import { BlockActionError } from '../errors/index.js';
 import { PolicyUser } from '../policy-user.js';
 import { PolicyUtils } from '../helpers/utils.js';
-import {
-    VcDocument as VcDocumentCollection,
-    VcDocumentDefinition as VcDocument,
-    VcHelper,
-} from '@guardian/common';
+import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { VcDocument } from '@guardian/hedera/vcjs/vc-document';
+import { VcHelper } from '@guardian/hedera/vc-helper';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
 import { RecordActionStep } from '../record-action-step.js';
 
@@ -113,7 +111,7 @@ export class ExternalDataBlock {
      * @param user
      * @param state
      */
-    protected async validateDocuments(user: PolicyUser, state: any): Promise<string> {
+    protected async validateDocuments(user: PolicyUser, state: any): Promise<{ message: string; data?: any } | null> {
         const validators = this.getValidators();
         for (const validator of validators) {
             const error = await validator.run({
@@ -179,7 +177,20 @@ export class ExternalDataBlock {
         ]
     })
     @CatchErrors()
-    async receiveData(data: IPolicyDocument, actionStatus?: RecordActionStep) {
+    async receiveData(data: IPolicyDocument, actionStatus?: RecordActionStep, errorReport?: { recorded: boolean }) {
+        if (!errorReport || errorReport.recorded) {
+            return this.processData(data, actionStatus);
+        }
+        try {
+            return await this.processData(data, actionStatus);
+        } catch (error) {
+            errorReport.recorded = true;
+            actionStatus?.addError(error, PolicyComponentsUtils.GetBlockRef<AnyBlockType>(this).blockType);
+            throw error;
+        }
+    }
+
+    private async processData(data: IPolicyDocument, actionStatus?: RecordActionStep) {
         const ref = PolicyComponentsUtils.GetBlockRef<AnyBlockType>(this);
         let verify: boolean;
         try {
@@ -195,6 +206,9 @@ export class ExternalDataBlock {
         }
 
         const user: PolicyUser = await PolicyUtils.getDocumentOwner(ref, data, null);
+        if (!verify) {
+            throw new BlockActionError('Received document is not valid: its schema or proof check failed', ref.blockType, ref.uuid);
+        }
         const options = await ref.getOptions(user);
         const documentRef = await this.getRelationships(ref, data.ref);
         const schema = await this.getSchema();
@@ -217,16 +231,14 @@ export class ExternalDataBlock {
         doc.schema = options.schema;
         doc.accounts = accounts;
         doc.relayerAccount = relayerAccount;
-        doc.signature = (verify ?
-            DocumentSignature.VERIFIED :
-            DocumentSignature.INVALID);
+        doc.signature = DocumentSignature.VERIFIED;
         doc = PolicyUtils.setDocumentRef(doc, documentRef);
 
         const state: IPolicyEventState = { data: doc };
 
         const error = await this.validateDocuments(user, state);
         if (error) {
-            throw new BlockActionError(error, ref.blockType, ref.uuid);
+            throw new BlockActionError(error.message, ref.blockType, ref.uuid, error.data);
         }
         // actionStatus.saveResult(state);
 

@@ -1,3 +1,24 @@
+@use '../doc-toggle' as toggle;
+@use '../doc-chrome' as chrome;
+
+:host(.takeover) {
+    // The view takes over the content area of the policy viewer, as the request form does
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: var(--guardian-background);
+    color: var(--guardian-font-color);
+
+    .vc-fullscreen-dialog {
+        height: 100%;
+        min-height: 0;
+    }
+}
+
 .vc-fullscreen-dialog {
     width: 100%;
     height: 100vh;
@@ -5,73 +26,92 @@
     flex-direction: column;
     overflow: hidden;
 
-    .vc-fullscreen-dialog-header {
+    .vc-fullscreen-dialog-header,
+    .vc-fullscreen-dialog-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        flex: none;
         width: 100%;
-        height: 139px;
-        min-height: 139px;
-        max-height: 139px;
-        position: relative;
-        padding: 28px 28px 0px 48px;
-        overflow: hidden;
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--guardian-border-color);
+        background: var(--guardian-background);
+
+        // The 30px buttons of the mockup
+        .guardian-button-secondary {
+            @include chrome.compact-button;
+            @include chrome.secondary-button;
+            min-width: 0;
+        }
+    }
+
+    // Row 1: the request form's header (Back, heading) plus Download and Edit
+    .vc-fullscreen-dialog-header {
+        gap: 12px;
+        min-height: 64px;
+        // The left edge of the policy toolbar above (12px padding + 2px margin)
+        padding: 12px 14px;
 
         .back-button {
-            margin-bottom: 12px;
-
-            button {
-                padding-right: 16px;
-                height: 40px;
-            }
+            @include chrome.back-button;
         }
 
         .header-container {
+            flex: 1;
+            min-width: 180px;
             display: flex;
-            vertical-align: middle;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .header-eyebrow {
+            @include chrome.heading-eyebrow;
+        }
+
+        .header-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .header-text {
-            font-family: Poppins;
-            font-weight: 600;
-            font-size: 32px;
-            line-height: 40px;
-            vertical-align: middle;
-            color: #23252e;
-            margin-top: 16px;
-            margin-bottom: 16px;
+            @include chrome.heading-title;
+            color: var(--guardian-font-color);
         }
 
         .header-toolbar {
-            position: absolute;
-            top: 28px;
-            right: 20px;
             display: flex;
-            flex-direction: row;
+            gap: 8px;
+            align-items: center;
 
             .download-btn {
-                min-width: 90px;
-                height: 40px;
-                margin-right: 8px;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
             }
+        }
+    }
 
-            .export-btn {
-                width: 68px;
-                height: 40px;
-                margin-right: 8px;
-            }
+    // Row 2: the VC dialog's bar
+    .vc-fullscreen-dialog-bar {
+        gap: 8px;
+        padding: 8px 14px;
 
-            .compare-btn {
-                width: 200px;
-                height: 40px;
-                margin-right: 8px;
-            }
+        .form-toggle {
+            @include toggle.doc-toggle;
+        }
 
-            .version-dropdown {
-                height: 40px;
-                margin-right: 8px;
-            }
+        .bar-spacer {
+            flex: 1;
+        }
 
-            .mode-btn {
-                height: 40px;
-            }
+        .field-metadata-toggle {
+            @include chrome.ghost-toggle;
+        }
+
+        .version-dropdown {
+            height: 30px;
         }
     }
 
@@ -79,34 +119,56 @@
         display: flex;
         flex-direction: column;
         width: 100%;
-        height: 100%;
+        flex: 1;
+        min-height: 0;
 
-        .tab-container {
-            padding: 0px 48px 0px 40px;
-            border-bottom: 1px solid #e1e7ef;
-            height: 41px;
-            min-height: 41px;
-            max-height: 41px;
+        // Same look as the request form's .form-notice.
+        .form-notice {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            flex: none;
+            margin: 16px 40px 0;
+            padding: 9px 12px;
+            border: 1px dashed color-mix(in srgb, var(--color-primary) 30%, transparent);
+            border-radius: 10px;
+            font-family: Inter;
+            font-size: 13px;
+            background: var(--guardian-dry-run-background);
+            color: var(--guardian-font-color);
+
+            .form-notice-text {
+                flex: 1 1 180px;
+            }
         }
 
         .step-body-container {
-            position: relative;
+            display: flex;
+            flex-direction: row;
             width: 100%;
-            height: 100%;
+            flex: 1;
+            min-height: 0;
 
             .document-content {
-                background: #f9fafc;
-                padding: 24px 48px;
-                position: absolute;
-                left: 0px;
-                top: 0px;
-                bottom: 0px;
-                right: 400px;
+                background: var(--guardian-grey-background);
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                min-width: 0;
+                min-height: 0;
                 overflow: auto;
 
+                // The page sits on the same left edge as the header and the bar
+                .document-view {
+                    padding: 14px;
+                }
+
                 .disconnected-message {
+                    flex: none;
                     height: 40px;
-                    margin-bottom: 16px;
+                    margin: 16px 24px 0;
                     background: #FFF6E3;
                     border: 1px solid #DA9B22;
                     border-radius: 8px;
@@ -126,16 +188,6 @@
                     }
                 }
 
-                &[disconnected="true"] {
-                    .json-container {
-                        height: calc(100vh - 284px);
-                    }
-                }
-
-                &[comments="false"] {
-                    right: 0px !important;
-                }
-
                 .document-viewer {
                     &::ng-deep>form {
                         position: absolute;
@@ -145,7 +197,7 @@
                         bottom: 0;
 
                         &>.form-body {
-                            padding: 24px 48px;
+                            padding: 16px 24px;
                             display: block;
                             overflow: auto;
                             width: 100%;
@@ -155,13 +207,14 @@
                 }
 
                 .json-container {
-                    border: 1px solid #eee;
+                    border: 1px solid var(--guardian-border-color);
                     border-radius: 8px;
-                    height: calc(100vh - 228px);
-                    width: 100%;
+                    flex: 1;
+                    min-height: 0;
+                    margin: 16px 24px;
                     overflow: auto;
                     padding: 24px;
-                    background: #fff;
+                    background: var(--guardian-background);
 
                     .json {
                         word-break: keep-all;
@@ -176,22 +229,85 @@
             }
 
             .comments-content {
-                position: absolute;
-                top: 0px;
-                bottom: 0px;
-                right: 0px;
-                width: 400px;
+                position: relative;
+                flex: none;
+                min-height: 0;
                 overflow: hidden;
-                border-left: 1px solid #e1e7ef;
+                border-left: 1px solid var(--guardian-border-color);
+
+                &[hidden] {
+                    display: none;
+                }
+
+                // The cap holds when the window shrinks; the minimum wins when both clash
+                max-width: 60%;
+                min-width: 320px;
+
+                .comments-resize {
+                    position: absolute;
+                    left: -4px;
+                    top: 0;
+                    bottom: 0;
+                    width: 8px;
+                    cursor: col-resize;
+                    z-index: 5;
+
+                    &::after {
+                        content: '';
+                        position: absolute;
+                        left: 3px;
+                        top: 0;
+                        bottom: 0;
+                        width: 2px;
+                        background: transparent;
+                        transition: background 0.15s;
+                    }
+
+                    .comments-resize-grip {
+                        position: absolute;
+                        left: 1px;
+                        top: 50%;
+                        transform: translateY(-50%);
+                        width: 6px;
+                        height: 32px;
+                        border-radius: 3px;
+                        background: var(--primary-primary, var(--guardian-primary-color));
+                        opacity: 0;
+                        transition: opacity 0.15s;
+                        pointer-events: none;
+                    }
+
+                    .comments-resize-tip {
+                        position: absolute;
+                        top: 50%;
+                        left: 12px;
+                        transform: translateY(-50%);
+                        padding: 3px 7px;
+                        border-radius: 4px;
+                        background: var(--guardian-font-color);
+                        color: var(--guardian-background);
+                        font-size: 11px;
+                        white-space: nowrap;
+                        pointer-events: none;
+                    }
+                }
+
+                .comments-resize:hover,
+                &.resizing .comments-resize {
+                    &::after {
+                        background: var(--primary-primary, var(--guardian-primary-color));
+                    }
+
+                    .comments-resize-grip {
+                        opacity: 1;
+                    }
+                }
             }
 
             &[collapse="true"] {
-                .document-content {
-                    right: 76px;
-                }
-
                 .comments-content {
-                    width: 76px;
+                    width: 56px;
+                    min-width: 0;
                 }
             }
         }
@@ -200,7 +316,8 @@
             padding: 24px 48px;
             overflow: auto;
             width: 100%;
-            height: calc(100% - 129px);
+            flex: 1;
+            min-height: 0;
         }
     }
 
@@ -209,33 +326,15 @@
         justify-content: flex-start;
         align-items: center;
         flex-wrap: wrap;
-        margin-left: 16px;
         column-gap: 8px;
         row-gap: 8px;
 
         .tag-item {
-            display: flex;
-            column-gap: 8px;
-            align-items: center;
-            justify-content: space-between;
-            background-color: var(--color-secondary);
-            border: 1px solid var(--color-primary);
-            padding: 6px 12px;
-            border-radius: 6px;
+            @include chrome.tag-pill;
             transition: all 0.25s ease-in-out;
-            cursor: pointer;
 
             .tag-icon {
                 fill: var(--color-primary, #0031ff);
-            }
-
-            .name {
-                color: var(--color-primary, #0031ff);
-                font-family: Inter, sans-serif;
-                font-size: 14px;
-                font-style: normal;
-                font-weight: 400;
-                line-height: 16px;
             }
 
             .count {
@@ -246,7 +345,7 @@
                 border-radius: 50%;
                 width: 16px;
                 height: 16px;
-                color: var(--color-grey-white);
+                color: var(--guardian-on-primary-color);
                 font-family: Inter, sans-serif;
                 font-size: 12px;
                 font-style: normal;
@@ -258,11 +357,11 @@
             background: var(--color-primary);
 
             .tag-icon {
-                fill: var(--color-grey-white, #ffffff) !important;
+                fill: var(--guardian-on-primary-color, #ffffff) !important;
             }
 
             .name {
-                color: var(--color-grey-white, #ffffff) !important;
+                color: var(--guardian-on-primary-color, #ffffff) !important;
             }
         }
 
@@ -273,11 +372,45 @@
     }
 }
 
+@media (max-width: 760px) {
+    .vc-fullscreen-dialog {
+        .vc-fullscreen-dialog-header,
+        .vc-fullscreen-dialog-bar {
+            padding: 10px 14px;
+        }
+
+        .vc-fullscreen-dialog-header .header-toolbar {
+            flex: 1 0 100%;
+        }
+
+        .vc-fullscreen-dialog-body .step-body-container .document-content {
+            .document-viewer::ng-deep > form > .form-body {
+                padding: 12px 14px;
+            }
+
+            .json-container {
+                margin: 12px 14px;
+            }
+        }
+    }
+}
+
 :host ::ng-deep {
+    /* The field a discussion links to, marked briefly after the jump */
+    .field-flash {
+        animation: field-flash 2.2s ease-out;
+        border-radius: 8px;
+    }
+
+    .compare-container .guardian-button {
+        @include chrome.compare-button;
+    }
+
     .version-dropdown {
-        .p-dropdown {
+        .p-select {
             border: 1px solid var(--guardian-primary-color);
             border-radius: 6px;
+            height: 30px;
             color: var(--guardian-primary-color);
 
             box-shadow: none !important;
@@ -289,16 +422,26 @@
             }
         }
 
-        .p-dropdown-label {
+        .p-select-label {
             color: var(--guardian-primary-color);
         }
 
-        .p-dropdown-trigger {
+        .p-select-dropdown {
             color: var(--guardian-primary-color);
         }
 
-        .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+        .p-select-overlay .p-select-list .p-select-option {
             color: var(--guardian-primary-color);
         }
+    }
+}
+@keyframes field-flash {
+    0%, 35% {
+        background-color: color-mix(in srgb, var(--primary-primary, #4169E2) 18%, transparent);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-primary, #4169E2) 18%, transparent);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 4px transparent;
     }
 }

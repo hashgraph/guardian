@@ -1,7 +1,8 @@
 import { ApiResponse } from '../../helpers/api-response.js';
 import { AIManager } from '../../ai-manager.js';
 import { MessageAPI } from '@guardian/interfaces';
-import { MessageError, MessageResponse, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
 
 /**
  * Connect to the message broker methods of working with artifacts.
@@ -42,6 +43,20 @@ export async function aiSuggestionsAPI(aiManager: AIManager, logger: PinoLogger)
             await aiManager.rebuildVector();
 
             return new MessageResponse(true);
+        } catch (error) {
+            return new MessageError(error.message);
+        }
+    });
+
+    ApiResponse(MessageAPI.SUGGESTIONS_GET_PROPERTIES, async (msg) => {
+        try {
+            if (!msg) {
+                throw new Error('Invalid msg is missing');
+            }
+
+            const result = await aiManager.suggestProperties(msg);
+
+            return new MessageResponse(result);
         } catch (error) {
             return new MessageError(error.message);
         }

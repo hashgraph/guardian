@@ -1,196 +1,240 @@
-<div class="graph-tab" *ngIf="source">
+@if (source) {
+  <div class="graph-tab">
     <div class="graph-layout">
-
-        <div class="tree-container">
-            <app-tree-graph
-                [width]="220"
-                (init)="initGraph($event)"
-                (render)="onRender()"
-                (select)="onSelect($event)"
-            >
-                <ng-template #nodeTemplate let-node="node">
-                    <div
-                        class="tree-node root-node"
+      <div class="tree-container">
+        <app-tree-graph
+          [width]="220"
+          wheelZoom="cursor"
+          (init)="initGraph($event)"
+          (render)="onRender()"
+          (select)="onSelect($event)"
+          >
+          <ng-template #nodeTemplate let-node="node">
+            <div
+              class="tree-node root-node"
                         [ngClass]="[
                             'selected-type-' + node.selected,
                             getNodeStatusClass(node)
                         ]"
-                    >
-                        <div class="node-header">
-                            {{ node.data.title }}
-                        </div>
-                    </div>
-                </ng-template>
-            </app-tree-graph>
+              >
+              <div class="node-header">
+                {{ node.data.title }}
+              </div>
+            </div>
+          </ng-template>
+        </app-tree-graph>
+      </div>
+      <div class="zoom-toolbar" [class.panel-open]="selectedNode">
+        <div class="zoom-button">
+          <button class="guardian-icon-button" title="Zoom in" (click)="onZoomIn()">
+            <svg-icon class="icon-btn svg-icon-16" src="/assets/images/icons/16/add.svg" svgClass="icon-color-primary"> </svg-icon>
+          </button>
         </div>
-
-        <div *ngIf="selectedNode" class="node-details">
-            <div *ngIf="selectedNode as item" class="node-details-container">
-
-                <!--TITLE -->
-                <div *ngIf="title" class="node-details-header">
-                    <div class="node-details-title">
-                        {{ title }}
-                    </div>
-                    <div class="node-details-close" (click)="clearSelection()">
-                        ✕
-                    </div>
+        <div class="zoom-button">
+          <div class="zoom-label">{{ zoom }}%</div>
+        </div>
+        <div class="zoom-button">
+          <button class="guardian-icon-button" title="Zoom out" (click)="onZoomOut()">
+            <svg-icon class="icon-btn svg-icon-16" src="/assets/images/icons/16/minus.svg" svgClass="icon-color-primary"> </svg-icon>
+          </button>
+        </div>
+        <div class="zoom-button">
+          <button class="guardian-icon-button" title="Fit to view" (click)="onFit()">
+            <svg-icon class="icon-btn svg-icon-16" src="/assets/images/icons/16/center.svg" svgClass="icon-color-primary"> </svg-icon>
+          </button>
+        </div>
+      </div>
+      @if (selectedNode) {
+        <div class="node-details">
+          @if (selectedNode; as item) {
+            <div class="node-details-container">
+              <!--TITLE -->
+              @if (title) {
+                <div class="node-details-header">
+                  <div class="node-details-title">
+                    {{ title }}
+                  </div>
+                  <div class="node-details-close" (click)="clearSelection()">
+                    ✕
+                  </div>
                 </div>
-
-                <!-- VALUE (value + status) -->
-                <div
-                    *ngIf="fieldValue !== null && fieldValue !== undefined || valueStatus === 'Missing'"
-                    class="node-details-section"
-                >
-                    <div class="section-label">Value</div>
-
-                    <div
-                        class="section-value"
-                        *ngIf="fieldType !== 'object' && fieldType !== 'array'; else objectValue"
-                    >
-                        {{ fieldValue }}
-                        <span
-                            *ngIf="valueStatus && valueStatus !== 'Not null'"
-                            class="value-status-chip"
-                            [ngClass]="selectedNode ? getNodeStatusClass(selectedNode) : null"
-                        >
-                            {{ valueStatus }}
-                        </span>
+              }
+              <!-- LINKED FIELDS (one block per link) -->
+              @for (row of linkRows; track $index) {
+                <div class="link-block" [class.link-block--multi]="linkRows.length > 1">
+                  @if (linkRows.length > 1) {
+                    <div class="link-block-title">
+                      {{ row.label ?? row.schema ?? 'Missing link' }}@if (row.path) { · {{ row.path }} }
                     </div>
-
-                    <ng-template #objectValue>
+                  }
+                  @if (row.kind === 'missing') {
+                    <div class="node-details-section">
+                      <div class="section-value link-missing">
+                        <i class="pi pi-exclamation-triangle"></i> {{ missingLinkText }}
+                      </div>
+                    </div>
+                  } @else if (row.kind === 'formula') {
+                    <div class="node-details-section">
+                      <div class="section-label">Linked formula</div>
+                      <div class="section-value">{{ row.label }}</div>
+                    </div>
+                  } @else if (!row.hasValue) {
+                    <div class="node-details-section">
+                      <div class="section-label">Value</div>
+                      <div class="section-value link-no-value">No value in this document</div>
+                    </div>
+                  } @else {
+                    <div class="node-details-section">
+                      <div class="section-label">Value</div>
+                      @if (row.type !== 'object' && row.type !== 'array') {
                         <div class="section-value">
-                            <pre
-                                class="value-json"
-                                [attr.data-expanded]="isJsonExpanded"
-                            >{{ formatValueForJson(fieldValue) | json }}</pre>
-                            <div class="json-toggle" (click)="toggleJsonExpanded()">
-                                <span class="json-toggle-label">
-                                    {{ isJsonExpanded ? 'Show less' : 'Show more' }}
-                                </span>
-                                <i
-                                    class="pi"
-                                    [ngClass]="isJsonExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"
-                                ></i>
-                            </div>
-
-                            <span
-                                *ngIf="valueStatus && valueStatus !== 'Not null'"
-                                class="value-status-chip"
-                                [ngClass]="selectedNode ? getNodeStatusClass(selectedNode) : null"
-                            >
-                                {{ valueStatus }}
+                          {{ row.value }}
+                          @if (row.status && row.status !== 'Not null') {
+                            <span class="value-status-chip" [ngClass]="statusClass(row.status)">
+                              {{ row.status }}
                             </span>
+                          }
                         </div>
-                    </ng-template>
-                </div>
-
-                <!-- FIELD DESCRIPTION IN DOCUMENT -->
-                <div *ngIf="fieldDescription" class="node-details-section">
-                    <div class="section-label">Field description</div>
-                    <div class="section-value">
-                        {{ fieldDescription }}
+                      } @else {
+                        <div class="section-value">
+                          <pre
+                            class="value-json"
+                            [attr.data-expanded]="row.jsonExpanded"
+                          >{{ formatValueForJson(row.value) | json }}</pre>
+                          <div class="json-toggle" (click)="row.jsonExpanded = !row.jsonExpanded">
+                            <span class="json-toggle-label">
+                              {{ row.jsonExpanded ? 'Show less' : 'Show more' }}
+                            </span>
+                            <i
+                              class="pi"
+                              [ngClass]="row.jsonExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"
+                            ></i>
+                          </div>
+                          @if (row.status && row.status !== 'Not null') {
+                            <span class="value-status-chip" [ngClass]="statusClass(row.status)">
+                              {{ row.status }}
+                            </span>
+                          }
+                        </div>
+                      }
                     </div>
-                </div>
-
-                <!-- FORMULA -->
-                <div *ngIf="itemType === 'formula' && itemValue" class="node-details-section">
-                    <div class="section-label">
-                        Formula
+                  }
+                  @if (row.description) {
+                    <div class="node-details-section">
+                      <div class="section-label">Field description</div>
+                      <div class="section-value">
+                        {{ row.description }}
+                      </div>
                     </div>
-                    <div class="section-value formula-value">
-                        <math-live
-                            [value]="itemValue"
-                            [readonly]="true">
-                        </math-live>
+                  }
+                  @if (row.schema) {
+                    <div class="node-details-section">
+                      <div class="section-label">Schema</div>
+                      <div class="section-value">
+                        {{ row.schema }}
+                      </div>
                     </div>
-                </div>
-
-                <!-- CONSTANT VALUE -->
-                <div
-                    *ngIf="itemType === 'constant' && itemValue !== null && itemValue !== undefined"
-                    class="node-details-section"
-                >
-                    <div class="section-label">Value</div>
-                    <div class="section-value">
-                        {{ itemValue }}
-                    </div>
-                </div>
-
-                <!-- TEXT NODE CONTENT -->
-                <div
-                    *ngIf="itemType === 'text' && itemValue"
-                    class="node-details-section"
-                >
-                    <div class="section-label">Text</div>
-                    <div class="section-value">
-                        {{ itemValue }}
-                    </div>
-                </div>
-
-                <!-- NODE DESCRIPTION -->
-                <div *ngIf="nodeDescription" class="node-details-section">
-                    <div class="section-label">
-                        {{ (itemType || 'node') | titlecase }} description
-                    </div>
-                    <div class="section-value">
-                        {{ nodeDescription }}
-                    </div>
-                </div>
-
-                <!-- SCHEMA NAME -->
-                <div *ngIf="nodeDocument" class="node-details-section">
-                    <div class="section-label">Schema</div>
-                    <div class="section-value">
-                        {{ nodeDocument }}
-                    </div>
-                </div>
-
-                <!-- PARENT SCHEMAS -->
-                <div *ngIf="parentDocuments?.length" class="node-details-section">
-                    <div class="section-label">Parent schemas</div>
-                    <ul class="section-list">
-                        <li *ngFor="let doc of parentDocuments">
+                  }
+                  @if (row.parents.length) {
+                    <div class="node-details-section">
+                      <div class="section-label">Parent schemas</div>
+                      <ul class="section-list">
+                        @for (doc of row.parents; track doc) {
+                          <li>
                             {{ doc }}
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- TECHNICAL DETAILS SECTION -->
-                <div *ngIf="fieldType || fieldPath" class="technical-section">
-                    <div class="technical-header" (click)="toggleTechnicalDetails()">
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                  @if (row.type || row.path) {
+                    <div class="technical-section">
+                      <div class="technical-header" (click)="row.technical = !row.technical">
                         <div class="technical-title">
-                            Technical details
+                          Technical details
                         </div>
                         <div class="technical-icon">
-                            <i
-                                class="pi"
-                                [ngClass]="showTechnicalDetails ? 'pi-chevron-up' : 'pi-chevron-down'"
-                            ></i>
+                          <i
+                            class="pi"
+                            [ngClass]="row.technical ? 'pi-chevron-up' : 'pi-chevron-down'"
+                          ></i>
                         </div>
-                    </div>
-
-                    <div *ngIf="showTechnicalDetails" class="technical-content">
-                        <!-- FIELD VALUE TYPE -->
-                        <div *ngIf="fieldType" class="node-details-section">
-                            <div class="section-label">Field value type</div>
-                            <div class="section-value">
-                                {{ fieldType }}
+                      </div>
+                      @if (row.technical) {
+                        <div class="technical-content">
+                          @if (row.type) {
+                            <div class="node-details-section">
+                              <div class="section-label">Field value type</div>
+                              <div class="section-value">
+                                {{ row.type }}
+                              </div>
                             </div>
-                        </div>
-
-                        <!-- FIELD PATH -->
-                        <div *ngIf="fieldPath" class="node-details-section">
-                            <div class="section-label">Field path</div>
-                            <div class="section-value">
-                                {{ fieldPath }}
+                          }
+                          @if (row.path) {
+                            <div class="node-details-section">
+                              <div class="section-label">Field path</div>
+                              <div class="section-value">
+                                {{ row.path }}
+                              </div>
                             </div>
+                          }
                         </div>
+                      }
                     </div>
+                  }
                 </div>
-
+              }
+              <!-- FORMULA -->
+              @if (itemType === 'formula' && itemValue) {
+                <div class="node-details-section">
+                  <div class="section-label">
+                    Formula
+                  </div>
+                  <div class="section-value formula-value">
+                    <math-live
+                      [value]="itemValue"
+                      [readonly]="true">
+                    </math-live>
+                  </div>
+                </div>
+              }
+              <!-- CONSTANT VALUE -->
+              @if (itemType === 'constant' && itemValue !== null && itemValue !== undefined) {
+                <div
+                  class="node-details-section"
+                  >
+                  <div class="section-label">Value</div>
+                  <div class="section-value">
+                    {{ itemValue }}
+                  </div>
+                </div>
+              }
+              <!-- TEXT NODE CONTENT -->
+              @if (itemType === 'text' && itemValue) {
+                <div
+                  class="node-details-section"
+                  >
+                  <div class="section-label">Text</div>
+                  <div class="section-value">
+                    {{ itemValue }}
+                  </div>
+                </div>
+              }
+              <!-- NODE DESCRIPTION -->
+              @if (nodeDescription) {
+                <div class="node-details-section">
+                  <div class="section-label">
+                    {{ (itemType || 'node') | titlecase }} description
+                  </div>
+                  <div class="section-value">
+                    {{ nodeDescription }}
+                  </div>
+                </div>
+              }
             </div>
+          }
         </div>
-
+      }
     </div>
-</div>
+  </div>
+}

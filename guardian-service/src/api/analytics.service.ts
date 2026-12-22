@@ -22,24 +22,20 @@ import {
     SchemaLoader,
     IAnyPolicy
 } from '../analytics/index.js';
-import {
-    DatabaseServer,
-    IAuthUser,
-    MessageError,
-    MessageResponse,
-    Policy,
-    VpDocument as VpDocumentCollection,
-    VcDocument as VcDocumentCollection,
-    Workers,
-    PinoLogger,
-    VpDocument,
-    getVCField
-} from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { Policy } from '@guardian/common/entity/policy';
+import { VpDocument as VpDocumentCollection, VpDocument } from '@guardian/common/entity/vp-document';
+import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { Workers } from '@guardian/common/helpers/workers';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { getVCField, containsRegex } from '@guardian/common/helpers/utils';
 import { ApiResponse } from '../api/helpers/api-response.js';
 import { IOwner, MessageAPI, PolicyStatus, UserRole, WorkerTaskType } from '@guardian/interfaces';
 import { Controller, Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import process from 'process';
+import process from 'node:process';
 
 interface ISearchResult {
     type: string,
@@ -110,10 +106,7 @@ async function localSearch(
         const keywords = options.text.split(' ');
         for (const keyword of keywords) {
             filter.$and.push({
-                'name': {
-                    $regex: `.*${keyword.trim()}.*`,
-                    $options: 'si',
-                },
+                'name': containsRegex(keyword.trim(), 'si'),
             });
         }
     }
@@ -129,12 +122,12 @@ async function localSearch(
     }
     if (options.toolName) {
         filter.$and.push({
-            ['tools.name']: { $regex: `.*${options.toolName.trim()}.*`, $options: 'i' }
+            ['tools.name']: containsRegex(options.toolName.trim())
         });
     }
     if (options.toolVersion) {
         filter.$and.push({
-            ['tools.version']: { $regex: `.*${options.toolVersion.trim()}.*`, $options: 'i' }
+            ['tools.version']: containsRegex(options.toolVersion.trim())
         });
     }
 

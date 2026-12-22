@@ -23,7 +23,7 @@ import { OverviewFormComponent, OverviewFormField } from '@components/overview-f
 import { ButtonModule } from 'primeng/button';
 import { FormulasTree } from '../../../models/formula-tree';
 import { ProjectLocationsComponent } from '@components/project-locations/project-locations.component';
-import { bytesToUtf8, decryptWithKeyDerivedFromString } from '@meeco/cryppo';
+import { bytesToUtf8, decryptWithKeyDerivedFromString } from '@utils/cryppo';
 import { DialogService } from 'primeng/dynamicdialog';
 import { VCFullscreenDialog } from '../../../dialogs/vc-fullscreen-dialog/vc-fullscreen-dialog.component';
 import { InputTextModule } from 'primeng/inputtext';
@@ -549,6 +549,7 @@ export class VcDocumentDetailsComponent extends BaseDetailsComponent {
                 title: this.schema?.name,
                 schema: this.schema,
                 credentialSubject: this.getDocumentSubject(),
+                analytics: this.analytics,
                 formulasResults: this.formulasResults,
                 targetId: this.id,
                 discussionId: discussion.consensusTimestamp,
@@ -674,8 +675,24 @@ export class VcDocumentDetailsComponent extends BaseDetailsComponent {
     }
 
     private createMapPoints(
-        item: { type: string; coordinates: any[] },
+        item: { type: string; coordinates?: any[]; features?: any[]; geometry?: any },
     ) {
+        if (!item) {
+            return;
+        }
+        if (item.type === 'FeatureCollection') {
+            for (const feature of item.features || []) {
+                this.createMapPoints(feature);
+            }
+            return;
+        }
+        if (item.type === 'Feature') {
+            this.createMapPoints(item.geometry);
+            return;
+        }
+        if (!item.coordinates) {
+            return;
+        }
         switch (item.type) {
             case 'Point': {
                 this.mapPoints.push({
