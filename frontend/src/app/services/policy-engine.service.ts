@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
     MigrationConfig,
@@ -9,7 +9,7 @@ import {
     PolicyToolMetadata
 } from '@guardian/interfaces';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { headersV2 } from '../constants';
+import { headersV2, SILENT_HTTP_ERRORS } from '../constants';
 import { API_BASE_URL } from './api';
 
 /**
@@ -52,15 +52,16 @@ export class PolicyEngineService {
     public page(
         pageIndex?: number,
         pageSize?: number,
-        type?: string
+        type?: string,
+        status?: string[]
     ): Observable<HttpResponse<any[]>> {
         const filters: any = {};
-        const header: any = { observe: 'response' };
+        const header: any = { observe: 'response', headers: headersV2 };
         if (type) {
             filters.type = type;
         }
-        if (Number.isInteger(pageIndex) && Number.isInteger(pageSize)) {
-            header.headers = headersV2;
+        if (status?.length) {
+            filters.status = status.join(',');
         }
         header.params = PolicyEngineService.getOptions(filters, pageIndex, pageSize);
         return this.http.get<any[]>(`${this.url}`, header) as any;
@@ -117,6 +118,13 @@ export class PolicyEngineService {
         return this.http.put<{ taskId: string, expectation: number }>(`${this.url}/push/${policyId}/publish`, options);
     }
 
+    public pushDryRun(
+        policyId: string,
+        options: { enableMock: boolean }
+    ): Observable<{ taskId: string, expectation: number }> {
+        return this.http.put<{ taskId: string, expectation: number }>(`${this.url}/push/${policyId}/dry-run`, options);
+    }
+
     public pushDelete(policyId: string): Observable<{ taskId: string, expectation: number }> {
         return this.http.delete<{ taskId: string, expectation: number }>(`${this.url}/push/${policyId}`);
     }
@@ -139,11 +147,14 @@ export class PolicyEngineService {
         return this.http.get<any>(`${this.url}/${policyId}/blocks`, { params });
     }
 
-    public getBlockData<T>(blockId: string, policyId: string, savepointIds?: string[] | null): Observable<T> {
+    public getBlockData<T>(blockId: string, policyId: string, savepointIds?: string[] | null, query?: { [name: string]: string | number | boolean }): Observable<T> {
         let params = new HttpParams();
 
         if (savepointIds) {
             params = params.set('savepointIds', JSON.stringify(savepointIds));
+        }
+        for (const name of Object.keys(query || {})) {
+            params = params.set(name, String(query![name]));
         }
 
         return this.http.get<T>(`${this.url}/${policyId}/blocks/${blockId}`, { params });
@@ -298,8 +309,22 @@ export class PolicyEngineService {
         return this.http.get<any>(`${this.url}/blocks/about`);
     }
 
+    /**
+     * Sends the request of a data source as it is edited, through the server (Try it). The editor shows every
+     * problem next to the request, so the global error toast is off.
+     */
+    public tryDataSource(policyId: string, body: any): Observable<any> {
+        return this.http.post<any>(`${this.url}/${policyId}/data-sources/try`, body, {
+            context: new HttpContext().set(SILENT_HTTP_ERRORS, true)
+        });
+    }
+
     public getPolicyDocumentation(policyId: string): Observable<any[]> {
         return this.http.get<any[]>(`${this.url}/${policyId}/about`);
+    }
+
+    public updatePolicyDocumentation(policyId: string, entries: any[]): Observable<any> {
+        return this.http.put<any>(`${this.url}/${policyId}/documentation`, { entries });
     }
 
     public getVirtualUsers(policyId: string, savepointIds: string[] | null): Observable<any[]> {
@@ -658,10 +683,10 @@ export class PolicyEngineService {
         return params;
     }
 
-    public sendData(url: string, data: any, token: string): Observable<any> {
+    public sendData(url: string, data: any): Observable<any> {
+        // The Guardian token is added by AuthInterceptor, and only for a Guardian API URL.
         return this.http.post<string>(url, data, {
             headers: {
-                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
         });

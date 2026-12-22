@@ -1,6 +1,9 @@
-import { DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
-import { IAuthUser, PinoLogger, RunFunctionAsync, SchemaImportExport } from '@guardian/common';
-import { ApiAcceptedResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { canReadSchema, DocumentGenerator, ISchema, Permissions, Schema, SchemaCategory, SchemaEntity, SchemaHelper, SchemaReferenceFinding, SchemaReferenceValidationRequest, SchemaStatus, StatusType, TaskAction } from '@guardian/interfaces';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { SchemaImportExport } from '@guardian/common/import-export/schema';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { ApiAcceptedResponse, ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiExtraModels, ApiForbiddenResponse, ApiGatewayTimeoutResponse, ApiHeader, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { Body, Controller, Delete, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Query, Req, Response, Version } from '@nestjs/common';
 import { Auth, AuthUser } from '#auth';
 import { Client, ClientProxy, Transport } from '@nestjs/microservices';
@@ -24,9 +27,9 @@ import { Examples,
     VersionSchemaDTO,
     ForbiddenErrorDTO
 } from '#middlewares';
-import { CACHE, PREFIXES, SCHEMA_REQUIRED_PROPS } from '#constants';
-import { CacheService, EntityOwner, getCacheKey, Guardians, InternalException, ONLY_SR, SchemaUtils, ServiceError, TaskManager, UseCache, FilenameSanitizer } from '#helpers';
-import process from 'process';
+import { CACHE, CACHE_PREFIXES, CACHE_TAG_PREFIXES, SCHEMA_REQUIRED_PROPS } from '#constants';
+import { CacheService, EntityOwner, Guardians, InternalException, ONLY_SR, SchemaUtils, ServiceError, TaskManager, UseCache, FilenameSanitizer } from '#helpers';
+import process from 'node:process';
 
 @Controller('schema')
 @ApiTags('schema')
@@ -79,13 +82,7 @@ export class SingleSchemaApi {
             const guardians = new Guardians();
             const owner = new EntityOwner(user);
             const schema = await guardians.getSchemaById(user, schemaId);
-            if (!schema) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (schema.system && !schema.active && schema.owner !== user.username && schema.owner !== owner.creator) {
-                throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
-            }
-            if (!schema.system && schema.status !== SchemaStatus.PUBLISHED && schema.owner !== owner.owner) {
+            if (!schema || !canReadSchema(schema, owner)) {
                 throw new HttpException(`Schema not found.`, HttpStatus.NOT_FOUND);
             }
             SchemaHelper.updatePermission([schema], owner);
@@ -366,6 +363,147 @@ export class SchemaApi {
     })
     client: ClientProxy;
 
+    @Post('/validate-references')
+    @Auth(
+        Permissions.SCHEMAS_SCHEMA_READ,
+        Permissions.SCHEMAS_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SCHEMA_UPDATE,
+        Permissions.SCHEMAS_SCHEMA_REVIEW,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_READ,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+        Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE,
+        Permissions.POLICIES_POLICY_UPDATE,
+        Permissions.POLICIES_POLICY_REVIEW,
+        Permissions.TOOLS_TOOL_UPDATE,
+        Permissions.TOOLS_TOOL_REVIEW
+    )
+    @ApiOperation({ summary: 'Check conditions and Repeatable Links for stale schema references.' })
+    @ApiBody({
+        schema: {
+            oneOf: [
+                {
+                    type: 'object', required: ['schemas'],
+                    properties: {
+                        schemas: {
+                            type: 'array', minItems: 1,
+                            items: {
+                                type: 'object', required: ['document'],
+                                description: 'A schema without id needs iri or document.$id.',
+                                properties: {
+                                    id: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' },
+                                    iri: { type: 'string' },
+                                    name: { type: 'string' },
+                                    document: { type: 'object' }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    type: 'object', required: ['schemaId'],
+                    properties: { schemaId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                },
+                {
+                    type: 'object', required: ['policyId'],
+                    properties: { policyId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                },
+                {
+                    type: 'object', required: ['toolId'],
+                    properties: { toolId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }
+                }
+            ]
+        }
+    })
+    @ApiOkResponse({
+        description: 'The check succeeded. Warnings, if any, are returned in the warnings array.',
+        schema: {
+            type: 'object', required: ['warnings'],
+            properties: {
+                warnings: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        required: ['level', 'parentName', 'rule', 'ruleText', 'path', 'reason', 'message', 'identity', 'relatedIris'],
+                        properties: {
+                            level: { type: 'string', enum: ['warning'] },
+                            parentIri: { type: 'string' },
+                            parentName: { type: 'string' },
+                            rule: { type: 'string', enum: ['condition', 'link'] },
+                            ruleText: { type: 'string' },
+                            path: { type: 'array', items: { type: 'string' } },
+                            reason: { type: 'string' },
+                            message: { type: 'string' },
+                            identity: { type: 'string' },
+                            relatedIris: { type: 'array', items: { type: 'string' } }
+                        }
+                    }
+                }
+            }
+        }
+    })
+    @ApiBadRequestResponse({ description: 'The request does not match any of the request shapes.' })
+    @ApiForbiddenResponse({ description: 'The user has no permission for this kind of check.' })
+    @ApiGatewayTimeoutResponse({ description: 'The check did not answer in time. Nothing was checked; the action can continue.' })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { code: 500, message: 'Error message' }
+    })
+    @HttpCode(HttpStatus.OK)
+    async validateReferences(
+        @AuthUser() user: IAuthUser,
+        @Body() request: SchemaReferenceValidationRequest
+    ): Promise<{ warnings: SchemaReferenceFinding[] }> {
+        if (!request || typeof request !== 'object'
+            || ['schemas', 'schemaId', 'policyId', 'toolId'].filter(key => Object.hasOwn(request, key)).length !== 1) {
+            throw new HttpException('Provide a schema batch, schema id, policy id or tool id.', HttpStatus.BAD_REQUEST);
+        }
+        const validId = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id);
+        const valid = 'schemas' in request
+            ? Array.isArray(request.schemas) && request.schemas.length > 0
+                && request.schemas.every(schema => schema && typeof schema.document === 'object'
+                    && schema.document && !Array.isArray(schema.document)
+                    && (schema.id !== undefined ? validId(schema.id)
+                        : !!schema.iri || typeof schema.document.$id === 'string' && !!schema.document.$id)
+                    && (schema.iri === undefined || typeof schema.iri === 'string')
+                    && (schema.name === undefined || typeof schema.name === 'string'))
+            : 'schemaId' in request
+                ? validId(request.schemaId)
+                : 'policyId' in request ? validId(request.policyId) : validId(request.toolId);
+        if (!valid) {
+            throw new HttpException('Invalid reference validation input.', HttpStatus.BAD_REQUEST);
+        }
+        const regular = [Permissions.SCHEMAS_SCHEMA_READ, Permissions.SCHEMAS_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SCHEMA_UPDATE, Permissions.SCHEMAS_SCHEMA_REVIEW]
+            .some(permission => user.permissions.includes(permission));
+        const system = [Permissions.SCHEMAS_SYSTEM_SCHEMA_READ, Permissions.SCHEMAS_SYSTEM_SCHEMA_CREATE,
+            Permissions.SCHEMAS_SYSTEM_SCHEMA_UPDATE]
+            .some(permission => user.permissions.includes(permission));
+        const allowed = 'policyId' in request
+            ? [Permissions.POLICIES_POLICY_UPDATE, Permissions.POLICIES_POLICY_REVIEW]
+                .some(permission => user.permissions.includes(permission))
+            : 'toolId' in request
+                ? [Permissions.TOOLS_TOOL_UPDATE, Permissions.TOOLS_TOOL_REVIEW]
+                    .some(permission => user.permissions.includes(permission))
+                : regular || system;
+        if (!allowed) {
+            throw new HttpException('Insufficient permissions to validate references.', HttpStatus.FORBIDDEN);
+        }
+        const category = 'schemaId' in request || 'policyId' in request || 'toolId' in request || regular === system
+            ? undefined : system ? 'system' : 'regular';
+        let findings: SchemaReferenceFinding[];
+        try {
+            findings = await new Guardians().validateSchemaReferences(request, new EntityOwner(user), category);
+        } catch (error) {
+            if (error?.code === 'REQUEST_TIMEOUT') {
+                await this.logger.warn(error.message, ['API_GATEWAY'], user.id);
+                throw new HttpException('The schema reference check did not answer in time.', HttpStatus.GATEWAY_TIMEOUT);
+            }
+            await InternalException(error, this.logger, user.id);
+        }
+        return { warnings: findings };
+    }
+
     /**
      * 'Return a list of all schemas.
      */
@@ -430,6 +568,13 @@ export class SchemaApi {
         example: Examples.DB_ID_3
     })
     @ApiQuery({
+        name: 'templateId',
+        type: String,
+        description: 'Schema template id',
+        required: false,
+        example: Examples.DB_ID
+    })
+    @ApiQuery({
         name: 'topicId',
         type: String,
         description: 'Topic id',
@@ -465,9 +610,10 @@ export class SchemaApi {
     })
     @ApiExtraModels(SchemaDTO, InternalServerErrorDTO)
     @HttpCode(HttpStatus.OK)
-    @UseCache()
+    @UseCache({ isFastify: true })
     async getSchemasPage(
         @AuthUser() user: IAuthUser,
+        @Req() req,
         @Response() res: any,
         @Query('pageIndex') pageIndex?: number,
         @Query('pageSize') pageSize?: number,
@@ -475,6 +621,7 @@ export class SchemaApi {
         @Query('policyId') policyId?: string,
         @Query('moduleId') moduleId?: string,
         @Query('toolId') toolId?: string,
+        @Query('templateId') templateId?: string,
         @Query('topicId') topicId?: string
     ): Promise<SchemaDTO[]> {
         try {
@@ -500,9 +647,14 @@ export class SchemaApi {
             if (toolId) {
                 options.toolId = toolId;
             }
+            if (templateId) {
+                options.templateId = templateId;
+            }
             const { items, count } = await guardians.getSchemasByOwner(options, owner);
             SchemaHelper.updatePermission(items, owner);
-            return res.header('X-Total-Count', count).send(SchemaUtils.toOld(items));
+            const result = SchemaUtils.toOld(items);
+            req.locals = result;
+            return res.header('X-Total-Count', count).send(result);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }
@@ -568,6 +720,13 @@ export class SchemaApi {
         example: Examples.DB_ID
     })
     @ApiQuery({
+        name: 'templateId',
+        type: String,
+        description: 'Schema template id',
+        required: false,
+        example: Examples.DB_ID
+    })
+    @ApiQuery({
         name: 'topicId',
         type: String,
         description: 'Topic id. Use `not-binded` to return policy schemas not bound to any policy topic.',
@@ -628,9 +787,12 @@ export class SchemaApi {
         @Query('policyId') policyId: string,
         @Query('moduleId') moduleId: string,
         @Query('toolId') toolId: string,
+        @Query('templateId') templateId: string,
         @Query('topicId') topicId: string,
         @Query('search') search: string,
         @Query('searchOptions') searchOptions: string[] | string,
+        @Query('templateSchemasOnly') templateSchemasOnly: string,
+        @Query('unusedInPolicyOnly') unusedInPolicyOnly: string,
         @Response() res: any
     ): Promise<SchemaDTO[]> {
         try {
@@ -656,6 +818,9 @@ export class SchemaApi {
             if (toolId) {
                 options.toolId = toolId;
             }
+            if (templateId) {
+                options.templateId = templateId;
+            }
             if (search) {
                 options.search = search;
             }
@@ -665,6 +830,12 @@ export class SchemaApi {
                 } else if (typeof searchOptions === 'string') {
                     options.searchOptions = searchOptions.split(',');
                 }
+            }
+            if (templateSchemasOnly === 'true') {
+                options.templateSchemasOnly = true;
+            }
+            if (unusedInPolicyOnly === 'true') {
+                options.unusedInPolicyOnly = true;
             }
             options.fields = Object.values(SCHEMA_REQUIRED_PROPS)
 
@@ -752,9 +923,10 @@ export class SchemaApi {
     })
     @ApiExtraModels(SchemaDTO, InternalServerErrorDTO)
     @HttpCode(HttpStatus.OK)
-    @UseCache()
+    @UseCache({ isFastify: true })
     async getSchemasPageByTopicId(
         @AuthUser() user: IAuthUser,
+        @Req() req,
         @Response() res: any,
         @Param('topicId') topicId: string,
         @Query('pageIndex') pageIndex?: number,
@@ -777,7 +949,9 @@ export class SchemaApi {
             }
             const { items, count } = await guardians.getSchemasByOwner(options, owner);
             SchemaHelper.updatePermission(items, owner);
-            return res.header('X-Total-Count', count).send(SchemaUtils.toOld(items));
+            const result = SchemaUtils.toOld(items);
+            req.locals = result;
+            return res.header('X-Total-Count', count).send(result);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }
@@ -980,11 +1154,12 @@ export class SchemaApi {
         Permissions.POLICIES_POLICY_UPDATE,
         Permissions.MODULES_MODULE_UPDATE,
         Permissions.TOOLS_TOOL_UPDATE,
+        Permissions.TEMPLATES_TEMPLATE_UPDATE,
         // UserRole.STANDARD_REGISTRY,
     )
     @ApiOperation({
         summary: 'Returns schemas for the selected topic and related tool topics.',
-        description: 'Returns schemas for the specified policy or tool topic, including related tool schemas discovered from that parent entity.' + ONLY_SR,
+        description: 'Returns schemas for the specified policy, tool, or template topic. Policy topics include related tool schemas discovered from that parent entity.' + ONLY_SR,
     })
     @ApiQuery({
         name: 'topicId',
@@ -995,8 +1170,8 @@ export class SchemaApi {
     })
     @ApiQuery({
         name: 'category',
-        enum: [SchemaCategory.POLICY, SchemaCategory.TOOL],
-        description: 'Determines which parent entity type is used to resolve related tool topics. Does not directly filter the returned schemas by category. Supported values: POLICY, TOOL.',
+        enum: [SchemaCategory.POLICY, SchemaCategory.TOOL, SchemaCategory.TEMPLATE],
+        description: 'Determines which parent entity type is used to resolve related schemas. Supported values: POLICY, TOOL, TEMPLATE.',
         required: false,
         example: SchemaCategory.POLICY
     })
@@ -1055,6 +1230,7 @@ export class SchemaApi {
         Permissions.POLICIES_POLICY_UPDATE,
         Permissions.MODULES_MODULE_UPDATE,
         Permissions.TOOLS_TOOL_UPDATE,
+        Permissions.TEMPLATES_TEMPLATE_UPDATE,
         // UserRole.STANDARD_REGISTRY,
     )
     @ApiOperation({
@@ -1070,8 +1246,8 @@ export class SchemaApi {
     })
     @ApiQuery({
         name: 'category',
-        enum: [SchemaCategory.POLICY, SchemaCategory.TOOL],
-        description: 'Determines which parent entity type is used to resolve related tool topics. Does not directly filter the returned schemas by category. Supported values: POLICY, TOOL.',
+        enum: [SchemaCategory.POLICY, SchemaCategory.TOOL, SchemaCategory.TEMPLATE],
+        description: 'Determines which parent entity type is used to resolve related schemas. Supported values: POLICY, TOOL, TEMPLATE.',
         required: false,
         example: SchemaCategory.POLICY
     })
@@ -1194,19 +1370,21 @@ export class SchemaApi {
     ): Promise<SchemaDTO[]> {
         try {
             SchemaUtils.fromOld(newSchema);
+            SchemaUtils.rejectSystemCategory(newSchema);
             const guardians = new Guardians();
             const owner = new EntityOwner(user);
             newSchema.topicId = topicId;
             newSchema.category = newSchema.category || SchemaCategory.POLICY;
+            if (newSchema.category === SchemaCategory.TEMPLATE && !newSchema.templateId) {
+                throw new HttpException('Schema template id is required.', HttpStatus.UNPROCESSABLE_ENTITY);
+            }
             SchemaHelper.checkSchemaKey(newSchema);
 
             SchemaHelper.updateOwner(newSchema, owner);
             const schemas = await guardians.createSchema(newSchema, owner);
             SchemaHelper.updatePermission(schemas, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return SchemaUtils.toOld(schemas);
         } catch (error) {
@@ -1267,14 +1445,11 @@ export class SchemaApi {
             const { iri, topicId, name, copyNested } = body;
             taskManager.addStatus(task.taskId, 'Check schema version', StatusType.PROCESSING);
             await guardians.copySchemaAsync(iri, topicId, name, owner, task, copyNested);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: error.message });
         });
-
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
         return task;
     }
@@ -1332,6 +1507,7 @@ export class SchemaApi {
         @Body() newSchema: SchemaDTO,
         @Req() req
     ): Promise<TaskDTO> {
+        SchemaUtils.rejectSystemCategory(newSchema);
         const owner = new EntityOwner(user);
         const guardians = new Guardians();
         const taskManager = new TaskManager();
@@ -1341,18 +1517,18 @@ export class SchemaApi {
             taskManager.addStatus(task.taskId, 'Check schema version', StatusType.PROCESSING);
             newSchema.topicId = topicId;
             newSchema.category = newSchema.category || SchemaCategory.POLICY;
+            if (newSchema.category === SchemaCategory.TEMPLATE && !newSchema.templateId) {
+                throw new HttpException('Schema template id is required.', HttpStatus.UNPROCESSABLE_ENTITY);
+            }
             SchemaHelper.checkSchemaKey(newSchema);
             SchemaHelper.updateOwner(newSchema, owner);
 
             await guardians.createSchemaAsync(newSchema, owner, task);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: error.message });
         });
-
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
         return task;
     }
@@ -1450,9 +1626,7 @@ export class SchemaApi {
             const schemas = await guardians.updateSchema(newSchema, owner);
             SchemaHelper.updatePermission(schemas, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return SchemaUtils.toOld(schemas);
         } catch (error) {
@@ -1533,7 +1707,7 @@ export class SchemaApi {
         if (!schema) {
             throw new HttpException('Schema not found.', HttpStatus.NOT_FOUND)
         }
-        const permissionError = SchemaUtils.checkPermission(schema, owner, SchemaCategory.POLICY);
+        const permissionError = SchemaUtils.checkDeletePermission(schema, owner);
         if (permissionError) {
             throw new HttpException(permissionError, HttpStatus.FORBIDDEN)
         }
@@ -1547,15 +1721,21 @@ export class SchemaApi {
         try {
             const taskManager = new TaskManager();
             const task = taskManager.start(TaskAction.DELETE_SCHEMAS, user.id);
+
+            // The deletion itself runs asynchronously in guardian-service, so the
+            // cache can only be invalidated once the task reports completion -
+            // invalidating right after the RPC ack would leave the listing cache
+            // free to be re-populated with the pre-deletion state.
+            taskManager.registerCallback(task, async () => {
+                await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
+            });
+
             RunFunctionAsync<ServiceError>(async () => {
                 await guardians.deleteSchema(schemaId, owner, task, String(includeChildren).toLowerCase() === 'true');
             }, async (error) => {
                 await this.logger.error(error, ['API_GATEWAY'], user.id);
                 taskManager.addError(task.taskId, { code: error.code || 500, message: error.message });
             });
-
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
             return task;
         } catch (error) {
@@ -1685,9 +1865,7 @@ export class SchemaApi {
             }, owner);
             SchemaHelper.updatePermission(items, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return res.header('X-Total-Count', count).send(SchemaUtils.toOld(items));
         } catch (error) {
@@ -1785,14 +1963,11 @@ export class SchemaApi {
                 return;
             }
             await guardians.publishSchemaAsync(schemaId, version, owner, task);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: error.message });
         });
-
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
         return task;
     }
@@ -2030,7 +2205,7 @@ export class SchemaApi {
     })
     @ApiExtraModels(SchemaDTO, SchemaImportDuplicatesRequestDTO, InternalServerErrorDTO)
     @HttpCode(HttpStatus.OK)
-    async checkForDublicates(
+    async checkForDuplicates(
         @AuthUser() user: IAuthUser,
         @Body() body: SchemaImportDuplicatesRequestDTO,
     ) {
@@ -2038,7 +2213,7 @@ export class SchemaApi {
             const guardians = new Guardians();
             const owner = new EntityOwner(user);
 
-            return await guardians.getSchemasDublicates(body.schemaNames, owner, body.policyId);
+            return await guardians.getSchemasDuplicates(body.schemaNames, owner, body.policyId, body.schemas);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }
@@ -2129,9 +2304,7 @@ export class SchemaApi {
             }, owner);
             SchemaHelper.updatePermission(items, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return res.status(201).header('X-Total-Count', count).send(SchemaUtils.toOld(items));
         } catch (error) {
@@ -2217,14 +2390,11 @@ export class SchemaApi {
             const guardians = new Guardians();
             const schemasIds = (schemas || '').split(',');
             await guardians.importSchemasByMessagesAsync([messageId], owner, topicId, task, schemasIds);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: error.message });
         });
-
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
         return task;
     }
@@ -2311,9 +2481,7 @@ export class SchemaApi {
             }, owner);
             SchemaHelper.updatePermission(items, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return res.status(201).header('X-Total-Count', count).send(SchemaUtils.toOld(items));
         } catch (error) {
@@ -2396,14 +2564,11 @@ export class SchemaApi {
             const guardians = new Guardians();
             const schemasIds = (schemas || '').split(',');
             await guardians.importSchemasByFileAsync(files, owner, topicId, task, schemasIds);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: error.message });
         });
-
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
         return task;
     }
@@ -2646,9 +2811,7 @@ export class SchemaApi {
             SchemaHelper.updateOwner(newSchema, owner);
             const schema = await guardians.createSystemSchema(newSchema, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return SchemaUtils.toOld(schema);
         } catch (error) {
@@ -2720,9 +2883,10 @@ export class SchemaApi {
     })
     @ApiExtraModels(SchemaDTO, InternalServerErrorDTO)
     @HttpCode(HttpStatus.OK)
-    @UseCache()
+    @UseCache({ isFastify: true })
     async getSystemSchema(
         @AuthUser() user: IAuthUser,
+        @Req() req,
         @Response() res: any,
         @Param('username') username: string,
         @Query('pageIndex') pageIndex?: number,
@@ -2733,7 +2897,9 @@ export class SchemaApi {
             const owner = new EntityOwner(user);
             const { items, count } = await guardians.getSystemSchemas(user, pageIndex, pageSize);
             items.forEach((s) => { s.readonly = s.readonly || s.owner !== owner.owner });
-            return res.header('X-Total-Count', count).send(SchemaUtils.toOld(items));
+            const result = SchemaUtils.toOld(items);
+            req.locals = result;
+            return res.header('X-Total-Count', count).send(result);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }
@@ -2910,13 +3076,11 @@ export class SchemaApi {
             const task = taskManager.start(TaskAction.DELETE_SCHEMAS, user.id);
             RunFunctionAsync<ServiceError>(async () => {
                 await guardians.deleteSchema(schemaId, owner, task);
+                await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
             }, async (error) => {
                 await this.logger.error(error, ['API_GATEWAY'], user.id);
                 taskManager.addError(task.taskId, { code: error.code || 500, message: error.message });
             });
-
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
             return task;
         } catch (error) {
@@ -3029,9 +3193,7 @@ export class SchemaApi {
             const schemas = await guardians.updateSchema(newSchema, owner);
             SchemaHelper.updatePermission(schemas, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return SchemaUtils.toOld(schemas);
         } catch (error) {
@@ -3106,9 +3268,7 @@ export class SchemaApi {
             const owner = new EntityOwner(user);
             await guardians.activeSchema(schemaId, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return null;
         } catch (error) {
@@ -3307,9 +3467,7 @@ export class SchemaApi {
             }, owner);
             SchemaHelper.updatePermission(items, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return res.status(201).header('X-Total-Count', count).send(SchemaUtils.toOld(items));
         } catch (error) {
@@ -3394,14 +3552,11 @@ export class SchemaApi {
             const owner = new EntityOwner(user);
             const schemasIds = (schemas || '').split(',');
             await guardians.importSchemasByXlsxAsync(owner, topicId, file, task, schemasIds);
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
             taskManager.addError(task.taskId, { code: 500, message: 'Unknown error: ' + error.message });
         });
-        const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-        await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
-
         return res.status(202).send(task);
     }
 
@@ -3567,9 +3722,7 @@ export class SchemaApi {
         try {
             await guardians.deleteSchemasByTopic(topicId, owner);
 
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS);
 
             return true;
         } catch (error) {
@@ -3577,6 +3730,118 @@ export class SchemaApi {
         }
 
         return false;
+    }
+
+    /**
+     * Preview an IWA v1 -> v3 upgrade for a draft schema
+     */
+    @Get('/:schemaId/iwa-upgrade/preview')
+    @Auth(
+        Permissions.SCHEMAS_SCHEMA_READ
+    )
+    @ApiOperation({
+        summary: 'Previews remapping a draft schema from IWA v1 to v3.',
+        description: 'Reports, per field, which IWA property paths would stay the same, which would be renamed, and which v3 removed. Does not modify the schema.',
+    })
+    @ApiParam({
+        name: 'schemaId',
+        type: String,
+        description: 'Schema Id',
+        required: true,
+        example: Examples.DB_ID
+    })
+    @ApiOkResponse({ description: 'Per-field remap report.' })
+    @ApiNotFoundResponse({
+        description: 'Schema not found.',
+        type: NotFoundErrorDTO,
+        example: { statusCode: 404, message: 'Schema is not found' }
+    })
+    @ApiUnprocessableEntityResponse({
+        description: 'Schema is published, or already on IWA v3.',
+        type: UnprocessableEntityErrorDTO,
+        example: { statusCode: 422, message: 'Schema is already on IWA v3' }
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { code: 500, message: 'Error message' }
+    })
+    @ApiExtraModels(NotFoundErrorDTO, UnprocessableEntityErrorDTO, InternalServerErrorDTO)
+    @HttpCode(HttpStatus.OK)
+    async getSchemaIwaUpgradePreview(
+        @AuthUser() user: IAuthUser,
+        @Param('schemaId') schemaId: string,
+    ): Promise<any> {
+        try {
+            const guardians = new Guardians();
+            const owner = new EntityOwner(user);
+            return await guardians.getSchemaIwaUpgradePreview(schemaId, owner);
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+    }
+
+    /**
+     * Remap a draft schema's field properties from IWA v1 to v3
+     */
+    @Post('/:schemaId/iwa-upgrade')
+    @Auth(
+        Permissions.SCHEMAS_SCHEMA_UPDATE
+    )
+    @ApiOperation({
+        summary: 'Remaps a draft schema from IWA v1 to v3.',
+        description: 'Rewrites every field property to its IWA v3 equivalent and tags the schema as v3. Properties v3 removed are cleared and reported. Draft schemas only — a published schema must get a new version first.',
+    })
+    @ApiParam({
+        name: 'schemaId',
+        type: String,
+        description: 'Schema Id',
+        required: true,
+        example: Examples.DB_ID
+    })
+    @ApiOkResponse({ description: 'Remap report and the updated schema.' })
+    @ApiNotFoundResponse({
+        description: 'Schema not found.',
+        type: NotFoundErrorDTO,
+        example: { statusCode: 404, message: 'Schema is not found' }
+    })
+    @ApiUnprocessableEntityResponse({
+        description: 'Schema is published, or already on IWA v3.',
+        type: UnprocessableEntityErrorDTO,
+        example: { statusCode: 422, message: 'Only a draft schema can be upgraded. Create a new version first.' }
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { code: 500, message: 'Error message' }
+    })
+    @ApiExtraModels(NotFoundErrorDTO, UnprocessableEntityErrorDTO, InternalServerErrorDTO)
+    @HttpCode(HttpStatus.OK)
+    async upgradeSchemaToIwaV3(
+        @AuthUser() user: IAuthUser,
+        @Param('schemaId') schemaId: string,
+        @Req() req,
+    ): Promise<any> {
+        try {
+            const guardians = new Guardians();
+            const owner = new EntityOwner(user);
+            const result = await guardians.upgradeSchemaToIwaV3(schemaId, owner);
+
+            // The upgrade rewrites the schema document, so every cached read of
+            // it has to go. Without this the editor keeps serving the
+            // pre-upgrade document for up to CACHE.SHORT_TTL after upgrading.
+            // Derive the base path from the request so this holds whatever
+            // prefix the gateway is mounted under.
+            const basePath = req.url.split('?')[0].split('/schemas/')[0];
+            await this.cacheService.invalidateAllTagsByPrefixes([
+                `${CACHE_PREFIXES.TAG}${basePath}/schema/${schemaId}`,
+                `${CACHE_PREFIXES.TAG}${basePath}/schemas/`
+            ]);
+
+            return result;
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
     }
 
     /**
@@ -3718,7 +3983,7 @@ export class SchemaApi {
                 if (!schema) {
                     throw new HttpException('Schema not found.', HttpStatus.NOT_FOUND)
                 }
-                const error = SchemaUtils.checkPermission(schema, owner, SchemaCategory.POLICY);
+                const error = SchemaUtils.checkDeletePermission(schema, owner);
                 if (error) {
                     throw new HttpException(error, HttpStatus.FORBIDDEN)
                 }
@@ -3734,13 +3999,11 @@ export class SchemaApi {
             const task = taskManager.start(TaskAction.DELETE_SCHEMAS, user.id);
             RunFunctionAsync<ServiceError>(async () => {
                 await guardians.deleteSchemasByIds(schemaIds, owner, task, String(includeChildren).toLowerCase() === 'true');
+                await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.SCHEMAS).catch(() => null);
             }, async (error) => {
                 await this.logger.error(error, ['API_GATEWAY'], user.id);
                 taskManager.addError(task.taskId, { code: error.code || 500, message: error.message });
             });
-
-            const invalidedCacheKeys = [`${PREFIXES.SCHEMES}schema-with-sub-schemas`];
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
 
             return task;
         } catch (error) {

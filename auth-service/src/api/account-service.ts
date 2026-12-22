@@ -1,5 +1,11 @@
 import { User } from '../entity/user.js';
-import { DatabaseServer, MessageError, MessageResponse, NatsService, PinoLogger, ProviderAuthUser, Singleton, DataBaseHelper } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { containsRegex } from '@guardian/common/helpers/utils';
 import {
     AuthEvents,
     GenerateUUIDv4,
@@ -58,7 +64,8 @@ export class AccountService extends NatsService {
                     const userAccessTokenService = await UserAccessTokenService.New();
                     const decryptedToken = await userAccessTokenService.verifyAccessToken(token);
 
-                    if (Date.now() > decryptedToken.expireAt) {
+                    const { expireAt } = decryptedToken;
+                    if (typeof expireAt !== 'number' || !Number.isFinite(expireAt) || Date.now() > expireAt) {
                         throw new Error('Token expired');
                     }
 
@@ -322,35 +329,6 @@ export class AccountService extends NatsService {
                 }
             });
 
-        this.getMessages<IRegisterNewUserMessage, User>(AuthEvents.GENERATE_NEW_TOKEN_BASED_ON_USER_PROVIDER,
-            async (msg: ProviderAuthUser) => {
-                try {
-                    const { username, role, provider, providerId } = msg;
-                    let user = await UserUtils.getUser({ username, template: { $ne: true } }, UserProp.REQUIRED)
-                    if (!user) {
-                        user = await UserUtils.createNewUser({
-                            username,
-                            role,
-                            provider,
-                            providerId,
-                            walletToken: ''
-                        })
-                    }
-
-                    const userAccessTokenService = await UserAccessTokenService.New();
-                    const accessToken = userAccessTokenService.generateAccessToken(user, false);
-                    return new MessageResponse({
-                        username: user.username,
-                        did: user.did,
-                        role: user.role,
-                        accessToken
-                    })
-                } catch (error) {
-                    await logger.error(error, ['AUTH_SERVICE'], null);
-                    return new MessageError(error)
-                }
-            });
-
         this.getMessages<IGenerateTokenMessage, IGenerateTokenResponse>(AuthEvents.GENERATE_NEW_TOKEN,
             async (msg: { username: string, password: string, otp: string }) => {
                 try {
@@ -367,12 +345,7 @@ export class AccountService extends NatsService {
                                 }
                                 const userAccessTokenService = await UserAccessTokenService.New();
                                 const token = userAccessTokenService.generateRefreshToken(user);
-                                if (!Array.isArray(user.refreshToken)) {
-                                    user.refreshToken = [];
-                                }
-                                user.refreshToken.push(token.id);
-
-                                await new DatabaseServer().save(User, user);
+                                await UserUtils.addRefreshToken(user, token.id);
 
                                 const isStrongPassword = UserPassword.validatePassword(password);
 
@@ -455,7 +428,7 @@ export class AccountService extends NatsService {
                     template: { $ne: true }
                 });
                 if (user) {
-                    const accessToken = userAccessTokenService.generateAccessToken(user, true);
+                    const accessToken = userAccessTokenService.generateAccessToken(user);
                     return new MessageResponse({ accessToken });
                 } else {
                     return new MessageResponse({})
@@ -532,7 +505,7 @@ export class AccountService extends NatsService {
                             options['permissionsGroup.roleId'] = filters.role;
                         }
                         if (filters.username) {
-                            options.username = { $regex: '.*' + filters.username + '.*' };
+                            options.username = containsRegex(filters.username);
                         }
                         if (filters.did) {
                             options.did = filters.did;

@@ -1,8 +1,9 @@
 import { BlockCacheType, EventConfig, IPolicyEvent, PolicyOutputEventType } from './interfaces/index.js';
-import { DatabaseServer, Policy } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { Policy } from '@guardian/common/entity/policy';
 import { PolicyUser, UserCredentials } from './policy-user.js';
 import { ComponentsService } from './helpers/components-service.js';
-import { LocationType, PolicyAvailability, PolicyStatus } from '@guardian/interfaces';
+import { IBlockErrorData, LocationType, PolicyAvailability, PolicyStatus } from '@guardian/interfaces';
 import { IDebugContext } from './block-engine/block-result.js';
 import { RecordActionStep } from './record-action-step.js';
 
@@ -392,6 +393,11 @@ export interface IPolicyBlock {
      * After init callback
      */
     afterInit(): Promise<void>;
+
+    /**
+     * Links of the events this block emits
+     */
+    sourceLinks: { outputType: PolicyOutputEventType }[];
 
     /**
      * Add source link
@@ -850,7 +856,7 @@ export interface IPolicyValidatorBlock extends IPolicyBlock {
      * @param event
      * @returns error
      */
-    run(event: IPolicyEvent<any>): Promise<string>;
+    run(event: IPolicyEvent<any>): Promise<{ message: string; data?: IBlockErrorData } | null>;
 }
 
 /**
@@ -1023,6 +1029,11 @@ export interface IPolicyDBDocument<T> {
      * Draft ID
      */
     draftId?: string;
+
+    /**
+     * The draft record a draft save stored, read back from the database
+     */
+    draftRecord?: { id: string; updateDate: Date };
 
     /**
      * Parent document

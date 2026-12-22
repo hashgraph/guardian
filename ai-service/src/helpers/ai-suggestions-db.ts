@@ -1,4 +1,6 @@
-import { NatsService, Policy, Singleton } from '@guardian/common';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { Policy } from '@guardian/common/entity/policy';
+import { NatsService } from '@guardian/common/mq/nats-service';
 import { GenerateUUIDv4, MessageAPI, PolicyEngineEvents } from '@guardian/interfaces';
 
 /**
@@ -36,6 +38,18 @@ export class AISuggestionsDB extends NatsService {
 
     public async getAllPolicies(): Promise<any> {
         const res = (await this.sendMessage(PolicyEngineEvents.GET_PUBLISH_POLICIES, {})) as any;
+
+        if (!res) {
+            throw new Error('Invalid AI response');
+        }
+        if (res.error) {
+            throw new Error(res.error);
+        }
+        return res;
+    }
+
+    public async getPolicyProperties(iwaVersion?: string): Promise<any> {
+        const res = (await this.sendMessage(MessageAPI.GET_POLICY_PROPERTIES, { iwaVersion })) as any;
 
         if (!res) {
             throw new Error('Invalid AI response');

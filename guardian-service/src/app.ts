@@ -6,36 +6,35 @@ import { schemaAPI } from './api/schema.service.js';
 import { tokenAPI } from './api/token.service.js';
 import { trustChainAPI } from './api/trust-chain.service.js';
 import { PolicyEngineService } from './policy-engine/policy-engine.service.js';
-import {
-    ApplicationState,
-    COMMON_CONNECTION_CONFIG,
-    DatabaseServer,
-    Environment,
-    ExternalEventChannel,
-    GenerateTLSOptionsNats,
-    IPFS,
-    LargePayloadContainer,
-    MessageBrokerChannel,
-    MessageServer,
-    Migration,
-    mongoForLoggingInitialization,
-    OldSecretManager,
-    PinoLogger,
-    pinoLoggerInitialization,
-    Policy,
-    SecretManager,
-    TopicMemo,
-    TransactionLogger,
-    TransactionLogLvl,
-    Users,
-    ValidateConfiguration,
-    Wallet,
-    Workers,
-    JwtServicesValidator,
-    NotificationEvents
-} from '@guardian/common';
-import { entities } from '@guardian/common/dist/entities.js';
-import { ApplicationStates, PolicyEvents, PolicyStatus, WorkerTaskType } from '@guardian/interfaces';
+import { ApplicationState } from '@guardian/common/helpers/application-state';
+import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { Environment } from '@guardian/common/helpers/environment';
+import { applyNetworkOverrides } from '@guardian/common/helpers/network-overrides';
+import { ExternalEventChannel } from '@guardian/common/mq/external-channel';
+import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
+import { IPFS } from '@guardian/common/helpers/ipfs';
+import { LargePayloadContainer } from '@guardian/common/mq/large-payload-container';
+import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
+import { Migration } from '@guardian/common/helpers/migration';
+import { mongoForLoggingInitialization } from '@guardian/common/helpers/mongo-logging-initialization';
+import { OldSecretManager } from '@guardian/common/secret-manager/old-style/old-secret-manager';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { pinoLoggerInitialization } from '@guardian/common/helpers/pino-logger-initialization';
+import { Policy } from '@guardian/common/entity/policy';
+import { SecretManager } from '@guardian/common/secret-manager/secret-manager';
+import { Users } from '@guardian/common/helpers/users';
+import { ValidateConfiguration } from '@guardian/common/helpers/validate-configuration';
+import { Wallet } from '@guardian/common/helpers/wallet';
+import { Workers } from '@guardian/common/helpers/workers';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
+import { NotificationEvents } from '@guardian/common/notification/notification-events';
+import { markServiceBooted, setGlobalErrorLogger } from '@guardian/common/helpers/process-error-handlers';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { TopicMemo } from '@guardian/hedera/memo-mappings/topic-memo';
+import { TransactionLogger, TransactionLogLvl } from '@guardian/hedera/transaction-logger';
+import { entities } from '@guardian/common/entities';
+import { ApplicationStates, PolicyStatus, WorkerTaskType } from '@guardian/interfaces';
 import { AccountId, PrivateKey, TopicId } from '@hiero-ledger/sdk';
 import { ipfsAPI } from './api/ipfs.service.js';
 import { artifactAPI } from './api/artifact.service.js';
@@ -53,12 +52,13 @@ import { mapAPI } from './api/map.service.js';
 import { tagsAPI } from './api/tag.service.js';
 import { demoAPI } from './api/demo.service.js';
 import { themeAPI } from './api/theme.service.js';
+import { externalConnectionsAPI } from './api/external-connections.service.js';
 import { brandingAPI } from './api/branding.service.js';
 import { wizardAPI } from './api/wizard.service.js';
 import { startMetricsServer } from './utils/metrics.js';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import process from 'process';
+import process from 'node:process';
 import { AppModule } from './app.module.js';
 import { analyticsAPI } from './api/analytics.service.js';
 import { suggestionsAPI } from './api/suggestions.service.js';
@@ -67,14 +67,19 @@ import { recordAPI } from './api/record.service.js';
 import { projectsAPI } from './api/projects.service.js';
 import { AISuggestionsService } from './helpers/ai-suggestions.js';
 import { AssignedEntityAPI } from './api/assigned-entity.service.js';
+import { organizationAPI } from './api/organization.service.js';
 import { permissionAPI } from './api/permission.service.js';
 import { setDefaultSchema } from './api/helpers/default-schemas.js';
 import { policyLabelsAPI } from './api/policy-labels.service.js';
 import { initMathjs } from './utils/formula.js';
 import { formulasAPI } from './api/formulas.service.js';
 import { externalPoliciesAPI } from './api/external-policies.service.js';
+import { policyDataAPI } from './api/policy-data.service.js';
+import { schemaTemplatesAPI } from './api/schema-template.service.js';
 
 export const obj = {};
+
+SecretManager.defaultType();
 
 Promise.all([
     Migration({
@@ -83,7 +88,6 @@ Promise.all([
             path: 'dist/migrations',
             transactional: false
         },
-        ensureIndexes: true,
         entities
     }, [
         'v2-4-0',
@@ -152,6 +156,7 @@ Promise.all([
     const channel = new MessageBrokerChannel(cn, 'guardians');
 
     const logger: PinoLogger = pinoLoggerInitialization(loggerMongo);
+    setGlobalErrorLogger(logger);
     NotificationEvents.init(new GuardiansService());
 
     const state = new ApplicationState();
@@ -179,19 +184,23 @@ Promise.all([
         await analyticsAPI(logger);
         await mapAPI(logger);
         await themeAPI(logger);
+        await externalConnectionsAPI(logger);
         await wizardAPI(logger);
         await recordAPI(logger);
         await brandingAPI(dataBaseServer);
         await suggestionsAPI();
         await projectsAPI(logger);
         await AssignedEntityAPI(logger)
+        await organizationAPI(logger);
         await permissionAPI(logger);
         await statisticsAPI(logger);
         await schemaRulesAPI(logger);
         await policyLabelsAPI(logger);
         await formulasAPI(logger);
         await externalPoliciesAPI(logger);
+        await schemaTemplatesAPI(logger);
         await credentialAPI(logger);
+        await policyDataAPI(dataBaseServer, logger);
     } catch (error) {
         console.error(error.message);
         process.exit(0);
@@ -200,40 +209,14 @@ Promise.all([
     Environment.setLocalNodeProtocol(process.env.LOCALNODE_PROTOCOL);
     Environment.setLocalNodeAddress(process.env.LOCALNODE_ADDRESS);
 
-    if (process.env.OVERRIDE_NETWORK_CONFIGURATION === 'true') {
-        if (process.env.OVERRIDE_HEDERA_CONSENSUS_NODES) {
-            try {
-                const nodes = JSON.parse(process.env.OVERRIDE_HEDERA_CONSENSUS_NODES);
-                Environment.setNodes(nodes);
-            } catch (error) {
-                await logger.warn(
-                    'OVERRIDE_HEDERA_CONSENSUS_NODES field in settings: ' + error.message,
-                    ['GUARDIAN_SERVICE'],
-                    null
-                );
-                console.warn(error);
-            }
-        }
-        if (process.env.OVERRIDE_HEDERA_MIRROR_NODES) {
-            try {
-                const mirrorNodes = JSON.parse(
-                    process.env.OVERRIDE_HEDERA_MIRROR_NODES
-                );
-                Environment.setMirrorNodes(mirrorNodes);
-            } catch (error) {
-                await logger.warn(
-                    'OVERRIDE_HEDERA_MIRROR_NODES field in settings: ' + error.message,
-                    ['GUARDIAN_SERVICE'],
-                    null
-                );
-                console.warn(error);
-            }
-        }
-
-        if (process.env.OVERRIDE_HEDERA_MIRROR_NODES_BASE_API) {
-            Environment.setMirrorNodesBaseApi(process.env.OVERRIDE_HEDERA_MIRROR_NODES_BASE_API);
-        }
-    }
+    await applyNetworkOverrides(process.env, async (variableName, error) => {
+        await logger.warn(
+            `${variableName} field in settings: ${error.message}`,
+            ['GUARDIAN_SERVICE'],
+            null
+        );
+        console.warn(error);
+    });
 
     Environment.setNetwork(process.env.HEDERA_NET);
     MessageServer.setLang(process.env.MESSAGE_LANG);
@@ -405,8 +388,8 @@ Promise.all([
                 policy.status = PolicyStatus.DISCONTINUED;
                 return policy;
             }));
-            await Promise.all(policiesToDiscontunie.map(policy =>
-                new GuardiansService().sendPolicyMessage(PolicyEvents.REFRESH_MODEL, policy.id, {})
+            await Promise.all(policiesToDiscontunie.map((policy) =>
+                policyEngine.stopDiscontinued(policy.id, policy.ownerId)
             ));
         },
         '0 * * * *',
@@ -434,6 +417,10 @@ Promise.all([
     initMathjs();
 
     startMetricsServer();
+
+    // Bootstrap complete: from here on, a stray unhandled rejection is logged and
+    // swallowed instead of terminating the service.
+    markServiceBooted();
 }, (reason) => {
     console.log(reason);
     process.exit(0);

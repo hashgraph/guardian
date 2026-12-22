@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -21,7 +21,6 @@ import { SchemaService } from '../../services/schema.service';
 import { PolicyEngineService } from '../../services/policy-engine.service';
 import { TagsService } from '../../services/tag.service';
 //modules
-import { SchemaDialog } from '../../modules/schema-engine/schema-dialog/schema-dialog.component';
 import { ImportSchemaDialog } from '../../modules/schema-engine/import-schema/import-schema-dialog.component';
 import { ExportSchemaDialog } from '../../modules/schema-engine/export-schema-dialog/export-schema-dialog.component';
 import { CompareSchemaDialog } from '../../modules/schema-engine/compare-schema-dialog/compare-schema-dialog.component';
@@ -33,6 +32,7 @@ import { ModulesService } from '../../services/modules.service';
 import { ToolsService } from 'src/app/services/tools.service';
 import { CopySchemaDialog } from '../../modules/schema-engine/copy-schema-dialog/copy-schema-dialog';
 import { SchemaTreeComponent } from 'src/app/modules/schema-engine/schema-tree/schema-tree.component';
+import { formatSchemaTemplateBindingLabel } from '../../utils';
 import { DialogService } from 'primeng/dynamicdialog';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
 import { SchemaDeleteWarningDialogComponent } from 'src/app/modules/schema-engine/schema-delete-warning-dialog/schema-delete-warning-dialog.component';
@@ -47,6 +47,7 @@ const policySchemaColumns: string[] = [
     'topic',
     'version',
     'entity',
+    'template',
     'tags',
     'status',
     'operation',
@@ -91,7 +92,8 @@ const tagSchemaColumns: string[] = [
 @Component({
     selector: 'app-schema-config',
     templateUrl: './schemas.component.html',
-    styleUrls: ['./schemas.component.scss']
+    styleUrls: ['./schemas.component.scss'],
+    standalone: false
 })
 export class SchemaConfigComponent implements OnInit {
     public loading: boolean = true;
@@ -107,6 +109,7 @@ export class SchemaConfigComponent implements OnInit {
     public selectedAll: boolean = false;
     public owner: string = '';
     public policyNameByTopic: { [x: string]: string } = {};
+    public schemaTemplateLabelByTopic: { [topicId: string]: { [templateId: string]: string } } = {};
     public moduleNameByTopic: { [x: string]: string } = {};
     public toolNameByTopic: { [x: string]: string } = {};
     public readonlyByTopic: { [x: string]: boolean } = {};
@@ -130,16 +133,36 @@ export class SchemaConfigComponent implements OnInit {
         { label: 'System Schemas', value: SchemaType.System }
     ];
     public textSearch: any;
+    // null after a failed load, so the same search can be retried
+    private appliedSearchKey: string | null = '';
+    // References and Fields read every schema document, so they are opt-in
     public textSearchOptionsValue: string[] = [
-        'uuid', 'name', 'description', 'references', 'fields'
+        'uuid', 'name', 'description'
     ];
-    public textSearchOptions: { label: string; value: string }[] = [
-        { label: 'UUID', value: 'uuid' },
-        { label: 'Name', value: 'name' },
-        { label: 'Description', value: 'description' },
-        { label: 'References', value: 'references' },
-        { label: 'Fields', value: 'fields' },
+    public textSearchOptions = [
+        {
+            label: 'Schema details',
+            items: [
+                { label: 'UUID', value: 'uuid' },
+                { label: 'Name', value: 'name' },
+                { label: 'Description', value: 'description' }
+            ]
+        },
+        {
+            label: 'Documents content (slower)',
+            items: [
+                { label: 'References', value: 'references' },
+                { label: 'Fields', value: 'fields' }
+            ]
+        }
     ];
+    public get isSlowSearch(): boolean {
+        const slow = this.textSearchOptions[1].items;
+        return slow.some((o) => this.textSearchOptionsValue.includes(o.value));
+    }
+
+    public templateSchemasOnly: boolean = false;
+    public unusedInPolicyOnly: boolean = false;
 
     public element: any = {};
 
@@ -155,6 +178,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     constructor(
+        private ngZone: NgZone,
         public tagsService: TagsService,
         private profileService: ProfileService,
         private schemaService: SchemaService,
@@ -229,6 +253,10 @@ export class SchemaConfigComponent implements OnInit {
         )
     }
 
+    public isSchemaFeatured(schema: Schema): boolean {
+        return !!(schema as any)?.templateFeatured;
+    }
+
     public get canCreate(): boolean {
         return (
             this.isConfirmed &&
@@ -287,6 +315,9 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     public ifCanDelete(element: Schema): boolean {
+        if (this.isPolicyTemplateSchema(element)) {
+            return false;
+        }
         if (this.type === SchemaType.System) {
             return (
                 this.isConfirmed &&
@@ -302,6 +333,10 @@ export class SchemaConfigComponent implements OnInit {
                 element.status !== SchemaStatus.DEMO
             );
         }
+    }
+
+    private isPolicyTemplateSchema(element: Schema): boolean {
+        return this.type === SchemaType.Policy && !!(element?.templateId || element?.templateSchemaId);
     }
 
     public ifCanCopy(element: Schema): boolean {
@@ -349,8 +384,12 @@ export class SchemaConfigComponent implements OnInit {
     ngOnInit() {
         const type = this.route.snapshot.queryParams.type;
         const topic = this.route.snapshot.queryParams.topic;
+        const templateSchemasOnly = this.route.snapshot.queryParams.templateSchemasOnly;
+        const unusedInPolicyOnly = this.route.snapshot.queryParams.unusedInPolicyOnly;
         this.type = this.getType(type);
         this.currentTopic = topic && topic !== 'all' ? topic : '';
+        this.templateSchemasOnly = templateSchemasOnly === 'true';
+        this.unusedInPolicyOnly = unusedInPolicyOnly === 'true';
         this.loadProfile();
     }
 
@@ -451,6 +490,7 @@ export class SchemaConfigComponent implements OnInit {
         this.page = [];
         this.count = 0;
         this.loading = false;
+        this.appliedSearchKey = null;
         console.error(error);
     }
 
@@ -502,12 +542,14 @@ export class SchemaConfigComponent implements OnInit {
                 const policyViews: any[] = policyViewsResponse || [];
 
                 this.policyNameByTopic = {};
+                this.schemaTemplateLabelByTopic = {};
                 this.policyIdByTopic = {};
                 this.allPolicies = [];
                 for (const policy of policies) {
                     if (policy.topicId) {
                         this.policyIdByTopic[policy.topicId] = policy.id;
                         this.policyNameByTopic[policy.topicId] = policy.name;
+                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabels(policy);
                         this.allPolicies.push(policy);
                         this.readonlyByTopic[policy.topicId] = policy.creator !== this.owner;
                     }
@@ -516,6 +558,7 @@ export class SchemaConfigComponent implements OnInit {
                     if (policy.topicId) {
                         this.policyIdByTopic[policy.topicId] = policy.id;
                         this.policyNameByTopic[policy.topicId] = policy.name;
+                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabels(policy);
                         this.allPolicies.push(policy);
                         this.readonlyByTopic[policy.topicId] = policy.creator !== this.owner;
                     }
@@ -622,10 +665,14 @@ export class SchemaConfigComponent implements OnInit {
             case SchemaType.Tool:
             default: {
                 const category = this.getCategory();
+                const searchText = this.getSearchText();
+                this.appliedSearchKey = this.getSearchKey(searchText);
                 loader = this.schemaService.getSchemasByPage({
                     category,
                     topicId: this.currentTopic || '',
-                    search: this.textSearch,
+                    templateSchemasOnly: this.type === SchemaType.Policy && this.templateSchemasOnly,
+                    unusedInPolicyOnly: this.type === SchemaType.Policy && this.unusedInPolicyOnly,
+                    search: searchText || undefined,
                     searchOptions: this.textSearchOptionsValue,
                     pageIndex: this.pageIndex,
                     pageSize: this.pageSize
@@ -638,6 +685,7 @@ export class SchemaConfigComponent implements OnInit {
             for (const element of this.page as any[]) {
                 element.__policyId = this.policyIdByTopic[element.topicId];
                 element.__policyName = this.policyNameByTopic[element.topicId] || ' - ';
+                element.__schemaTemplate = this.getSchemaTemplateLabel(element);
                 element.__toolId = this.toolIdByTopic[element.topicId];
                 element.__toolName = this.toolNameByTopic[element.topicId] || ' - ';
             }
@@ -676,6 +724,13 @@ export class SchemaConfigComponent implements OnInit {
                 // If topicIds are different, return the topic comparison result
                 if (topicCompare !== 0) {
                     return topicCompare;
+                }
+
+                // Featured first
+                const featuredA = (a as Record<string, unknown>).templateFeatured ? 1 : 0;
+                const featuredB = (b as Record<string, unknown>).templateFeatured ? 1 : 0;
+                if (featuredA !== featuredB) {
+                    return featuredB - featuredA;
                 }
 
                 // If topicIds are the same, compare by version
@@ -732,6 +787,25 @@ export class SchemaConfigComponent implements OnInit {
         return result;
     }
 
+    private getPolicyTemplateLabels(policy: any): { [templateId: string]: string } {
+        const labels: { [templateId: string]: string } = {};
+        for (const binding of (policy?.schemaTemplates || [])) {
+            const label = formatSchemaTemplateBindingLabel(binding);
+            if (!binding?.templateId || !label) {
+                continue;
+            }
+            labels[binding.templateId] = label;
+        }
+        return labels;
+    }
+
+    public getSchemaTemplateLabel(schema: any): string {
+        if (!schema?.templateId) {
+            return '';
+        }
+        return this.schemaTemplateLabelByTopic[schema.topicId]?.[schema.templateId] || '';
+    }
+
     private loadTagsData() {
         if (this.type === SchemaType.Policy && this.user.TAGS_TAG_READ) {
             const ids = this.page.map(e => String(e.id));
@@ -759,6 +833,24 @@ export class SchemaConfigComponent implements OnInit {
         }
     }
 
+    private getSearchText(): string {
+        return String(this.textSearch ?? '').trim();
+    }
+
+    private getSearchKey(text = this.getSearchText()): string {
+        return text ? JSON.stringify([text, this.textSearchOptionsValue]) : '';
+    }
+
+    public onSearchChange() {
+        // The scope dropdown emits panel-hide outside the Angular zone, and the
+        // reload started from there is never followed by change detection.
+        this.ngZone.run(() => {
+            if (this.getSearchKey() !== this.appliedSearchKey) {
+                this.onFilter();
+            }
+        });
+    }
+
     public onFilter(event?: any) {
         if (event && event.value === null) {
             this.currentTopic = '';
@@ -768,6 +860,8 @@ export class SchemaConfigComponent implements OnInit {
             queryParams: {
                 type: this.type,
                 topic: this.currentTopic || 'all',
+                templateSchemasOnly: this.type === SchemaType.Policy && this.templateSchemasOnly ? true : null,
+                unusedInPolicyOnly: this.type === SchemaType.Policy && this.unusedInPolicyOnly ? true : null,
             },
         });
         this.loadSchemas();
@@ -794,6 +888,8 @@ export class SchemaConfigComponent implements OnInit {
         this.pageIndex = 0;
         this.pageSize = 100;
         this.currentTopic = '';
+        this.templateSchemasOnly = false;
+        this.unusedInPolicyOnly = false;
         this.router.navigate(['/schemas'], {
             queryParams: { type }
         });
@@ -821,124 +917,6 @@ export class SchemaConfigComponent implements OnInit {
             }
         }
         this.page = this.page.slice();
-    }
-
-    private createSchema(schema: Schema | null): void {
-        if (!schema) {
-            return;
-        }
-
-        this.loading = true;
-        switch (this.type) {
-            case SchemaType.System: {
-                this.schemaService.createSystemSchemas(schema).subscribe((data) => {
-                    localStorage.removeItem('restoreSchemaData');
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-            case SchemaType.Tag: {
-                this.tagsService.createSchema(schema).subscribe((data) => {
-                    localStorage.removeItem('restoreSchemaData');
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-            case SchemaType.Module:
-            case SchemaType.Tool:
-            case SchemaType.Policy:
-            default: {
-                const category = this.getCategory();
-                this.schemaService.pushCreate(category, schema, schema.topicId).subscribe((result) => {
-                    const { taskId } = result;
-                    this.router.navigate(['task', taskId], {
-                        queryParams: {
-                            last: btoa(location.href)
-                        }
-                    });
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-        }
-    }
-
-    private updateSchema(id: string, schema: Schema | null): void {
-        if (!schema) {
-            return;
-        }
-
-        this.loading = true;
-        switch (this.type) {
-            case SchemaType.System: {
-                this.schemaService.updateSystemSchema(schema, id).subscribe((data) => {
-                    localStorage.removeItem('restoreSchemaData');
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-            case SchemaType.Tag: {
-                this.tagsService.updateSchema(schema, id).subscribe((data) => {
-                    localStorage.removeItem('restoreSchemaData');
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-            case SchemaType.Module:
-            case SchemaType.Tool:
-            case SchemaType.Policy:
-            default: {
-                this.schemaService.update(schema, id).subscribe((data) => {
-                    localStorage.removeItem('restoreSchemaData');
-                    this.loadSchemas();
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-        }
-    }
-
-    private newVersionSchema(id: string, schema: Schema | null): void {
-        if (!schema) {
-            return;
-        }
-
-        this.loading = true;
-        switch (this.type) {
-            case SchemaType.System: {
-                return;
-            }
-            case SchemaType.Tag: {
-                return;
-            }
-            case SchemaType.Module:
-            case SchemaType.Tool:
-            case SchemaType.Policy:
-            default: {
-                const category = this.getCategory();
-                this.schemaService.newVersion(category, schema, id).subscribe((result) => {
-                    const { taskId } = result;
-                    this.router.navigate(['task', taskId], {
-                        queryParams: {
-                            last: btoa(location.href)
-                        }
-                    });
-                }, (e) => {
-                    this.loadError(e);
-                });
-                break;
-            }
-        }
     }
 
     private deleteSchema(id: string, includeChildren: boolean): void {
@@ -1109,41 +1087,26 @@ export class SchemaConfigComponent implements OnInit {
         }
     }
 
-    public onCreateSchemas(): void {
-        if (this.readonly) {
-            return;
-        }
-
-        const dialogRef = this.dialogService.open(SchemaDialog, {
-            showHeader: false,
-            header: 'New Schema',
-            width: '90%',
-            styleClass: 'guardian-dialog',
-            data: {
-                type: 'new',
-                schemaType: this.type,
-                topicId: this.currentTopic,
-                policies: this.policies,
-                allPolicies: this.allPolicies,
-                modules: this.modules,
-                tools: this.draftTools,
-                properties: this.properties,
-                category: this.getCategory()
-            }
-        });
-        dialogRef.onClose.subscribe(async (schema: Schema | null) => {
-            this.createSchema(schema);
+    public onNewInEditor(): void {
+        const topic = this.currentTopic === SchemaConfigComponent.NOT_BINDED ? undefined : (this.currentTopic || undefined);
+        this.router.navigate(['/schema-configuration'], {
+            queryParams: { type: String(this.type).toLowerCase(), topic, mode: 'new' }
         });
     }
 
-    public onOpenConfig(element: Schema): void {
-        return this.onEditDocument(element);
+    public onOpenInEditor(element: Schema): void {
+        const id = element.id || (element as any)._id;
+        const topic = element.topicId
+            || (this.currentTopic === SchemaConfigComponent.NOT_BINDED ? undefined : (this.currentTopic || undefined));
+        this.router.navigate(['/schema-configuration'], {
+            queryParams: { schemaId: id, type: String(this.type).toLowerCase(), topic }
+        });
     }
 
     public onOpenForm(schema: Schema, example: boolean): void {
         this.dialog.open(SchemaFormDialog, {
             showHeader: false,
-            header: 'Dry run with test data',
+            header: example ? 'Dry run with test data' : 'Preview',
             width: '90%',
             styleClass: 'guardian-dialog',
             data: {
@@ -1168,50 +1131,8 @@ export class SchemaConfigComponent implements OnInit {
                 schemaId: element.id,
                 category: this.getCategory()
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
-        });
-    }
-
-    public onEditSchema(element: Schema): void {
-        if (this.type === SchemaType.System && !element.readonly && !element.active) {
-            return this.onEditDocument(element);
-        }
-        if (this.type === SchemaType.Tag && this.ifDraft(element)) {
-            return this.onEditDocument(element);
-        }
-        if (this.ifDraft(element)) {
-            return this.onEditDocument(element);
-        }
-        if (element.isCreator && !this.readonly) {
-            return this.onNewVersion(element);
-        }
-        if (!element.isCreator && !this.readonly) {
-            return this.onCloneSchema(element);
-        }
-    }
-
-    private onEditDocument(element: ISchema): void {
-        const dialogRef = this.dialogService.open(SchemaDialog, {
-            showHeader: false,
-            header: 'Edit Schema',
-            width: '90%',
-            styleClass: 'guardian-dialog',
-            data: {
-                type: 'edit',
-                schemaType: this.type,
-                topicId: this.currentTopic,
-                policies: this.policies,
-                allPolicies: this.allPolicies,
-                modules: this.modules,
-                tools: this.draftTools,
-                properties: this.properties,
-                scheme: element,
-                category: this.getCategory()
-            }
-        });
-        dialogRef.onClose.subscribe(async (schema: Schema | null) => {
-            this.updateSchema(String(element.id), schema);
         });
     }
 
@@ -1243,7 +1164,7 @@ export class SchemaConfigComponent implements OnInit {
                         deletableChildren: result.deletableChildren,
                         blockedChildren: result.blockedChildren
                     },
-                });
+                })!;
                 dialogRef.onClose.subscribe((result: any) => {
                     if (result.action === 'Delete') {
                         this.deleteSchema(element.id, result.includeChildren);
@@ -1273,62 +1194,6 @@ export class SchemaConfigComponent implements OnInit {
         }
     }
 
-    private onNewVersion(element: Schema): void {
-        const dialogRef = this.dialogService.open(SchemaDialog, {
-            showHeader: false,
-            header: 'New Version',
-            width: '90%',
-            styleClass: 'guardian-dialog',
-            data: {
-                type: 'version',
-                topicId: this.currentTopic,
-                schemaType: this.type,
-                policies: this.policies,
-                allPolicies: this.allPolicies,
-                modules: this.modules,
-                tools: this.draftTools,
-                properties: this.properties,
-                scheme: element,
-                category: this.getCategory(),
-            }
-        });
-        dialogRef.onClose.subscribe(async (schema: Schema | null) => {
-            this.newVersionSchema(element.id, schema);
-        });
-    }
-
-    private onCloneSchema(element: Schema): void {
-        const newDocument: any = { ...element };
-        delete newDocument._id;
-        // delete newDocument.id;
-        delete newDocument.uuid;
-        delete newDocument.creator;
-        delete newDocument.owner;
-        // delete newDocument.version;
-        delete newDocument.previousVersion;
-        const dialogRef = this.dialogService.open(SchemaDialog, {
-            showHeader: false,
-            header: 'New Version',
-            width: '90%',
-            styleClass: 'guardian-dialog',
-            data: {
-                type: 'version',
-                topicId: this.currentTopic,
-                schemaType: this.type,
-                policies: this.policies,
-                allPolicies: this.allPolicies,
-                modules: this.modules,
-                tools: this.draftTools,
-                properties: this.properties,
-                scheme: newDocument,
-                category: this.getCategory()
-            }
-        });
-        dialogRef.onClose.subscribe(async (schema: Schema | null) => {
-            this.createSchema(schema);
-        });
-    }
-
     public onCopySchema(element: Schema): void {
         const newDocument: any = { ...element };
         delete newDocument._id;
@@ -1354,7 +1219,7 @@ export class SchemaConfigComponent implements OnInit {
                 properties: this.properties,
                 scheme: newDocument,
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (copyInfo: any | null) => {
             if (copyInfo) {
                 this.schemaService.copySchema(copyInfo).subscribe((result) => {
@@ -1372,6 +1237,9 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     public onPublish(element: Schema): void {
+        if (!this.canPublishSchema(element)) {
+            return;
+        }
         const dialogRef = this.dialog.open(SetVersionDialog, {
             width: '350px',
             modal: true,
@@ -1379,12 +1247,16 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 schema: element
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (version) => {
             if (version) {
                 this.publishSchema(element.id, version);
             }
         });
+    }
+
+    public canPublishSchema(element: Schema): boolean {
+        return element?.category !== SchemaCategory.TEMPLATE && element?.topicId !== 'draft';
     }
 
     public onPublishTagSchema(element: Schema): void {
@@ -1400,7 +1272,7 @@ export class SchemaConfigComponent implements OnInit {
             width: '720px',
             styleClass: 'custom-dialog',
             data: { timeStamp: messageId }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
             if (result) {
                 this.importSchemasDetails(result);
@@ -1412,7 +1284,7 @@ export class SchemaConfigComponent implements OnInit {
         const { type, data, schemas, errors } = result;
         const dialogRef = this.dialog.open(SchemaViewDialog, {
             width: '90%',
-            styleClass: 'guardian-dialog',
+            styleClass: 'guardian-dialog schema-import-preview',
             showHeader: false,
             data: {
                 schemas,
@@ -1423,7 +1295,7 @@ export class SchemaConfigComponent implements OnInit {
                 modules: this.modules,
                 tools: this.draftTools
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
             if (result && result.messageId) {
                 this.onImportSchemas(result.messageId);
@@ -1431,9 +1303,10 @@ export class SchemaConfigComponent implements OnInit {
             }
             if (result && result.topicId) {
                 this.loading = true;
-                this.schemaService.checkForDublicates({
+                this.schemaService.checkForDuplicates({
                     policyId: result.topicId,
-                    schemaNames: schemas.map(({ name }: { name: string }) => name)
+                    schemaNames: schemas.map(({ name }: { name: string }) => name),
+                    schemas: schemas.map(({ name, document }: { name: string, document: any }) => ({ name, document }))
                 }).subscribe(
                     (res) => {
                         this.loading = false;
@@ -1443,12 +1316,14 @@ export class SchemaConfigComponent implements OnInit {
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             } else if (type == 'file') {
                                 this.importFromFileReplace({
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             } else if (type == 'xlsx') {
                                 this.importExcelReplace({
@@ -1456,6 +1331,7 @@ export class SchemaConfigComponent implements OnInit {
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             }
                         } else {
@@ -1477,7 +1353,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importFromMessageReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1486,8 +1362,9 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
-        });
+        })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {
             if (resultWithSchemasForReplace) {
                 this.importByMessage(data, result.topicId, resultWithSchemasForReplace.selectedSchemaIds);
@@ -1496,7 +1373,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importFromFileReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1505,8 +1382,9 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
-        });
+        })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {
             if (resultWithSchemasForReplace) {
                 this.importByFile(data, result.topicId, resultWithSchemasForReplace.selectedSchemaIds);
@@ -1515,7 +1393,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importExcelReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1524,8 +1402,9 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
-        });
+        })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {
             if (resultWithSchemasForReplace) {
                 this.importByExcel(data, result.topicId, resultWithSchemasForReplace.selectedSchemaIds);
@@ -1618,7 +1497,7 @@ export class SchemaConfigComponent implements OnInit {
                     schemas: allSchemas,
                     entityType: entityType
                 }
-            });
+            })!;
             dialogRef.onClose.subscribe(async (result) => {
                 if (result && result.schemaId1 && result.schemaId2) {
                     const items = btoa(JSON.stringify({
@@ -1753,11 +1632,17 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     public onDeleteItems() {
-        if (this.selectedItems?.length === 1) {
-            this.onCheckDeleteSchema(this.selectedItems[0]);
-        } else if (this.selectedItems?.length >= 2) {
+        const selectedItems = this.selectedItems ?? [];
+        const deletableItems = selectedItems.filter(item => this.ifCanDelete(item));
+
+        if (selectedItems.length === 1 && deletableItems.length === 1) {
+            this.onCheckDeleteSchema(deletableItems[0]);
+        } else if (selectedItems.length >= 1) {
+            if (!deletableItems.length) {
+                return;
+            }
             this.loading = true;
-            this.schemaService.getSchemaDeletionPreview(this.selectedItems.map(item => item.id)).subscribe((result: ISchemaDeletionPreview) => {
+            this.schemaService.getSchemaDeletionPreview(deletableItems.map(item => item.id)).subscribe((result: ISchemaDeletionPreview) => {
                 this.loading = false;
                 const dialogRef = this.dialogService.open(SchemaDeleteDialogComponent, {
                     showHeader: false,
@@ -1766,17 +1651,17 @@ export class SchemaConfigComponent implements OnInit {
                     data: {
                         header: 'Delete Schema',
                         text: `Are you sure want to delete these schemas?`,
-                        itemNames: this.selectedItems
+                        itemNames: deletableItems
                             .filter(item => !result.blockedChildren.some(block => item.uuid === block.schema.uuid))
                             .map(item => item.name),
                         deletableChildren: result.deletableChildren,
                         blockedChildren: result.blockedChildren
                     },
-                });
+                })!;
                 dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result: any) => {
                     if (result.action === 'Delete') {
                         this.loading = true;
-                        this.schemaService.deleteMultiple(this.selectedItems.map(item => item.id), result.includeChildren)
+                        this.schemaService.deleteMultiple(deletableItems.map(item => item.id), result.includeChildren)
                             .pipe(takeUntil(this._destroy$)).subscribe(
                                 async (result) => {
                                     const { taskId, expectation } = result;

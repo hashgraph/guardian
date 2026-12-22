@@ -1,5 +1,10 @@
 import { ApiResponse, ApiResponseSubscribe } from '../api/helpers/api-response.js';
-import { DatabaseServer, DryRunFiles, IAuthUser, IPFS, MessageError, MessageResponse, PinoLogger } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { DryRunFiles } from '@guardian/common/entity/dry-run-files';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { IPFS } from '@guardian/common/helpers/ipfs';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { ExternalMessageEvents, MessageAPI } from '@guardian/interfaces';
 import { IPFSTaskManager } from '../helpers/ipfs-task-manager.js';
 
@@ -166,6 +171,11 @@ export async function ipfsAPI(logger: PinoLogger): Promise<void> {
             }
 
             const file = await new DatabaseServer().findOne(DryRunFiles, { id: msg.cid });
+
+            //An unknown cid is an expected miss: keep the non-Buffer shape so the gateway answers 404 without logging a trace.
+            if (!file || !file.file) {
+                return new MessageResponse({ error: 'File is not found' });
+            }
 
             return new MessageResponse(file.file);
         } catch (error) {

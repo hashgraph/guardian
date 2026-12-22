@@ -1,18 +1,16 @@
 import { ApiResponse } from './helpers/api-response.js';
-import {
-    DatabaseServer,
-    MessageError,
-    MessageResponse,
-    PinoLogger,
-    RunFunctionAsync,
-    Users,
-    MessageServer,
-    MessageType,
-    PolicyMessage,
-    PolicyImportExport,
-    INotificationStep,
-    NewNotifier
-} from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { Users } from '@guardian/common/helpers/users';
+import { PolicyImportExport } from '@guardian/common/import-export/policy';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { loadErrorCode } from '@guardian/hedera/message/message-load.error';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { PolicyMessage } from '@guardian/hedera/message/policy-message';
 import { AssignedEntityType, ExternalPolicyStatus, ExternalPolicyType, IOwner, MessageAPI, PolicyAvailability, PolicyEvents, PolicyStatus } from '@guardian/interfaces';
 import { PolicyEngine } from '../policy-engine/policy-engine.js';
 import { ImportMode, ImportPolicyOptions, PolicyImportExportHelper } from '../helpers/import-helpers/index.js'
@@ -95,6 +93,36 @@ async function preparePolicyPreviewMessage(
     return policyToImport;
 }
 
+/**
+ * Remove a VIEW policy left behind by a failed import.
+ * Best-effort: a rollback failure must not mask the original import error.
+ */
+async function rollbackPartialViewPolicy(
+    policy: any,
+    owner: IOwner,
+    logger: PinoLogger,
+    userId: string | null
+): Promise<void> {
+    if (!policy?.id) {
+        return;
+    }
+    try {
+        const policyEngine = new PolicyEngine(logger);
+        await policyEngine.deleteViewPolicy(policy, owner, NewNotifier.empty(), logger);
+        await logger.info(
+            `Rolled back partially imported view policy ${policy.id}`,
+            ['GUARDIAN_SERVICE'],
+            userId
+        );
+    } catch (error) {
+        await logger.error(
+            `Failed to roll back partially imported view policy ${policy.id}: ${error?.message || error}`,
+            ['GUARDIAN_SERVICE'],
+            userId
+        );
+    }
+}
+
 async function addPolicy(
     messageId: string,
     owner: IOwner,
@@ -145,6 +173,12 @@ async function addPolicy(
         const message = PolicyImportExportHelper.errorsMessage(result.errors);
         notifier.fail(message);
         await logger.warn(message, ['GUARDIAN_SERVICE'], userId);
+
+        // importPolicy persists the policy before it evaluates errors, so a
+        // failed tool/schema closure leaves a VIEW policy that can never
+        // generate ('Can not find schema with IRI'), with no retry path.
+        // Drop the partial row so a re-approve can import cleanly.
+        await rollbackPartialViewPolicy(result.policy, owner, logger, userId);
 
         return result;
     }
@@ -241,7 +275,8 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(externalPolicy);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 
@@ -272,6 +307,14 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                 if (!policy) {
                     const result = await addPolicy(messageId, owner, logger, notifier, owner?.id);
                     errors = result.errors;
+                    // Do not approve a policy that did not fully import. Marking
+                    // it APPROVED anyway records a broken policy as a success and
+                    // hides the failure from the user entirely.
+                    if (errors?.length) {
+                        const message = PolicyImportExportHelper.errorsMessage(errors);
+                        notifier.result({ id: messageId, errors });
+                        return new MessageError(`Failed to import policy: ${message}`);
+                    }
                     policy = await DatabaseServer.getPolicy({ messageId });
                 }
 
@@ -292,7 +335,8 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(true);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 
@@ -323,6 +367,13 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                     if (!policy) {
                         const result = await addPolicy(messageId, owner, logger, notifier, owner?.id);
                         errors = result.errors;
+                        // See the sync handler - a partial import must not be
+                        // recorded as an approval.
+                        if (errors?.length) {
+                            const message = PolicyImportExportHelper.errorsMessage(errors);
+                            notifier.result({ id: messageId, errors });
+                            throw new Error(`Failed to import policy: ${message}`);
+                        }
                         policy = await DatabaseServer.getPolicy({ messageId });
                     }
 
@@ -341,7 +392,8 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                     notifier.result({ id: messageId, errors });
                 }, async (error) => {
                     await logger.error(error, ['GUARDIAN_SERVICE'], owner?.id);
-                    notifier.fail(error);
+                    // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                    notifier.fail(error, loadErrorCode(error));
                 });
 
                 return new MessageResponse(task);
@@ -568,7 +620,8 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(policyToImport);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 }

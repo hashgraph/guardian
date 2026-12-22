@@ -1,23 +1,21 @@
 import { ApiResponse } from './helpers/api-response.js';
-import {
-    BinaryMessageResponse,
-    DatabaseServer,
-    LabelDocumentMessage,
-    LabelMessage,
-    MessageAction,
-    MessageError,
-    MessageResponse,
-    MessageServer,
-    PinoLogger,
-    PolicyImportExport,
-    PolicyLabel,
-    PolicyLabelImportExport,
-    Users,
-    Schema as SchemaCollection,
-    RunFunctionAsync,
-    INotificationStep,
-    NewNotifier,
-} from '@guardian/common';
+import { buildRelationshipsSchemas, pickRelationshipsPolicy } from './helpers/relationships.js';
+import { BinaryMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { PolicyImportExport } from '@guardian/common/import-export/policy';
+import { PolicyLabel } from '@guardian/common/entity/policy-label';
+import { PolicyLabelImportExport } from '@guardian/common/import-export/policy-label';
+import { Users } from '@guardian/common/helpers/users';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { containsRegex } from '@guardian/common/helpers/utils';
+import { LabelDocumentMessage } from '@guardian/hedera/message/label-document-message';
+import { LabelMessage } from '@guardian/hedera/message/label-message';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
 import {
     EntityStatus,
     GenerateUUIDv4,
@@ -274,16 +272,17 @@ export async function policyLabelsAPI(logger: PinoLogger): Promise<void> {
                 if (!policy || policy.status !== PolicyStatus.PUBLISH) {
                     return new MessageError('Item does not exist.');
                 }
-                const { schemas, toolSchemas } = await PolicyImportExport.loadAllSchemas(policy);
+                const [{ schemas, toolSchemas }, documentsSchemas] = await Promise.all([
+                    PolicyImportExport.loadAllSchemas(policy),
+                    DatabaseServer.getSchemas({ topicId: item.topicId })
+                ]);
                 const all = []
                     .concat(schemas, toolSchemas)
                     .filter((s) => s.status === SchemaStatus.PUBLISHED && s.entity !== 'EVC');
 
-                const documentsSchemas = await DatabaseServer.getSchemas({ topicId: item.topicId });
-
                 return new MessageResponse({
-                    policy,
-                    policySchemas: all,
+                    policy: pickRelationshipsPolicy(policy),
+                    policySchemas: buildRelationshipsSchemas(all),
                     documentsSchemas
                 });
             } catch (error) {
@@ -583,10 +582,7 @@ export async function policyLabelsAPI(logger: PinoLogger): Promise<void> {
                     const keywords = options.text.split(' ');
                     for (const keyword of keywords) {
                         filter.$and.push({
-                            'name': {
-                                $regex: `.*${keyword.trim()}.*`,
-                                $options: 'si',
-                            },
+                            'name': containsRegex(keyword.trim(), 'si'),
                         });
                     }
                 }

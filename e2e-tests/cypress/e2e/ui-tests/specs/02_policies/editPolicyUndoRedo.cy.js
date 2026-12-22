@@ -1,12 +1,9 @@
-import { HomePage } from "../../pages/homePage";
-const homePage = new HomePage();
+// Disabled flow (see the commented context below). Restore the HomePage/PoliciesPage
+// imports above the context with it.
+//TBD:
+// context("Edit Policy. Udo/Redo flow", { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-import { PoliciesPage } from "../../pages/policiesPage";
-const policiesPage = new PoliciesPage();
-//TBD: 
-// context("Edit Policy. Udo/Redo flow", { tags: ['ui'] }, () => {
-
-//     const SRUsername = Cypress.env('SRUser');
+//     const SRUsername = Cypress.expose('SRUser');
 //     const name = Math.floor(Math.random() * 999) + "testName";
 
 //     beforeEach(() => {

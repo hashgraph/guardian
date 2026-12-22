@@ -21,7 +21,7 @@ import { ExportPolicyDialog } from '../dialogs/export-policy-dialog/export-polic
 import { NewPolicyDialog } from '../dialogs/new-policy-dialog/new-policy-dialog.component';
 import { PreviewPolicyDialog } from '../dialogs/preview-policy-dialog/preview-policy-dialog.component';
 import { ReplaceSchemasDialogComponent } from '../dialogs/replace-schemas-dialog/replace-schemas-dialog.component';
-import { InformService } from 'src/app/services/inform.service';
+import { ToastService } from 'src/app/services/toast.service';
 import { MultiPolicyDialogComponent } from '../dialogs/multi-policy-dialog/multi-policy-dialog.component';
 import { ComparePolicyDialog } from '../dialogs/compare-policy-dialog/compare-policy-dialog.component';
 import { TagsService } from 'src/app/services/tag.service';
@@ -48,14 +48,16 @@ import {
     ImportEntityType
 } from '../../common/import-entity-dialog/import-entity-dialog.component';
 import { SearchExternalPolicyDialog } from '../dialogs/search-external-policy-dialog/search-external-policy-dialog.component';
-import { OverlayPanel } from 'primeng/overlaypanel';
+import { Popover as OverlayPanel } from 'primeng/popover';
 import { takeUntil } from 'rxjs/operators';
 import { IndexedDbRegistryService } from 'src/app/services/indexed-db-registry.service';
 import { DB_NAME, STORES_NAME } from 'src/app/constants';
-import { ToastrService } from 'ngx-toastr';
 import { UserPolicyDialog } from '../dialogs/user-policy-dialog/user-policy-dialog.component';
 import { CustomConfirmDialogComponent } from '../../common/custom-confirm-dialog/custom-confirm-dialog.component';
+import { confirmDryRun } from '../dialogs/dry-run-dialog/dry-run-dialog.component';
 import { ExternalPoliciesService } from 'src/app/services/external-policy.service';
+import { ManageSchemaTemplatesDialog } from '../dialogs/manage-schema-templates-dialog/manage-schema-templates-dialog.component';
+import { formatSchemaTemplateBindingLabel } from 'src/app/utils';
 
 class MenuButton {
     public readonly visible: boolean;
@@ -111,6 +113,16 @@ const columns = [{
     }
 }, {
     id: 'topic',
+    permissions: (user: UserPermissions, type: 'local' | 'remote' | 'disconnected') => {
+        return (
+            user.POLICIES_POLICY_CREATE ||
+            user.POLICIES_POLICY_UPDATE ||
+            user.POLICIES_POLICY_REVIEW ||
+            user.POLICIES_POLICY_DELETE
+        )
+    }
+}, {
+    id: 'template',
     permissions: (user: UserPermissions, type: 'local' | 'remote' | 'disconnected') => {
         return (
             user.POLICIES_POLICY_CREATE ||
@@ -215,6 +227,8 @@ const columns = [{
     }
 }];
 
+const STATUS_FILTER_STORAGE_KEY = 'GUARDIAN_POLICIES_STATUS_FILTER';
+
 /**
  * Component for choosing a policy and
  * display blocks of the selected policy
@@ -223,11 +237,13 @@ const columns = [{
     selector: 'app-policies',
     templateUrl: './policies.component.html',
     styleUrls: ['./policies.component.scss'],
+    standalone: false
 })
 export class PoliciesComponent implements OnInit {
     public user: UserPermissions = new UserPermissions();
     public policies: any[] | null;
     public loading: boolean = true;
+    public wizardLoading: boolean = false;
     public isConfirmed: boolean = false;
     public pageIndex: number;
     public pageSize: number;
@@ -238,6 +254,7 @@ export class PoliciesComponent implements OnInit {
     public tagOptions: string[] = [];
     public publishMenuSelector: any = null;
     public noFilterResults: boolean = false;
+    public statusFilter: string[] = [];
     private columns: string[] = [];
     private columnSize = new Map<string, string | undefined>();
 
@@ -275,6 +292,12 @@ export class PoliciesComponent implements OnInit {
     ];
     private publishErrorMenuOption = [
         {
+            id: 'Draft',
+            title: 'To Draft',
+            description: 'Return to editing.',
+            color: '#9c27b0',
+        },
+        {
             id: 'Publish',
             title: 'Publish',
             description: 'Release version into public domain.',
@@ -291,6 +314,7 @@ export class PoliciesComponent implements OnInit {
         },
     ];
     public tab: 'local' | 'remote' | 'disconnected' = 'local';
+    public tabIndex: number = 0;
 
     private filteredPolicies: any[] = [];
     public filtersForm = new UntypedFormGroup({
@@ -326,6 +350,80 @@ export class PoliciesComponent implements OnInit {
 
     public get hasPolicies(): boolean {
         return this.policiesList.length > 0;
+    }
+
+    public get showFilterBar(): boolean {
+        return this.hasPolicies || this.hasStatusFilter;
+    }
+
+    public get hasStatusFilter(): boolean {
+        return this.statusFilter.length > 0;
+    }
+
+    public get statusOptions(): { label: string, value: string }[] {
+        return this.allowedStatuses.map((value) => ({
+            value,
+            label: this.getLabelStatus(value)
+        }));
+    }
+
+    private get allowedStatuses(): string[] {
+        if (this.tab === 'disconnected') {
+            return [];
+        }
+        const statuses: string[] = [
+            PolicyStatus.DRAFT,
+            PolicyStatus.DRY_RUN,
+            PolicyStatus.PUBLISH,
+            PolicyStatus.DISCONTINUED,
+            PolicyStatus.PUBLISH_ERROR,
+            PolicyStatus.DEMO
+        ];
+        if (this.tab === 'remote') {
+            statuses.push(PolicyStatus.VIEW);
+        }
+        return statuses;
+    }
+
+    private get statusFilterKey(): string | null {
+        return this.owner ? `${STATUS_FILTER_STORAGE_KEY}:${this.owner}:${this.tab}` : null;
+    }
+
+    public restoreStatusFilter(): void {
+        let saved: unknown[] = [];
+        const key = this.statusFilterKey;
+        if (key) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                saved = Array.isArray(parsed) ? parsed : [];
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        this.statusFilter = this.allowedStatuses.filter((status) => saved.includes(status));
+    }
+
+    private saveStatusFilter(): void {
+        const key = this.statusFilterKey;
+        if (!key) {
+            return;
+        }
+        try {
+            if (this.statusFilter.length) {
+                localStorage.setItem(key, JSON.stringify(this.statusFilter));
+            } else {
+                localStorage.removeItem(key);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    public onStatusChange(statuses: string[] | null): void {
+        this.statusFilter = statuses || [];
+        this.saveStatusFilter();
+        this.pageIndex = 0;
+        this.loadAllPolicy();
     }
 
     public checkMigrationStatus(status: string): boolean {
@@ -443,6 +541,8 @@ export class PoliciesComponent implements OnInit {
                 return `Discontinued`;
             case PolicyStatus.VIEW:
                 return `View`;
+            case PolicyStatus.DEMO:
+                return 'Demo';
             default:
                 return 'Incorrect status';
         }
@@ -487,36 +587,35 @@ export class PoliciesComponent implements OnInit {
         }
     }
 
+    public readonly stoppedTooltip = 'Stopped – starts automatically when opened and may take a minute.';
+
+    public readonly runningTooltip = 'Running – stops automatically after a period of inactivity.';
+
+    public isStoppedDiscontinued(policy: any): boolean {
+        // isRunning is only set for discontinued policies
+        return policy?.isRunning === false;
+    }
+
     public getDiscontinuedTooltip(date: Date) {
         return date ? `Discontinue date is ${date.toLocaleString()}` : '';
+    }
+
+    public getStatusTooltip(policy: any): string {
+        const lines: string[] = [];
+        if (policy.discontinuedDate) {
+            lines.push(`Discontinued on ${policy.discontinuedDate.toLocaleString()}`);
+        }
+        if (this.isStoppedDiscontinued(policy)) {
+            lines.push(this.stoppedTooltip);
+        } else if (policy.isRunning) {
+            lines.push(this.runningTooltip);
+        }
+        return lines.join('. ');
     }
 
     public getMenu(policy: any) {
         return {
             groups: [{
-                tooltip: 'Analytics',
-                group: false,
-                visible: this.user.ANALYTIC_POLICY_READ,
-                color: 'primary-color',
-                buttons: [
-                    new MenuButton({
-                        visible: this.user.ANALYTIC_POLICY_READ,
-                        disabled: false,
-                        tooltip: 'Search policies',
-                        icon: 'search',
-                        color: 'primary-color',
-                        click: () => this.searchPolicy(policy)
-                    }),
-                    new MenuButton({
-                        visible: this.user.ANALYTIC_POLICY_READ,
-                        disabled: false,
-                        tooltip: 'Compare policies',
-                        icon: 'compare',
-                        color: 'primary-color',
-                        click: () => this.comparePolicy(policy)
-                    })
-                ]
-            }, {
                 tooltip: 'Test',
                 group: false,
                 visible: true,
@@ -572,6 +671,21 @@ export class PoliciesComponent implements OnInit {
                         icon: 'import-xls',
                         color: 'primary-color',
                         click: () => this.importFromExcel(policy)
+                    })
+                ]
+            }, {
+                tooltip: 'Schema Templates',
+                group: false,
+                visible: true,
+                color: 'primary-color',
+                buttons: [
+                    new MenuButton({
+                        visible: this.user.POLICIES_POLICY_UPDATE && this.user.TEMPLATES_TEMPLATE_READ,
+                        disabled: policy.status !== PolicyStatus.DRAFT,
+                        tooltip: 'Schema Templates',
+                        icon: 'link',
+                        color: 'primary-color',
+                        click: () => this.openManageSchemaTemplatesDialog(policy)
                     })
                 ]
             }, {
@@ -707,6 +821,7 @@ export class PoliciesComponent implements OnInit {
     @ViewChild('policySubMenu') policySubMenu?: OverlayPanel;
 
     private _destroy$ = new Subject<void>();
+    private _cancelLoad$ = new Subject<void>();
 
     constructor(
         public tagsService: TagsService,
@@ -716,11 +831,10 @@ export class PoliciesComponent implements OnInit {
         private router: Router,
         private route: ActivatedRoute,
         private dialogService: DialogService,
-        private informService: InformService,
+        private toastService: ToastService,
         private schemaService: SchemaService,
         private wizardService: WizardService,
         private tokenService: TokenService,
-        private toastr: ToastrService,
         private contractSerivce: ContractService,
         private wsService: WebSocketService,
         @Inject(CONFIGURATION_ERRORS)
@@ -814,6 +928,7 @@ export class PoliciesComponent implements OnInit {
             this.isConfirmed = !!(profile && profile.confirmed);
             this.user = new UserPermissions(profile);
             this.owner = this.user.did;
+            this.restoreStatusFilter();
             this.tagSchemas = SchemaHelper.map(tagSchemas);
 
             if (this.isConfirmed) {
@@ -831,11 +946,12 @@ export class PoliciesComponent implements OnInit {
     }
 
     private loadAllPolicy() {
+        this._cancelLoad$.next();
         this.loading = true;
         this.tagOptions = [];
         this.policyEngineService
-            .page(this.pageIndex, this.pageSize, this.tab)
-            .pipe(takeUntil(this._destroy$)).subscribe((policiesResponse) => {
+            .page(this.pageIndex, this.pageSize, this.tab, this.statusFilter)
+            .pipe(takeUntil(this._destroy$), takeUntil(this._cancelLoad$)).subscribe((policiesResponse) => {
                 let publishedPolicy = false;
 
                 this.policies = [];
@@ -898,12 +1014,13 @@ export class PoliciesComponent implements OnInit {
 
     private loadPolicyTags(policies: any[]) {
         if (!this.user.TAGS_TAG_READ || !policies || !policies.length) {
+            this.applyFilters();
             setTimeout(() => {
                 this.loading = false;
             }, 500);
         } else {
             const ids = policies.map((e) => e.id);
-            this.tagsService.search(this.tagEntity, ids).pipe(takeUntil(this._destroy$)).subscribe((data) => {
+            this.tagsService.search(this.tagEntity, ids).pipe(takeUntil(this._destroy$), takeUntil(this._cancelLoad$)).subscribe((data) => {
                 for (const policy of policies) {
                     (policy as any)._tags = data[policy.id];
                     data[policy.id]?.tags.forEach((tag: any) => {
@@ -916,6 +1033,7 @@ export class PoliciesComponent implements OnInit {
                         ];
                     });
                 }
+                this.applyFilters();
                 setTimeout(() => {
                     this.loading = false;
                 }, 500);
@@ -938,72 +1056,33 @@ export class PoliciesComponent implements OnInit {
     }
 
     private dryRun(element: any) {
-        const dialogRef = this.dialogService.open(CustomConfirmDialogComponent, {
-            showHeader: false,
-            width: '640px',
-            styleClass: 'guardian-dialog',
-            data: {
-                header: 'Enable Mock',
-                texts: [
-                    `Mock Data intercepts all external service calls (IPFS, Topics, Tokens, and API requests) and returns pre-configured test responses instead of making real network calls. This lets you run and test your policy in a fully self-contained offline environment.`,
-                    `You can change this setting and configure individual blocks at any time from the 'Mock Config' panel.`,
-                    `Note: enabling Mock pre-records responses for every schema in the policy, so moving to Dry-Run may take several minutes.`
-                ],
-                buttons: [{
-                    name: 'Disable',
-                    class: 'secondary'
-                }, {
-                    name: 'Enable',
-                    class: 'primary'
-                }]
-            },
-        });
-        dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result: string) => {
-            this.loading = true;
-            this.policyEngineService
-                .dryRun(element.id, {
-                    enableMock: result === 'Enable'
-                })
-                .pipe(takeUntil(this._destroy$))
-                .subscribe(
-                    (data: any) => {
-                        const { policies, isValid, errors } = data;
-                        if (!isValid) {
-                            let text = [];
-                            const blocks = errors.blocks;
-                            const invalidBlocks = blocks.filter(
-                                (block: any) => !block.isValid
-                            );
-                            for (let i = 0; i < invalidBlocks.length; i++) {
-                                const block = invalidBlocks[i];
-                                for (let j = 0; j < block.errors.length; j++) {
-                                    const error = block.errors[j];
-                                    if (block.id) {
-                                        text.push(`<div>${block.id}: ${error}</div>`);
-                                    } else {
-                                        text.push(`<div>${error}</div>`);
-                                    }
-                                }
-                            }
-                            this.informService.errorMessage(
-                                text.join(''),
-                                'The policy is invalid'
-                            );
-                            this._configurationErrors.set(element.id, errors);
-                            this.router.navigate(['policy-configuration'], {
-                                queryParams: {
-                                    policyId: element.id,
-                                },
-                                replaceUrl: true,
-                            });
-                        }
-                        this.loadAllPolicy();
-                    },
-                    (e) => {
-                        this.loading = false;
-                    }
-                );
-        });
+        confirmDryRun(this.dialogService, element.id)
+            .pipe(takeUntil(this._destroy$))
+            .subscribe((choice) => {
+                if (choice) {
+                    this.executeDryRun(element, choice.enableMock);
+                }
+            });
+    }
+
+    private executeDryRun(element: any, enableMock: boolean) {
+        this.loading = true;
+        this.policyEngineService
+            .pushDryRun(element.id, { enableMock })
+            .pipe(takeUntil(this._destroy$))
+            .subscribe(
+                (result) => {
+                    const { taskId } = result;
+                    this.router.navigate(['task', taskId], {
+                        queryParams: {
+                            last: btoa(location.href),
+                        },
+                    });
+                },
+                (e) => {
+                    this.loading = false;
+                }
+            );
     }
 
     private draft(element: any) {
@@ -1044,7 +1123,7 @@ export class PoliciesComponent implements OnInit {
             policy.uuid === element.uuid && policy.version !== ''
         ) || [];
         const lastVersion = relatedPolicies
-            .sort((a, b) => ModelHelper.versionCompare(a.toString(), b.toString()))
+            .sort((a, b) => ModelHelper.versionCompare(a.version, b.version))
             .pop();
         selectedPolicy.previousVersion = lastVersion?.version || '';
         const dialogRef = this.dialogService.open(PublishPolicyDialog, {
@@ -1055,7 +1134,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 policy: selectedPolicy
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (options) => {
             if (options) {
                 this.publish(element, options);
@@ -1117,7 +1196,7 @@ export class PoliciesComponent implements OnInit {
                     ? 'Are you sure want to delete policy with related schemas?'
                     : 'Are you sure want to delete policy?',
             },
-        });
+        })!;
         dialogRef.onClose
             .pipe(takeUntil(this._destroy$))
             .subscribe((result) => {
@@ -1179,7 +1258,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 notificationText: 'Are you sure want to delete all schemas for this policy?'
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result) => {
             if (!result) {
                 return;
@@ -1190,12 +1269,7 @@ export class PoliciesComponent implements OnInit {
             this.schemaService.deleteSchemasByTopicId(policy?.topicId).pipe(takeUntil(this._destroy$)).subscribe(
                 async (result) => {
                     this.loading = false;
-                    this.toastr.success(`All schemas of topic ${policy.topicId} was successfully deleted`, '', {
-                        timeOut: 3000,
-                        closeButton: true,
-                        positionClass: 'toast-bottom-right',
-                        enableHtml: true,
-                    });
+                    this.toastService.success(`All schemas of topic ${policy.topicId} was successfully deleted`);
                 },
                 (e) => {
                     this.loading = false;
@@ -1306,7 +1380,7 @@ export class PoliciesComponent implements OnInit {
                 type: ImportEntityType.Policy,
                 timeStamp: messageId
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result: IImportEntityResult | null) => {
             if (result) {
                 this.importPolicyDetails(result);
@@ -1327,7 +1401,7 @@ export class PoliciesComponent implements OnInit {
                 policy: policy,
                 policies: distinctPolicies,
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => {
             if (result) {
                 if (result.messageId) {
@@ -1338,13 +1412,15 @@ export class PoliciesComponent implements OnInit {
                 const versionOfTopicId = result.versionOfTopicId || null;
                 const demo = result.demo || false;
                 const tools = result.tools;
+                const schemaTemplates = result.schemaTemplates;
+                const connections = result.connections;
                 const importRecords = !!result.importRecords;
                 const originalTracking = !!result.originalTracking;
 
                 this.loading = true;
                 if (type == 'message') {
                     this.policyEngineService
-                        .pushImportByMessage(data, versionOfTopicId, { tools, importRecords }, demo, originalTracking)
+                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, connections, importRecords }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$))
                         .subscribe((result) => {
                             const { taskId, expectation } = result;
@@ -1359,7 +1435,7 @@ export class PoliciesComponent implements OnInit {
                         });
                 } else if (type == 'file') {
                     this.policyEngineService
-                        .pushImportByFile(data, versionOfTopicId, { tools }, demo, originalTracking)
+                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates, connections }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$)).subscribe((result) => {
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {
@@ -1388,7 +1464,7 @@ export class PoliciesComponent implements OnInit {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (resultWithSchemasForReplace) => {
             if (resultWithSchemasForReplace) {
                 this.pushImportByXlsx(data, policyId, resultWithSchemasForReplace.selectedSchemaIds)
@@ -1425,10 +1501,10 @@ export class PoliciesComponent implements OnInit {
                 title: 'Preview',
                 xlsx: xlsx,
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (res) => {
             if (res) {
-                this.schemaService.checkForDublicates({
+                this.schemaService.checkForDuplicates({
                     policyId: topicId,
                     schemaNames: xlsx.schemas.map(({ name }: { name: string }) => name)
                 }).subscribe(
@@ -1486,7 +1562,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 type: ImportEntityType.Xlsx,
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result: IImportEntityResult | null) => {
             if (result) {
                 this.importExcelDetails(result, policy?.id, policy?.topicId);
@@ -1535,7 +1611,7 @@ export class PoliciesComponent implements OnInit {
             let dialogRef: DynamicDialogRef<DiscontinuePolicy> | undefined = this.dialogService.open(DiscontinuePolicy, {
                 header: 'Discontinue policy',
                 width: '90%',
-            });
+            })!;
             dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result) => {
                 if (!result) {
                     return;
@@ -1566,10 +1642,9 @@ export class PoliciesComponent implements OnInit {
     private onPublishErrorAction(event: any, element: any) {
         if (event.value.id === 'Publish') {
             this.setVersion(element);
+        } else if (event.value.id === 'Draft') {
+            this.draft(element);
         }
-        // else if (event.id === 'Draft') {
-        //     this.draft(element);
-        // }
         setTimeout(() => this.publishMenuSelector = null, 0);
     }
 
@@ -1581,7 +1656,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 policyId: element.id
             }
-        });
+        })!;
 
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => {
             if (result) {
@@ -1601,7 +1676,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 policy: item
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => {
             if (result) {
                 const items = btoa(JSON.stringify({
@@ -1647,7 +1722,7 @@ export class PoliciesComponent implements OnInit {
                         policies: runnablePolicies,
                         contracts: contractsResponse.body
                     },
-                });
+                })!;
 
                 dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result?: MigrationActionResult) => {
                     if (!result?.action) {
@@ -1718,7 +1793,7 @@ export class PoliciesComponent implements OnInit {
             header: 'New Policy',
             width: '90%',
             styleClass: 'guardian-dialog',
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => {
             if (result) {
                 this.loading = true;
@@ -1736,7 +1811,11 @@ export class PoliciesComponent implements OnInit {
     }
 
     public openPolicyWizardDialog() {
-        this.loading = true;
+        if (this.wizardLoading) {
+            return;
+        }
+        // The data for the dialog is fetched behind the page: the page-wide loading overlay would blank it out.
+        this.wizardLoading = true;
         forkJoin([
             this.tokenService.getTokens(),
             this.schemaService.getSchemasByPage(),
@@ -1776,8 +1855,8 @@ export class PoliciesComponent implements OnInit {
                     policies
                 );
             },
-            () => undefined,
-            () => (this.loading = false)
+            () => (this.wizardLoading = false),
+            () => (this.wizardLoading = false)
         );
     }
 
@@ -1857,7 +1936,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 policy: item
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => {
             if (result) {
                 const items = btoa(JSON.stringify({
@@ -1880,8 +1959,44 @@ export class PoliciesComponent implements OnInit {
                 width: '90%',
                 showHeader: false,
                 styleClass: 'guardian-dialog',
-            })
+            })!
             .onClose.pipe(takeUntil(this._destroy$)).subscribe();
+    }
+
+    public getSchemaTemplateLabel(policy: any): string {
+        const names: string[] = (policy?.schemaTemplates || [])
+            .map((binding: any) => formatSchemaTemplateBindingLabel(binding))
+            .filter((name: string) => !!name);
+        if (!names.length) {
+            return '';
+        }
+        return names.length > 1 ? `${names.length} templates: ${names.join(', ')}` : names[0];
+    }
+
+    public openManageSchemaTemplatesDialog(policy: any): void {
+        this.policyMenu?.hide();
+        const dialogRef = this.dialogService.open(ManageSchemaTemplatesDialog, {
+            showHeader: false,
+            width: '900px',
+            styleClass: 'guardian-dialog',
+            data: {
+                policy
+            }
+        })!;
+        this.redirectToTaskOnClose(dialogRef);
+    }
+
+    private redirectToTaskOnClose(dialogRef: any): void {
+        dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((task: any) => {
+            if (!task?.taskId) {
+                return;
+            }
+            void this.router.navigate(['task', task.taskId], {
+                queryParams: {
+                    last: btoa(location.href)
+                }
+            });
+        });
     }
 
     public onChangeStatus(event: any, policy: any): void {
@@ -1913,7 +2028,7 @@ export class PoliciesComponent implements OnInit {
                 multiple: true,
                 type: 'File'
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (files) => {
             if (files) {
                 this.loading = true;
@@ -1941,7 +2056,7 @@ export class PoliciesComponent implements OnInit {
                 policy: item,
                 test
             }
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result) => { });
     }
 
@@ -1976,18 +2091,20 @@ export class PoliciesComponent implements OnInit {
         test.status = event.status;
     }
 
-    public onChangeTab(tab: any) {
+    public onChangeTab(index: string | number | undefined) {
         this.loading = true;
-        if (tab.index === 0) {
+        const tabIndex = typeof index === 'number' ? index : 0;
+        if (tabIndex === 0) {
             this.tab = 'local';
-        } else if (tab.index === 1) {
+        } else if (tabIndex === 1) {
             this.tab = 'remote';
-        } else if (tab.index === 2) {
+        } else if (tabIndex === 2) {
             this.tab = 'disconnected';
         } else {
             this.tab = 'local';
         }
         this.pageIndex = 0;
+        this.restoreStatusFilter();
         this.router.navigate([], {
             queryParams: { tab: this.tab }
         });
@@ -2003,7 +2120,7 @@ export class PoliciesComponent implements OnInit {
             showHeader: false,
             width: '720px',
             styleClass: 'guardian-dialog',
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (result: any | null) => {
             if (result) {
                 if (result.status !== 'NEW') {
@@ -2032,7 +2149,7 @@ export class PoliciesComponent implements OnInit {
             data: {
                 policy
             },
-        });
+        })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (options) => { });
     }
 
@@ -2101,7 +2218,7 @@ export class PoliciesComponent implements OnInit {
                     notificationText: 'Are you sure want to delete these policies?',
                     itemNames: this.selectedItems.map(item => item.name),
                 },
-            });
+            })!;
             dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result) => {
                 if (!result) {
                     return;
@@ -2134,12 +2251,14 @@ export class PoliciesComponent implements OnInit {
                                     //
                                 })
 
-                                return this.indexedDb.clearByKeyPrefixAcrossStores(
+                                await this.indexedDb.clearByKeyPrefixAcrossStores(
                                     DB_NAME.HIDE_EVENTS_UI_STATE,
                                     [STORES_NAME.POLICY_HIDE_EVENTS_STORE],
                                     `${policyId}`
                                 );
                             }
+
+                            this.onClearSelection();
 
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {
@@ -2179,7 +2298,7 @@ export class PoliciesComponent implements OnInit {
                         class: 'delete'
                     }]
                 },
-            });
+            })!;
             dialogRef.onClose.subscribe((result: string) => {
                 if (result === 'Disconnect') {
                     this.loading = true;
@@ -2222,7 +2341,7 @@ export class PoliciesComponent implements OnInit {
                         class: 'delete'
                     }]
                 },
-            });
+            })!;
             dialogRef.onClose.subscribe((result?: {
                 button: string,
                 option: boolean
@@ -2259,7 +2378,7 @@ export class PoliciesComponent implements OnInit {
                     class: 'primary'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Reconnect') {
                 this.loading = true;

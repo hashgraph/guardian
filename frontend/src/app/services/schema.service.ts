@@ -1,12 +1,15 @@
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { ISchema, ISchemaDeletionPreview, SchemaCategory, SchemaEntity, SchemaNode } from '@guardian/interfaces';
-import { Observable } from 'rxjs';
+import { ISchema, ISchemaDeletionPreview, SchemaCategory, SchemaEntity, SchemaNode, SchemaReferenceFinding, SchemaReferenceValidationRequest } from '@guardian/interfaces';
+import { Observable, catchError, defer, of, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { API_BASE_URL } from './api';
 import { AuthService } from './auth.service';
-import { headersV2 } from '../constants';
+import { ToastService } from './toast.service';
+import { headersV2, SILENT_HTTP_ERRORS } from '../constants';
 
 type ITask = { taskId: string, expectation: number };
+
+export const SCHEMA_REFERENCES_TIMEOUT_MS = 40 * 1000;
 
 /**
  * Services for working from Schemas.
@@ -16,10 +19,57 @@ export class SchemaService {
     private readonly url: string = `${API_BASE_URL}/schemas`;
     private readonly singleSchemaUrl: string = `${API_BASE_URL}/schema`;
 
+    // Resolved single-schema requests keyed by id, so a block that receives a
+    // schema reference resolves the full schema once and shares it.
+    private readonly schemaByIdCache = new Map<string, Observable<ISchema>>();
+
     constructor(
         private http: HttpClient,
         private auth: AuthService,
+        private toastService: ToastService,
     ) {
+    }
+
+    public validateReferences(request: SchemaReferenceValidationRequest): Observable<{ warnings: SchemaReferenceFinding[] }> {
+        return this.http.post<{ warnings: SchemaReferenceFinding[] }>(`${this.url}/validate-references`, request, {
+            context: new HttpContext().set(SILENT_HTTP_ERRORS, true)
+        }).pipe(timeout(SCHEMA_REFERENCES_TIMEOUT_MS));
+    }
+
+    public checkReferences(request: SchemaReferenceValidationRequest, action: string): Observable<{ warnings: SchemaReferenceFinding[] } | null> {
+        return this.validateReferences(request).pipe(
+            catchError(error => {
+                if (error?.status !== 401) {
+                    this.toastService.warn('Could not check schema references.', action, { sticky: true });
+                }
+                return of(null);
+            }),
+            tap(result => {
+                if (result?.warnings.length) {
+                    this.toastService.warn(result.warnings.map(warning => warning.message).join('\n\n'), action, { sticky: true });
+                }
+            })
+        );
+    }
+
+    public getSchemaById(id: string): Observable<ISchema> {
+        return this.http.get<ISchema>(`${this.singleSchemaUrl}/${id}`);
+    }
+
+    // Resolve a full schema by id, cached and de-duplicated; evict on error to retry.
+    public resolveSchemaById(id: string): Observable<ISchema> {
+        let cached = this.schemaByIdCache.get(id);
+        if (!cached) {
+            cached = this.getSchemaById(id).pipe(
+                catchError((error) => {
+                    this.schemaByIdCache.delete(id);
+                    return throwError(() => error);
+                }),
+                shareReplay(1)
+            );
+            this.schemaByIdCache.set(id, cached);
+        }
+        return cached;
     }
 
     public static getOptions(filters?: {
@@ -59,7 +109,14 @@ export class SchemaService {
 
     public update(schema: ISchema, id?: string): Observable<ISchema[]> {
         const data = Object.assign({}, schema, { id: id || schema.id });
+        this.evictSchemaById(data.id);
         return this.http.put<any[]>(`${this.url}`, data);
+    }
+
+    public evictSchemaById(id?: string): void {
+        if (id) {
+            this.schemaByIdCache.delete(id);
+        }
     }
 
     public newVersion(category: SchemaCategory, schema: ISchema, id?: string): Observable<ITask> {
@@ -103,6 +160,9 @@ export class SchemaService {
     public getSchemasByPage(options?: {
         category?: SchemaCategory,
         topicId?: string,
+        templateId?: string,
+        templateSchemasOnly?: boolean,
+        unusedInPolicyOnly?: boolean,
         search?: string,
         searchOptions?: string[],
         pageIndex?: number,
@@ -191,18 +251,18 @@ export class SchemaService {
     }
 
     public createSystemSchemas(schema: ISchema): Observable<ISchema> {
-        const username = encodeURIComponent(this.auth.getUsername());
-        return this.http.post<any>(`${this.url}/system/${username}`, schema);
+        return defer(() => this.http.post<any>(`${this.url}/system/${encodeURIComponent(this.auth.requireUsername())}`, schema));
     }
 
     public getSystemSchemas(options?: {
         pageIndex?: number,
         pageSize?: number
     }): Observable<HttpResponse<ISchema[]>> {
-        const username = encodeURIComponent(this.auth.getUsername());
-        const url = `${this.url}/system/${username}`;
         const params = SchemaService.getOptions(options);
-        return this.http.get<any>(url, { observe: 'response', headers: headersV2, params });
+        return defer(() => this.http.get<any>(
+            `${this.url}/system/${encodeURIComponent(this.auth.requireUsername())}`,
+            { observe: 'response', headers: headersV2, params }
+        ));
     }
 
     public deleteSystemSchema(id: string): Observable<any> {
@@ -264,6 +324,20 @@ export class SchemaService {
         return this.http.delete<any>(`${this.url}/topic/${topicId}`, {});
     }
 
+    /**
+     * Preview remapping a draft schema's field properties from IWA v1 to v3.
+     */
+    public iwaUpgradePreview(schemaId: string): Observable<any> {
+        return this.http.get<any>(`${this.url}/${schemaId}/iwa-upgrade/preview`);
+    }
+
+    /**
+     * Apply the IWA v1 -> v3 remap to a draft schema.
+     */
+    public upgradeToIwaV3(schemaId: string): Observable<any> {
+        return this.http.post<any>(`${this.url}/${schemaId}/iwa-upgrade`, {});
+    }
+
     public properties(): Observable<any[]> {
         return this.http.get<any>(`${API_BASE_URL}/projects/properties`);
     }
@@ -288,7 +362,7 @@ export class SchemaService {
         });
     }
 
-    public checkForDublicates(data: { schemaNames: string[]; policyId: string }): Observable<any> {
+    public checkForDuplicates(data: { schemaNames: string[]; policyId: string; schemas?: any[] }): Observable<any> {
         return this.http.post<any>(`${this.url}/import/schemas/duplicates`, data);
     }
 

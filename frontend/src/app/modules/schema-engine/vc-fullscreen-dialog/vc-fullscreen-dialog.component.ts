@@ -2,7 +2,15 @@ import {
     ChangeDetectorRef,
     Component,
     ElementRef,
+    EventEmitter,
+    HostBinding,
+    Input,
+    OnDestroy,
+    Optional,
+    Output,
     ViewChild,
+    ViewChildren,
+    QueryList,
 } from '@angular/core';
 import {
     DialogService,
@@ -16,6 +24,7 @@ import {
     UserPermissions,
 } from '@guardian/interfaces';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SchemaFormRootComponent } from '../schema-form-root/schema-form-root.component';
 import { ProfileService } from 'src/app/services/profile.service';
 import { PolicyComments } from '../../common/policy-comments/policy-comments.component';
 import {
@@ -34,11 +43,31 @@ import { SchemaRulesService } from 'src/app/services/schema-rules.service';
 import { SchemaService } from 'src/app/services/schema.service';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService } from 'src/app/services/toast.service';
 import { ApproveUpdateVcDocumentDialogComponent } from '../../policy-engine/dialogs/approve-update-vc-document-dialog/approve-update-vc-document-dialog.component';
 import { TablePersistenceService } from 'src/app/services/table-persistence.service';
+import { GeoFilePersistenceService } from 'src/app/services/geo-file-persistence.service';
+import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { prepareVcData } from '../../common/models/prepare-vc-data';
 import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-dialog.component';
+import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
+
+/** Width of the discussions panel: where it starts and how far it can be dragged. */
+export const COMMENTS_WIDTH = {
+    default: 360,
+    min: 320,
+    max: 720,
+    maxRatio: 0.6
+};
+
+/** Keeps the width within the range, and within the share of the container; the minimum wins in a narrow container. */
+export function clampCommentsWidth(width: number, containerWidth: number): number {
+    const max = Math.max(
+        COMMENTS_WIDTH.min,
+        Math.min(COMMENTS_WIDTH.max, Math.floor(containerWidth * COMMENTS_WIDTH.maxRatio))
+    );
+    return Math.min(Math.max(width, COMMENTS_WIDTH.min), max);
+}
 
 /**
  * Dialog for display json
@@ -47,22 +76,37 @@ import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-d
     selector: 'vc-fullscreen-dialog',
     templateUrl: './vc-fullscreen-dialog.component.html',
     styleUrls: ['./vc-fullscreen-dialog.component.scss'],
+    providers: [SchemaFormRailState],
+    standalone: false
 })
-export class VCFullscreenDialog {
+export class VCFullscreenDialog implements OnDestroy {
+    @ViewChildren(SchemaFormRootComponent)
+    formRoots: QueryList<SchemaFormRootComponent>;
     @ViewChild('discussionComponent', { static: false })
     discussionComponent: PolicyComments;
     @ViewChild('documentViewComponent', { static: false })
     documentViewComponent: DocumentViewComponent;
 
+    /** The options when the view takes over the policy viewer; a dialog gets them from its config. */
+    @Input() config?: any;
+    @Output() closed = new EventEmitter<void>();
+    @HostBinding('class.takeover') get isTakeover(): boolean {
+        return !this.dialogRef;
+    }
+
+    /** The name of the document's schema, which is the heading once it is known. */
+    public schemaTitle: string = '';
+
     public loading: boolean = true;
 
     public user: UserPermissions = new UserPermissions();
 
-    public backLabel: string = '';
+    public subtitle: string = '';
     public title: string = '';
     public type: 'VP' | 'VC' | 'JSON' | 'TEXT' = 'JSON';
     public toggle: boolean = false;
     public currentTab: number = 1;
+    public hideNotProvided: boolean = true;
 
     public row?: any;
     public messageId?: string;
@@ -78,6 +122,8 @@ export class VCFullscreenDialog {
     public json: string = '';
     public fileSize: number = 0;
     public collapse: boolean = false;
+    public commentsWidth: number = COMMENTS_WIDTH.default;
+    public resizing: boolean = false;
     public discussionData: any = {};
     public discussionAction: boolean = false;
     public exportDocument: boolean;
@@ -102,12 +148,19 @@ export class VCFullscreenDialog {
     public tags: any[] = [];
     public disconnected: boolean = false;
 
+    /**
+     * The caller may hand us its own subject (see the constructor), so this one
+     * cannot double as the teardown signal - completing it would tear down a
+     * subject the caller still owns. `_viewDestroyed$` is ours and is what every
+     * takeUntil below uses.
+     */
     private _destroy$ = new Subject<void>();
+    private readonly _viewDestroyed$ = new Subject<void>();
     private _subscription?: Subscription | null;
 
     constructor(
-        public dialogRef: DynamicDialogRef,
-        public dialogConfig: DynamicDialogConfig,
+        @Optional() public dialogRef: DynamicDialogRef,
+        @Optional() public dialogConfig: DynamicDialogConfig,
         private dialogService: DialogService,
         private profileService: ProfileService,
         private commentsService: CommentsService,
@@ -120,11 +173,17 @@ export class VCFullscreenDialog {
         private ref: ChangeDetectorRef,
         private fb: UntypedFormBuilder,
         private policyEngineService: PolicyEngineService,
-        private toastr: ToastrService,
+        private toastService: ToastService,
         private dialog: DialogService,
-        private tablePersist: TablePersistenceService
+        private tablePersist: TablePersistenceService,
+        private geoFilePersist: GeoFilePersistenceService,
+        public formPreferences: SchemaFormPreferencesService
     ) {
         this.dataForm = this.fb.group({});
+        const saved = this.formPreferences.getCommentsWidth();
+        if (saved !== null && saved >= COMMENTS_WIDTH.min && saved <= COMMENTS_WIDTH.max) {
+            this.commentsWidth = saved;
+        }
     }
 
     get currentSelectedVcDoc(): any {
@@ -145,11 +204,23 @@ export class VCFullscreenDialog {
         return this.allVcDocs.some(doc => doc?.option?.status === 'Rejected' || doc?.option?.status === 'Revoked') ?? false;
     }
 
+    ngOnDestroy(): void {
+        this._viewDestroyed$.next();
+        this._viewDestroyed$.complete();
+        // A drag or a flash still running when the dialog closes would keep touching a dead view
+        this.endResize?.();
+        clearTimeout(this.flashTimer);
+        this.flashedField?.classList.remove('field-flash');
+        // _destroy$ may belong to the caller, so unsubscribe from it rather than complete it
+        this._subscription?.unsubscribe();
+        this._subscription = null;
+    }
+
     ngOnInit() {
         const {
             type,
             title,
-            backLabel,
+            subtitle,
             dryRun,
             id,
             row,
@@ -161,9 +232,9 @@ export class VCFullscreenDialog {
             commentsReadonly,
             openComments,
             destroy,
-        } = this.dialogConfig.data;
+        } = this.config ?? this.dialogConfig?.data ?? {};
 
-        this.backLabel = backLabel || 'Back';
+        this.subtitle = subtitle || '';
 
         if (type === 'VC') {
             this.type = 'VC';
@@ -240,7 +311,7 @@ export class VCFullscreenDialog {
                     this.documentId
                 ),
             ])
-                .pipe(takeUntil(this._destroy$))
+                .pipe(takeUntil(this._viewDestroyed$))
                 .subscribe(
                     ([profile, count, vcDocs]) => {
                         this.user = new UserPermissions(profile);
@@ -267,7 +338,7 @@ export class VCFullscreenDialog {
                     this.documentId
                 ),
             ])
-                .pipe(takeUntil(this._destroy$))
+                .pipe(takeUntil(this._viewDestroyed$))
                 .subscribe(
                     ([profile, vcDocs]) => {
                         this.user = new UserPermissions(profile);
@@ -286,6 +357,13 @@ export class VCFullscreenDialog {
                     }
                 );
         }
+    }
+
+    public onSchemaName(name: string): void {
+        // A title configured by the policy author wins; the bare type ("VC") is only a placeholder
+        const placeholder = !this.title || this.title === this.type || /^V[CP] Document$/.test(this.title);
+        this.schemaTitle = placeholder ? name : '';
+        this.ref.markForCheck();
     }
 
     public onToggle(index: number) {
@@ -314,14 +392,20 @@ export class VCFullscreenDialog {
         try {
             this._subscription?.unsubscribe();
             this._subscription = null;
-            this.dialogRef.close(null);
+            this.closeView();
         } catch (error) {
             console.error(error);
         }
     }
 
+    /** Closes the view: the takeover through `closed`, the dialog through its ref. */
+    private closeView(): void {
+        this.closed.emit();
+        this.dialogRef?.close(null);
+    }
+
     public onFindInExport(): void {
-        this.dialogRef.close(null);
+        this.closeView();
         this.router.navigate([], {
             relativeTo: this.route,
             queryParams: {
@@ -357,12 +441,76 @@ export class VCFullscreenDialog {
                 ?.scrollIntoView();
         }, 0);
         setTimeout(() => {
-            this.el.nativeElement
+            const field = this.el.nativeElement
                 ?.querySelector('.form-body')
-                ?.querySelector(`[field-id="${$event}"]`)
-                ?.scrollIntoView();
+                ?.querySelector(`[field-id="${$event}"]`);
+            field?.scrollIntoView();
             this.documentViewComponent?.openField();
+            this.flashField(field);
         }, 600);
+    }
+
+    private endResize: (() => void) | null = null;
+    private flashedField: HTMLElement | null = null;
+    private flashTimer: any;
+
+    /** Marks the field for a couple of seconds so the eye finds it after the jump. */
+    private flashField(field?: HTMLElement | null): void {
+        clearTimeout(this.flashTimer);
+        this.flashedField?.classList.remove('field-flash');
+        this.flashedField = null;
+        if (!field) {
+            return;
+        }
+        // Reading offsetWidth restarts the animation when the same field is linked again
+        void field.offsetWidth;
+        field.classList.add('field-flash');
+        this.flashedField = field;
+        this.flashTimer = setTimeout(() => {
+            field.classList.remove('field-flash');
+            this.flashedField = null;
+        }, 2200);
+    }
+
+    public onResizeStart(event: PointerEvent): void {
+        event.preventDefault();
+        const startX = event.clientX;
+        const containerWidth = (): number =>
+            this.el.nativeElement.querySelector('.step-body-container')?.offsetWidth || window.innerWidth;
+        // Start from what is shown, so a stored width that no longer fits does not make a dead zone
+        const startWidth = clampCommentsWidth(this.commentsWidth, containerWidth());
+        this.resizing = true;
+        const bodySelect = document.body.style.userSelect;
+        document.body.style.userSelect = 'none';
+        try {
+            (event.target as Element)?.setPointerCapture?.(event.pointerId);
+        } catch {
+            // the window listeners below keep the drag working without capture
+        }
+
+        const onMove = (move: PointerEvent) => {
+            this.commentsWidth = clampCommentsWidth(startWidth + (startX - move.clientX), containerWidth());
+            this.ref.markForCheck();
+        };
+        const onEnd = () => {
+            this.endResize = null;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            document.body.style.userSelect = bodySelect;
+            this.resizing = false;
+            this.formPreferences.setCommentsWidth(this.commentsWidth);
+            this.ref.markForCheck();
+        };
+        this.endResize = onEnd;
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+    }
+
+    public onResizeReset(): void {
+        this.commentsWidth = COMMENTS_WIDTH.default;
+        this.formPreferences.setCommentsWidth(this.commentsWidth);
     }
 
     public onCollapse($event: boolean) {
@@ -429,13 +577,13 @@ export class VCFullscreenDialog {
                         schemas.push(
                             this.schemaService
                                 .getSchemasByTypeAndUser(type)
-                                .pipe(takeUntil(this._destroy$))
+                                .pipe(takeUntil(this._viewDestroyed$))
                         );
                     } else {
                         schemas.push(
                             this.schemaService
                                 .getSchemasByType(type)
-                                .pipe(takeUntil(this._destroy$))
+                                .pipe(takeUntil(this._viewDestroyed$))
                         );
                     }
                 }
@@ -453,7 +601,7 @@ export class VCFullscreenDialog {
                     schemaId: this.schemaId,
                     documentId: this.documentId,
                 })
-                .pipe(takeUntil(this._destroy$));
+                .pipe(takeUntil(this._viewDestroyed$));
         }
 
         //Load Formulas
@@ -464,7 +612,7 @@ export class VCFullscreenDialog {
                     schemaId: this.schemaId,
                     documentId: this.documentId,
                 })
-                .pipe(takeUntil(this._destroy$));
+                .pipe(takeUntil(this._viewDestroyed$));
         }
 
         this.loading = true;
@@ -507,6 +655,11 @@ export class VCFullscreenDialog {
         );
     }
 
+    /** The backend applies edits to credentialSubject[0] only. */
+    public get editSubjects(): any[] {
+        return this.subjects.slice(0, 1);
+    }
+
     public getCredentialSubject(item: any): string {
         if (this.subjects.length > 1) {
             return `Credential Subject #${this.subjects.indexOf(item) + 1}`;
@@ -518,12 +671,40 @@ export class VCFullscreenDialog {
     public initForm($event: any) {
         this.dataForm = $event;
         this.dataForm.valueChanges
-            .pipe(takeUntil(this._destroy$))
+            .pipe(takeUntil(this._viewDestroyed$))
             .pipe(audit((ev) => interval(1000)))
             .subscribe();
     }
 
     public onUpdatableBtnEvent(isSwitchMode?: boolean) {
+        if (!this.dataForm.valid) {
+            if (!isSwitchMode) {
+                this.formRoots?.forEach((root) => root.revealErrors(root === this.formRoots.first));
+                return;
+            }
+            const discardRef = this.dialog.open(
+                ApproveUpdateVcDocumentDialogComponent,
+                {
+                    data: {
+                        text: 'Your changes have errors and can\'t be saved. Leave edit mode and discard them?',
+                        okBtnName: 'Discard changes',
+                        closeBtnName: 'Keep editing',
+                    },
+                    header: 'Unsaved changes',
+                    height: '200px',
+                    width: '500px',
+                    modal: true,
+                    closable: true,
+                }
+            )!;
+            discardRef.onClose.subscribe((result) => {
+                if (result) {
+                    this.loadProfile();
+                    this.isEditMode = false;
+                }
+            });
+            return;
+        }
         const dialogRef = this.dialog.open(
             ApproveUpdateVcDocumentDialogComponent,
             {
@@ -538,7 +719,7 @@ export class VCFullscreenDialog {
                 modal: true,
                 closable: true,
             }
-        );
+        )!;
 
         dialogRef.onClose.subscribe(async (result) => {
             if (!result) {
@@ -551,29 +732,42 @@ export class VCFullscreenDialog {
             this.loading = true;
             const data = this.dataForm.getRawValue();
 
-            await this.tablePersist.persistTablesInDocument(data, false);
+            let geoPersistStarted = false;
+            try {
+                await this.tablePersist.persistTablesInDocument(data, false);
+                geoPersistStarted = true;
+                await this.geoFilePersist.persistGeoFilesInDocument(data, false);
+            } catch (error) {
+                await this.tablePersist.rollbackIpfsUploads();
+                if (geoPersistStarted) await this.geoFilePersist.rollbackGridFsUploads();
+                console.error(error);
+                this.loading = false;
+                return;
+            }
             prepareVcData(data);
 
+            let requestSucceeded = false;
             this.policyEngineService
                 .createNewVersionVcDocument(this.policyId!, {
                     documentId: this.lastVersionVcDoc.id ?? this.documentId,
                     document: data,
                 })
                 .pipe(
-                    finalize(() => this.loading = false)
+                    finalize(async () => {
+                        if (!requestSucceeded) {
+                            await this.tablePersist.rollbackIpfsUploads();
+                            await this.geoFilePersist.rollbackGridFsUploads();
+                        }
+                        this.loading = false;
+                    })
                 )
                 .subscribe((status) => {
+                    requestSucceeded = true;
                     if (status.ok) {
                         this.onEditMode(true);
-                        this.toastr.success(
+                        this.toastService.success(
                             `The document has been updated successfully.`,
-                            'Success',
-                            {
-                                timeOut: 3000,
-                                closeButton: true,
-                                positionClass: 'toast-bottom-right',
-                                enableHtml: true,
-                            }
+                            'Success'
                         );
                     }
                     this.loading = false;
@@ -585,7 +779,7 @@ export class VCFullscreenDialog {
         if (!Array.isArray($event)) {
             if ($event.id === 'submit') {
                 $event.disabled = () => {
-                    return !this.dataForm.valid || this.loading || !this.dataForm.dirty;
+                    return this.loading || !this.dataForm.dirty;
                 };
             }
         }

@@ -1,59 +1,57 @@
-import { HomePage } from "../../pages/homePage";
+import { HomePage } from '../../pages/homePage';
 const homePage = new HomePage();
 
-import { PoliciesPage } from "../../pages/policiesPage";
+import { PoliciesPage } from '../../pages/policiesPage';
 const policiesPage = new PoliciesPage();
 
-import { UserManagementPage } from "../../pages/userManagementPage";
+import { UserManagementPage } from '../../pages/userManagementPage';
 const userManagementPage = new UserManagementPage();
 
-import { UserPoliciesPage } from "../../pages/userPoliciesPage";
+import { UserPoliciesPage } from '../../pages/userPoliciesPage';
 const userPoliciesPage = new UserPoliciesPage();
 
-import { TokensPage } from "../../pages/tokensPage";
-const tokensPage = new TokensPage();
+import { randomInt } from '../../../../support/random';
 
-context("Workflow iREC 3 Policy", { tags: ['ui'] }, () => {
+context('Workflow iREC 3 Policy', { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const userUsername = Cypress.env('User');
-    const name = "iRec_3_BtnFix";
+    const SRUsername = Cypress.expose('SRUser');
+    const userUsername = Cypress.expose('User');
+    const runName = randomInt(1000000000) + 'testName';
 
     beforeEach(() => {
         cy.viewport(1920, 1080);
         homePage.visit();
     })
 
-    it("checks button hiding after discontinue", () => {
+    it('checks button hiding after discontinue', () => {
         homePage.login(SRUsername);
         policiesPage.openPoliciesTab();
-        policiesPage.importPolicyFromFile("iRec_3_BtnFix.policy");  //iRec3
+        policiesPage.importPolicyFromFile('iRec_3_BtnFix.policy');  //iRec3
+        policiesPage.renameImportedPolicy(runName);
+        policiesPage.publishPolicy(runName);
         policiesPage.backToPoliciesList();
-        policiesPage.checkStatus(name, "Draft");
-        policiesPage.publishPolicy(name);
-        policiesPage.backToPoliciesList();
-        policiesPage.checkStatus(name, "Published");
+        policiesPage.checkStatus(runName, 'Published');
         userManagementPage.openUserManagementTab();
-        userManagementPage.assignPolicyToUser(userUsername, name);
+        userManagementPage.assignPolicyToUser(userUsername, runName);
         homePage.logOut();
 
         homePage.login(userUsername);
         userPoliciesPage.openPoliciesTab();
-        userPoliciesPage.openPolicy(name);
+        userPoliciesPage.openPolicy(runName);
         userPoliciesPage.registerInPolicy();
         homePage.logOut();
 
         homePage.login(SRUsername);
         policiesPage.openPoliciesTab();
-        policiesPage.openPolicy(name);
+        policiesPage.openPolicy(runName);
         policiesPage.approveUserInPolicy();
         policiesPage.backToPoliciesListBtn();
-        policiesPage.discontinuePolicy(name);
+        policiesPage.discontinuePolicy(runName);
         homePage.logOut();
 
         homePage.login(userUsername);
         userPoliciesPage.openPoliciesTab();
-        userPoliciesPage.openPolicy(name);
+        userPoliciesPage.openPolicy(runName);
         userPoliciesPage.checkRevokeButtonDisappear();
         homePage.logOut();
     });

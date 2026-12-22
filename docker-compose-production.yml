@@ -24,6 +24,7 @@ services:
     volumes:
       - ./ai-service/faiss-vector:/usr/local/app/ai-service/faiss-vector:rw
       - ./ai-service/data:/usr/local/app/ai-service/data:rw
+      - ./ai-service/configs:/usr/local/app/ai-service/configs:ro
     environment:
       VECTOR_STORAGE_PATH: ./faiss-vector
       DOCS_STORAGE_PATH: ./data/generated-data
@@ -76,7 +77,7 @@ services:
       - '5005'
 
   cache:
-    image: registry.redict.io/redict:7.3.6-alpine
+    image: valkey/valkey:8.1-alpine
     restart: always
     expose:
       - '6379'
@@ -117,16 +118,19 @@ services:
       - '5007'
 
   ipfs-node:
-    image: ipfs/kubo:v0.41.0
+    image: ipfs/kubo:v0.43.1
     volumes:
       - ipfs_data:/data/ipfs:rw
       - ipfs_export:/export:rw
     environment:
+      GOLOG_LOG_LEVEL: warn
       IPFS_TELEMETRY: off # valid options: 'on' (default), 'off', 'auto' (https://github.com/ipfs/kubo/blob/master/docs/telemetry.md)
+      IPFS_GETEWAY__NOFETCH: false # When `true`, the gateway does not retrieve CIDs that are not already present in the current storage
     ports:
       - '127.0.0.1:4001:4001'
       - '127.0.0.1:5001:5001'
       - '127.0.0.1:8080:8080'
+    command: [ "daemon", "--migrate=true", "--agent-version-suffix=docker" ] # Add "--offline" to avoid connecting to any IPFS peer
     init: true
 
   logger-service:
@@ -151,7 +155,7 @@ services:
     init: true
 
   mongo:
-    image: mongo:6.0.26
+    image: mongo:6.0.28
     command: "--setParameter allowDiskUseByDefault=true"
     # command: "--setParameter allowDiskUseByDefault=true --quiet --logpath /dev/null" # use this command to reduce log noise
     restart: always

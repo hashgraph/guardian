@@ -1,12 +1,20 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { seededMessageId } from '../../../support/CustomHelpers/ipfsSeeding';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Schemas", { tags: ['policies', 'secondPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
-    const policyMessageId = Cypress.env('irec_policy');
+context('Schemas', { tags: ['policies', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
+    let policyMessageId;
 
-    it("Push preview the policy from IPFS", () => {
+    before(() => {
+        seededMessageId('irec_policy').then((messageId) => {
+            policyMessageId = messageId;
+        });
+    });
+
+    it('Push preview the policy from IPFS', () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
             cy.request({
                 method: METHOD.POST,
@@ -15,9 +23,9 @@ context("Schemas", { tags: ['policies', 'secondPool', 'all'] }, () => {
                     authorization,
                 },
                 body: {
-                    "messageId": policyMessageId
+                    'messageId': policyMessageId
                 },
-                timeout: 600000
+                timeout: TIMEOUTS.longOperation
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.ACCEPTED);
             });

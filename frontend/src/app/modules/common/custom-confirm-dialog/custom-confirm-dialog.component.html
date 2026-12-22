@@ -1,46 +1,98 @@
 <div class="dialog-header">
-    <div class="header-container">
-        <div class="header-text">{{ header }}</div>
-    </div>
-    <div class="header-icon" (click)="onClick()">
-        <svg-icon src="/assets/images/icons/close.svg" svgClass="icon-color-close"></svg-icon>
-    </div>
+  <div class="header-container">
+    <div class="header-text">{{ header }}</div>
+  </div>
+  <div class="header-icon" (click)="onClick()">
+    <svg-icon src="/assets/images/icons/close.svg" svgClass="icon-color-close"></svg-icon>
+  </div>
 </div>
 
 <div class="dialog-body">
-    <div *ngIf="loading" class="loading">
-        <div class="preloader-image preloader-image-l-size"></div>
+  @if (loading) {
+    <div class="loading">
+      <div class="preloader-image preloader-image-l-size"></div>
     </div>
+  }
 
-    <div *ngIf="text" class="confirmation-text">{{ text }}</div>
-    <div *ngIf="texts" class="confirmation-texts">
-        <div *ngFor="let t of texts" >{{t}}</div>
+  @if (text) {
+    <div class="confirmation-text" [class]="textClass">{{ text }}</div>
+  }
+  @if (texts) {
+    <div class="confirmation-texts">
+      @for (t of texts; track t) {
+        <div >{{t}}</div>
+      }
     </div>
-    
-    <div *ngIf="options" class="options">
-        <div *ngFor="let op of options" class="option-value">
-            <div class="option-value-select">
-                <p-radioButton
-                    class="guardian-radio-button radio-button-24"
-                    name="types"
-                    [value]="op.value"
-                    [(ngModel)]="option"
-                    inputId="{{op.id}}"></p-radioButton>
-            </div>
-            <label class="option-value-name" for="{{op.id}}">
-                <div>{{op.title}}</div>
-                <div *ngIf="op.sub" class="option-value-name-sub">{{op.sub}}</div>
-            </label>
+  }
+  @if (details) {
+    <div class="confirmation-details">
+      @for (detail of details; track detail) {
+        <div>{{detail}}</div>
+      }
+    </div>
+  }
+
+  @if (typedItems?.length) {
+    <div class="confirmation-typed-items">
+      @for (entry of typedItems; track $index) {
+        <div class="typed-item">
+          <span class="f-type-icon" [attr.data-type]="entry.type">
+            <svg-icon [src]="'/assets/images/icons/' + entry.icon + '.svg'"></svg-icon>
+          </span>
+          <span class="typed-item-name" [title]="entry.name">{{ entry.name }}</span>
         </div>
+      }
     </div>
+  }
+
+  @if (json) {
+    <div class="confirmation-document">{{ json }}</div>
+  }
+
+  @if (options) {
+    <div class="options">
+      @for (op of options; track op) {
+        <div class="option-value" [class.option-value-tall]="op.details?.length">
+          <div class="option-value-select">
+            <p-radioButton
+              class="guardian-radio-button radio-button-24"
+              name="types"
+              [value]="op.value"
+              [(ngModel)]="option"
+            inputId="{{op.id}}"></p-radioButton>
+          </div>
+          <label class="option-value-name" for="{{op.id}}">
+            <div>{{op.title}}</div>
+            @if (op.sub) {
+              <div class="option-value-name-sub">{{op.sub}}</div>
+            }
+            @for (group of op.details; track group) {
+              <div class="option-value-details" [class.option-value-details-warning]="group.warning">
+                @if (group.label) {
+                  <div class="option-value-details-label">{{group.label}}</div>
+                }
+                <ul class="option-value-details-list">
+                  @for (item of group.items; track item) {
+                    <li>{{item}}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </label>
+        </div>
+      }
+    </div>
+  }
 </div>
 
 <div class="dialog-footer">
-    <div class="action-buttons">
-        <div *ngFor="let button of buttons" class="{{button.class}}-button">
-            <button 
-                (click)="onClick(button)" 
-                class="guardian-button guardian-button-{{button.class}}">{{button.name}}</button>
-        </div>
-    </div>
+  <div class="action-buttons">
+    @for (button of buttons; track button) {
+      <div class="{{button.class}}-button">
+        <button
+          (click)="onClick(button)"
+        class="guardian-button guardian-button-{{button.class}}">{{button.name}}</button>
+      </div>
+    }
+  </div>
 </div>

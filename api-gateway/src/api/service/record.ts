@@ -1,6 +1,7 @@
 import { Permissions } from '@guardian/interfaces';
 import { EntityOwner, Guardians, InternalException, ONLY_SR, checkPolicyByRecord } from '#helpers';
-import { IAuthUser, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { Controller, Get, HttpCode, HttpStatus, Post, Response, Param, Body, Query } from '@nestjs/common';
 import { ApiBody, ApiExtraModels, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthUser, Auth } from '#auth';
@@ -131,6 +132,80 @@ export class RecordApi {
         try {
             const guardians = new Guardians();
             return await guardians.startRecording(policyId, owner, options);
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+    }
+
+    @Post('/:policyId/recording/pause')
+    @Auth(Permissions.POLICIES_RECORD_ALL)
+    @ApiOperation({
+        summary: 'Pause recording.',
+        description: 'Pause recording.' + ONLY_SR,
+    })
+    @ApiParam({
+        name: 'policyId',
+        type: String,
+        description: 'Policy Id',
+        required: true,
+        example: Examples.DB_ID
+    })
+    @ApiOkResponse({
+        description: 'Successful operation.',
+        type: Boolean
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO
+    })
+    @ApiExtraModels(InternalServerErrorDTO)
+    @HttpCode(HttpStatus.OK)
+    async pauseRecord(
+        @AuthUser() user: IAuthUser,
+        @Param('policyId') policyId: string
+    ) {
+        const owner = new EntityOwner(user);
+        await checkPolicyByRecord(policyId, owner);
+        try {
+            const guardians = new Guardians();
+            return await guardians.pauseRecording(policyId, owner);
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+    }
+
+    @Post('/:policyId/recording/resume')
+    @Auth(Permissions.POLICIES_RECORD_ALL)
+    @ApiOperation({
+        summary: 'Resume recording.',
+        description: 'Resume recording.' + ONLY_SR,
+    })
+    @ApiParam({
+        name: 'policyId',
+        type: String,
+        description: 'Policy Id',
+        required: true,
+        example: Examples.DB_ID
+    })
+    @ApiOkResponse({
+        description: 'Successful operation.',
+        type: Boolean
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO
+    })
+    @ApiExtraModels(InternalServerErrorDTO)
+    @HttpCode(HttpStatus.OK)
+    async resumeRecord(
+        @AuthUser() user: IAuthUser,
+        @Param('policyId') policyId: string
+    ) {
+        const owner = new EntityOwner(user);
+        await checkPolicyByRecord(policyId, owner);
+        try {
+            const guardians = new Guardians();
+            return await guardians.resumeRecording(policyId, owner);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }

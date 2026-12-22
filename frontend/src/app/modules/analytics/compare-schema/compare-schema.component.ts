@@ -3,7 +3,8 @@ import { Component, EventEmitter, Input, OnInit, Output, SimpleChanges } from '@
 @Component({
     selector: 'app-compare-schema',
     templateUrl: './compare-schema.component.html',
-    styleUrls: ['./compare-schema.component.css']
+    styleUrls: ['./compare-schema.component.css'],
+    standalone: false
 })
 export class CompareSchemaComponent implements OnInit {
     @Input('value') value!: any;
@@ -47,7 +48,7 @@ export class CompareSchemaComponent implements OnInit {
         this.schema2 = this.value.right;
 
         const fields = this.value.fields;
-        this.report = fields?.report;
+        this.report = Array.isArray(fields?.report) ? fields.report : [];
         this.columns = fields?.columns || [];
         this.displayedColumns = this.columns
             .filter(c => c.label)

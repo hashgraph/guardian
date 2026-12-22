@@ -1,13 +1,17 @@
-<div *ngIf="isBtnVisible()" class="content" [attr.readonly-block]="readonly">
-    <div class="btn-option" (click)="onClick()">
-        {{buttonName}}
-    </div>
-</div>
+@if (isBtnVisible()) {
+  <div class="content" [attr.readonly-block]="readonly">
+    <button type="button" class="btn-option" (click)="onClick()">
+      {{buttonName}}
+    </button>
+  </div>
+}
 
 <ng-template #preloader>
-    <div class="preloader-image"></div>
+  <div class="preloader-image"></div>
 </ng-template>
 
-<div *ngIf="loading" class="loading">
+@if (loading) {
+  <div class="loading">
     <div class="preloader-image preloader-image-l-size"></div>
-</div>
+  </div>
+}

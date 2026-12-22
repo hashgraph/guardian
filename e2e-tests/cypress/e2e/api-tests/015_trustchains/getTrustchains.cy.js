@@ -1,9 +1,10 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { publishOwnPolicyCopy } from '../../../support/CustomHelpers/ipfsSeeding';
 
-context("Trustchains", { tags: ['trustchains', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Trustchains', { tags: ['trustchains', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     let policyId;
 
     const getTrustChain = (headers = {}, policyId) =>
@@ -14,44 +15,35 @@ context("Trustchains", { tags: ['trustchains', 'thirdPool', 'all'] }, () => {
             failOnStatusCode: false,
         });
 
-    before("Get policy id for trustchain", () => {
-        Authorization.getAccessToken(SRUsername).then((authorization) => {
-            cy.request({
-                method: METHOD.GET,
-                url: API.ApiServer + API.Policies,
-                headers: { authorization },
-            }).then((response) => {
-                expect(response.status).to.eq(STATUS_CODE.OK);
-                // Prefer the named policy "iRec_4"; fallback to the first one
-                const targetPolicy = response.body.find((p) => p.name === "iRec_4");
-                policyId = targetPolicy ? targetPolicy.id : response.body.at(0).id;
-            });
+    before('Publish a copy of the policy for trustchain', () => {
+        publishOwnPolicyCopy(SRUsername, 'iRec_4.policy').then((policy) => {
+            policyId = policy.id;
         });
     });
 
-    it("Get all VP documents and hash", () => {
+    it('Get all VP documents and hash', () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
             getTrustChain({ authorization }, policyId).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
-                expect(response.body).to.have.property("hash");
+                expect(response.body).to.have.property('hash');
             });
         });
     });
 
-    it("Get all VP documents and hash without auth token - Negative", () => {
+    it('Get all VP documents and hash without auth token - Negative', () => {
         getTrustChain({}, policyId).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Get all VP documents and hash with invalid auth token - Negative", () => {
-        getTrustChain({ authorization: "Bearer wqe" }, policyId).then((response) => {
+    it('Get all VP documents and hash with invalid auth token - Negative', () => {
+        getTrustChain({ authorization: 'Bearer wqe' }, policyId).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Get all VP documents and hash with empty auth token - Negative", () => {
-        getTrustChain({ authorization: "" }, policyId).then((response) => {
+    it('Get all VP documents and hash with empty auth token - Negative', () => {
+        getTrustChain({ authorization: '' }, policyId).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });

@@ -1,9 +1,10 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Tags", { tags: ['tags', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Tags', { tags: ['tags', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     let schemaId;
 
     const getTagSchemas = (headers = {}) =>
@@ -20,7 +21,7 @@ context("Tags", { tags: ['tags', 'thirdPool', 'all'] }, () => {
             url: `${API.ApiServer}${API.Tags}schemas/${schemaId}/publish`,
             headers,
             failOnStatusCode: false,
-            timeout: 200000,
+            timeout: TIMEOUTS.longOperation,
         });
 
     before(() => {
@@ -29,10 +30,10 @@ context("Tags", { tags: ['tags', 'thirdPool', 'all'] }, () => {
             getTagSchemas({ authorization }).then((response) => {
                 // Optional validation
                 expect(response.status).to.be.oneOf([STATUS_CODE.OK, STATUS_CODE.SUCCESS, 200]);
-                expect(response.body).to.be.an("array");
+                expect(response.body).to.be.an('array');
 
                 if (!response.body.length) {
-                    throw new Error("No tag schemas found to publish. Ensure test data is prepared.");
+                    throw new Error('No tag schemas found to publish. Ensure test data is prepared.');
                 }
 
                 schemaId = response.body.at(0).id;
@@ -40,25 +41,25 @@ context("Tags", { tags: ['tags', 'thirdPool', 'all'] }, () => {
         });
     });
 
-    it("Publish the schema with the provided (internal) schema ID without auth token - Negative", () => {
+    it('Publish the schema with the provided (internal) schema ID without auth token - Negative', () => {
         publishTagSchema(schemaId, {}).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Publish the schema with the provided (internal) schema ID with invalid auth token - Negative", () => {
-        publishTagSchema(schemaId, { authorization: "Bearer wqe" }).then((response) => {
+    it('Publish the schema with the provided (internal) schema ID with invalid auth token - Negative', () => {
+        publishTagSchema(schemaId, { authorization: 'Bearer wqe' }).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Publish the schema with the provided (internal) schema ID with empty auth token - Negative", () => {
-        publishTagSchema(schemaId, { authorization: "" }).then((response) => {
+    it('Publish the schema with the provided (internal) schema ID with empty auth token - Negative', () => {
+        publishTagSchema(schemaId, { authorization: '' }).then((response) => {
             expect(response.status).to.eq(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Publish the schema with the provided (internal) schema ID", () => {
+    it('Publish the schema with the provided (internal) schema ID', () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
             publishTagSchema(schemaId, { authorization }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);

@@ -1,5 +1,7 @@
+import { ITableFormulaActions } from '../../common/table-dialog/table-formula-actions';
 import { ChangeDetectorRef, Component, Input, NgZone, OnChanges, OnDestroy } from '@angular/core';
 import { DialogService } from 'primeng/dynamicdialog';
+import { GuardianDialogService } from '../../../services/guardian-dialog.service';
 import { ColDef } from 'ag-grid-community';
 import { ArtifactService } from 'src/app/services/artifact.service';
 import { CsvService } from 'src/app/services/csv.service';
@@ -9,14 +11,22 @@ import { IndexedDbRegistryService } from '../../../services/indexed-db-registry.
 import { GzipService } from '../../../services/gzip.service';
 import { DB_NAME, STORES_NAME } from '../../../constants';
 import { IPFSService } from 'src/app/services/ipfs.service';
+import { tableCsvFileName } from '../../../utils/table-csv-file-name';
 
-type TableRefLike = { type?: string; fileId?: string; cid?: string } | string | null | undefined;
+type TableRefLike = {
+    type?: string;
+    fileId?: string;
+    cid?: string;
+    columnKeys?: string[];
+    columnNames?: string[];
+} | string | null | undefined;
 
 @Component({
     selector: 'table-viewer',
     templateUrl: './table-viewer.component.html',
     styleUrls: ['./table-viewer.component.scss'],
-    providers: [DialogService]
+    providers: [{ provide: DialogService, useClass: GuardianDialogService }],
+    standalone: false
 })
 
 export class TableViewerComponent implements OnChanges, OnDestroy {
@@ -25,7 +35,11 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
 
     @Input()
     public title?: string;
+    @Input() description?: string;
     @Input() delimiter: string = ',';
+    @Input() tableIndex?: number;
+    @Input() formulaActions?: ITableFormulaActions | null;
+    @Input() declaredColumns: { key: string; name: string }[] = [];
 
     public isLoading: boolean = false;
     public isDownloading = false;
@@ -59,8 +73,92 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
         return this.getCidFromValue(this.value);
     }
 
+    public get storedColumnKeys(): string[] {
+        return this.getStringListFromValue(this.value, 'columnKeys');
+    }
+
+    public get storedColumnNames(): string[] {
+        return this.getStringListFromValue(this.value, 'columnNames');
+    }
+
+    private getStringListFromValue(input: TableRefLike, property: string): string[] {
+        if (!input) {
+            return [];
+        }
+
+        if (typeof input === 'string') {
+            const trimmed = input.trim();
+
+            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                try {
+                    return this.getStringListFromValue(JSON.parse(trimmed), property);
+                } catch {
+                    return [];
+                }
+            }
+
+            return [];
+        }
+
+        const list = (input as Record<string, unknown>)[property];
+        return Array.isArray(list) ? list.map((entry) => String(entry)) : [];
+    }
+
+    public columnFormula(key: string) {
+        return (this.declaredColumns || []).some(column => column.key === key) ? this.formulaActions?.column(key) ?? null : null;
+    }
+
+    public cellFormula(key: string, rowIndex: number) {
+        return (this.declaredColumns || []).some(column => column.key === key)
+            ? this.formulaActions?.cell?.(key, rowIndex, this.tableIndex) ?? null : null;
+    }
+
+    public previewHeaderNameFor(columnKey: string, columnIndex: number): string {
+        return this.columnHeaderFor(columnKey, columnIndex);
+    }
+
+    public get previewGridTemplate(): string {
+        const count = this.previewHeaderKeysLimited.length || this.PREVIEW_COLUMNS_LIMIT;
+        return `48px repeat(${count}, minmax(80px, 1fr))`;
+    }
+
+    private columnHeaderFor(key: string, index: number): string {
+        const name = this.storedColumnNames[index];
+        if (name) {
+            return name;
+        }
+
+        return this.storedColumnKeys.length ? key : this.buildColumnHeader(index);
+    }
+
     public get hasData(): boolean {
-        return !!this.fileId || !!this.cid;
+        return !!this.fileId || !!this.cid || this.inlineCsv !== null;
+    }
+
+    public get inlineCsv(): string | null {
+        if (this.fileId || this.cid) {
+            return null;
+        }
+        return this.getInlineCsvFromValue(this.value);
+    }
+
+    private getInlineCsvFromValue(input: unknown): string | null {
+        if (typeof input === 'string') {
+            const trimmed = input.trim();
+            if (!trimmed.startsWith('{')) {
+                return null;
+            }
+            try {
+                return this.getInlineCsvFromValue(JSON.parse(trimmed));
+            } catch {
+                return null;
+            }
+        }
+        if (input && typeof input === 'object' && Reflect.get(input, 'type') === 'table') {
+            const csv = Reflect.get(input, 'csv');
+            return typeof csv === 'string' ? csv : null;
+        }
+        return null;
     }
 
     public get previewHeaderKeysLimited(): string[] {
@@ -263,6 +361,12 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
     }
 
     ngOnChanges(): void {
+        const inlineCsv = this.inlineCsv;
+        if (inlineCsv !== null) {
+            this.loadError = undefined;
+            this.previewCSV(inlineCsv);
+            return;
+        }
         (async () => {
             await this.ensureIdbStores();
             await this.initPreview();
@@ -321,7 +425,8 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
 
     public async openDialog(): Promise<void> {
         const idbId = this.fileId || this.cid;
-        if (!idbId || this.isLoading) {
+        const inlineCsv = this.inlineCsv;
+        if ((!idbId && inlineCsv === null) || this.isLoading) {
             return;
         }
 
@@ -330,9 +435,9 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
         this.mark();
 
         try {
-            let cached = await this.getFromIdb(idbId);
+            let cached = idbId ? await this.getFromIdb(idbId) : null;
 
-             if (!cached) {
+             if (!cached && idbId) {
                 if(this.fileId) {
                     await this.restoreDataByFileId(idbId);
                 } else {
@@ -341,11 +446,11 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
                 cached = await this.getFromIdb(idbId);
             }
 
-            if (!cached) {
+            if (!cached && inlineCsv === null) {
                 throw new Error('No cached file');
             }
 
-            const csvText = await this.gzip.gunzipToText(cached.gz);
+            const csvText = cached ? await this.gzip.gunzipToText(cached.gz) : (inlineCsv ?? '');
 
             const unzippedBytes = this.utf8Size(csvText);
 
@@ -353,11 +458,11 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
                 return
             }
 
-            const parsed = this.csvService.parseCsvToTable(csvText, ',');
+            const parsed = this.csvService.parseCsvToTable(csvText, ',', this.storedColumnKeys);
             const columnDefs: ColDef[] = parsed.columnKeys.map((key: string, index: number) => ({
                 field: key,
                 colId: key,
-                headerName: this.buildColumnHeader(index),
+                headerName: this.columnHeaderFor(key, index),
                 editable: false,
                 minWidth: 100,
                 resizable: true,
@@ -366,7 +471,9 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
             this.dialog.open(TableDialogComponent, {
                 header: 'View table',
                 width: '90%',
-                data: { columnDefs, rowData: parsed.rows, readOnly: true },
+                data: { columnDefs, rowData: parsed.rows, readOnly: true, fixedColumns: !!this.declaredColumns?.length,
+                    formulaActions: { column: (key: string) => this.columnFormula(key),
+                        cell: (key: string, rowIndex: number) => this.cellFormula(key, rowIndex) } },
             });
         } catch (error: any) {
             this.zone.run(() => {
@@ -389,10 +496,15 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
         });
     }
 
+    private makeDownloadFileName(): string {
+        return tableCsvFileName(this.description);
+    }
+
     public downloadCsv(): void {
         const idbId = this.fileId || this.cid;
+        const inlineCsv = this.inlineCsv;
 
-        if (!idbId || this.isDownloading) {
+        if ((!idbId && inlineCsv === null) || this.isDownloading) {
             return;
         }
 
@@ -400,9 +512,9 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
         this.mark();
 
         (async () => {
-            let cached = await this.getFromIdb(idbId);
+            let cached = idbId ? await this.getFromIdb(idbId) : null;
 
-            if (!cached) {
+            if (!cached && idbId) {
                 if(this.fileId) {
                     await this.restoreDataByFileId(idbId);
                 } else {
@@ -411,18 +523,18 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
                 cached = await this.getFromIdb(idbId);
             }
 
-            if (!cached) {
+            if (!cached && inlineCsv === null) {
                 throw new Error('No cached file');
             }
 
-            const csvText = await this.gzip.gunzipToText(cached.gz);
+            const csvText = cached ? await this.gzip.gunzipToText(cached.gz) : (inlineCsv ?? '');
 
             const outBlob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
             const objectUrl = URL.createObjectURL(outBlob);
 
             const link = document.createElement('a');
             link.href = objectUrl;
-            link.download = `${idbId}.csv`.replace(/"/g, '');
+            link.download = this.makeDownloadFileName();
 
             document.body.appendChild(link);
             link.click();
@@ -581,9 +693,9 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
             const decoder = new TextDecoder('utf-8');
             csvText = decoder.decode(uint8);
         }
-        const parsed = this.csvService.parseCsvToTable(csvText, ',');
+        const parsed = this.csvService.parseCsvToTable(csvText, ',', this.storedColumnKeys);
 
-        const csvFile = this.buildCsvFile(parsed.columnKeys, parsed.rows);
+        const csvFile = this.buildCsvFile(parsed.columnKeys, parsed.rows, 'table.csv', this.storedColumnNames);
         const gzippedFile = await this.gzip.gzip(csvFile);
 
         await this.idb.put(DB_NAME.TABLES, STORES_NAME.FILES_VIEW_STORE, {
@@ -603,7 +715,7 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
             return
         }
 
-        const parsed = this.csvService.parseCsvToTable(csvText, ',');
+        const parsed = this.csvService.parseCsvToTable(csvText, ',', this.storedColumnKeys);
 
         const preview = this.makePreview(
             parsed.columnKeys,
@@ -614,7 +726,7 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
 
         this.previewColumnDefs = preview.columns.map((key: string, index: number) => ({
             field: key,
-            headerName: this.buildColumnHeader(index),
+            headerName: this.columnHeaderFor(key, index),
             editable: false,
             minWidth: 100,
             resizable: true,
@@ -628,12 +740,14 @@ export class TableViewerComponent implements OnChanges, OnDestroy {
     private buildCsvFile(
         columnKeys: string[],
         rows: Record<string, string>[],
-        filename: string = 'table.csv'
+        filename: string = 'table.csv',
+        headerRow?: string[]
     ): File {
         return this.csvService.toCsvFile(columnKeys, rows, filename, {
             delimiter: this.delimiter,
             bom: false,
             mime: 'text/csv;charset=utf-8',
+            headerRow,
         });
     }
 }

@@ -1,12 +1,15 @@
-import { Permissions, TaskAction } from '@guardian/interfaces';
-import { IAuthUser, PinoLogger, RunFunctionAsync } from '@guardian/common';
+import { LocationType, Permissions, TaskAction } from '@guardian/interfaces';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Req, Response, Query, Delete } from '@nestjs/common';
-import { ApiAcceptedResponse, ApiBody, ApiExtraModels, ApiInternalServerErrorResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBody, ApiConflictResponse, ApiExtraModels, ApiInternalServerErrorResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import {
     CredentialsDTO,
     DidDocumentDTO,
     DidDocumentStatusDTO,
     DidDocumentWithKeyDTO,
+    ConflictErrorDTO,
     DidKeyStatusDTO,
     DidVerificationMethodEntryDTO,
     Examples,
@@ -15,19 +18,40 @@ import {
     PolicyKeyConfigDTO,
     PolicyKeyDTO,
     ProfileDTO,
+    RemoteUserExportDTO,
     TaskDTO,
     UnauthorizedErrorDTO,
     UnprocessableEntityErrorDTO,
     pageHeader
 } from '#middlewares';
-import { Auth, AuthUser } from '#auth';
+import { Auth, AuthAndLocation, AuthUser } from '#auth';
 import { CacheService, getCacheKey, Guardians, InternalException, ServiceError, TaskManager, UseCache } from '#helpers';
-import { CACHE, PREFIXES } from '#constants';
+import { CACHE, CACHE_TAG_PREFIXES, PREFIXES } from '#constants';
 
 @Controller('profiles')
 @ApiTags('profiles')
 export class ProfileApi {
     constructor(private readonly cacheService: CacheService, private readonly logger: PinoLogger) {
+    }
+
+    /**
+     * Drops every cached accounts response.
+     *
+     * Setting up or restoring a profile assigns the DID and Hedera account the
+     * accounts listing reports, so those cached responses go stale too. The
+     * profile is already saved when this runs, hence a cache failure is logged
+     * rather than propagated.
+     */
+    private async invalidateAccountsCache(userId: string | null): Promise<void> {
+        try {
+            await this.cacheService.invalidateAllTagsByPrefixes(CACHE_TAG_PREFIXES.ACCOUNTS);
+        } catch (error) {
+            await this.logger.warn(
+                `Failed to invalidate the accounts cache: ${error.message}`,
+                ['API_GATEWAY'],
+                userId
+            );
+        }
     }
 
     /**
@@ -69,6 +93,48 @@ export class ProfileApi {
         try {
             const guardians = new Guardians();
             return await guardians.getProfile(user);
+        } catch (error) {
+            await InternalException(error, this.logger, user.id);
+        }
+    }
+
+    /**
+     * Export the authenticated user's profile for registering it as a remote user on another instance.
+     */
+    @Get('/:username/remote-user')
+    @AuthAndLocation([LocationType.LOCAL], [Permissions.PROFILES_USER_READ])
+    @ApiOperation({
+        summary: 'Exports the authenticated user\'s profile for another instance.',
+        description:
+            'Returns the profile file used to register the **currently authenticated user** as a remote user on another Guardian instance. ' +
+            'It contains the published DID document and a proof signed with the DID key, which the other instance verifies. ' +
+            'The proof is accepted for 24 hours. No private keys are included. ' +
+            'The `username` path segment is **not** used to choose whose profile is exported.'
+    })
+    @ApiParam({
+        name: 'username',
+        type: String,
+        description:
+            'Present for URL compatibility with existing clients. The server does not use this value.',
+        required: true,
+        example: 'username'
+    })
+    @ApiOkResponse({
+        description: 'Successful operation.',
+        type: RemoteUserExportDTO
+    })
+    @ApiInternalServerErrorResponse({
+        description: 'Internal server error.',
+        type: InternalServerErrorDTO,
+        example: { statusCode: 500, message: 'Error message' }
+    })
+    @HttpCode(HttpStatus.OK)
+    async exportRemoteUser(
+        @AuthUser() user: IAuthUser
+    ): Promise<RemoteUserExportDTO> {
+        try {
+            const guardians = new Guardians();
+            return await guardians.exportRemoteUser(user);
         } catch (error) {
             await InternalException(error, this.logger, user.id);
         }
@@ -144,6 +210,7 @@ export class ProfileApi {
         const invalidedCacheTags = [`/${PREFIXES.PROFILES}/${username}`];
 
         await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user))
+        await this.invalidateAccountsCache(user.id);
     }
 
     /**
@@ -213,6 +280,7 @@ export class ProfileApi {
             await this.cacheService.invalidate(
                 getCacheKey([req.url, ...invalidedCacheTags], user)
             );
+            await this.invalidateAccountsCache(user.id);
         });
 
         RunFunctionAsync<ServiceError>(async () => {
@@ -342,16 +410,19 @@ export class ProfileApi {
         const username: string = user.username;
 
         const invalidedCacheTags = [`/${PREFIXES.PROFILES}/${username}`];
+
+        taskManager.registerCallback(task, async () => {
+            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user));
+            await this.invalidateAccountsCache(user.id);
+        });
+
         RunFunctionAsync<ServiceError>(async () => {
             const guardians = new Guardians();
             await guardians.restoreUserProfileCommonAsync(user, username, profile, task);
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user))
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
+            //addError runs the registered callback, which invalidates
             taskManager.addError(task.taskId, { code: error.code || 500, message: error.message });
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user))
         });
         return task;
     }
@@ -417,16 +488,18 @@ export class ProfileApi {
         const username: string = user.username;
 
         const invalidedCacheTags = [`/${PREFIXES.PROFILES}/${username}`];
+
+        taskManager.registerCallback(task, async () => {
+            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user));
+        });
+
         RunFunctionAsync<ServiceError>(async () => {
             const guardians = new Guardians();
             await guardians.getAllUserTopicsAsync(user, username, profile, task);
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user))
         }, async (error) => {
             await this.logger.error(error, ['API_GATEWAY'], user.id);
+            //addError runs the registered callback, which invalidates
             taskManager.addError(task.taskId, { code: error.code || 500, message: error.message });
-
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user))
         });
         return task;
     }
@@ -641,7 +714,8 @@ export class ProfileApi {
         description:
             'Registers a **policy message key** for the authenticated user\'s DID. ' +
             '**Generate:** send only `messageId`—the server creates a private key for that policy. The owner can copy the `messageId` and returned `key` from the response and pass them **out of band** to another person. ' +
-            '**Import:** the recipient calls this endpoint with the same `messageId` plus the DER-encoded private `key` they received, so their account can use the policy like the original owner.'
+            '**Import:** the recipient calls this endpoint with the same `messageId` plus the DER-encoded private `key` they received, so their account can use the policy like the original owner. ' +
+            'Either way the call is refused with **409** when this DID already holds a key for that `messageId`: one vault slot is addressed per `did#messageId`, so a second key would overwrite the first with no way to recover it. Delete the existing key before creating another.'
     })
     @ApiBody({
         description:
@@ -668,6 +742,14 @@ export class ProfileApi {
         description: 'Successful operation.',
         type: PolicyKeyDTO,
         example: ObjectExamples.PROFILE_POST_KEYS_RESPONSE
+    })
+    @ApiConflictResponse({
+        description: 'Conflict.',
+        type: ConflictErrorDTO,
+        example: {
+            statusCode: 409,
+            message: 'A key for this policy already exists. Delete it before creating another.'
+        }
     })
     @ApiUnprocessableEntityResponse({
         description: 'Unprocessable entity.',

@@ -1,7 +1,7 @@
 import NodeVault from 'node-vault';
 import { IVault } from '../vault.interface.js';
-import assert from 'assert';
-import crypto from 'crypto';
+import assert from 'node:assert';
+import crypto from 'node:crypto';
 
 /**
  * HashiCorp vault helper
@@ -75,7 +75,6 @@ export class Hashicorp implements IVault{
             if (!initialized) {
                 const {keys, root_token} = await this.vault.init({secret_shares: 1, secret_threshold: 1});
                 this.vault.token = root_token;
-                console.info('Root Token', root_token);
                 await this.vault.unseal({secret_shares: 1, key: keys[0]});
             }
 

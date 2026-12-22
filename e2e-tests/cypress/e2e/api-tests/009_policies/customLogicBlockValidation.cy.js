@@ -1,18 +1,19 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Checks from "../../../support/checkingMethods";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Checks from '../../../support/checkingMethods';
+import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
+context('Policies', { tags: ['policies', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
+    const SRUsername = Cypress.expose('SRUser');
 
-    let policyId, fileId, adminDid, registrantDid, topicId, appDetailsSchemaId, schema, fileId2;
+    let policyId; let fileId; let adminDid; let registrantDid;
 
-    it("Flow for custom logic block - Import and dry run policy", () => {
+    it('Flow for custom logic block - Import and dry run policy', () => {
         //Create retire contract and save id
         Authorization.getAccessToken(SRUsername).then((authorization) => {
-            cy.fixture("policyForCLBlock.policy", "binary")
+            cy.fixture('policyForCLBlock.policy', 'binary')
                 .then((binary) => Cypress.Blob.binaryStringToBlob(binary))
                 .then((file) => {
                     cy.request({
@@ -20,22 +21,21 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
                         url: API.ApiServer + API.PolicisImportFile,
                         body: file,
                         headers: {
-                            "content-type": "binary/octet-stream",
+                            'content-type': 'binary/octet-stream',
                             authorization,
                         },
-                        timeout: 18000000,
+                        timeout: TIMEOUTS.longOperation,
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.SUCCESS);
                         policyId = JSON.parse(new TextDecoder().decode(response.body)).at(0).id;
-                        topicId = JSON.parse(new TextDecoder().decode(response.body)).at(0).topicId;
                         Authorization.getAccessToken(SRUsername).then((authorization) => {
                             cy.request({
                                 method: METHOD.PUT,
-                                url: API.ApiServer + API.Policies + policyId + "/" + API.DryRun,
+                                url: API.ApiServer + API.Policies + policyId + '/' + API.DryRun,
                                 headers: {
                                     authorization
                                 },
-                                timeout: 18000000,
+                                timeout: TIMEOUTS.longOperation,
                             }).then((response) => {
                                 expect(response.status).to.eq(STATUS_CODE.OK);
                             });
@@ -50,11 +50,11 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
             //Add Registrant
             cy.request({
                 method: METHOD.POST,
-                url: API.ApiServer + API.Policies + policyId + "/" + API.DryRunUser,
+                url: API.ApiServer + API.Policies + policyId + '/' + API.DryRunUser,
                 headers: {
                     authorization
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.SUCCESS);
                 //Save DIDs
@@ -63,41 +63,41 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
                 //Login by Registrant
                 cy.request({
                     method: METHOD.POST,
-                    url: API.ApiServer + API.Policies + policyId + "/" + API.DryRunLogin,
+                    url: API.ApiServer + API.Policies + policyId + '/' + API.DryRunLogin,
                     headers: {
                         authorization
                     },
                     body: {
                         did: registrantDid
                     },
-                    timeout: 180000
+                    timeout: TIMEOUTS.backend
                 }).then(() => {
                     //Block wait
-                    cy.wait(5000);
-                    //Choose registrant role 
+                    Checks.waitForBlockAvailable(API.ApiServer + API.Policies + policyId + '/' + API.ChooseRegistrantRole, authorization);
+                    //Choose registrant role
                     cy.request({
                         method: METHOD.POST,
-                        url: API.ApiServer + API.Policies + policyId + "/" + API.ChooseRegistrantRole,
+                        url: API.ApiServer + API.Policies + policyId + '/' + API.ChooseRegistrantRole,
                         headers: {
                             authorization
                         },
                         body: {
-                            role: "Registrant"
+                            role: 'Registrant'
                         },
-                        timeout: 180000
+                        timeout: TIMEOUTS.backend
                     }).then(() => {
                         //Block wait
-                        cy.fixture("tableField.csv", 'binary')
+                        cy.fixture('tableField.csv', 'binary')
                             .then((file) => Cypress.Blob.binaryStringToBlob(file))
                             .then((blob) => {
-                                var formdata = new FormData();
-                                formdata.append("file", blob, "tableField.csv");
+                                let formdata = new FormData();
+                                formdata.append('file', blob, 'tableField.csv');
                                 cy.request({
                                     url: API.ApiServer + API.ArtifactsFiles,
                                     method: METHOD.POST,
                                     headers: {
                                         authorization,
-                                        "content-type": "multipart/form-data",
+                                        'content-type': 'multipart/form-data',
                                     },
                                     body: formdata,
                                 }).then((response) => {
@@ -106,7 +106,7 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
                                     //Create application
                                     cy.request({
                                         method: METHOD.POST,
-                                        url: API.ApiServer + API.Policies + policyId + "/" + API.CreateApplication,
+                                        url: API.ApiServer + API.Policies + policyId + '/' + API.CreateApplication,
                                         headers: {
                                             authorization
                                         },
@@ -114,8 +114,8 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
                                             document: {
                                                 field1: {
                                                     field20: JSON.stringify({
-                                                        type: "table",
-                                                        fileId: fileId
+                                                        type: 'table',
+                                                        fileId
                                                     })
                                                 },
                                                 field2: {},
@@ -123,7 +123,7 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
                                             },
                                             ref: null
                                         },
-                                        timeout: 180000
+                                        timeout: TIMEOUTS.backend
                                     })
                                 })
                             })
@@ -137,28 +137,30 @@ context("Policies", { tags: ['policies', 'secondPool', 'all'] }, () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
             cy.request({
                 method: METHOD.POST,
-                url: API.ApiServer + API.Policies + policyId + "/" + API.DryRunLogin,
+                url: API.ApiServer + API.Policies + policyId + '/' + API.DryRunLogin,
                 headers: {
                     authorization
                 },
                 body: {
                     did: adminDid
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then(() => {
-                //Block wait
-                cy.wait(10000);
-                cy.request({
-                    method: METHOD.GET,
-                    url: API.ApiServer + API.Policies + policyId + "/" + API.GetApplications,
-                    headers: {
-                        authorization
+                Checks.pollUntil({
+                    request: {
+                        method: METHOD.GET,
+                        url: API.ApiServer + API.Policies + policyId + '/' + API.GetApplications,
+                        headers: {
+                            authorization
+                        },
+                        timeout: TIMEOUTS.backend
                     },
-                    timeout: 180000
+                    predicate: (response) => response.body?.data?.[0] && response,
+                    description: 'the application in the registrants grid'
                 }).then((response) => {
                     //Block wait
                     expect(response.status).to.eq(STATUS_CODE.OK);
-                    expect(JSON.stringify(response.body.data[0].document.credentialSubject[0].field1.field20)).to.eq(JSON.stringify({ type: "table", fileId: fileId }));
+                    expect(JSON.stringify(response.body.data[0].document.credentialSubject[0].field1.field20)).to.eq(JSON.stringify({ type: 'table', fileId }));
                     expect(response.body.data[0].document.credentialSubject[0].field1.field21).to.eq(16);
                 })
             })

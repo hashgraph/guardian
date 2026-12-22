@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <style>
+      .area { fill: #f7fafc; stroke: #a0aec0; stroke-width: 1.5; }
+      .box { fill: #ffffff; stroke: #4a5568; stroke-width: 1.5; }
+      .head { font-size: 16px; font-weight: bold; fill: #1a202c; }
+      .sub { font-size: 12px; fill: #4a5568; font-style: italic; }
+      .title { font-size: 14px; font-weight: bold; fill: #1a202c; }
+      .text { font-size: 12.5px; fill: #2d3748; }
+      .safe { font-size: 12.5px; fill: #276749; font-weight: bold; }
+      .risk { font-size: 12.5px; fill: #c53030; font-weight: bold; }
+      .safebg { fill: #f0fff4; stroke: #2f855a; stroke-width: 1.5; }
+      .riskbg { fill: #fff5f5; stroke: #c53030; stroke-width: 1.5; }
+      .line { stroke: #4a5568; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1000" height="660" rx="12" fill="#ffffff"/>
+
+  <!-- Hedera area -->
+  <rect class="area" x="20" y="20" width="400" height="540" rx="10"/>
+  <text class="head" x="220" y="48" text-anchor="middle">Hedera</text>
+  <text class="sub" x="220" y="66" text-anchor="middle">permanent, cannot be removed</text>
+
+  <rect class="safebg" x="40" y="85" width="360" height="170" rx="8"/>
+  <text class="title" x="220" y="110" text-anchor="middle">Topic message for each document</text>
+  <text class="text" x="220" y="134" text-anchor="middle">type, issuer, relationships, status</text>
+  <text class="text" x="220" y="154" text-anchor="middle">IPFS CID of the document (SHA-256)</text>
+  <text class="text" x="220" y="174" text-anchor="middle">sending account, consensus timestamp</text>
+  <text class="text" x="220" y="194" text-anchor="middle">no document content</text>
+  <text class="safe" x="220" y="226" text-anchor="middle">Safe: linked by post-quantum hashes,</text>
+  <text class="safe" x="220" y="244" text-anchor="middle">cannot be changed</text>
+
+  <rect class="riskbg" x="40" y="280" width="360" height="125" rx="8"/>
+  <text class="title" x="220" y="305" text-anchor="middle">Public keys of accounts, tokens, topics</text>
+  <text class="text" x="220" y="327" text-anchor="middle">and of DIDs (Ed25519, ECDSA, BLS12-381)</text>
+  <text class="risk" x="220" y="355" text-anchor="middle">At risk: private keys computable,</text>
+  <text class="risk" x="220" y="373" text-anchor="middle">new transactions and proofs forgeable</text>
+  <text class="text" x="220" y="395" text-anchor="middle">until the keys are rotated</text>
+
+  <rect class="box" x="40" y="430" width="360" height="110" rx="8"/>
+  <text class="title" x="220" y="455" text-anchor="middle">How to tell an authentic document</text>
+  <text class="text" x="220" y="479" text-anchor="middle">its topic message, sent by the owner's,</text>
+  <text class="text" x="220" y="497" text-anchor="middle">relayer or policy owner's account before</text>
+  <text class="text" x="220" y="515" text-anchor="middle">rotation, with a CID that matches the file</text>
+
+  <!-- IPFS area -->
+  <rect class="area" x="500" y="20" width="480" height="540" rx="10"/>
+  <text class="head" x="740" y="48" text-anchor="middle">IPFS</text>
+  <text class="sub" x="740" y="66" text-anchor="middle">available only while some node serves the file</text>
+
+  <rect class="box" x="520" y="85" width="440" height="125" rx="8"/>
+  <text class="title" x="740" y="110" text-anchor="middle">VC, VP, DID document, schema, policy</text>
+  <text class="safe" x="740" y="136" text-anchor="middle">Content: safe, the CID detects any change</text>
+  <text class="risk" x="740" y="160" text-anchor="middle">Signature (Ed25519, BBS+): forgeable,</text>
+  <text class="risk" x="740" y="178" text-anchor="middle">no longer proves authorship on its own</text>
+  <text class="text" x="740" y="200" text-anchor="middle">rely on the Hedera record instead</text>
+
+  <rect class="safebg" x="520" y="230" width="440" height="110" rx="8"/>
+  <text class="title" x="740" y="255" text-anchor="middle">VP with a BBS+ derived proof</text>
+  <text class="text" x="740" y="279" text-anchor="middle">private fields of the EVC are not in the file</text>
+  <text class="safe" x="740" y="305" text-anchor="middle">Safe: the proof reveals nothing about them</text>
+  <text class="text" x="740" y="325" text-anchor="middle">even to a quantum computer (everlasting privacy)</text>
+
+  <rect class="riskbg" x="520" y="360" width="440" height="180" rx="8"/>
+  <text class="title" x="740" y="385" text-anchor="middle">Full EVC file</text>
+  <text class="text" x="740" y="409" text-anchor="middle">every field, private ones included, with the</text>
+  <text class="text" x="740" y="427" text-anchor="middle">BBS+ signature (which hides nothing),</text>
+  <text class="text" x="740" y="445" text-anchor="middle">encrypted with AES-256-GCM</text>
+  <text class="risk" x="740" y="475" text-anchor="middle">Local users: key from the account key,</text>
+  <text class="risk" x="740" y="493" text-anchor="middle">copies can be decrypted later</text>
+  <text class="safe" x="740" y="521" text-anchor="middle">Remote users: policy message key, safe</text>
+
+  <!-- CID link -->
+  <path class="line" d="M400,154 C450,154 460,147 518,147" marker-end="url(#arrow)"/>
+  <text class="text" x="459" y="140" text-anchor="middle">CID</text>
+
+  <!-- Availability -->
+  <rect class="box" x="20" y="578" width="960" height="62" rx="8"/>
+  <text class="text" x="500" y="602" text-anchor="middle">IPFS files are served by the Filebase bucket or the local node Guardian uploaded them to, or by anyone who kept a copy.</text>
+  <text class="text" x="500" y="622" text-anchor="middle">When nobody serves a file it cannot be fetched any more: the CID stays on Hedera, the content is gone.</text>
+</svg>

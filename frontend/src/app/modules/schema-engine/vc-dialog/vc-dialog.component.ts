@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Schema, UserPermissions, IntegrationDataTypes } from '@guardian/interfaces';
 import { SchemaService } from '../../../services/schema.service';
@@ -6,7 +6,9 @@ import { forkJoin } from 'rxjs';
 import { ProfileService } from 'src/app/services/profile.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
+import { SchemaFormPreferencesService } from 'src/app/services/schema-form-preferences.service';
 import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-dialog.component';
+import { SchemaFormRailState } from '../schema-form-nav/schema-form-rail-state.service';
 
 /**
  * Dialog for display json
@@ -14,9 +16,11 @@ import { ViewerDialog } from '../../policy-engine/dialogs/viewer-dialog/viewer-d
 @Component({
     selector: 'vc-dialog',
     templateUrl: './vc-dialog.component.html',
-    styleUrls: ['./vc-dialog.component.scss']
+    styleUrls: ['./vc-dialog.component.scss'],
+    providers: [SchemaFormRailState],
+    standalone: false
 })
-export class VCViewerDialog {
+export class VCViewerDialog implements AfterViewInit {
     public IntegrationDataTypes = IntegrationDataTypes;
     public loading: boolean = true;
     public id: string = '';
@@ -24,18 +28,21 @@ export class VCViewerDialog {
     public json: string = '';
     public text: string = '';
     public viewDocument!: boolean | string | number;
+    // Set the first time the document view is shown, then kept so flipping views doesn't reload it
+    public documentMounted = false;
     public isVcDocument!: boolean;
     public document: any;
     public type: any;
     public isVpDocument!: boolean;
     public isJsonDocument!: boolean;
     public toggle: boolean = true;
+    public hideNotProvided: boolean = true;
     public schema: any;
     public dryRun: boolean = false;
     public getByUser: boolean = false;
     public viewDocumentOptions = [
-        { label: 'Form View', value: true, icon: 'file' },
-        { label: 'Code View', value: false, icon: 'number' }
+        { label: 'Document', value: true },
+        { label: 'JSON', value: false }
     ];
 
     public policyId?: string;
@@ -70,6 +77,7 @@ export class VCViewerDialog {
         private router: Router,
         private ref: ChangeDetectorRef,
         private policyEngineService: PolicyEngineService,
+        public formPreferences: SchemaFormPreferencesService,
     ) {
     }
 
@@ -80,6 +88,16 @@ export class VCViewerDialog {
             !!this.user?.ANALYTIC_DOCUMENT_READ &&
             (this.isVcDocument || this.isVpDocument)
         );
+    }
+
+    public setView(value: boolean | string | number) {
+        this.viewDocument = value;
+        this.documentMounted ||= value === true;
+    }
+
+    ngAfterViewInit() {
+        // The callers open the dialog at 90%; widen it here so every caller gets the larger size
+        this.applySize();
     }
 
     ngOnInit() {
@@ -106,7 +124,7 @@ export class VCViewerDialog {
         this.documentId = row?.id;
         this.schemaId = row?.schema;
         this.messageId = row?.messageId;
-        this.canExport = !(canExport === false);
+        this.canExport = canExport === true;
 
         this.getByUser = getByUser;
         this.id = id;
@@ -138,6 +156,7 @@ export class VCViewerDialog {
             this.isJsonDocument = true;
         }
         this.viewDocument = (viewDocument || false) && (this.isVcDocument || this.isVpDocument);
+        this.documentMounted = this.viewDocument === true;
         this.schema = schema;
         this.viewDocumentOptions = [...this.viewDocumentOptions, ...additionalOptions];
         this.additionalOptionsData = additionalOptionsData;
@@ -296,22 +315,19 @@ export class VCViewerDialog {
 
     public toggleSize(): void {
         this.isLargeSize = !this.isLargeSize;
-        setTimeout(() => {
-            if (this.dialogHeader) {
-                const dialogEl = this.dialogHeader.nativeElement.closest('.p-dynamic-dialog, .guardian-dialog') as HTMLElement;
-                if (dialogEl) {
-                    if (this.isLargeSize) {
-                        dialogEl.style.width = '90vw';
-                        dialogEl.style.maxWidth = '90vw';
-                    } else {
-                        dialogEl.style.width = '50vw';
-                        dialogEl.style.maxWidth = '50vw';
-                    }
-                    dialogEl.style.maxHeight = '90vh'
-                    dialogEl.style.margin = 'auto';
-                    dialogEl.style.transition = 'all 0.3s ease';
-                }
-            }
-        }, 100);
+        setTimeout(() => this.applySize(), 100);
+    }
+
+    private applySize(): void {
+        const dialogEl = this.dialogHeader?.nativeElement.closest('.p-dynamic-dialog, .guardian-dialog') as HTMLElement | null;
+        if (!dialogEl) {
+            return;
+        }
+        const width = this.isLargeSize ? '96vw' : '50vw';
+        dialogEl.style.width = width;
+        dialogEl.style.maxWidth = width;
+        dialogEl.style.maxHeight = '90vh';
+        dialogEl.style.margin = 'auto';
+        dialogEl.style.transition = 'all 0.3s ease';
     }
 }

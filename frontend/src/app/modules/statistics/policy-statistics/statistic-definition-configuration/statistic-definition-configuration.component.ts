@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntityStatus, IStatistic, Schema, UserPermissions } from '@guardian/interfaces';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, Observable, Subscription } from 'rxjs';
 import { PolicyStatisticsService } from 'src/app/services/policy-statistics.service';
 import { ProfileService } from 'src/app/services/profile.service';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -20,11 +20,18 @@ import { createAutocomplete } from '../../../common/models/lang-modes/autocomple
 import { SchemaScore, SchemaScores } from '../../../common/models/schema-scores';
 import { SchemaRule, SchemaRules } from '../../../common/models/schema-rules';
 import { CustomConfirmDialogComponent } from '../../../common/custom-confirm-dialog/custom-confirm-dialog.component';
+import { restoreSchemaDefs } from '../../../common/models/schema-defs';
+import { isPolicyVersionShown } from '../../../common/models/policy-version';
 
 @Component({
     selector: 'app-statistic-definition-configuration',
     templateUrl: './statistic-definition-configuration.component.html',
-    styleUrls: ['./statistic-definition-configuration.component.scss'],
+    styleUrls: [
+        '../../../policy-engine/styles/top-toolbar.scss',
+        '../../styles/top-bar-extras.scss',
+        './statistic-definition-configuration.component.scss'
+    ],
+    standalone: false
 })
 export class StatisticDefinitionConfigurationComponent implements OnInit {
     public readonly title: string = 'Configuration';
@@ -49,10 +56,14 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
 
     public nodeLoading: boolean = true;
     public searchField: string = '';
+    public tabIndex: number = 0;
 
-    public stepper = [true, false, false];
+    public view: 'schemas' | 'rules' = 'schemas';
+    private viewInitialized: boolean = false;
 
     public readonly: boolean = false;
+    public dirty: boolean = false;
+    public readonly EntityStatus = EntityStatus;
 
     @ViewChild('fieldTree', { static: false }) fieldTree: ElementRef;
     @ViewChild('treeTabs', { static: false }) treeTabs: ElementRef;
@@ -71,14 +82,6 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
         description: new FormControl<string>(''),
         policy: new FormControl<string>('', Validators.required),
     });
-
-    public readonly statusMenuItems = [{
-        label: 'Publish',
-        icon: 'publish',
-        callback: ($event: any) => {
-            this.publish();
-        }
-    }]
 
     public schemaFilterType: number = 1;
 
@@ -118,6 +121,14 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
         } else {
             return 100;
         }
+    }
+
+    public get rulesCount(): number {
+        return this.variables.variables.length;
+    }
+
+    public get showPolicyVersion(): boolean {
+        return isPolicyVersionShown(this.policy);
     }
 
     public get roots(): SchemaNode[] {
@@ -165,6 +176,13 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
 
     ngOnInit() {
         this.subscription.add(
+            this.overviewForm.valueChanges.subscribe(() => {
+                if (this.overviewForm.dirty) {
+                    this.markDirty();
+                }
+            })
+        );
+        this.subscription.add(
             this.route.queryParams.subscribe((queryParams) => {
                 this.loadProfile();
             })
@@ -211,6 +229,10 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                 this.updateTree(relationships, properties);
             }
             this.updateForm(item);
+            if (!this.viewInitialized) {
+                this.viewInitialized = true;
+                this.view = this.rulesCount ? 'rules' : 'schemas';
+            }
             setTimeout(() => {
                 this.loading = false;
             }, 1000);
@@ -228,7 +250,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                 this.properties.set(property.title, property.value);
             }
         }
-        const schemas = relationships.schemas || [];
+        const schemas = restoreSchemaDefs(relationships.schemas || []);
         this.schemas = [];
         for (const schema of schemas) {
             try {
@@ -259,6 +281,8 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
             policy: this.policy?.name || '',
             // method: item.description,
         });
+        this.overviewForm.markAsPristine();
+        this.dirty = false;
 
         const config = item.config;
         this.variables.fromData(config?.variables);
@@ -366,6 +390,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
             return;
         }
         field.selected = !field.selected;
+        this.markDirty();
         if (this.rootNode) {
             const rootView = this.rootNode.fields;
             rootView.updateHidden();
@@ -447,25 +472,17 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
         this.tree?.onSelectNode(null);
     }
 
-    public onStep(index: number) {
-        this.loading = true;
-        setTimeout(() => {
-            for (let i = 0; i < this.stepper.length; i++) {
-                this.stepper[i] = false;
-            }
-            this.stepper[index] = true;
-            this.tree?.move(18, 46);
-            if (index === 1) {
-                setTimeout(() => {
-                    this.tree?.refresh();
-                    this.loading = false;
-                }, 1500);
-            } else {
-                setTimeout(() => {
-                    this.loading = false;
-                }, 400);
-            }
-        }, 200);
+    public onView(view: 'schemas' | 'rules') {
+        if (this.view === view) {
+            return;
+        }
+        this.view = view;
+        if (view === 'schemas') {
+            setTimeout(() => {
+                this.tree?.move(18, 46);
+                this.tree?.refresh();
+            }, 0);
+        }
     }
 
     public onZoom(d: number) {
@@ -477,8 +494,9 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
         }
     }
 
-    public schemaConfigChange($event: any) {
-        if ($event.index === 1) {
+    public schemaConfigChange(index: string | number | undefined) {
+        const tabIndex = typeof index === 'number' ? index : 0;
+        if (tabIndex === 1) {
             this.schemaFilterType = 2;
         } else {
             this.schemaFilterType = 1;
@@ -507,6 +525,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
 
     public onAddVariable() {
         this.formulas.add();
+        this.markDirty();
     }
 
     public onDeleteVariable(formula: any) {
@@ -525,10 +544,11 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Delete') {
                 this.formulas.delete(formula);
+                this.markDirty();
             }
         });
     }
@@ -536,6 +556,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
     public onAddScore() {
         this.scores.add();
         this.updateCodeMirror();
+        this.markDirty();
     }
 
     public onDeleteScore(score: SchemaScore) {
@@ -554,11 +575,12 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Delete') {
                 this.scores.delete(score);
                 this.updateCodeMirror();
+                this.markDirty();
             }
         });
     }
@@ -572,11 +594,12 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
             data: {
                 score: JSON.parse(JSON.stringify(score))
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
             if (result) {
                 score.description = result.description;
                 score.options = result.options;
+                this.markDirty();
             }
         });
     }
@@ -593,9 +616,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
         return item;
     }
 
-    public onSave() {
-        this.loading = true;
-        // this.rules.update(this.variables);
+    private getSaveItem(): any {
         const value = this.overviewForm.value;
         const config = {
             variables: this.variables.getJson(),
@@ -603,24 +624,57 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
             scores: this.scores.getJson(),
             rules: this.rules.getJson(),
         };
-        const item = {
+        return {
             ...this.item,
             name: value.name,
             description: value.description,
             // method: value.method,
             config
         };
-        this.policyStatisticsService
-            .updateDefinition(item)
+    }
+
+    private saveRequest(): Observable<IStatistic> {
+        return this.policyStatisticsService.updateDefinition(this.getSaveItem());
+    }
+
+    private applySaved(item: IStatistic) {
+        this.item = item;
+        this.updateForm(item);
+    }
+
+    public onSave() {
+        this.loading = true;
+        this.saveRequest()
             .subscribe((item) => {
-                this.item = item;
-                this.updateForm(item);
+                this.applySaved(item);
                 setTimeout(() => {
                     this.loading = false;
                 }, 1000);
             }, (e) => {
                 this.loading = false;
             });
+    }
+
+    public onPublish() {
+        if (!this.dirty) {
+            this.publish();
+            return;
+        }
+        this.loading = true;
+        this.saveRequest()
+            .subscribe((item) => {
+                this.loading = false;
+                this.applySaved(item);
+                this.publish();
+            }, (e) => {
+                this.loading = false;
+            });
+    }
+
+    public markDirty() {
+        if (!this.readonly) {
+            this.dirty = true;
+        }
     }
 
     public onPreview() {
@@ -646,7 +700,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
             data: {
                 item
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => { });
     }
 
@@ -666,7 +720,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                         class: 'secondary'
                     }]
                 },
-            });
+            })!;
             dialogRef.onClose.subscribe((result) => { });
         } else {
             const dialogRef = this.dialogService.open(CustomConfirmDialogComponent, {
@@ -684,7 +738,7 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                         class: 'primary'
                     }]
                 },
-            });
+            })!;
             dialogRef.onClose.subscribe((result: string) => {
                 if (result === 'Publish') {
                     this.loading = true;
@@ -698,9 +752,5 @@ export class StatisticDefinitionConfigurationComponent implements OnInit {
                 }
             });
         }
-    }
-
-    public isActionStep(index: number): boolean {
-        return this.stepper[index];
     }
 }

@@ -1,8 +1,8 @@
-import { SecretManager } from '@guardian/common';
+import { SecretManager } from '@guardian/common/secret-manager/secret-manager';
 import { GenerateUUIDv4, IUser } from '@guardian/interfaces';
 import { InternalServerErrorException } from '@nestjs/common';
 import pkg from 'jsonwebtoken';
-import * as util from 'util';
+import * as util from 'node:util';
 
 const { sign, verify } = pkg;
 
@@ -71,31 +71,22 @@ export class UserAccessTokenService {
         }
     }
 
-    public generateAccessToken(user: IUser, expire: boolean): string {
+    public generateAccessToken(user: IUser): string {
+        const interval = process.env.ACCESS_TOKEN_UPDATE_INTERVAL || UserAccessTokenService.ACCESS_TOKEN_UPDATE_INTERVAL;
+        const expireAt = Date.now() + parseInt(interval, 10);
+        if (!Number.isFinite(expireAt)) {
+            throw new InternalServerErrorException('ACCESS_TOKEN_UPDATE_INTERVAL must produce a finite access-token expiry');
+        }
+
         try {
-            if (expire) {
-                const ACCESS_TOKEN_UPDATE_INTERVAL =
-                    process.env.ACCESS_TOKEN_UPDATE_INTERVAL ||
-                    UserAccessTokenService.ACCESS_TOKEN_UPDATE_INTERVAL;
-                const accessToken = sign({
-                    username: user.username,
-                    did: user.did,
-                    role: user.role,
-                    expireAt: Date.now() + parseInt(ACCESS_TOKEN_UPDATE_INTERVAL, 10)
-                }, this.JWT_PRIVATE_KEY, {
-                    algorithm: 'RS256'
-                });
-                return accessToken;
-            } else {
-                const accessToken = sign({
-                    username: user.username,
-                    did: user.did,
-                    role: user.role
-                }, this.JWT_PRIVATE_KEY, {
-                    algorithm: 'RS256'
-                });
-                return accessToken;
-            }
+            return sign({
+                username: user.username,
+                did: user.did,
+                role: user.role,
+                expireAt
+            }, this.JWT_PRIVATE_KEY, {
+                algorithm: 'RS256'
+            });
         } catch (err) {
             console.error(err);
             throw new InternalServerErrorException('JWT keys are invalid or misconfigured');

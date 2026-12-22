@@ -8,7 +8,8 @@ import { PolicyBlock, SchemaVariables } from '../../structures';
     selector: 'select-schema',
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './select-schema.component.html',
-    styleUrls: ['./select-schema.component.scss']
+    styleUrls: ['./select-schema.component.scss'],
+    standalone: false
 })
 export class SelectSchema {
     @Input('schemas') schemas!: SchemaVariables[];
@@ -20,6 +21,8 @@ export class SelectSchema {
     @Input('bodyStyleClass') bodyStyleClass: string | undefined;
     @Input('panelStyleClass') panelStyleClass: string | undefined;
 
+    public sortedSchemas: SchemaVariables[] = [];
+
     constructor() {
     }
 
@@ -29,5 +32,15 @@ export class SelectSchema {
     }
 
     ngOnChanges(changes: SimpleChanges) {
+        if (changes.schemas) {
+            if (!this.schemas) {
+                this.sortedSchemas = [];
+                return;
+            }
+            const placeholders = this.schemas.filter((s) => !s.value && !s.data);
+            const real = this.schemas.filter((s) => s.value || s.data);
+            real.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+            this.sortedSchemas = [...placeholders, ...real];
+        }
     }
 }

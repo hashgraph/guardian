@@ -1,4 +1,4 @@
-import { BlockType, GenerateUUIDv4, GroupRelationshipType, PolicyEditableFieldDTO, PolicyStatus, Schema, Token, } from '@guardian/interfaces';
+import { BlockType, GenerateUUIDv4, GroupRelationshipType, PolicyEditableFieldDTO, PolicyStatus, Schema, Token, IExternalDataSource, } from '@guardian/interfaces';
 import { PolicyRole } from './policy-role.model';
 import { PolicyGroup } from './policy-group.model';
 import { PolicyToken } from './policy-token.model';
@@ -35,6 +35,7 @@ export class PolicyTemplate {
     public readonly synchronizationTopicId!: string;
     public readonly messageId!: string;
     public readonly version!: string;
+    public readonly discontinuedDate?: string;
     public readonly previousVersion!: string;
     public readonly tests!: any;
     public policyDocumentation!: any[];
@@ -70,6 +71,7 @@ export class PolicyTemplate {
 
     public readonly isDraft: boolean = false;
     public readonly isPublished: boolean = false;
+    public readonly isDiscontinued: boolean = false;
     public readonly isDryRun: boolean = false;
     public readonly readonly: boolean = false;
     public readonly isPublishError: boolean = false;
@@ -99,6 +101,7 @@ export class PolicyTemplate {
         this.synchronizationTopicId = policy.synchronizationTopicId;
         this.messageId = policy.messageId;
         this.version = policy.version;
+        this.discontinuedDate = policy.discontinuedDate;
         this.previousVersion = policy.previousVersion;
         this.tests = policy.tests;
         this.editableParametersSettings = policy.editableParametersSettings;
@@ -109,6 +112,7 @@ export class PolicyTemplate {
 
         this.isDraft = this.status === PolicyStatus.DRAFT;
         this.isPublished = this.status === PolicyStatus.PUBLISH || this.status === PolicyStatus.DISCONTINUED;
+        this.isDiscontinued = this.status === PolicyStatus.DISCONTINUED;
         this.isDryRun = this.status === PolicyStatus.DRY_RUN;
         this.isPublishError = this.status === PolicyStatus.PUBLISH_ERROR;
         this.isDemo = this.status === PolicyStatus.DEMO;
@@ -191,6 +195,21 @@ export class PolicyTemplate {
 
     public get dataSource(): PolicyBlock[] {
         return this._dataSource;
+    }
+
+    /**
+     * Data sources of the policy: a list in the config of the root block, so they are exported, imported and
+     * versioned with the policy
+     */
+    public get externalDataSources(): IExternalDataSource[] {
+        const list = this._config?.properties?.externalDataSources;
+        return Array.isArray(list) ? list : [];
+    }
+
+    public set externalDataSources(list: IExternalDataSource[]) {
+        this._config.properties.externalDataSources = list;
+        this._config.changed = true;
+        this.changed = true;
     }
 
     public get policyGroups(): PolicyGroup[] {
@@ -420,6 +439,16 @@ export class PolicyTemplate {
         }
 
         this.emitUpdate();
+    }
+
+    public moveStep(role: string, from: number, to: number) {
+        for (const nav of this._policyNavigation) {
+            if (nav.role === role && from !== to && nav.steps[from]) {
+                const [step] = nav.steps.splice(from, 1);
+                nav.steps.splice(to, 0, step);
+                this.emitUpdate();
+            }
+        }
     }
 
     public removeStep(role: string, step: PolicyNavigationStepModel) {

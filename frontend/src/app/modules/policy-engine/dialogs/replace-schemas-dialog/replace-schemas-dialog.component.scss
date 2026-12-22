@@ -13,7 +13,7 @@
     font-weight: 600;
     line-height: 18px;
     text-align: left;
-    color: #000;
+    color: var(--guardian-font-color, #000);
     margin-bottom: 12px;
   }
 
@@ -23,7 +23,7 @@
     overflow: hidden;
     font-family: Inter, sans-serif;
     font-size: 14px;
-    color: #181818;
+    color: var(--guardian-font-color, #181818);
   }
 
   .field-item {
@@ -121,4 +121,33 @@
       border-radius: 8px;
     }
   }
+}
+
+.formula-warnings {
+  padding: 6px 12px 10px 44px;
+  border-bottom: 1px solid #e1e7ef;
+}
+
+.formula-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: #b25e09;
+
+  i {
+    margin-top: 2px;
+  }
+}
+
+.formula-warning-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #b25e09;
+  background: rgba(245, 158, 11, 0.12);
 }

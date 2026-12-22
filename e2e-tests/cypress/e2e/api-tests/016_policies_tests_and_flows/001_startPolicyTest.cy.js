@@ -1,11 +1,12 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { newestPolicyCopy } from '../../../support/cdmTools';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-
-context('Start policy test', { tags: ['policies', 'secondPool', 'all'] }, () => {
-	const SRUsername = Cypress.env('SRUser');
-	let policyId, testId;
+context('Start policy test', { tags: ['policies', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+	const SRUsername = Cypress.expose('SRUser');
+	let policyId; let testId;
 
 	before('Get test id', () => {
 		Authorization.getAccessToken(SRUsername).then((authorization) => {
@@ -15,14 +16,13 @@ context('Start policy test', { tags: ['policies', 'secondPool', 'all'] }, () => 
 				headers: {
 					authorization,
 				},
-				timeout: 180000
+				timeout: TIMEOUTS.backend
 			}).then((response) => {
 				expect(response.status).to.eq(STATUS_CODE.OK);
-				response.body.forEach(element => {
-					if (element.name == "iRecDRF") {
-						policyId = element.id
-					}
-				})
+				//The copy 000_importPolicyTest imported and put in dry run: the newest one
+				const policy = newestPolicyCopy(response.body, 'iRecDRF');
+				expect(policy, 'the iRecDRF policy').to.not.be.undefined;
+				policyId = policy.id;
 				cy.request({
 					method: METHOD.GET,
 					url: API.ApiServer + API.Policies + policyId,
@@ -42,11 +42,11 @@ context('Start policy test', { tags: ['policies', 'secondPool', 'all'] }, () => 
 		Authorization.getAccessToken(SRUsername).then((authorization) => {
 			cy.request({
 				method: METHOD.POST,
-				url: API.ApiServer + API.Policies + policyId + "/" + API.Test + testId + "/" + API.Start,
+				url: API.ApiServer + API.Policies + policyId + '/' + API.Test + testId + '/' + API.Start,
 				headers: {
 					authorization,
 				},
-				timeout: 180000,
+				timeout: TIMEOUTS.backend,
 			}).then((response) => {
 				expect(response.status).to.eq(STATUS_CODE.OK);
 				expect(response.body.id).to.equal(testId);
@@ -55,22 +55,22 @@ context('Start policy test', { tags: ['policies', 'secondPool', 'all'] }, () => 
 		})
 	})
 
-    it("Start policy test without auth token - Negative", () => {
+    it('Start policy test without auth token - Negative', () => {
         cy.request({
 			method: METHOD.POST,
-			url: API.ApiServer + API.Policies + policyId + "/" + API.Test + testId + "/" + API.Start,
+			url: API.ApiServer + API.Policies + policyId + '/' + API.Test + testId + '/' + API.Start,
             failOnStatusCode: false,
         }).then((response) => {
             expect(response.status).eql(STATUS_CODE.UNAUTHORIZED);
         });
     });
 
-    it("Start policy test with invalid auth token - Negative", () => {
+    it('Start policy test with invalid auth token - Negative', () => {
         cy.request({
 			method: METHOD.POST,
-			url: API.ApiServer + API.Policies + policyId + "/" + API.Test + testId + "/" + API.Start,
+			url: API.ApiServer + API.Policies + policyId + '/' + API.Test + testId + '/' + API.Start,
             headers: {
-                authorization: "Bearer wqe",
+                authorization: 'Bearer wqe',
             },
             failOnStatusCode: false,
         }).then((response) => {
@@ -78,12 +78,12 @@ context('Start policy test', { tags: ['policies', 'secondPool', 'all'] }, () => 
         });
     });
 
-    it("Start policy test with empty auth token - Negative", () => {
+    it('Start policy test with empty auth token - Negative', () => {
         cy.request({
 			method: METHOD.POST,
-			url: API.ApiServer + API.Policies + policyId + "/" + API.Test + testId + "/" + API.Start,
+			url: API.ApiServer + API.Policies + policyId + '/' + API.Test + testId + '/' + API.Start,
             headers: {
-                authorization: "",
+                authorization: '',
             },
             failOnStatusCode: false,
         }).then((response) => {

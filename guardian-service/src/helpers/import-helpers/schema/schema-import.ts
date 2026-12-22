@@ -3,27 +3,28 @@ import {
     IOwner,
     IRootConfig,
     ISchema,
+    ModelHelper,
     ModuleStatus,
     Schema,
     SchemaCategory,
     SchemaHelper,
     SchemaStatus,
     TopicType,
+    resolveIwaVersion,
 } from '@guardian/interfaces';
-import {
-    DatabaseServer,
-    PinoLogger,
-    MessageAction,
-    MessageServer,
-    MessageType,
-    replaceValueRecursive,
-    SchemaConverterUtils,
-    TagMessage,
-    TopicConfig,
-    TopicHelper,
-    Users,
-    INotificationStep
-} from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { FormulaImportExport } from '@guardian/common/import-export/formula';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { replaceValueRecursive } from '@guardian/common/helpers/utils';
+import { SchemaConverterUtils } from '@guardian/common/helpers/schema-converter-utils';
+import { Users } from '@guardian/common/helpers/users';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { TagMessage } from '@guardian/hedera/message/tag-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { ImportSchemaError, ImportSchemaMap, ImportSchemaOptions, ImportSchemaResult } from './schema-import.interface.js';
 import geoJson from '@guardian/interfaces/dist/helpers/geojson-schema/geo-json.js';
 import sentinelHub from '@guardian/interfaces/dist/helpers/sentinel-hub/sentinel-hub-schema.js';
@@ -32,6 +33,8 @@ import { SchemaImportExportHelper } from './schema-import-helper.js';
 import { ImportMode } from '../common/import.interface.js';
 import { importTag } from '../tag/tag-import-helper.js';
 import { updateSchemaDefs } from './schema-helper.js';
+import { validateSchemaDependencies } from './schema-dependency-validator.js';
+import { validateSchemaFieldKeys } from './schema-field-key-validator.js';
 
 export class SchemaImport {
     private readonly mode: ImportMode;
@@ -41,6 +44,7 @@ export class SchemaImport {
     private readonly externalSchemas: Map<string, string>;
     private readonly validatedSchemas: Map<string, Schema>;
     private readonly errors: ImportSchemaError[];
+    private readonly warnings: ImportSchemaError[];
 
     private root: IRootConfig;
     private topicHelper: TopicHelper;
@@ -59,6 +63,7 @@ export class SchemaImport {
         this.validatedSchemas.set('#GeoJSON', geoJson as any as Schema);
         this.validatedSchemas.set('#SentinelHUB', sentinelHub as any as Schema);
         this.errors = [];
+        this.warnings = [];
     }
 
     public addExternalSchemas(externalSchemas: { name: string, iri: string }[]): void {
@@ -257,9 +262,21 @@ export class SchemaImport {
         userId: string | null
     ) {
         step.addEstimate(schemas.length);
+
+        // Collect all policy schema UUIDs upfront so the guard inside the loop
+        // is order-independent (schemas are sorted by name, not by dependency order).
+        const policySchemaUUIDs = new Set<string>();
+        for (const file of schemas) {
+            const uuid = file.iri?.startsWith('#') ? file.iri.substring(1) : file.iri;
+            if (uuid) {
+                policySchemaUUIDs.add(uuid);
+            }
+        }
+
         for (const file of schemas) {
             this.updateId(file);
             file.category = category;
+            SchemaHelper.validateReadOnlyDefaults(file, category, !SchemaHelper.allowsDefaultReadOnly(category));
             file.readonly = system;
             file.creator = user.creator;
             file.owner = user.owner;
@@ -267,6 +284,7 @@ export class SchemaImport {
             file.system = false;
             SchemaConverterUtils.SchemaConverter(file);
             file.codeVersion = SchemaConverterUtils.VERSION;
+            file.iwaVersion = resolveIwaVersion(file);
             if (this.mode === ImportMode.DEMO) {
                 file.status = SchemaStatus.DEMO;
             } else if (this.mode === ImportMode.VIEW) {
@@ -275,10 +293,15 @@ export class SchemaImport {
                 file.status = SchemaStatus.DRAFT;
             }
 
-            //Find external schemas by Title
+            //Find external (tool) schemas by title.
+            //Skip policy-owned defs to prevent rebinding when titles collide with a tool schema name.
             const defs = SchemaImportExportHelper.getDefDocuments(file);
             for (const def of defs) {
                 if (def && !this.schemaIdsMapping.has(def.$id)) {
+                    const defUUID = def.$id?.startsWith('#') ? def.$id.substring(1) : def.$id;
+                    if (policySchemaUUIDs.has(defUUID)) {
+                        continue;
+                    }
                     const externalSchemaIRI = this.externalSchemas.get(def.title);
                     if (externalSchemaIRI) {
                         this.schemaIdsMapping.set(def.$id, externalSchemaIRI);
@@ -333,6 +356,29 @@ export class SchemaImport {
         }
     }
 
+    /**
+     * A replaced schema gets a new IRI, point the formulas of the policy to it
+     * @param iris previous IRI to new IRI
+     */
+    private async relinkFormulas(iris: Map<string, string>): Promise<void> {
+        const policy = await DatabaseServer.getPolicy({ topicId: this.topicId });
+        if (!policy) {
+            return;
+        }
+        const formulas = await DatabaseServer.getFormulas({ policyId: policy.id });
+        for (const formula of formulas) {
+            const before = FormulaImportExport.getSchemaIds(formula.config);
+            const links = Array.from(iris.keys()).filter((iri) => before.has(iri));
+            if (!links.length) {
+                continue;
+            }
+            for (const iri of links) {
+                FormulaImportExport.replaceIds(formula.config, iri, iris.get(iri));
+            }
+            await DatabaseServer.updateFormula(formula);
+        }
+    }
+
     private async saveSchemas(
         schemas: ISchema[],
         step: INotificationStep,
@@ -341,6 +387,12 @@ export class SchemaImport {
         user?: IOwner,
     ): Promise<void> {
         step.start();
+        for (const file of schemas) {
+            const schema = this.validatedSchemas.get(file.iri);
+            if (schema) {
+                SchemaHelper.validateReadOnlyDefaults(schema, file.category);
+            }
+        }
         const schemasByIds = schemasIds?.length ? await DatabaseServer.getSchemasByIds(schemasIds) : [];
         const updatedSchemasIriMap = new Map<string, string>();
 
@@ -355,9 +407,38 @@ export class SchemaImport {
             if (checkForCircularDependency(file)) {
                 throw new Error(`There is circular dependency in schema: ${file.iri}`);
             }
+            let validationMessage: string | null = null;
+            try {
+                validateSchemaFieldKeys(file);
+            } catch (keyError) {
+                validationMessage = keyError instanceof Error ? keyError.message : String(keyError);
+                this.warnings.push({
+                    type: 'schema',
+                    uuid: file.uuid,
+                    name: file.name,
+                    error: validationMessage
+                });
+            }
+            if (!validationMessage) {
+                try {
+                    validateSchemaDependencies(file);
+                } catch (validationError) {
+                    validationMessage = validationError instanceof Error
+                        ? validationError.message
+                        : String(validationError);
+                }
+            }
 
             const schemaObject = DatabaseServer.createSchema(file);
             const errors = SchemaHelper.checkErrors(file as Schema);
+            if (validationMessage) {
+                errors.push({
+                    target: {
+                        type: 'schema'
+                    },
+                    message: validationMessage
+                });
+            }
             SchemaHelper.updateIRI(schemaObject);
 
             schemaObject.errors = errors;
@@ -371,6 +452,19 @@ export class SchemaImport {
 
                 SchemaHelper.updateOwner(schemaObject, user);
                 const row = schemaForUpdate;
+                const previousIri = row.iri;
+                const previousUuid = row.uuid;
+                const previousVersion = row.version || SchemaHelper.getVersion(row)?.version || row.sourceVersion || SchemaHelper.getVersion(row)?.previousVersion || '';
+                let newVersion = (file.sourceVersion || schemaObject.sourceVersion || row.version || '').trim();
+                if (newVersion && !ModelHelper.checkVersionFormat(newVersion)) {
+                    this.errors.push({
+                        type: 'schema',
+                        uuid: row.uuid,
+                        name: row.name,
+                        error: `Invalid version "${newVersion}" ignored on import, previous version "${previousVersion}" kept.`
+                    });
+                    newVersion = previousVersion;
+                }
                 if (!row || row.owner !== user.owner) {
                     throw new Error('Invalid schema');
                 }
@@ -381,16 +475,25 @@ export class SchemaImport {
                 row.description = schemaObject.description;
                 row.entity = schemaObject.entity;
                 row.document = schemaObject.document;
-                row.status = SchemaStatus.DRAFT;
-                row.errors = [];
-                SchemaHelper.setVersion(row, null, row.version);
+                row.status = validationMessage
+                    ? SchemaStatus.ERROR
+                    : SchemaStatus.DRAFT;
+                row.errors = validationMessage ? errors : [];
+                SchemaHelper.setVersion(row, newVersion, previousVersion);
                 SchemaHelper.updateIRI(row);
                 await DatabaseServer.updateSchema(row.id, row);
                 await updateSchemaDefs(row.iri);
                 this.schemasMapping[index].newID = row.id;
+                this.schemasMapping[index].oldIRI = previousIri || this.schemasMapping[index].oldIRI;
+                this.schemasMapping[index].oldUUID = previousUuid || this.schemasMapping[index].oldUUID;
+                this.schemasMapping[index].newIRI = row.iri;
+                this.schemasMapping[index].newUUID = row.uuid;
 
                 if (file.iri !== row.iri) {
                     updatedSchemasIriMap.set(file.iri, row.iri);
+                }
+                if (previousIri && previousIri !== row.iri) {
+                    updatedSchemasIriMap.set(previousIri, row.iri);
                 }
 
             } else {
@@ -403,6 +506,7 @@ export class SchemaImport {
         }
 
         if (updatedSchemasIriMap.size > 0) {
+            await this.relinkFormulas(updatedSchemasIriMap);
             const schemasForRewrite = await DatabaseServer.getSchemas({ topicId: this.topicId });
             for (const savedSchema of schemasForRewrite) {
                 let needsUpdate = false;
@@ -549,7 +653,8 @@ export class SchemaImport {
 
         return {
             schemasMap: this.schemasMapping,
-            errors: this.errors
+            errors: this.errors,
+            warnings: this.warnings
         };
     }
 
@@ -610,7 +715,8 @@ export class SchemaImport {
 
         return {
             schemasMap: this.schemasMapping,
-            errors: this.errors
+            errors: this.errors,
+            warnings: this.warnings
         };
     }
 
@@ -696,7 +802,8 @@ export class SchemaImport {
 
         return {
             schemasMap: this.schemasMapping,
-            errors: this.errors
+            errors: this.errors,
+            warnings: this.warnings
         };
     }
 }

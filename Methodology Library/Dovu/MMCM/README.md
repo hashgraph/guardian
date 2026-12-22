@@ -8,9 +8,9 @@ The informal recycling facilities have been criticized for contributing to envir
 
 In the context of these challenges, MMCM, an enviro-tech company, is working to bridge the gap for RVSFs by introducing the concept of carbon credits. By ensuring proper waste management of ELVs, these credits provide an additional revenue stream, making it financially viable for RVSFs to operate within environmental compliance. This initiative by MMCM not only supports the formal sector in overcoming economic hurdles but also encourages sustainable practices in vehicle recycling, aligning with global environmental standards.
 
-This methodology and related formula for calculation has been given a technical opinion from IIT Bombay, evidence of this opinion has been uploaded within the folder. 
+This methodology and related formula for calculation has been given a technical opinion from IIT Bombay, evidence of this opinion has been uploaded within the folder.
 
-### Blended Methodology Approach 
+### Blended Methodology Approach
 
 The combined methodologies of the End-of-Life Vehicle (ELV) recycling project introduce an innovative approach, by integrating UN AMS-III.BA (Recovery and recycling of materials from E-waste) and AMS-III.AJ (Recovery and recycling of materials from solid wastes) methodologies. This comprehensive process maximizes the environmental benefits, ensures transparency, and paves the way for generating a unique Certificate of Deposit (CD).
 
@@ -22,7 +22,7 @@ We have illustrated a schematic representation of the process involved in the am
 
 By deprioritizing explicit references to ELVs or specific geographical settings, such as India, our objective is to underscore the universal adaptability and applicability of this combined methodology. This approach offers a dual advantage: it retains confidentiality while highlighting the potential versatility of the integrated methodology across various sectors and projects.
 
-The visualization provided is structured to simplify the understanding of our integrative approach while emphasizing the workflow and interdependencies of each stage and entity involved. 
+The visualization provided is structured to simplify the understanding of our integrative approach while emphasizing the workflow and interdependencies of each stage and entity involved.
 
 ![AMS-III.BA and AMS-III.AJ Breakdown](AMS-III.BA and AMS-III.AJ Breakdown.png)
 
@@ -57,7 +57,7 @@ While this policy can be used throught the standard UI the usage of the policy i
 - [DOVU PHP SDK](https://github.com/dovuofficial/guardian-php-sdk)
 - [Middleware API Documentation](https://middleware.guardian.dovu.market/docs)
 
-These following tools sit on top of the guardian, and come complete, with examples of tests on how to best consume the policy 
+These following tools sit on top of the guardian, and come complete, with examples of tests on how to best consume the policy
 
 ### Roles
 
@@ -77,6 +77,7 @@ Naturally, over time, these features and elements will be automated, and there w
 These schemas, or data points, have been collaborated upon between DOVU and the MMCM team using the [DOVU generic dMRV structure](https://docs.google.com/document/d/1micqwUz2-dVQ8VbWf55WBOxMzB_xTqMfxlqFUoHFW-8/edit) as an initial template, which comprises document or entity submissions:
 
 3 Document Submissions
+
 - The creation or the definition of a project.
 - The creation of a site, that refers to an instance a sensor or a geographical area.
 - The submission of a claim with MRV data to be the expected minted value of carbon units (or NFTs) connected to the guardian.
@@ -93,26 +94,26 @@ In the case of MMCM ELV asset generation "Certificate of deposits" That prove th
 For now these are basic properties that help to describe the project and baseline scenario where appropriate.
 
 - Unique reference (UUID)
-- Project Name 
+- Project Name
   - Sustainable End of Life Vehicle Scrapping Program
 - Project Summary
   - This is completed through digitizing of blended UN e-waste methodology (AMS-III.BA) and UN Recovery and recycling of materials from solid wastes (AMS-III.AJ) and applying it to end-of-life vehicles for tracking emission avoidance. Introducing a new unit type for selling credits to enhance market transparency and traceability. These units, termed ELV Credit, represents the environmental impact of processing each End of Life Vehicle (ELV) through Government Authorized Vehicle Scrapping Centers, which are termed Registered Vehicle Scrapping Facility (RVSFs) in India.
 - Classification Category
   - CARBON_AVOIDANCE
 - Host Country
-   - India
+  - India
 - Targeted Benefit Type
-   - Technological Emission Avoidance
+  - Technological Emission Avoidance
 - Voluntary Standard (UNFCCC Third Party Verified Blended Methodologies: AMS-III.BA.: Recovery and recycling of materials from E-waste (v3.0) &AMS-III.AJ.: Recovery and recycling of materials from solid wastes (v7.0) )
-   - For this the recommendation would be UNF, as the methodologies have been published through the Framework convention on climate change.
-   - AMS-III.BA.: Recovery and recycling of materials from E-waste (v3.0)
-   - AMS-III.AJ.: Recovery and recycling of materials from solid wastes (v7.0)
+  - For this the recommendation would be UNF, as the methodologies have been published through the Framework convention on climate change.
+  - AMS-III.BA.: Recovery and recycling of materials from E-waste (v3.0)
+  - AMS-III.AJ.: Recovery and recycling of materials from solid wastes (v7.0)
 - Project start date: 1 August 2022 (see link)
 - Methodology Resource Link
-   - AMS-III.BA: https://cdm.unfccc.int/methodologies/DB/TO0E8JPL9361FDB1IPF0TUPS0WJXV3
-   - AMS-III.AJ.: https://cdm.unfccc.int/methodologies/DB/R22750M155F84YR0D4YVYOS0CLSCII
+  - AMS-III.BA: <https://cdm.unfccc.int/methodologies/DB/TO0E8JPL9361FDB1IPF0TUPS0WJXV3>
+  - AMS-III.AJ.: <https://cdm.unfccc.int/methodologies/DB/R22750M155F84YR0D4YVYOS0CLSCII>
 
-### Registered Vehicle Scrapping Facility (RVSF) 
+### Registered Vehicle Scrapping Facility (RVSF)
 
 A recycling center is associated with the project but ingests ELV assets for scrapping for material, allowing for individual ELV scrapped assets to be tracked back to the RC.
 
@@ -138,7 +139,7 @@ In addition, we can add a verification payload to ensure that the data that MMCM
   - Certificate of Vehicle Scrapping - CVS20230430GJ07R7461
 - Proof Hash (CID - IPFS)
   - (we will use a link for the demo but this can be a hash for privacy reasons)
-  - https://cloudflare-ipfs.com/ipfs/bafybeiafql4r5xn6nyuamktltmjnklapiyck5w6mtpx7pragvhtr56iase/COD1161.pdf
+  - <https://cloudflare-ipfs.com/ipfs/bafybeiafql4r5xn6nyuamktltmjnklapiyck5w6mtpx7pragvhtr56iase/COD1161.pdf>
 - Carbon Emission Reduction (ER) - tCO2e
   - 0.6 tCO2e per 1000kgs of End Of Life Vehicle scrapped
 - Vintage
@@ -163,4 +164,3 @@ In addition, we can add a verification payload to ensure that the data that MMCM
     - Fuel Type
 
 The purpose here is to view all the details that I have been created from the original certificate of deposit, and while at the same time, introduce all of the unique fields within the claim object itself to make up the MRV component.
-

@@ -23,9 +23,10 @@ interface IColumn {
     selector: 'app-external-policies',
     templateUrl: './external-policies.component.html',
     styleUrls: ['./external-policies.component.scss'],
+    standalone: false
 })
 export class ExternalPolicyComponent implements OnInit {
-    public title: string = 'Remote Policy Request';
+    public title: string = 'Remote Policy Requests';
 
     public loading: boolean = true;
     public isConfirmed: boolean = false;
@@ -73,7 +74,7 @@ export class ExternalPolicyComponent implements OnInit {
             tooltip: false
         }, {
             id: 'messageId',
-            title: 'Message',
+            title: 'Policy Public ID',
             type: 'text',
             size: '210',
             tooltip: false
@@ -205,7 +206,7 @@ export class ExternalPolicyComponent implements OnInit {
             showHeader: false,
             width: '720px',
             styleClass: 'guardian-dialog',
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result: any | null) => {
             if (result) {
                 this.loadData();
@@ -229,7 +230,7 @@ export class ExternalPolicyComponent implements OnInit {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Disconnect') {
                 this.loading = true;
@@ -312,7 +313,7 @@ export class ExternalPolicyComponent implements OnInit {
                     class: 'secondary'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => { });
     }
 }

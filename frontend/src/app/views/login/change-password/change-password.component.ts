@@ -12,7 +12,8 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 @Component({
     selector: 'app-change-password',
     templateUrl: './change-password.component.html',
-    styleUrls: ['./change-password.component.scss']
+    styleUrls: ['./change-password.component.scss'],
+    standalone: false
 })
 export class ChangePasswordComponent implements OnInit {
     public loading: boolean = false;
@@ -75,7 +76,6 @@ export class ChangePasswordComponent implements OnInit {
         this.auth.changePassword(value.login, value.oldPassword, value.newPassword)
             .subscribe((result) => {
                 this.auth.setRefreshToken(result.refreshToken);
-                this.auth.setUsername(value.login);
                 this.auth.updateAccessToken().subscribe(_result => {
                     this.authState.updateState(true);
                     const home = this.auth.home(result.role);

@@ -1,3 +1,4 @@
+import { recordPreviewWait } from '../helpers/preview.js';
 import { CronJob } from 'cron';
 import { ActionCallback, EventBlock } from '../helpers/decorators/index.js';
 import { BlockActionError } from '../errors/index.js';
@@ -12,7 +13,15 @@ import {
     LocationType, Schema, SchemaField, SchemaHelper, SetDataPayloadReader, TopicType, WorkerTaskType
 } from '@guardian/interfaces';
 import { ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
-import { GlobalEventsReaderStream, IPFS, MessageAction, MessageServer, SchemaMessage, SchemaPackageMessage, TopicHelper, UrlType, Workers } from '@guardian/common';
+import { GlobalEventsReaderStream } from '@guardian/common/entity/global-events-reader-stream';
+import { IPFS } from '@guardian/common/helpers/ipfs';
+import { Workers } from '@guardian/common/helpers/workers';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { SchemaMessage } from '@guardian/hedera/message/schema-message';
+import { SchemaPackageMessage } from '@guardian/hedera/message/schema-package-message';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { UrlType } from '@guardian/hedera/message/url.interface';
 import { TopicId } from '@hiero-ledger/sdk';
 
 /**
@@ -532,7 +541,7 @@ class GlobalEventsReaderBlock {
             if (isVcDocument) {
                 const validationError = await this.validateDocuments(user, baseState);
                 if (validationError) {
-                    throw new BlockActionError(validationError, ref.blockType, ref.uuid);
+                    throw new BlockActionError(validationError.message, ref.blockType, ref.uuid, validationError.data);
                 }
 
                 const branchFilters = filterFieldsByBranch[branchEvent] ?? {};
@@ -868,7 +877,7 @@ class GlobalEventsReaderBlock {
         return validators;
     }
 
-    protected async validateDocuments(user: PolicyUser, state: any): Promise<string | null> {
+    protected async validateDocuments(user: PolicyUser, state: any): Promise<{ message: string; data?: any } | null> {
         const validators = this.getValidators();
 
         for (const validator of validators) {
@@ -1114,6 +1123,7 @@ class GlobalEventsReaderBlock {
             return;
         }
 
+        recordPreviewWait(event, ref);
         return;
     }
 

@@ -1,27 +1,29 @@
-import { Component, Input, SimpleChanges } from '@angular/core';
-import { API_IPFS_GATEWAY_URL, IPFS_SCHEMA } from 'src/app/services/api';
+import { Component, Input, OnChanges } from '@angular/core';
+import { IPFSService } from 'src/app/services/ipfs.service';
+import { ToastService } from 'src/app/services/toast.service';
+import { ipfsCid } from 'src/app/utils/ipfs-file';
+import { openIpfsFile } from 'src/app/utils/open-ipfs-file';
 
 @Component({
     selector: 'ipfs-link',
     templateUrl: './ipfs-link.component.html',
-    styleUrls: ['./ipfs-link.component.scss']
+    styleUrls: ['./ipfs-link.component.scss'],
+    standalone: false
 })
-export class IPFSLinkComponent {
-    @Input('url') url: string | undefined;
+export class IPFSLinkComponent implements OnChanges {
+    @Input() url: string | undefined;
 
-    public link:string;
+    @Input() dryRun = false;
 
-    constructor() {
+    constructor(private ipfs: IPFSService, private toast: ToastService) {}
+
+    public cid = '';
+
+    public ngOnChanges(): void {
+        this.cid = ipfsCid(this.url);
     }
 
-    ngOnChanges(changes: SimpleChanges): void {
-        this.link = '';
-        if(this.url) {
-            if(this.url.startsWith(IPFS_SCHEMA)) {
-                this.link = API_IPFS_GATEWAY_URL + this.url.replace(IPFS_SCHEMA, '');
-            } else {
-                this.link = this.url;
-            }
-        }
+    public openFile(): void {
+        openIpfsFile(this.ipfs, this.toast, this.url || '', this.dryRun);
     }
 }

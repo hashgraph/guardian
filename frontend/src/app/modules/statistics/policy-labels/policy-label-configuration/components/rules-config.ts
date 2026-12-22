@@ -1,6 +1,6 @@
+import { restoreSchemaDefs } from "src/app/modules/common/models/schema-defs";
 import { Schema, SchemaField, IRulesItemConfig, IStatisticItemConfig, LabelValidators } from "@guardian/interfaces";
 import { DialogService } from "primeng/dynamicdialog";
-import { Subject } from "rxjs";
 import { CustomConfirmDialogComponent } from "src/app/modules/common/custom-confirm-dialog/custom-confirm-dialog.component";
 import { FormulaRule, ConditionRule, RangeRule } from "src/app/modules/common/models/conditions";
 import { createAutocomplete } from "src/app/modules/common/models/lang-modes/autocomplete";
@@ -15,20 +15,22 @@ import { TreeSource } from "src/app/modules/common/tree-graph/tree-source";
 import { IPFSService } from "src/app/services/ipfs.service";
 import { ScoreDialog } from "../../../policy-statistics/dialogs/score-dialog/score-dialog.component";
 import { EnumValue, SchemaRuleConfigDialog } from "../../../schema-rules/dialogs/schema-rule-config-dialog/schema-rule-config-dialog.component";
-import { NavItem } from "./nav-item";
+import { NavIcons, NavItem } from "./nav-item";
 import { PolicyLabelConfigurationComponent } from "../policy-label-configuration.component";
 
 
 export class RulesConfig {
     public show: boolean = false;
     public readonly: boolean = false;
-    public stepper = [true, false];
+    public view: 'schemas' | 'rules' = 'schemas';
+    public dirty: boolean = false;
 
     public searchField: string = '';
     public nodeLoading: boolean = true;
     public selectedNode: SchemaNode | null = null;
     public rootNode: SchemaNode | null = null;
     public schemaFilterType: number = 1;
+    public tabIndex: number = 0;
     public schemas: Schema[];
     public policy: any;
 
@@ -38,6 +40,15 @@ export class RulesConfig {
 
     public name: string;
     public type: string;
+    public icon: string;
+    public tag: string;
+
+    public get typeLabel(): string {
+        if (!this.type) {
+            return '';
+        }
+        return this.type === 'Statistic' ? 'Statistic rules' : 'Rules';
+    }
 
     private _selectTimeout1: any;
     private _selectTimeout2: any;
@@ -94,7 +105,9 @@ export class RulesConfig {
         return this.source?.roots;
     }
 
-    public readonly step = new Subject<number>();
+    public get rulesCount(): number {
+        return this.variables.variables.length;
+    }
 
     constructor(
         private parent: PolicyLabelConfigurationComponent,
@@ -117,7 +130,7 @@ export class RulesConfig {
     }
 
     public setSchemas(relationships: any) {
-        const schemas = relationships.policySchemas || [];
+        const schemas = restoreSchemaDefs(relationships.policySchemas || []);
 
         this.nodes = [];
         this.schemas = [];
@@ -178,6 +191,8 @@ export class RulesConfig {
         this.readonly = clone.readonly || clone.freezed;
         this.name = clone.label;
         this.type = clone.blockType === 'statistic' ? 'Statistic' : 'Rule';
+        this.icon = NavIcons[clone.blockType] || NavIcons['default'];
+        this.tag = (clone.config as any)?.tag || '';
 
         this.variables.fromData(config?.variables);
         this.scores.fromData(config?.scores);
@@ -185,6 +200,7 @@ export class RulesConfig {
 
         this.variables.updateType(this.schemas);
         this.updateCodeMirror();
+        this.dirty = false;
 
         const map1 = this.variables.getMap();
         for (const root of this.source.roots) {
@@ -208,9 +224,17 @@ export class RulesConfig {
 
     public onCancel() {
         this.currentNode = null;
+        this.dirty = false;
+    }
+
+    public markDirty() {
+        if (!this.readonly) {
+            this.dirty = true;
+        }
     }
 
     public onSave() {
+        this.dirty = false;
         if (this.currentNode) {
             const item = this.currentNode.config as (IRulesItemConfig | IStatisticItemConfig);
             if (item.config) {
@@ -255,41 +279,22 @@ export class RulesConfig {
         return enums;
     }
 
-    public isActionStep(index: number): boolean {
-        return this.stepper[index];
-    }
-
-    public async goToStep(index: number) {
-        for (let i = 0; i < this.stepper.length; i++) {
-            this.stepper[i] = (i == index);
+    public setView(view: 'schemas' | 'rules') {
+        if (this.view === view) {
+            return;
         }
-        return this.refreshView();
+        this.view = view;
+        if (view === 'schemas') {
+            setTimeout(() => {
+                this.tree?.move(18, 46);
+                this.tree?.refresh();
+            }, 0);
+        }
     }
 
-    public async refreshView() {
-        return new Promise<void>((resolve, reject) => {
-            if (this.stepper[0]) {
-                setTimeout(() => {
-                    this.tree?.move(18, 46);
-                    setTimeout(() => {
-                        this.tree?.refresh();
-                        resolve();
-                    }, 1500);
-                }, 100);
-            } else {
-                setTimeout(() => {
-                    resolve();
-                }, 400);
-            }
-        });
-    }
-
-    public onStep(index: number) {
-        this.step.next(index);
-    }
-
-    public schemaConfigChange($event: any) {
-        if ($event.index === 1) {
+    public schemaConfigChange(index: string | number | undefined) {
+        const tabIndex = typeof index === 'number' ? index : 0;
+        if (tabIndex === 1) {
             this.schemaFilterType = 2;
         } else {
             this.schemaFilterType = 1;
@@ -365,6 +370,7 @@ export class RulesConfig {
             return;
         }
         field.selected = !field.selected;
+        this.markDirty();
         if (this.rootNode) {
             const rootView = this.rootNode.fields;
             rootView.updateHidden();
@@ -506,6 +512,7 @@ export class RulesConfig {
     public onAddScore() {
         this.scores.add();
         this.updateCodeMirror();
+        this.markDirty();
     }
 
     public onRename() {
@@ -521,11 +528,12 @@ export class RulesConfig {
             data: {
                 score: JSON.parse(JSON.stringify(score))
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
             if (result) {
                 score.description = result.description;
                 score.options = result.options;
+                this.markDirty();
             }
         });
     }
@@ -546,11 +554,12 @@ export class RulesConfig {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Delete') {
                 this.scores.delete(score);
                 this.updateCodeMirror();
+                this.markDirty();
             }
         });
     }
@@ -558,6 +567,7 @@ export class RulesConfig {
     public onAddFormula() {
         this.formulas.add();
         this.updateCodeMirror();
+        this.markDirty();
     }
 
     public onDeleteFormula(formula: SchemaFormula) {
@@ -576,10 +586,11 @@ export class RulesConfig {
                     class: 'delete'
                 }]
             },
-        });
+        })!;
         dialogRef.onClose.subscribe((result: string) => {
             if (result === 'Delete') {
                 this.formulas.delete(formula);
+                this.markDirty();
             }
         });
     }
@@ -598,11 +609,12 @@ export class RulesConfig {
                 readonly: this.readonly,
                 enums: this.getEnums()
             }
-        });
+        })!;
         dialogRef.onClose.subscribe(async (result) => {
             if (result) {
                 const rule: FormulaRule | ConditionRule | RangeRule = result.rule;
                 formula.addRule(rule);
+                this.markDirty();
             }
         });
     }

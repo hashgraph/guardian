@@ -1,42 +1,36 @@
-import MurmurHash3 from 'imurmurhash';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import bs58 from 'bs58';
 
 /**
  * Hash Utils
  */
 export class Hash3 {
-    private hashState: any;
+    private parts: string[];
 
     constructor() {
-        this.hashState = MurmurHash3();
+        this.parts = [];
     }
 
     public clear(): Hash3 {
-        this.hashState = MurmurHash3();
+        this.parts = [];
         return this;
     }
 
     public add(data: string): Hash3 {
         if (typeof data === 'string') {
-            this.hashState.hash(data);
+            this.parts.push(data);
         } else {
-            this.hashState.hash(String(data));
+            this.parts.push(String(data));
         }
         return this;
     }
 
     public hash(data: string): Hash3 {
-        if (typeof data === 'string') {
-            this.hashState.hash(data);
-        } else {
-            this.hashState.hash(String(data));
-        }
-        return this;
+        return this.add(data);
     }
 
     public result(): string {
-        return String(this.hashState.result());
+        return Sha256.base58(JSON.stringify(this.parts));
     }
 
     /**
@@ -46,11 +40,11 @@ export class Hash3 {
      * @static
      */
     public static aggregate(...args: string[]): string {
-        const hashState = MurmurHash3();
+        const hashState = new Hash3();
         for (const value of args) {
-            hashState.hash(value);
+            hashState.add(value);
         }
-        return String(hashState.result());
+        return hashState.result();
     }
 }
 
@@ -59,11 +53,7 @@ export class Hash3 {
  */
 export class Sha256 {
     public static hash(data: crypto.BinaryLike | string) {
-        return crypto
-            .createHash('sha256')
-            .update(data || '')
-            .digest()
-            .toString();
+        return Sha256.base58(data || '');
     }
 
     public static base58(data: crypto.BinaryLike | string) {

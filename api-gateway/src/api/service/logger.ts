@@ -5,9 +5,11 @@ import { ClientProxy, NatsRecordBuilder } from '@nestjs/microservices';
 import {Auth, AuthUser} from '#auth';
 import { InternalServerErrorDTO, LogFilterDTO, LogItemDTO, LogResultDTO, ObjectExamples, SeqUrlResponseDTO } from '#middlewares';
 import {UseCache, InternalException, UsersService} from '#helpers';
-import axios from 'axios';
-import {IAuthUser, JwtServicesValidator, PinoLogger} from '@guardian/common';
-import process from 'process';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { downloadLargePayload } from '@guardian/common/mq/zip-codec';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
+import process from 'node:process';
 import { headers } from 'nats';
 
 @Injectable()
@@ -169,11 +171,11 @@ export class LoggerApi {
                 pageParameters.limit = body.pageSize;
             }
             const logsObj = await this.loggerService.getLogs(filters, pageParameters, body.sortDirection);
-            const logs = await axios.get(logsObj.directLink);
+            const logs = await downloadLargePayload<LogItemDTO[]>(logsObj.directLink);
 
             return {
                 totalCount: logsObj.totalCount,
-                logs: logs.data
+                logs
             };
         } catch (error) {
             await InternalException(error, this.logger, userId);
