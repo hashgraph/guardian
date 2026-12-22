@@ -2,9 +2,9 @@ import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 
-context('Set branding', { tags: ['branding', 'firstPool', 'all'] }, () => {
+context('Set branding', { tags: ['branding', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
+    const SRUsername = Cypress.expose('SRUser');
 
     it('Set branding', () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {

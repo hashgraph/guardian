@@ -1,16 +1,15 @@
 import { ApiResponse } from '../api/helpers/api-response.js';
-import {
-    DatabaseServer,
-    MessageError,
-    MessageResponse,
-    Policy,
-    VcDocument,
-    VcDocumentDefinition,
-    PinoLogger,
-} from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { Policy } from '@guardian/common/entity/policy';
+import { VcDocument } from '@guardian/common/entity/vc-document';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { VcDocument as VcDocumentDefinition } from '@guardian/hedera/vcjs/vc-document';
 import { MessageAPI, Schema, SchemaField } from '@guardian/interfaces';
 import { FilterObject } from '@mikro-orm/core';
 
+// These three paths are unchanged between IWA v1 and v3, so the project index
+// resolves correctly for schemas authored against either version.
 export const CompanyNameField = 'AccountableImpactOrganization.name';
 export const SectoralScopeField = 'ActivityImpactModule.projectScope';
 export const ProjectTitleField = 'ActivityImpactModule.name';
@@ -154,9 +153,9 @@ export async function projectsAPI(logger: PinoLogger): Promise<void> {
         }
     });
 
-    ApiResponse(MessageAPI.GET_POLICY_PROPERTIES, async () => {
+    ApiResponse(MessageAPI.GET_POLICY_PROPERTIES, async (msg: { iwaVersion?: string }) => {
         try {
-            const policyProperties = await DatabaseServer.getPolicyProperties();
+            const policyProperties = await DatabaseServer.getPolicyProperties(msg?.iwaVersion);
             return new MessageResponse(policyProperties);
         } catch (error) {
             console.log(error);

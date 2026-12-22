@@ -3,8 +3,8 @@ import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 import * as IpfsSeeding from '../../../support/CustomHelpers/ipfsSeeding';
 
-context('Schemas', { tags: ['schema', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Schemas', { tags: ['schema', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
 
     let schemaMessageId;
 

@@ -1,11 +1,11 @@
 # **Fixed Combustion**
 
-### **Tool Summary**
+## **Tool Summary**
 
 Fixed combustion refers to the industrial burning of fuels in stationary equipment or facilities to generate heat, steam, or mechanical energy.
 This methodology provides guidance on how companies can measure and report greenhouse gas emissions in the fixed combustion category. It covers three major fuel types used in fixed combustion: gaseous fuels,liquid fuels, and solid fuels.
 
-### **This methodology is applicable for**
+## **This methodology is applicable for**
 
 - Scope 1 (Direct emissions): Fixed Combustion
 
@@ -56,25 +56,27 @@ This methodology provides guidance on how companies can measure and report green
 Source: Greenhouse Gas Inventory and Research Center of Korea <br><br>
 
 ### **Emission Calculation**
-**Usage-based**
+
+#### Usage-based
 
 Eᵢⱼ = Qᵢ × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **Qᵢ** | Fuel (*i*) consumption (amount) |
 | **ECᵢ** | Calorific value of fuel (*i*) (**TJ/unit**) |
 | **EFᵢⱼ** | Greenhouse gas *j* emission factor of fuel (*i*) (**kgGHG/TJ**) |
-| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* | <br>
+| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* |
+
 <br>
 
-**Cost-based**
+#### Cost-based
 
 Eᵢⱼ = (C/Pᵢ) × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **C** | Energy purchase cost (**KRW**) |
 | **Pᵢ** | Average fuel (*i*) cost (**KRW/unit**)* |
@@ -83,6 +85,7 @@ Eᵢⱼ = (C/Pᵢ) × ECᵢ × EFᵢⱼ × fᵢ
 | **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* |
 
 <br><br>
+
 ### **Use case: Calculation of Fixed Combustion from Gaseous Fuel for General Companies**
 
 Scenario
@@ -101,6 +104,7 @@ Priority 1 --- Direct activity data
 - For city gas (LNG), consumption data can be retrieved directly from suppliers (e.g., Cowon Energy Service, Yesco, Seoul City Gas).
 
 Priority 2 --- Cost-based estimation:
+
 - If neither consumption nor purchase data are available for gasoline, estimate consumption using purchase costs and average unit price.
 - Q = Total Purchase Cost / Average Unit Price
 
@@ -114,9 +118,9 @@ Priority 2 --- Cost-based estimation:
 
 3\) Emission Calculation Procedure
 
-1.  Enter gaseous fuel consumption or purchase quantity/payment data
+1. Enter gaseous fuel consumption or purchase quantity/payment data
 
-2.  Apply formula: Ei,j = Qi × ECi × EFi,j × ƒi
+2. Apply formula: Ei,j = Qi × ECi × EFi,j × ƒi
 
     - Qi: Fuel consumption (nm³)
 
@@ -202,25 +206,27 @@ Calculation Example:
 Source: Greenhouse Gas Inventory and Research Center of Korea <br><br>
 
 ### **Emission Calculation**
-**Usage-based**
+
+#### Usage-based
 
 Eᵢⱼ = Qᵢ × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **Qᵢ** | Fuel (*i*) consumption (amount) |
 | **ECᵢ** | Calorific value of fuel (*i*) (**TJ/unit**) |
 | **EFᵢⱼ** | Greenhouse gas *j* emission factor of fuel (*i*) (**kgGHG/TJ**) |
-| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* | <br>
+| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* |
+
 <br>
 
-**Cost-based**
+#### Cost-based
 
 Eᵢⱼ = (C/Pᵢ) × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **C** | Energy purchase cost (**KRW**) |
 | **Pᵢ** | Average fuel (*i*) cost (**KRW/unit**)* |
@@ -244,6 +250,7 @@ Priority 1 --- Direct activity data
 - If consumption data is unavailable, use annual purchase quantities as a proxy.
 
 Priority 2 --- Cost-based Estimation
+
 - If neither consumption nor purchase data are available for gasoline, estimate consumption using purchase costs and average unit price.
 - Q = Total Purchase Cost / Average Unit Price
 
@@ -261,13 +268,13 @@ Priority 2 --- Cost-based Estimation
 
 - Apply calculation formula: Ei,j = Qi × ECi × EFi,j × ƒi
 
-    - Qi: Fuel consumption (unit)
+  - Qi: Fuel consumption (unit)
 
-    - ECi: NCV (TJ/unit)
+  - ECi: NCV (TJ/unit)
 
-    - EFi,j: Emission Factor (kgGHG/TJ)
+  - EFi,j: Emission Factor (kgGHG/TJ)
 
-    - ƒi: Oxidation Factor
+  - ƒi: Oxidation Factor
 
 Calculation Example:
 
@@ -338,25 +345,27 @@ Source: Greenhouse Gas Inventory and Research Center of Korea
 <br><br>
 
 ### **Emission Calculation**
-**Usage-based**
+
+#### Usage-based
 
 Eᵢⱼ = Qᵢ × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **Qᵢ** | Fuel (*i*) consumption (amount) |
 | **ECᵢ** | Calorific value of fuel (*i*) (**TJ/unit**) |
 | **EFᵢⱼ** | Greenhouse gas *j* emission factor of fuel (*i*) (**kgGHG/TJ**) |
-| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* | <br>
+| **fᵢ** | Oxidation factor of fuel (*i*) *(CH₄, N₂O not applicable)* |
+
 <br>
 
-**Cost-based**
+#### Cost-based
 
 Eᵢⱼ = (C/Pᵢ) × ECᵢ × EFᵢⱼ × fᵢ
 
 | Symbol | Description |
-|---------|--------------|
+| --------- | -------------- |
 | **Eᵢⱼ** | Total greenhouse gas (*j*) emissions (**kgGHG**) from fixed combustion (*i*) |
 | **C** | Energy purchase cost (**KRW**) |
 | **Pᵢ** | Average fuel (*i*) cost (**KRW/unit**)* |
@@ -380,6 +389,7 @@ Priority 1 --- Direct activity data
 - If measurement data is unavailable, use annual purchase quantities as a proxy for consumption.
 
 Priority 2 --- Cost-based estimation:
+
 - If neither consumption nor purchase data are available for gasoline, estimate consumption using purchase costs and average unit price.
 - Q = Total Purchase Cost / Average Unit Price
 
@@ -394,17 +404,17 @@ Priority 2 --- Cost-based estimation:
 
 3\) Emission Calculation Procedure
 
--  Enter monthly or annual solid fuel consumption
+- Enter monthly or annual solid fuel consumption
 
--  Apply calculation formula: GHG Emissions = Q × EFj
+- Apply calculation formula: GHG Emissions = Q × EFj
 
-    - Qi: Fuel consumption (kg)
+  - Qi: Fuel consumption (kg)
 
-    - ECi: NCV(TJ/kg)
+  - ECi: NCV(TJ/kg)
 
-    - EFi,j: Emission Factor(kgGHG/TJ)
+  - EFi,j: Emission Factor(kgGHG/TJ)
 
-    - ƒi: Oxidation Factor
+  - ƒi: Oxidation Factor
 
 Calculation Example:
 

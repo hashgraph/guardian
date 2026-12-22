@@ -8,7 +8,7 @@ description: Policy developed by Envision Blockchain
 * [Workflow Description](verra-afforestation-reforestation-and-revegetation-arr-v0.1.md#workflow-description)
 * [Policy Guide](verra-afforestation-reforestation-and-revegetation-arr-v0.1.md#policy-guide)
 
-**For more Verra Afforestation, Reforestation, and Revegetation (ARR) policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verra%20Redd/VerraARR)
+**For more Verra Afforestation, Reforestation, and Revegetation (ARR) policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/develop/Methodology%20Library/Verra/Verified%20Carbon%20Standard%20%28VCS%29/VM0047%20v1.0)
 
 ## **Policy Description**:
 

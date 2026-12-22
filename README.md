@@ -1,6 +1,6 @@
 # Guardian
 
-[![Apache 2.0 License](https://img.shields.io/hexpm/l/apa)](LICENSE) ![Build results](https://github.com/hashgraph/guardian/actions/workflows/main.yml/badge.svg?branch=main) ![GitHub package.json version (branch)](https://img.shields.io/github/package-json/v/hashgraph/guardian/master/guardian-service?label=version) [![Discord chat](https://img.shields.io/discord/373889138199494658)](https://discord.com/channels/373889138199494658/898264469786988545) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/9216/badge)](https://www.bestpractices.dev/projects/9216)
+[![Apache 2.0 License](https://img.shields.io/hexpm/l/apa)](LICENSE) ![Build results](https://github.com/hashgraph/guardian/actions/workflows/component-tests.yml/badge.svg?branch=main) ![GitHub package.json version (branch)](https://img.shields.io/github/package-json/v/hashgraph/guardian/master/guardian-service?label=version) [![Discord chat](https://img.shields.io/discord/373889138199494658)](https://discord.com/channels/373889138199494658/898264469786988545) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/9216/badge)](https://www.bestpractices.dev/projects/9216)
 
 ## Overview
 
@@ -14,7 +14,9 @@ This README covers what you need to run Guardian locally — quickstart, prerequ
 
 ## Quickstart
 
-This procedure is useful for demos, quick testing, and hackathons. It will only start the minimum required services for using the main Guardian features. It will not start features like the AI or MRV sender services, Prometheus integration, Grafana integration, etc.
+This procedure is useful for demos, quick testing, and hackathons. It will only start the minimum required services for using the main Guardian features. It will not start features like the MRV sender service, Prometheus integration, Grafana integration, etc.
+
+> ***Note:*** the embedded local model feature requires Docker Compose 2.38 or later.
 
 1. Ensure to have [Git](https://git-scm.com/downloads) and [Docker](https://www.docker.com/) installed on your machine.
 2. Clone this repository
@@ -67,9 +69,8 @@ To get a local copy up and running quickly, follow the steps below. Please refer
 2. **[Docker](https://www.docker.com/)** – one-command build & run (recommended)
 3. **[MongoDB v6](https://www.mongodb.com/)**, **[Node.js v24.15+](https://nodejs.org/en/download)**, and **[NATS 2.9.25](https://nats.io/)** – auto-provisioned when using Docker Compose
 4. **[IPFS storage](https://docs.ipfs.tech/concepts/what-is-ipfs/)** (choose one):
-   - **[Storacha account](https://storacha.network/)** – IPFS pinning service (formerly Web3.Storage)
-   - **[Filebase account](https://filebase.com/)** – S3-compatible IPFS pinning
-   - Local IPFS node (e.g., **[Kubo](https://github.com/ipfs/kubo)**) – auto-provisioned when using Docker Compose
+   - Local IPFS node (e.g., **[Kubo](https://github.com/ipfs/kubo)**) – the default, auto-provisioned when using Docker Compose
+   - **[Filebase account](https://filebase.com/)** – optional, S3-compatible IPFS pinning
 5. **[Valkey](https://valkey.io)** – in-memory cache & message broker (auto-provisioned by the Docker stack)
 
 When building the reference implementation, you can [manually build every component](#manual-installation) or run a single command with Docker.
@@ -245,11 +246,11 @@ To let the Multi-environment transition happen in a transparent way the `GUARDIA
 
 ##### 3.2. Setting up JWT keys in /.env file
 
-To start of auth-service it is necessary to fill in `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, which are RSA key pair. You can generate it in any convenient way, for example, using [this service](https://travistidwell.com/jsencrypt/demo/).
+To start of auth-service it is necessary to fill in `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, which are (minimum) 2048-bit RSA key pair. You can generate it in any convenient way, for example, using [this service](https://travistidwell.com/jsencrypt/demo/).
 
 ##### 3.3. Setting up JWT keys for each service in the .env file
 
-To start all services, you need to create a 2048-bit RSA key pair for each service. You can generate a key pair in any convenient way—for example, using [the online tool](https://mkjwk.org/) with the following settings:
+To start all services, you need to create a (minimum) 2048-bit RSA key pair for each service. You can generate a key pair in any convenient way—for example, using [the online tool](https://mkjwk.org/) with the following settings:
 
 - key size: 2048
 - key use: signature
@@ -275,59 +276,26 @@ Alternatively, you can create a single key pair and, instead of adding the publi
 
 #### 4. Now, we have these options to setup IPFS storage
 
-- Local IPFS node
-- Storacha
-- Filebase bucket
+- Local IPFS node (default)
+- Filebase bucket (optional)
 
-##### 4.1 Setting up Local IPFS node
+##### 4.1 Setting up Local IPFS node (default)
 
-- Install and configure an IPFS node (e.g., [Kubo](https://github.com/ipfs/kubo))
-- Setup the IPFS local node configuring the variables in the file `./configs/.env.develop.guardian.system` file:
+- With Docker Compose, the local node runs as the `ipfs-node` service and the configuration files already point to it, so nothing needs to be installed. Without Docker Compose, install and configure an IPFS node (e.g., [Kubo](https://github.com/ipfs/kubo))
+- The IPFS local node is configured by the variables in the file `./configs/.env.<environment>.guardian.system`:
 
    ```text
-   IPFS_NODE_ADDRESS="..." # Default IPFS_NODE_ADDRESS="http://localhost:5001"
-   IPFS_PUBLIC_GATEWAY='...' # Default IPFS_PUBLIC_GATEWAY='https://localhost:8080/ipfs/{cid}'
+   IPFS_NODE_ADDRESS="..." # Default IPFS_NODE_ADDRESS="http://ipfs-node:5001"
+   IPFS_PUBLIC_GATEWAY='...' # Default IPFS_PUBLIC_GATEWAY='http://ipfs-node:8080/ipfs/{cid}'
    IPFS_PROVIDER="local"
    ```
 
-##### 4.2 Setting up Storacha account
+##### 4.2 Setting up IPFS Filebase Bucket (optional)
 
-To select this option ensure that `IPFS_PROVIDER="web3storage"` setting exists in your `./configs/.env.<environment>.guardian.system` file.
-
-To configure access to the [Storacha upload service](https://github.com/storacha/upload-service) (a w3up protocol implementation) for your Guardian instance you need to set correct values to the following variables in the `./configs/.env.<environment>.guardian.system` file:
+To upload to Filebase instead of the local node, set the following variables in the file *`./configs/.env.<environment>.guardian.system`*
 
    ```text
-   IPFS_STORAGE_KEY="..."
-   IPFS_STORAGE_PROOF="..."
-   ```
-
-> ***NOTE:***  When Windows OS is used for creating the IPFS values, please use bash shell to prevent issues with base64 encoding.
-
-To obtain the values for these variables please follow the steps below:
-
-- Create an account on <https://storacha.network>, please specify the email you have access to as the account authentication is based on the email validation. Make sure to follow through the registration process to the end, choose an appropriate billing plan for your needs (e.g. 'STARTER') and enter your payment details.
-- Install CLI as described in the [corresponding section](https://docs.storacha.network/cli/) of the Storacha documentation.
-- Create your 'space' as described in the ['Create a Space'](https://docs.storacha.network/how-to/create-space/) section of the documentation.
-- Execute the following to set the Space you intend on delegating access to: `storacha space use <space_did>`.
-- The following command returns what will be your Agent private key and DID: `storacha key create`. The private key (starting with `Mg...`) is the value to be used in the environment variable `IPFS_STORAGE_KEY`.
-- Retrieve the PROOF by executing the following: ```storacha delegation create <did_from_ucan-key_command_above> --base64```. The output of this command is the value to be used in the environment variable `IPFS_STORAGE_PROOF`.
-
-To summarise, the process of configuring a UCAN delegated access to the Space you intend on delegating access to consists of execution the following command sequence:
-
-1. `storacha login`
-2. `storacha space create`
-3. `storacha space use`
-4. `storacha key create`
-5. `storacha delegation`
-
-The complete guide to using the new Storacha client is available at <https://docs.storacha.network/how-to/upload/>.
-
-##### 4.3 Setting up IPFS Filebase Bucket
-
-To configure the Filebase IPFS provider, set the following variables in the file *`./configs/.env.<environment>.guardian.system`*
-
-   ```text
-   IPFS_STORAGE_API_KEY="Generated Firebase Bucket Token"
+   IPFS_STORAGE_API_KEY="Generated Filebase Bucket Token"
    IPFS_PROVIDER="filebase"
    ```
 
@@ -338,12 +306,28 @@ configuration.
 For detailed setup instructions, refer to the
 official <https://docs.filebase.com/api-documentation/ipfs-pinning-service-api>.
 
-#### 5. Setting up Chat GPT API KEY to enable AI Search and Guided Search
+#### 5. Setting up the LLM used by AI Search and Glossary AI
 
-For setting up AI and Guided Search, we need to set OPENAI_API_KEY variable in `./configs/.env*` files.
+AI Search (`/api/v1/ai-suggestions/ask`) and Glossary AI property suggestions (`/api/v1/ai-suggestions/schema-properties`) need an LLM. Guided Search is plain database filtering and does not use one. Configure the model in the `./configs/.env*` files, either against OpenAI or against any local OpenAI-compatible server (LM Studio, Ollama, vLLM, ...):
 
 ```shell
+# OpenAI (default)
 OPENAI_API_KEY="..."
+GPT_VERSION="gpt-5-nano"
+
+# ...or a local / self-hosted LLM: no API key required
+#OPENAI_API_KEY="..."
+GPT_VERSION="google/gemma-4-12b-qat"
+OPENAI_API_BASE="http://host.docker.internal:1234/v1"
+```
+
+`GPT_VERSION` defaults to `gpt-5-nano`. `OPENAI_API_KEY` is only required to talk to OpenAI itself: when it is unset the ai-service still starts (it sends a placeholder key, which local servers ignore) instead of failing at startup. The `models:` entry of `docker-compose-quickstart-build.yml` runs a local model runner and injects `LLM_MODEL` and `LLM_URL`, which take precedence over `GPT_VERSION` and `OPENAI_API_BASE` for the chat model. The AI Search vector index is embedded with `OpenAIEmbeddings`, which reads `OPENAI_API_KEY` and the OpenAI SDK's own `OPENAI_BASE_URL`.
+
+Glossary AI is off by default and has its own switches:
+
+```shell
+ENABLE_GLOSSARY_AI='true'        # enables /api/v1/ai-suggestions/schema-properties (default 'false')
+GLOSSARY_AI_TIMEOUT_MS='300000'  # budget for one suggestion request, enforced by both api-gateway and ai-service
 ```
 
 #### 6. Build and launch with Docker
@@ -353,6 +337,7 @@ The following list outlines various Docker Compose configurations for different 
 | Configuration | Description | Command to Run |
 | --------------- | ------------- | ---------------- |
 | Guardian (Quickstart) | Guardian using minimal number of services with pre-built images | `docker compose -f docker-compose-quickstart.yml up -d --pull always` |
+| Guardian (Quickstart Build) | Guardian quickstart building services from source code, including `ai-service` and its local LLM | `docker compose -f docker-compose-quickstart-build.yml up -d --build` |
 | Guardian (Demo Mode) | Guardian demo using pre-built images | `docker compose up -d --build --pull always` |
 | Guardian Build (Demo Mode) | Guardian demo building services from source code | `docker compose -f docker-compose-build.yml up -d --build` |
 | Production Guardian | Guardian using pre-built images, no demo mode | `docker compose -f docker-compose-production.yml up -d --build --pull always` |
@@ -361,6 +346,7 @@ The following list outlines various Docker Compose configurations for different 
 | Indexer Build | Indexer building services from source code | `docker compose -f docker-compose-indexer-build.yml up -d --build` |
 | Analytics Service | Analytics Service using pre-built images | `docker compose -f docker-compose-analytics.yml up -d --build --pull always` |
 | Analytics Service Build | Analytics Service building services from source code | `docker compose -f docker-compose-analytics-build.yml up -d --build` |
+| Override CA certificates bundle | Helper file to override CA certificates bundle (i.e., for machine running behind MITM proxies like ZScaler) | `CA_CERTIFICATES=~/zscaler-combined-ca.pem docker compose -f docker-compose-quickstart.yml -f docker-compose.ca-certificates.yml up -d --pull always` |
 
 To proceed:
 
@@ -381,6 +367,8 @@ This will start the containers in detached mode (-d) and build them if necessary
 > ***NOTE 2:*** Production configurations do not include demo features and will not contain any debug information.
 >
 > ***NOTE 3:*** From the end of June 2023 Compose V1 won’t be supported anymore and will be removed from all Docker Desktop versions. Make sure you use Docker Compose V2 (comes with Docker Desktop > 3.6.0) as at <https://docs.docker.com/compose/install/>
+>
+> ***NOTE 4:*** The Quickstart configurations contain a (commented) top-level `models:` block definition (a local LLM used by `ai-service`). Make sure your Docker Compose supports it before uncommenting it; without that support the model runner part is not available and the ai-service will have no LLM to talk to.
 
 #### 7. Browse to <http://localhost:3000> and complete the setup
 
@@ -396,7 +384,7 @@ On first state the credentials from .env file are copied into the secure storage
 
 ## Manual installation
 
-If you want to manually build every component with debug information, then build and run the services and packages in the following sequence: Interfaces, Logger Helper, Message Broker, Logger Service, Auth Service, IPFS, Guardian Service, UI Service, and lastly, the MRV Sender Service. See below for commands.
+If you want to manually build every component with debug information, then build and run the services and packages in the following sequence: Interfaces, Common, Hedera, Logger Helper, Message Broker, Logger Service, Auth Service, IPFS, Guardian Service, UI Service, and lastly, the MRV Sender Service. See below for commands.
 
 ### Prerequisites for manual installation
 
@@ -425,7 +413,9 @@ Install, configure and start all the prerequisites, then build and start each co
    OVERRIDE="false"
    ```
 
-- Configure the file `./<service_name>/configs/.env.<service>.<GUARDIAN_ENV>` file: to do this copy, paste and rename the file  `./<service_name>/.env.<service>.template`
+   Not every service ships a `.env.template` — `ai-service`, `mrv-sender` and `web-proxy` have none. For `ai-service` this step can be skipped: it reads `./ai-service/configs/.env.ai-service` by default. To run it against another environment, copy `./ai-service/configs/.env.ai-service.template` to `./ai-service/configs/.env.ai-service.<GUARDIAN_ENV>` and export `GUARDIAN_ENV` (in `./ai-service/.env` or in the shell).
+
+- Configure the file `./<service_name>/configs/.env.<service>.<GUARDIAN_ENV>` file: to do this copy, paste and rename the file  `./<service_name>/configs/.env.<service>.template`
 
    following previous example:
 
@@ -436,10 +426,12 @@ Install, configure and start all the prerequisites, then build and start each co
    OPERATOR_KEY="..."
    ```
 
-- Set up Chat GPT API KEY to enable AI Search and Guided Search. For setting up AI and Guided Search, we need to set OPENAI_API_KEY variable in `./ai-service/configs/.env*` files.
+- Configure the LLM used by AI Search and Glossary AI (see [step 5](#5-setting-up-the-llm-used-by-ai-search-and-glossary-ai)). For a manual run the ai-service reads `./ai-service/configs/.env*`:
 
    ```text
-   OPENAI_API_KEY="..."
+   OPENAI_API_KEY="..."                          # only needed to talk to OpenAI
+   GPT_VERSION="gpt-5-nano"                      # model name
+   #OPENAI_API_BASE="http://localhost:1234/v1"   # local OpenAI-compatible server
    ```
 
 > ***NOTE:*** Once you start each service, please wait for the initialization process to be completed.**
@@ -490,7 +482,21 @@ Npm:
 npm --workspace=@guardian/common run build
 ```
 
-#### 4. From the **logger-service** folder
+#### 4. From the **hedera** folder
+
+Yarn:
+
+```shell
+yarn workspace @guardian/hedera run build
+```
+
+Npm:
+
+```shell
+npm --workspace=@guardian/hedera run build
+```
+
+#### 5. From the **logger-service** folder
 
 Configure the service as previously described. Do not need special configuration variables.
 
@@ -508,7 +514,7 @@ npm --workspace=logger-service run build
 npm --workspace=logger-service start
 ```
 
-#### 5. From the **auth-service** folder
+#### 6. From the **auth-service** folder
 
 Configure the service as previously described. Do not need special configuration variables.
 
@@ -526,7 +532,7 @@ npm --workspace=auth-service run build
 npm --workspace=auth-service start
 ```
 
-#### 6. From the **policy-service** folder
+#### 7. From the **policy-service** folder
 
 Configure the service as previously described. Do not need special configuration variables.
 
@@ -544,7 +550,7 @@ npm --workspace=policy-service run build
 npm --workspace=policy-service start
 ```
 
-#### 7. Build and start the **worker-service** service
+#### 8. Build and start the **worker-service** service
 
 Configure the service as previously described. Update **IPFS_STORAGE_API_KEY** value in `./worker-service/configs/.env.worker` file.
 
@@ -562,9 +568,9 @@ npm --workspace=worker-service run build
 npm --workspace=worker-service start
 ```
 
-#### 8. Build and start the **notification-service** service
+#### 9. Build and start the **notification-service** service
 
-Configure the service as previously described. Update **OPERATOR_ID** and **OPERATOR_KEY** values in `./notification-service/configs/.env.worker` file as in the example above. The service will start on <http://localhost:3002> by default.
+Configure the service as previously described. Update **OPERATOR_ID** and **OPERATOR_KEY** values in `./notification-service/configs/.env.worker` file as in the example above. It has no HTTP port: it runs as a message-broker microservice only.
 
 Yarn:
 
@@ -580,9 +586,9 @@ npm --workspace=notification-service run build
 npm --workspace=notification-service start
 ```
 
-#### 9. Build and start the **guardian-service** service
+#### 10. Build and start the **guardian-service** service
 
-Configure the service as previously described. Update **OPERATOR_ID** and **OPERATOR_KEY** values in `./guardian-service/configs/.env.worker` file as in the example above. The service will start on <http://localhost:3002> by default.
+Configure the service as previously described. Update **OPERATOR_ID** and **OPERATOR_KEY** values in `./guardian-service/configs/.env.worker` file as in the example above. It has no HTTP port: it runs as a message-broker microservice only.
 
 Yarn:
 
@@ -598,9 +604,9 @@ npm --workspace=guardian-service run build
 npm --workspace=guardian-service start
 ```
 
-#### 10. From the **api-gateway** folder
+#### 11. From the **api-gateway** folder
 
-Configure the service as previously described. Do not need special configuration variables. The service will start on <http://localhost:3002> by default.
+Configure the service as previously described (it reads `./configs/.env.gateway` or `./configs/.env.gateway.<GUARDIAN_ENV>`). The service will start on <http://localhost:3002> by default. The Glossary AI endpoints are opt-in: set `ENABLE_GLOSSARY_AI='true'` — and, if needed, `GLOSSARY_AI_TIMEOUT_MS` (milliseconds, default `300000`) — in `./api-gateway/.env` or in `./api-gateway/configs/.env.gateway*`. When you run with Docker Compose both variables are read from the shared `./configs/.env*` file instead, and `ENABLE_GLOSSARY_AI` defaults to `'false'` (the quickstart environment sets it to `'true'`).
 
 Yarn:
 
@@ -616,7 +622,7 @@ npm --workspace=api-gateway run build
 npm --workspace=api-gateway start
 ```
 
-#### 11. From the **mrv-sender** folder
+#### 12. From the **mrv-sender** folder
 
 Configure the service as previously described. Do not need special configuration variables. The service will start on <http://localhost:3005> by default.
 
@@ -626,9 +632,9 @@ npm run build
 npm start
 ```
 
-#### 12. From the **ai-service** folder
+#### 13. From the **ai-service** folder
 
-Configure the service as previously described. Do not need special configuration variables.
+Configure the service as previously described: it reads `./configs/.env.ai-service` (or `./configs/.env.ai-service.<GUARDIAN_ENV>` when `GUARDIAN_ENV` is set). It has no HTTP port — it only answers requests coming from the api-gateway over the message broker — but it does need an LLM: set `OPENAI_API_KEY` for OpenAI, or `GPT_VERSION` and `OPENAI_API_BASE` for a local server (see [step 5](#5-setting-up-the-llm-used-by-ai-search-and-glossary-ai)).
 
 Yarn:
 
@@ -644,7 +650,7 @@ npm --workspace=ai-service run build
 npm --workspace=ai-service start
 ```
 
-#### 13. From the **frontend** folder
+#### 14. From the **frontend** folder
 
 The service will start on <http://localhost:4200> by default.
 
@@ -656,24 +662,31 @@ npm start
 
 ### Configuring a Hedera local network
 
-- Install a Hedera Local Network following the [official documentation](https://github.com/hashgraph/hedera-local-node#docker)
-- Configure Guardian's configuration files `/.env/.env.docker` accordingly:
+- Provision a single-node local network with [Solo](https://solo.hiero.org), which supersedes the
+  deprecated `hashgraph/hedera-local-node`. Guardian needs a consensus node and a mirror node; the
+  explorer, the JSON-RPC relay and the block node are not used.
+- Configure `./configs/.env.localnode.guardian.system` (already provided as an example) accordingly:
 
   ```shell
-  OPERATOR_ID=""
-  OPERATOR_KEY=""
+  HEDERA_NET="localnode"
+  PREUSED_HEDERA_NET="localnode"
   LOCALNODE_ADDRESS="11.11.11.11"
   LOCALNODE_PROTOCOL="http"
-  HEDERA_NET="localnode"
+  OPERATOR_ID=""
+  OPERATOR_KEY=""
+  INITIALIZATION_TOPIC_ID=""
   ```
+
+  and start the stack with `GUARDIAN_ENV=localnode docker compose up`.
 
 Note:
 
-- Set `LOCALNODE_ADDRESS` to the IP address of your local node instance. The value above is given as an example.
-- Set `HEDERA_NET` to `localnode`. If not specified, the default value is `testnet`.
+- Set `LOCALNODE_ADDRESS` to the address of your local node instance, as reachable from the Guardian services. The value above is given as an example; from inside a container it has to be `host.docker.internal`, not `127.0.0.1`.
+- Set `HEDERA_NET` to `localnode`. If not specified, the default value is `testnet`. Any other spelling (`local-node`, for instance) makes the services fail at startup.
 - Configure `OPERATOR_ID` and `OPERATOR_KEY` accordingly with your local node configuration.
-- Remove `INITIALIZATION_TOPIC_ID` as the topic will be created automatically.
+- Leave `INITIALIZATION_TOPIC_ID` empty, as the topic will be created automatically.
 - Set `LOCALNODE_PROTOCOL` to `http` or `https` accordingly with your local node configuration (it uses HTTP by default).
+- The retire/wipe contract File IDs are testnet-specific and have to be regenerated on a local network. See [Running against a local Hiero network](./e2e-tests/README.md#running-against-a-local-hiero-network), which also covers the exact Solo commands and the port forwards Guardian's `localnode` support requires.
 
 ### Configuring Hashicorp Vault
 
@@ -847,26 +860,21 @@ docker builder prune --all
 docker compose build --no-cache
 ```
 
-## Unit tests
+## Tests
 
-To run **guardian-service** unit tests, following commands needs to be executed:
+Each service and shared package (`interfaces`, `common`, `guardian-service`, `policy-service`, `api-gateway`, `auth-service`, `worker-service`, `queue-service`, …) has mocha unit tests in its `tests/` folder. Most of them import the compiled output, so build the package first:
 
 ```shell
 cd guardian-service
-npm run test
+npx tsc -p .
+npm run test         # writes a JUnit report to ../test_results/; `npm run test:local` prints the results instead
 ```
 
-It is also an ability to run Hedera network tests only. To do that, the following command needs to be executed:
+`guardian-service` also has stability tests (certain transactions are executed 10 times each): `npm run test:stability`.
 
-```shell
-npm run test:network
-```
+The frontend unit specs run with Vitest in headless Chromium: `npx playwright install chromium` once, then `npx ng test --watch=false` from `frontend`.
 
-To run stability tests (certain transactions will be executed 10 times each), the following command needs to be executed:
-
-```shell
-npm run test:stability
-```
+The end-to-end suites (API, policy and UI, with Cypress against a local Hiero network) are described in [e2e-tests/README.md](./e2e-tests/README.md); `npm run test:everything` from `e2e-tests` runs the linter, the helper-script tests, the frontend unit specs and the Cypress suite in one go. How to add a test for a change is in [AGENTS.md](./AGENTS.md).
 
 ## Additional documentation
 
@@ -895,4 +903,4 @@ For any questions, please reach out to the Hashgraph team at:
 
 ## License
 
-MIT License. See the [LICENSE](LICENSE) file for details.
+Apache 2.0. See the [LICENSE](LICENSE) file for details.

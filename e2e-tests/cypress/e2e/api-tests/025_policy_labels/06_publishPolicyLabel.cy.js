@@ -1,9 +1,10 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Publish policy label', { tags: ['policy_labels', 'firstPool', 'all'] }, () => {
-    const UserUsername = Cypress.env('User');
+context('Publish policy label', { tags: ['policy_labels', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const UserUsername = Cypress.expose('User');
 
     let policyLabel;
 
@@ -30,7 +31,7 @@ context('Publish policy label', { tags: ['policy_labels', 'firstPool', 'all'] },
                 headers: {
                     authorization,
                 },
-                timeout: 180000,
+                timeout: TIMEOUTS.longOperation,
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.OK);
                 expect(response.body.id).eql(policyLabel.id);

@@ -1,8 +1,20 @@
 import { SecretManagerBase } from '../secret-manager-base.js';
-import { NatsService } from '../../mq/index.js';
+import { NatsService } from '../../mq/nats-service.js';
 import { GenerateUUIDv4, IGetKeyResponse, WalletEvents } from '@guardian/interfaces';
 import { Singleton } from '../../decorators/singleton.js';
-import { timeout } from '../../hedera-modules/index.js';
+import { timeout } from '../../decorators/timeout.js';
+import { CONNECTION_SECRET_PREFIX } from '../../external-data/connection.js';
+
+/**
+ * Global application key type of an external connection secret (`apikey/connections/<name>`)
+ * @param path secret path
+ * @returns key type, null if the path is not a connection secret
+ */
+export function connectionSecretType(path: string): string | null {
+    return typeof path === 'string' && path.startsWith(CONNECTION_SECRET_PREFIX) && path.length > CONNECTION_SECRET_PREFIX.length
+        ? 'CONNECTION_' + path.substring(CONNECTION_SECRET_PREFIX.length)
+        : null;
+}
 
 /**
  * Old secret manager implementation
@@ -60,6 +72,11 @@ export class OldSecretManager extends NatsService implements SecretManagerBase {
 
     @timeout(10000)
     private async getSecretsOnce(path: string, addition: any): Promise<any> {
+        const connectionType = connectionSecretType(path);
+        if (connectionType) {
+            const item = await this.sendMessage<IGetKeyResponse>(WalletEvents.GET_GLOBAL_APPLICATION_KEY, { type: connectionType });
+            return item?.key ? JSON.parse(item.key) : null;
+        }
         switch (path) {
             case 'keys/operator':
                 const OPERATOR_ID = await this.sendMessage<IGetKeyResponse>(WalletEvents.GET_GLOBAL_APPLICATION_KEY, { type: 'OPERATOR_ID' });
@@ -102,6 +119,11 @@ export class OldSecretManager extends NatsService implements SecretManagerBase {
 
     @timeout(10000)
     private async setSecretsOnce(path: string, data: any, addition?: any): Promise<void> {
+        const connectionType = connectionSecretType(path);
+        if (connectionType) {
+            await this.sendMessage<IGetKeyResponse>(WalletEvents.SET_GLOBAL_APPLICATION_KEY, { type: connectionType, key: JSON.stringify(data) });
+            return;
+        }
         switch (path) {
             case 'keys/operator':
                 await this.sendMessage<IGetKeyResponse>(WalletEvents.SET_GLOBAL_APPLICATION_KEY, { type: 'OPERATOR_ID', key: data.OPERATOR_ID });

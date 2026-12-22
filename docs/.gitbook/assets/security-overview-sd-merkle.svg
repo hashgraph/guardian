@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 14px; font-weight: bold; fill: #1a202c; }
+      .text { font-size: 12.5px; fill: #2d3748; }
+      .small { font-size: 11.5px; fill: #2d3748; }
+      .node { font-size: 12px; fill: #1a202c; font-weight: bold; }
+      .edge { stroke: #a0aec0; stroke-width: 1.5; }
+      .sig { fill: #fffaf0; stroke: #c05621; stroke-width: 2; }
+      .mand { fill: #ebf8ff; stroke: #2b6cb0; stroke-width: 1.5; }
+      .disclosed { fill: #c6f6d5; stroke: #2f855a; stroke-width: 1.5; }
+      .sent { fill: #feebc8; stroke: #c05621; stroke-width: 1.5; }
+      .hidden { fill: #edf2f7; stroke: #a0aec0; stroke-width: 1.5; }
+      .rebuilt { fill: #ffffff; stroke: #2b6cb0; stroke-width: 1.5; stroke-dasharray: 4 3; }
+      .arrow { stroke: #c05621; stroke-width: 1.5; fill: none; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c05621"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" rx="12" fill="#ffffff"/>
+
+  <!-- Signature -->
+  <rect class="sig" x="300" y="16" width="520" height="54" rx="8"/>
+  <text class="title" x="560" y="38" text-anchor="middle">One ML-DSA signature by the issuer</text>
+  <text class="text" x="560" y="58" text-anchor="middle">over proofHash ‖ mandatoryHash ‖ treeSize ‖ root</text>
+
+  <!-- Tree edges -->
+  <line class="edge" x1="560" y1="118" x2="380" y2="188"/>
+  <line class="edge" x1="560" y1="118" x2="740" y2="188"/>
+  <line class="edge" x1="380" y1="198" x2="290" y2="268"/>
+  <line class="edge" x1="380" y1="198" x2="470" y2="268"/>
+  <line class="edge" x1="740" y1="198" x2="650" y2="268"/>
+  <line class="edge" x1="740" y1="198" x2="830" y2="268"/>
+  <line class="edge" x1="290" y1="278" x2="245" y2="348"/>
+  <line class="edge" x1="290" y1="278" x2="335" y2="348"/>
+  <line class="edge" x1="470" y1="278" x2="425" y2="348"/>
+  <line class="edge" x1="470" y1="278" x2="515" y2="348"/>
+  <line class="edge" x1="650" y1="278" x2="605" y2="348"/>
+  <line class="edge" x1="650" y1="278" x2="695" y2="348"/>
+  <line class="edge" x1="830" y1="278" x2="785" y2="348"/>
+  <line class="edge" x1="830" y1="278" x2="875" y2="348"/>
+  <line class="edge" x1="245" y1="368" x2="245" y2="408"/>
+  <line class="edge" x1="335" y1="368" x2="335" y2="408"/>
+  <line class="edge" x1="425" y1="368" x2="425" y2="408"/>
+  <line class="edge" x1="515" y1="368" x2="515" y2="408"/>
+  <line class="edge" x1="605" y1="368" x2="605" y2="408"/>
+  <line class="edge" x1="695" y1="368" x2="695" y2="408"/>
+  <line class="edge" x1="785" y1="368" x2="785" y2="408"/>
+  <line class="edge" x1="875" y1="368" x2="875" y2="408"/>
+  <line class="arrow" x1="560" y1="88" x2="560" y2="72" marker-end="url(#arrow)"/>
+
+  <!-- Root and inner nodes -->
+  <rect class="rebuilt" x="520" y="88" width="80" height="30" rx="15"/>
+  <text class="node" x="560" y="108" text-anchor="middle">root</text>
+
+  <rect class="rebuilt" x="340" y="178" width="80" height="30" rx="15"/>
+  <text class="node" x="380" y="198" text-anchor="middle">n1–4</text>
+  <rect class="rebuilt" x="700" y="178" width="80" height="30" rx="15"/>
+  <text class="node" x="740" y="198" text-anchor="middle">n5–8</text>
+
+  <rect class="rebuilt" x="255" y="258" width="70" height="30" rx="15"/>
+  <text class="node" x="290" y="278" text-anchor="middle">n1–2</text>
+  <rect class="sent" x="435" y="258" width="70" height="30" rx="15"/>
+  <text class="node" x="470" y="278" text-anchor="middle">n3–4</text>
+  <rect class="rebuilt" x="615" y="258" width="70" height="30" rx="15"/>
+  <text class="node" x="650" y="278" text-anchor="middle">n5–6</text>
+  <rect class="sent" x="795" y="258" width="70" height="30" rx="15"/>
+  <text class="node" x="830" y="278" text-anchor="middle">n7–8</text>
+
+  <!-- Leaves: h_i = H(salt_i || claim_i) -->
+  <rect class="rebuilt" x="220" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="245" y="364" text-anchor="middle">h1</text>
+  <rect class="rebuilt" x="310" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="335" y="364" text-anchor="middle">h2</text>
+  <rect class="hidden" x="400" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="425" y="364" text-anchor="middle">h3</text>
+  <rect class="hidden" x="490" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="515" y="364" text-anchor="middle">h4</text>
+  <rect class="sent" x="580" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="605" y="364" text-anchor="middle">h5</text>
+  <rect class="rebuilt" x="670" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="695" y="364" text-anchor="middle">h6</text>
+  <rect class="hidden" x="760" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="785" y="364" text-anchor="middle">h7</text>
+  <rect class="hidden" x="850" y="348" width="50" height="22" rx="6"/>
+  <text class="node" x="875" y="364" text-anchor="middle">h8</text>
+
+  <!-- Claims -->
+  <rect class="disclosed" x="205" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="245" y="426" text-anchor="middle">claim 1</text>
+  <text class="small" x="245" y="443" text-anchor="middle">+ salt 1</text>
+  <rect class="disclosed" x="295" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="335" y="426" text-anchor="middle">claim 2</text>
+  <text class="small" x="335" y="443" text-anchor="middle">+ salt 2</text>
+  <rect class="hidden" x="385" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="425" y="434" text-anchor="middle">claim 3</text>
+  <rect class="hidden" x="475" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="515" y="434" text-anchor="middle">claim 4</text>
+  <rect class="hidden" x="565" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="605" y="434" text-anchor="middle">claim 5</text>
+  <rect class="disclosed" x="655" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="695" y="426" text-anchor="middle">claim 6</text>
+  <text class="small" x="695" y="443" text-anchor="middle">+ salt 6</text>
+  <rect class="hidden" x="745" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="785" y="434" text-anchor="middle">claim 7</text>
+  <rect class="hidden" x="835" y="408" width="80" height="44" rx="6"/>
+  <text class="small" x="875" y="434" text-anchor="middle">claim 8</text>
+
+  <!-- Mandatory claims -->
+  <rect class="mand" x="20" y="300" width="160" height="152" rx="8"/>
+  <text class="title" x="100" y="326" text-anchor="middle">Mandatory claims</text>
+  <text class="small" x="100" y="350" text-anchor="middle">always disclosed,</text>
+  <text class="small" x="100" y="368" text-anchor="middle">chosen by the issuer</text>
+  <text class="small" x="100" y="386" text-anchor="middle">with JSON pointers;</text>
+  <text class="small" x="100" y="404" text-anchor="middle">hashed together</text>
+  <text class="small" x="100" y="422" text-anchor="middle">into mandatoryHash</text>
+  <path class="arrow" d="M100,298 C100,120 200,43 298,43" marker-end="url(#arrow)"/>
+
+  <text class="small" x="560" y="478" text-anchor="middle">Non-mandatory claims: each leaf is h = H(salt ‖ claim); the salts are derived from one random salt seed per credential</text>
+
+  <!-- Legend -->
+  <rect class="disclosed" x="40" y="510" width="22" height="16" rx="3"/>
+  <text class="text" x="70" y="523">disclosed: claim and salt sent to the verifier</text>
+  <rect class="sent" x="40" y="540" width="22" height="16" rx="3"/>
+  <text class="text" x="70" y="553">sent as a hash: root of a subtree with no disclosed claim</text>
+  <rect class="hidden" x="530" y="510" width="22" height="16" rx="3"/>
+  <text class="text" x="560" y="523">not sent: stays hidden from the verifier</text>
+  <rect class="rebuilt" x="530" y="540" width="22" height="16" rx="3"/>
+  <text class="text" x="560" y="553">recomputed by the verifier up to the signed root</text>
+</svg>

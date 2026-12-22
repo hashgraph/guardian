@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -32,6 +32,7 @@ import { ModulesService } from '../../services/modules.service';
 import { ToolsService } from 'src/app/services/tools.service';
 import { CopySchemaDialog } from '../../modules/schema-engine/copy-schema-dialog/copy-schema-dialog';
 import { SchemaTreeComponent } from 'src/app/modules/schema-engine/schema-tree/schema-tree.component';
+import { formatSchemaTemplateBindingLabel } from '../../utils';
 import { DialogService } from 'primeng/dynamicdialog';
 import { ProjectComparisonService } from 'src/app/services/project-comparison.service';
 import { SchemaDeleteWarningDialogComponent } from 'src/app/modules/schema-engine/schema-delete-warning-dialog/schema-delete-warning-dialog.component';
@@ -108,7 +109,7 @@ export class SchemaConfigComponent implements OnInit {
     public selectedAll: boolean = false;
     public owner: string = '';
     public policyNameByTopic: { [x: string]: string } = {};
-    public schemaTemplateLabelByTopic: { [x: string]: string } = {};
+    public schemaTemplateLabelByTopic: { [topicId: string]: { [templateId: string]: string } } = {};
     public moduleNameByTopic: { [x: string]: string } = {};
     public toolNameByTopic: { [x: string]: string } = {};
     public readonlyByTopic: { [x: string]: boolean } = {};
@@ -132,16 +133,34 @@ export class SchemaConfigComponent implements OnInit {
         { label: 'System Schemas', value: SchemaType.System }
     ];
     public textSearch: any;
+    // null after a failed load, so the same search can be retried
+    private appliedSearchKey: string | null = '';
+    // References and Fields read every schema document, so they are opt-in
     public textSearchOptionsValue: string[] = [
-        'uuid', 'name', 'description', 'references', 'fields'
+        'uuid', 'name', 'description'
     ];
-    public textSearchOptions: { label: string; value: string }[] = [
-        { label: 'UUID', value: 'uuid' },
-        { label: 'Name', value: 'name' },
-        { label: 'Description', value: 'description' },
-        { label: 'References', value: 'references' },
-        { label: 'Fields', value: 'fields' },
+    public textSearchOptions = [
+        {
+            label: 'Schema details',
+            items: [
+                { label: 'UUID', value: 'uuid' },
+                { label: 'Name', value: 'name' },
+                { label: 'Description', value: 'description' }
+            ]
+        },
+        {
+            label: 'Documents content (slower)',
+            items: [
+                { label: 'References', value: 'references' },
+                { label: 'Fields', value: 'fields' }
+            ]
+        }
     ];
+    public get isSlowSearch(): boolean {
+        const slow = this.textSearchOptions[1].items;
+        return slow.some((o) => this.textSearchOptionsValue.includes(o.value));
+    }
+
     public templateSchemasOnly: boolean = false;
     public unusedInPolicyOnly: boolean = false;
 
@@ -159,6 +178,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     constructor(
+        private ngZone: NgZone,
         public tagsService: TagsService,
         private profileService: ProfileService,
         private schemaService: SchemaService,
@@ -231,6 +251,10 @@ export class SchemaConfigComponent implements OnInit {
                 this.type === SchemaType.Tool
             )
         )
+    }
+
+    public isSchemaFeatured(schema: Schema): boolean {
+        return !!(schema as any)?.templateFeatured;
     }
 
     public get canCreate(): boolean {
@@ -466,6 +490,7 @@ export class SchemaConfigComponent implements OnInit {
         this.page = [];
         this.count = 0;
         this.loading = false;
+        this.appliedSearchKey = null;
         console.error(error);
     }
 
@@ -524,7 +549,7 @@ export class SchemaConfigComponent implements OnInit {
                     if (policy.topicId) {
                         this.policyIdByTopic[policy.topicId] = policy.id;
                         this.policyNameByTopic[policy.topicId] = policy.name;
-                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabel(policy);
+                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabels(policy);
                         this.allPolicies.push(policy);
                         this.readonlyByTopic[policy.topicId] = policy.creator !== this.owner;
                     }
@@ -533,7 +558,7 @@ export class SchemaConfigComponent implements OnInit {
                     if (policy.topicId) {
                         this.policyIdByTopic[policy.topicId] = policy.id;
                         this.policyNameByTopic[policy.topicId] = policy.name;
-                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabel(policy);
+                        this.schemaTemplateLabelByTopic[policy.topicId] = this.getPolicyTemplateLabels(policy);
                         this.allPolicies.push(policy);
                         this.readonlyByTopic[policy.topicId] = policy.creator !== this.owner;
                     }
@@ -640,12 +665,14 @@ export class SchemaConfigComponent implements OnInit {
             case SchemaType.Tool:
             default: {
                 const category = this.getCategory();
+                const searchText = this.getSearchText();
+                this.appliedSearchKey = this.getSearchKey(searchText);
                 loader = this.schemaService.getSchemasByPage({
                     category,
                     topicId: this.currentTopic || '',
                     templateSchemasOnly: this.type === SchemaType.Policy && this.templateSchemasOnly,
                     unusedInPolicyOnly: this.type === SchemaType.Policy && this.unusedInPolicyOnly,
-                    search: this.textSearch,
+                    search: searchText || undefined,
                     searchOptions: this.textSearchOptionsValue,
                     pageIndex: this.pageIndex,
                     pageSize: this.pageSize
@@ -697,6 +724,13 @@ export class SchemaConfigComponent implements OnInit {
                 // If topicIds are different, return the topic comparison result
                 if (topicCompare !== 0) {
                     return topicCompare;
+                }
+
+                // Featured first
+                const featuredA = (a as Record<string, unknown>).templateFeatured ? 1 : 0;
+                const featuredB = (b as Record<string, unknown>).templateFeatured ? 1 : 0;
+                if (featuredA !== featuredB) {
+                    return featuredB - featuredA;
                 }
 
                 // If topicIds are the same, compare by version
@@ -753,21 +787,23 @@ export class SchemaConfigComponent implements OnInit {
         return result;
     }
 
-    private getPolicyTemplateLabel(policy: any): string {
-        const binding = policy?.schemaTemplate;
-        if (!binding?.templateName) {
-            return '';
+    private getPolicyTemplateLabels(policy: any): { [templateId: string]: string } {
+        const labels: { [templateId: string]: string } = {};
+        for (const binding of (policy?.schemaTemplates || [])) {
+            const label = formatSchemaTemplateBindingLabel(binding);
+            if (!binding?.templateId || !label) {
+                continue;
+            }
+            labels[binding.templateId] = label;
         }
-        return binding.templateVersion
-            ? `${binding.templateName} v${binding.templateVersion}`
-            : binding.templateName;
+        return labels;
     }
 
     public getSchemaTemplateLabel(schema: any): string {
-        if (!schema?.templateId && !schema?.templateSchemaId) {
+        if (!schema?.templateId) {
             return '';
         }
-        return this.schemaTemplateLabelByTopic[schema.topicId] || '';
+        return this.schemaTemplateLabelByTopic[schema.topicId]?.[schema.templateId] || '';
     }
 
     private loadTagsData() {
@@ -795,6 +831,24 @@ export class SchemaConfigComponent implements OnInit {
                 this.loading = false;
             }, 500);
         }
+    }
+
+    private getSearchText(): string {
+        return String(this.textSearch ?? '').trim();
+    }
+
+    private getSearchKey(text = this.getSearchText()): string {
+        return text ? JSON.stringify([text, this.textSearchOptionsValue]) : '';
+    }
+
+    public onSearchChange() {
+        // The scope dropdown emits panel-hide outside the Angular zone, and the
+        // reload started from there is never followed by change detection.
+        this.ngZone.run(() => {
+            if (this.getSearchKey() !== this.appliedSearchKey) {
+                this.onFilter();
+            }
+        });
     }
 
     public onFilter(event?: any) {
@@ -1249,9 +1303,10 @@ export class SchemaConfigComponent implements OnInit {
             }
             if (result && result.topicId) {
                 this.loading = true;
-                this.schemaService.checkForDublicates({
+                this.schemaService.checkForDuplicates({
                     policyId: result.topicId,
-                    schemaNames: schemas.map(({ name }: { name: string }) => name)
+                    schemaNames: schemas.map(({ name }: { name: string }) => name),
+                    schemas: schemas.map(({ name, document }: { name: string, document: any }) => ({ name, document }))
                 }).subscribe(
                     (res) => {
                         this.loading = false;
@@ -1261,12 +1316,14 @@ export class SchemaConfigComponent implements OnInit {
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             } else if (type == 'file') {
                                 this.importFromFileReplace({
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             } else if (type == 'xlsx') {
                                 this.importExcelReplace({
@@ -1274,6 +1331,7 @@ export class SchemaConfigComponent implements OnInit {
                                     data,
                                     ...result,
                                     schemasCanBeReplaced: res.schemasCanBeReplaced,
+                                    formulaWarnings: res.formulaWarnings,
                                 });
                             }
                         } else {
@@ -1295,7 +1353,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importFromMessageReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1304,6 +1362,7 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
         })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {
@@ -1314,7 +1373,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importFromFileReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1323,6 +1382,7 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
         })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {
@@ -1333,7 +1393,7 @@ export class SchemaConfigComponent implements OnInit {
     }
 
     private importExcelReplace(result: any) {
-        const { data, schemasCanBeReplaced } = result;
+        const { data, schemasCanBeReplaced, formulaWarnings } = result;
         const dialogRef = this.dialogService.open(ReplaceSchemasDialogComponent, {
             header: 'Schemas for replace',
             width: '90%',
@@ -1342,6 +1402,7 @@ export class SchemaConfigComponent implements OnInit {
             data: {
                 title: 'Schemas for replace',
                 schemasCanBeReplaced,
+                formulaWarnings,
             },
         })!;
         dialogRef.onClose.subscribe(async (resultWithSchemasForReplace) => {

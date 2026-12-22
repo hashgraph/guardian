@@ -17,11 +17,15 @@ import {
 } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCreatedResponse, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { AuthUser, Auth } from '#auth';
-import { IAuthUser, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { Guardians, InternalException, AnyFilesInterceptor, UploadedFiles, EntityOwner, CacheService, UseCache, getCacheKey, FilenameSanitizer } from '#helpers';
 import { pageHeader, Examples, InternalServerErrorDTO, ArtifactDTOItem, UpsertFileResponseDTO, ObjectExamples, UploadArtifactsDTO, UnprocessableEntityErrorDTO, BadRequestErrorDTO } from '#middlewares';
 import { ARTIFACT_REQUIRED_PROPS, PREFIXES } from '#constants'
 import { FastifyReply } from 'fastify';
+
+// GET /artifacts is cached under its path as received: '/artifacts/' from API clients, '/artifacts' from the frontend.
+const ARTIFACT_LIST_CACHE_TAGS = [PREFIXES.ARTIFACTS, PREFIXES.ARTIFACTS.replace(/\/$/, '')];
 
 @Controller('artifacts')
 @ApiTags('artifacts')
@@ -346,8 +350,7 @@ export class ArtifactApi {
                     uploadedArtifacts.push(result);
                 }
             }
-            const invalidedCacheKeys = [`/${PREFIXES.ARTIFACTS}`]
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheKeys], user))
+            await this.cacheService.invalidate(getCacheKey([req.url, ...ARTIFACT_LIST_CACHE_TAGS], user))
 
             return uploadedArtifacts;
         } catch (error) {
@@ -392,8 +395,7 @@ export class ArtifactApi {
     ): Promise<boolean> {
         try {
             const guardian = new Guardians();
-            const invalidedCacheTags = [PREFIXES.ARTIFACTS];
-            await this.cacheService.invalidate(getCacheKey([req.url, ...invalidedCacheTags], user));
+            await this.cacheService.invalidate(getCacheKey([req.url, ...ARTIFACT_LIST_CACHE_TAGS], user));
 
             return await guardian.deleteArtifact(artifactId, new EntityOwner(user));
         } catch (error) {

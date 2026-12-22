@@ -1,4 +1,5 @@
 <div class="dialog-header">
+  <app-schema-form-rail-toggle size="dialog"></app-schema-form-rail-toggle>
   <div class="header-container">
     <div class="header-text">{{title}}</div>
     @if (tag) {
@@ -403,12 +404,12 @@
     </div>
     @if (step === 'code' && blockType === 'customLogicBlock') {
       <div class="dialog-button">
-        <button (click)="onTest()" class="guardian-button guardian-button-primary">Test</button>
+        <button (click)="onTest()" [disabled]="loading" class="guardian-button guardian-button-primary">Test</button>
       </div>
     }
     @if (step === 'data' && blockType !== 'customLogicBlock') {
       <div class="dialog-button">
-        <button (click)="onTest()" class="guardian-button guardian-button-primary">Test</button>
+        <button (click)="onTest()" [disabled]="loading" class="guardian-button guardian-button-primary">Test</button>
       </div>
     }
   </div>

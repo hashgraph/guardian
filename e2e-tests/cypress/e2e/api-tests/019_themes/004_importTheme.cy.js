@@ -1,9 +1,10 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Import Policy Themes', { tags: ['themes', 'secondPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Import Policy Themes', { tags: ['themes', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
 
     it('Import theme', () => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
@@ -18,7 +19,7 @@ context('Import Policy Themes', { tags: ['themes', 'secondPool', 'all'] }, () =>
                             'content-type': 'binary/octet-stream',
                             authorization,
                         },
-                        timeout: 60000,
+                        timeout: TIMEOUTS.backend,
                     }).then((response) => {
                         expect(response.status).eql(STATUS_CODE.SUCCESS);
                     })

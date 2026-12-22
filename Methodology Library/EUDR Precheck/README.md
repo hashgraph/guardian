@@ -7,9 +7,9 @@
 
 ## 📘 Introduction
 
-# **EUDR Pre-check policy V 1.0**
+## **EUDR Pre-check policy V 1.0**
 
-## **Introduction**
+### **Introduction**
 
 The **EUDR Pre-Check Policy** is a multi-party workflow that lets suppliers prove—before any shipment leaves the farm—that their farmer polygons are accurate, geospatially valid, and already benchmarked against public deforestation-risk datasets. Instead of each organisation scrambling to persuade auditors that its shapefiles are trustworthy, the policy brings supplier, independent analysts, and a standards regulator into one Guardian-powered flow and seals every review in an on-chain token.
 
@@ -22,18 +22,14 @@ The **EUDR Pre-Check Policy** is a multi-party workflow that lets suppliers prov
 
 With the EUDR Pre-Check Policy in place, suppliers gain a fast, reusable certificate of polygon integrity; buyers and auditors gain a tamper-evident trail of who verified what and when; and regulators see a consistent, transparent approach that reduces last-minute compliance friction.
 
-## **Policy Description**
-
- 
+### **Policy Description**
 
 The EUDR Pre-Check Policy digitises the geospatial due-diligence step required by the EU Deforestation Regulation (EUDR). It lets a supplier demonstrate—before formal compliance checks—that every farmer polygon in its supply chain is authentic and has already been screened against public deforestation-risk layers.
-
- 
 
 * **Goal** – verify polygon accuracy and deforestation risk in advance, then publish an immutable proof that multiple independent parties have reviewed and endorsed the findings.  
 * **Key inputs** – supplier metadata, farmer polygons (GeoJSON/WKT), public datasets such as Global Forest Watch tree-loss, protected-area boundaries, jurisdiction shapefiles.  
 * **Outputs**  
-     
+
   * Verifiable Credentials (VCs) for each stage: data capture, integrity checks, geospatial validation, analyst scoring.  
   * **EUDR Pre-Check Token (EUDRT)** – a HIP-412 NFT whose metadata stores the polygon hash, validation results, analyst comments, and regulator signature.  
 
@@ -42,19 +38,11 @@ The EUDR Pre-Check Policy digitises the geospatial due-diligence step required b
 * **Compliance hooks** – provides verifiable evidence for EUDR due-diligence dossiers and can be embedded in buyer traceability systems.  
 * **Schemas & files** – EUDR_pre_check.policy is included under Apache-2.0 for audit, fork, or extension.
 
- 
-
-## **Detailed Workflow**
-
- 
-
- 
+### **Detailed Workflow**
 
 Below is the step-by-step sequence that transforms raw farmer polygons into an on-chain **EUDR Pre-Check Token (EUDRT)**, ensuring every geometry has been examined by multiple independent parties before it reaches buyers or regulators.
 
-
-![][image1]
- 
+![Workflow][image1]
 
 1. **Pre-Scan Request (*Supplier)***  
    A supplier submits an *EUDR pre-scan request*, listing basic supplier data and the farmers to be assessed. The request is logged as a credential and sent to the **Standards Registry** for triage.  
@@ -63,14 +51,14 @@ Below is the step-by-step sequence that transforms raw farmer polygons into an o
    * **Data Collector** – captures or uploads polygons.  
    * **Analyst** – performs risk analysis.  
    * **Standards Regulator** – provides final endorsement.
-    
+
 3. **Polygon Capture (*Data Collector)***  
    For each farmer, the Data Collector:  
    * Records the boundary polygon (GeoJSON/WKT) with the correct coordinate system.  
    * Logs a point-in-polygon GPS confirmation.  
    * Uploads photos or land-title documents as evidence.  
      Guardian runs automated geometry checks (self-intersections, CRS conformity). Failed entries are returned immediately to the Data Collector for correction.  
-    
+
 4. **Geometry Validation Gate**  
    If the polygon passes all geometry tests it advances; if not, it loops back for re-capture. A **Geometry Validation Credential** is created for every pass-or-fail event, guaranteeing traceability.  
 5. **Data-Integrity & Geospatial Validation**  
@@ -81,7 +69,7 @@ Below is the step-by-step sequence that transforms raw farmer polygons into an o
    * Administrative districts  
      Intersection flags and distance-to-loss metrics are stored.  
      Decision: **Valid?** – if thresholds are breached the record returns to the Data Collector; if it passes, a **Geo-Validation Credential** is issued and sent to the Analyst.  
-    
+
 6. **Advanced Remote-Sensing Analysis** ***(Analyst)***  
    The Analyst runs deeper checks: NDVI trends, canopy density, time-series Sentinel-2 imagery. Results are scored (0–100 residual-risk index) with explanatory comments. An **Analyst Score Credential** is produced.  
 7. **WISP (What is in that plot) Check (*Analyst)***  
@@ -89,23 +77,23 @@ Below is the step-by-step sequence that transforms raw farmer polygons into an o
     A second review (human or ML model) applies WISP to detect subtle land-use change such as shadow clearing or new access roads. A **WISP Credential** is created, including a confidence score.  
 8. **Regulatory Review (*Standards Registry)***  
     The regulator examines the Geo-Validation, Analyst Score, and WISP credentials:  
-       
+
     * If any concerns remain, they mark *Rejected* with comments; the package returns to the Analysts for re-work.  
     * If everything is sound, they click **Verify**; their digital signature is stored in a **Regulator Approval Credential**.  
-   
+
 9. **Final Verification Gate**  
     Guardian confirms the presence of:  
-       
+
     * Geo-Validation Credential  
     * Analyst Score Credential  
     * WISP Credential  
     * Regulator Approval Credential  
       If any are missing or unsigned, the case routes back to the last incomplete stage. If complete, the case proceeds to tokenisation.  
-    
+
 10. **Token Minting**  
     *Guardian system*  
     Guardian mints a **HIP-412 NFT**—the *EUDR Pre-Check Token (EUDRT)*—whose metadata includes:  
-       
+
     * SHA-256 hash of the polygon geometry  
     * Supplier ID and anonymised Farmer ID hashes  
     * Validation results and residual-risk score  
@@ -114,8 +102,7 @@ Below is the step-by-step sequence that transforms raw farmer polygons into an o
     * Policy version  
       All credentials and the token metadata are pinned to IPFS; the Hedera transaction ID is recorded.
 
-
-## 🏁 Prerequisites
+### 🏁 Prerequisites
 
 In order to use this policy in your Guardian instance, **you must first create a Standard Registry**. The Standard Registry acts as the trusted authority for verifying schema integrity, assigning roles, and approving credentials.
 

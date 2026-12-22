@@ -15,7 +15,7 @@
   }
 
   @if (text) {
-    <div class="confirmation-text">{{ text }}</div>
+    <div class="confirmation-text" [class]="textClass">{{ text }}</div>
   }
   @if (texts) {
     <div class="confirmation-texts">
@@ -32,10 +32,27 @@
     </div>
   }
 
+  @if (typedItems?.length) {
+    <div class="confirmation-typed-items">
+      @for (entry of typedItems; track $index) {
+        <div class="typed-item">
+          <span class="f-type-icon" [attr.data-type]="entry.type">
+            <svg-icon [src]="'/assets/images/icons/' + entry.icon + '.svg'"></svg-icon>
+          </span>
+          <span class="typed-item-name" [title]="entry.name">{{ entry.name }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (json) {
+    <div class="confirmation-document">{{ json }}</div>
+  }
+
   @if (options) {
     <div class="options">
       @for (op of options; track op) {
-        <div class="option-value">
+        <div class="option-value" [class.option-value-tall]="op.details?.length">
           <div class="option-value-select">
             <p-radioButton
               class="guardian-radio-button radio-button-24"
@@ -48,6 +65,18 @@
             <div>{{op.title}}</div>
             @if (op.sub) {
               <div class="option-value-name-sub">{{op.sub}}</div>
+            }
+            @for (group of op.details; track group) {
+              <div class="option-value-details" [class.option-value-details-warning]="group.warning">
+                @if (group.label) {
+                  <div class="option-value-details-label">{{group.label}}</div>
+                }
+                <ul class="option-value-details-list">
+                  @for (item of group.items; track item) {
+                    <li>{{item}}</li>
+                  }
+                </ul>
+              </div>
             }
           </label>
         </div>

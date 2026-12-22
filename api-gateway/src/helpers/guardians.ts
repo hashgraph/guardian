@@ -8,6 +8,7 @@ import {
     IArtifact,
     IChainItem,
     IContract,
+    IExternalConnection,
     IOwner,
     IRetirementMessage,
     IRetirePool,
@@ -28,9 +29,12 @@ import {
     RetireTokenPool,
     RetireTokenRequest,
     SchemaNode,
+    SchemaReferenceFinding,
+    SchemaReferenceValidationRequest,
     SuggestionsOrderPriority
 } from '@guardian/interfaces';
-import { IAuthUser, NatsService } from '@guardian/common';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { NatsService } from '@guardian/common/mq/nats-service';
 import { NewTask } from './task-manager.js';
 import {
     ModuleDTO,
@@ -60,6 +64,7 @@ import {
     PolicyPreviewDTO,
     ProfileDTO,
     PolicyKeyDTO,
+    RemoteUserExportDTO,
     ToolVersionDTO,
     OnboardingDTO
 } from '#middlewares';
@@ -82,6 +87,12 @@ interface ResponseAndCount<U> {
      */
     items: U[];
 }
+
+/**
+ * Upper bound for the schema reference check. The check only advises, so a missing reply must not
+ * hold the user's action: the request fails and the interface continues without it.
+ */
+export const SCHEMA_REFERENCES_TIMEOUT_MS = 30 * 1000;
 
 /**
  * Guardians service
@@ -113,6 +124,55 @@ export class Guardians extends NatsService {
      */
     public async getSettings(user: IAuthUser): Promise<CommonSettings> {
         return await this.sendMessage<CommonSettings>(MessageAPI.GET_SETTINGS, { user });
+    }
+
+    /**
+     * Get external connections
+     * @param user
+     * @param name
+     */
+    public async getConnections(user: IAuthUser, name?: string): Promise<IExternalConnection[]> {
+        return await this.sendMessage<IExternalConnection[]>(MessageAPI.GET_CONNECTIONS, { user, name });
+    }
+
+    /**
+     * Create external connection
+     * @param user
+     * @param connection
+     * @param key
+     */
+    public async createConnection(user: IAuthUser, connection: any, key?: string): Promise<IExternalConnection> {
+        return await this.sendMessage<IExternalConnection>(MessageAPI.CREATE_CONNECTION, { user, connection, key });
+    }
+
+    /**
+     * Update external connection
+     * @param user
+     * @param name
+     * @param connection
+     * @param key
+     */
+    public async updateConnection(user: IAuthUser, name: string, connection: any, key?: string): Promise<IExternalConnection> {
+        return await this.sendMessage<IExternalConnection>(MessageAPI.UPDATE_CONNECTION, { user, name, connection, key });
+    }
+
+    /**
+     * Delete external connection
+     * @param user
+     * @param name
+     */
+    public async deleteConnection(user: IAuthUser, name: string): Promise<{ usedBy: any[] }> {
+        return await this.sendMessage<{ usedBy: any[] }>(MessageAPI.DELETE_CONNECTION, { user, name });
+    }
+
+    /**
+     * Test external connection
+     * @param user
+     * @param name
+     * @param path
+     */
+    public async testConnection(user: IAuthUser, name: string, path: string): Promise<any> {
+        return await this.sendMessage<any>(MessageAPI.TEST_CONNECTION, { user, name, path });
     }
 
     /**
@@ -841,6 +901,12 @@ export class Guardians extends NatsService {
         return await this.sendMessage(MessageAPI.GET_SCHEMA, { user, id });
     }
 
+    public async validateSchemaReferences(
+        request: SchemaReferenceValidationRequest, owner: IOwner, category?: 'system' | 'regular'
+    ): Promise<SchemaReferenceFinding[]> {
+        return this.sendMessageWithTimeout(MessageAPI.VALIDATE_SCHEMA_REFERENCES, SCHEMA_REFERENCES_TIMEOUT_MS, { request, owner, category });
+    }
+
     /**
      * Get schema parents
      * @param id Schema identifier
@@ -857,6 +923,24 @@ export class Guardians extends NatsService {
      */
     public async getSchemaDeletionPreview(schemaIds: string[], owner: IOwner): Promise<ISchemaDeletionPreview> {
         return await this.sendMessage(MessageAPI.GET_SCHEMA_DELETION_PREVIEW, { schemaIds, owner });
+    }
+
+    /**
+     * Preview what an IWA v1 -> v3 upgrade would do to a draft schema
+     * @param schemaId Schema identifier
+     * @returns Per-field remap report
+     */
+    public async getSchemaIwaUpgradePreview(schemaId: string, owner: IOwner): Promise<any> {
+        return await this.sendMessage(MessageAPI.GET_SCHEMA_IWA_UPGRADE_PREVIEW, { schemaId, owner });
+    }
+
+    /**
+     * Remap a draft schema's field properties from IWA v1 to v3
+     * @param schemaId Schema identifier
+     * @returns Remap report and the updated schema
+     */
+    public async upgradeSchemaToIwaV3(schemaId: string, owner: IOwner): Promise<any> {
+        return await this.sendMessage(MessageAPI.UPGRADE_SCHEMA_TO_IWA_V3, { schemaId, owner });
     }
 
     /**
@@ -994,7 +1078,7 @@ export class Guardians extends NatsService {
     }
 
     /**
-     * Check schemas dublicates
+     * Check schemas duplicates
      *
      * @param {string[]} schemaNames
      * @param {IOwner} owner
@@ -1002,8 +1086,8 @@ export class Guardians extends NatsService {
      *
      * @returns {ISchema[]} Schema preview
      */
-    public async getSchemasDublicates(schemaNames: string[], owner?: IOwner, policyId?: string) {
-        return await this.sendMessage(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUBLICATES, { schemaNames, owner, policyId });
+    public async getSchemasDuplicates(schemaNames: string[], owner?: IOwner, policyId?: string, schemas?: any[]) {
+        return await this.sendMessage(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUPLICATES, { schemaNames, schemas, owner, policyId });
     }
 
     /**
@@ -2497,7 +2581,7 @@ export class Guardians extends NatsService {
      * @param owner
      * @returns applied schema template state
      */
-    public async getAppliedSchemaTemplateByPolicyTopic(topicId: string, owner: IOwner): Promise<ISchemaTemplate> {
+    public async getAppliedSchemaTemplateByPolicyTopic(topicId: string, owner: IOwner): Promise<ISchemaTemplate[]> {
         return await this.sendMessage(MessageAPI.GET_APPLIED_SCHEMA_TEMPLATE, { topicId, owner });
     }
 
@@ -2656,9 +2740,10 @@ export class Guardians extends NatsService {
     public async previewSchemaTemplateUpdate(
         templateId: string,
         policyId: string,
-        owner: IOwner
+        owner: IOwner,
+        targetTemplateId?: string
     ): Promise<ISchemaTemplateUpdatePreview> {
-        return await this.sendMessage(MessageAPI.PREVIEW_SCHEMA_TEMPLATE_UPDATE, { templateId, policyId, owner });
+        return await this.sendMessage(MessageAPI.PREVIEW_SCHEMA_TEMPLATE_UPDATE, { templateId, policyId, owner, targetTemplateId });
     }
 
     /**
@@ -2679,6 +2764,20 @@ export class Guardians extends NatsService {
     }
 
     /**
+     * Preview what a detach would delete and what it would have to keep
+     * @param policyId
+     * @param templateId
+     * @param owner
+     */
+    public async previewSchemaTemplateDetach(
+        policyId: string,
+        templateId: string,
+        owner: IOwner
+    ): Promise<any> {
+        return await this.sendMessage(MessageAPI.PREVIEW_SCHEMA_TEMPLATE_DETACH, { policyId, templateId, owner });
+    }
+
+    /**
      * Detach schema template from policy
      * @param policyId
      * @param owner
@@ -2686,9 +2785,11 @@ export class Guardians extends NatsService {
      */
     public async detachSchemaTemplate(
         policyId: string,
-        owner: IOwner
+        templateId: string,
+        owner: IOwner,
+        deleteSchemas?: boolean
     ): Promise<any> {
-        return await this.sendMessage(MessageAPI.DETACH_SCHEMA_TEMPLATE, { policyId, owner });
+        return await this.sendMessage(MessageAPI.DETACH_SCHEMA_TEMPLATE, { policyId, templateId, owner, deleteSchemas });
     }
 
     /**
@@ -3195,6 +3296,14 @@ export class Guardians extends NatsService {
      */
     public async startRecording(policyId: string, owner: IOwner, options: any): Promise<any> {
         return await this.sendMessage<any>(MessageAPI.START_RECORDING, { policyId, owner, options });
+    }
+
+    public async pauseRecording(policyId: string, owner: IOwner): Promise<boolean> {
+        return await this.sendMessage<boolean>(MessageAPI.PAUSE_RECORDING, { policyId, owner });
+    }
+
+    public async resumeRecording(policyId: string, owner: IOwner): Promise<boolean> {
+        return await this.sendMessage<boolean>(MessageAPI.RESUME_RECORDING, { policyId, owner });
     }
 
     /**
@@ -4420,6 +4529,17 @@ export class Guardians extends NatsService {
      */
     public async generateKey(user: IAuthUser, messageId: string, key?: string): Promise<PolicyKeyDTO> {
         return await this.sendMessage(MessageAPI.GENERATE_USER_KEYS, { user, messageId, key });
+    }
+
+    /**
+     * Export profile for registering the user as a remote user on another instance
+     *
+     * @param {IAuthUser} user - user
+     *
+     * @returns {RemoteUserExportDTO} - profile file content
+     */
+    public async exportRemoteUser(user: IAuthUser): Promise<RemoteUserExportDTO> {
+        return await this.sendMessage(MessageAPI.EXPORT_REMOTE_USER, { user });
     }
 
     /**

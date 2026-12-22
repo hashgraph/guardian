@@ -1,9 +1,9 @@
-import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import { METHOD } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
-import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Profiles', { tags: ['profiles', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Profiles', { tags: ['profiles', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     let credentials;
 
     before(() => {
@@ -58,7 +58,7 @@ context('Profiles', { tags: ['profiles', 'thirdPool', 'all'] }, () => {
                                             '@context': []
                                         }
                                     },
-                                    timeout: 200000
+                                    timeout: TIMEOUTS.backend
                                 })
                                     .then(() => {
                                         //get info about StandardRegistry and put it in the file

@@ -44,20 +44,25 @@
     <div class="table-viewer__preview">
       <div class="table-viewer__preview-title">Preview</div>
       <div class="table-viewer__grid" role="table" aria-label="CSV preview 8x4">
-        <div class="table-viewer__row table-viewer__row--header" role="row">
+        <div
+          class="table-viewer__row table-viewer__row--header"
+          role="row"
+          [style.grid-template-columns]="previewGridTemplate">
           <div class="table-viewer__cell table-viewer__cell--rownum">№</div>
           @for (columnKey of previewHeaderKeysLimited; track columnKey; let columnIndex = $index) {
             <div
               class="table-viewer__cell table-viewer__cell--head"
               role="columnheader">
-              {{ buildColumnHeader(columnIndex) }}
+              <span class="table-viewer__text">{{ previewHeaderNameFor(columnKey, columnIndex) }}</span>
+              <app-table-formula-button [action]="columnFormula(columnKey)"></app-table-formula-button>
             </div>
           }
         </div>
-        @for (row of previewRowsLimited; track row; let rowIndex = $index) {
+        @for (row of previewRowsLimited; track $index; let rowIndex = $index) {
           <div
             class="table-viewer__row"
-            role="row">
+            role="row"
+            [style.grid-template-columns]="previewGridTemplate">
             <div class="table-viewer__cell table-viewer__cell--rownum">
               {{ rowIndex + 1 }}
             </div>
@@ -65,7 +70,8 @@
               <div
                 class="table-viewer__cell table-viewer__cell--data"
                 [title]="row[columnKey] || ''">
-                {{ row[columnKey] || '' }}
+                <span class="table-viewer__text">{{ row[columnKey] || '' }}</span>
+                <app-table-formula-button [action]="cellFormula(columnKey, rowIndex)"></app-table-formula-button>
               </div>
             }
           </div>

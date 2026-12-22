@@ -142,7 +142,7 @@ VM0033 (Methodology for Tidal Wetland and Seagrass Restoration) serves as the id
 
 **Modular Architecture Benefits**:
 
-* **Reusable Tools**: [CDM tools](https://github.com/hashgraph/guardian/blob/develop/docs/Methodology%20Library/Clean%20Development%20Mechanism%20\(CDM\)/Tools/README.md) - AR-Tool05, AR-Tool14, AFLOU Non permanence risk implemented as Guardian tools
+* **Reusable Tools**: [CDM tools](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/Clean%20Development%20Mechanism%20%28CDM%29/Tools/README.md) - AR-Tool05, AR-Tool14, AFLOU Non permanence risk implemented as Guardian tools
 * **Cross-Methodology Sharing**: Tools can be shared across multiple methodologies
 * **Strata Management**: Sophisticated data organization for strata-level calculations
 * **Data Integrity**: Schema system maintains validation requirements and data structures

@@ -1,5 +1,7 @@
 import { BasePolicyDTO, ExportMessageDTO, MockConfigDTO, MockDataDTO, PoliciesValidationDTO, PolicyCommentCountDTO, PolicyCommentDTO, PolicyCommentRelationshipDTO, PolicyCommentUserDTO, PolicyDiscussionDTO, PolicyDTO, PolicyParametersDTO, PolicyPreviewDTO, PolicyRequestCountDTO, PolicyValidationDTO, PolicyVersionDTO, SchemaDTO } from '#middlewares';
-import { IAuthUser, MockType, NatsService } from '@guardian/common';
+import { MockType } from '@guardian/common/helpers/mock-types';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { NatsService } from '@guardian/common/mq/nats-service';
 import { DocumentType, GenerateUUIDv4, IOwner, MigrationConfig, PolicyEditableFieldDTO, PolicyEngineEvents, PolicyToolMetadata } from '@guardian/interfaces';
 import { Singleton } from '../helpers/decorators/singleton.js';
 import { NewTask } from './task-manager.js';
@@ -190,6 +192,20 @@ export class PolicyEngine extends NatsService {
     }
 
     /**
+     * Save only the API documentation entries of a policy
+     * @param policyId
+     * @param entries
+     * @param owner
+     */
+    public async savePolicyDocumentation(
+        policyId: string,
+        entries: any[],
+        owner: IOwner
+    ): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.SAVE_POLICY_DOCUMENTATION, { policyId, entries, owner });
+    }
+
+    /**
      * Publish policy
      * @param model
      * @param owner
@@ -305,6 +321,16 @@ export class PolicyEngine extends NatsService {
         policyId?: string
     ): Promise<PolicyValidationDTO> {
         return await this.sendMessage(PolicyEngineEvents.VALIDATE_POLICIES, { model, owner, policyId });
+    }
+
+    /**
+     * Sends a request of an unsaved data source through the server (Try it)
+     * @param owner
+     * @param policyId
+     * @param body
+     */
+    public async tryDataSource(owner: IOwner, policyId: string, body: any): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.TRY_DATA_SOURCE, { owner, policyId, ...body });
     }
 
     /**
@@ -690,8 +716,8 @@ export class PolicyEngine extends NatsService {
      * Receive external data
      * @param data
      */
-    public async receiveExternalData(data: any, syncEvents = false, history = false) {
-        return await this.sendMessage(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA, { data, syncEvents, history });
+    public async receiveExternalData(data: any, syncEvents = false, history = false, strict = false) {
+        return await this.sendMessage(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA, { data, syncEvents, history, ...(strict && !syncEvents ? { strict } : {}) });
     }
 
     /**
@@ -700,8 +726,8 @@ export class PolicyEngine extends NatsService {
      * @param policyId
      * @param blockTag
      */
-    public async receiveExternalDataCustom(data: any, policyId: string, blockTag: string, syncEvents = false, history = false): Promise<any> {
-        return await this.sendMessage(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA_CUSTOM, { data, policyId, blockTag, syncEvents, history });
+    public async receiveExternalDataCustom(data: any, policyId: string, blockTag: string, syncEvents = false, history = false, strict = false): Promise<any> {
+        return await this.sendMessage(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA_CUSTOM, { data, policyId, blockTag, syncEvents, history, ...(strict && !syncEvents ? { strict } : {}) });
     }
 
     /**
@@ -1172,10 +1198,19 @@ export class PolicyEngine extends NatsService {
         includeDocument: boolean = false,
         type?: DocumentType,
         pageIndex?: number | string,
-        pageSize?: number | string
+        pageSize?: number | string,
+        tables?: {
+            expand?: boolean,
+            offset?: number | string,
+            limit?: number | string,
+            columns?: string
+        }
     ): Promise<[any[], number]> {
         return await this.sendMessage(PolicyEngineEvents.GET_POLICY_DOCUMENTS,
-            { owner, policyId, includeDocument, type, pageIndex, pageSize });
+            {
+                owner, policyId, includeDocument, type, pageIndex, pageSize,
+                ...(tables ? { tables } : {})
+            });
     }
 
     /**

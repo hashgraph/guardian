@@ -14,6 +14,7 @@ export * from './log.interface.js';
 export * from './messages/index.js';
 export * from './page-parameters.interface.js';
 export * from './policy.interface.js';
+export * from './property-suggestion.interface.js';
 export * from './retire-pool.interface.js';
 export * from './retire-request.interface.js';
 export * from './retire-token-pool.interface.js';
@@ -56,3 +57,4 @@ export * from './schema-deletion.interface.js'
 export * from './global-events.js'
 export * from './service-credential-schema.interface.js'
 export * from './block-error.interface.js'
+export * from './external-data.interface.js';

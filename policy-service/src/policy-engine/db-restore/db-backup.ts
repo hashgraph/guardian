@@ -1,4 +1,7 @@
-import { DataBaseHelper, DatabaseServer, Policy, PolicyDiff } from '@guardian/common';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { Policy } from '@guardian/common/entity/policy';
+import { PolicyDiff } from '@guardian/common/entity/policy-diff';
 import { IPolicyCollectionDiff, IPolicyKeysDiff } from './index.js';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
 import { FileHelper } from './file-helper.js';
@@ -89,6 +92,26 @@ export class PolicyBackup {
         } else {
             throw Error('Invalid policy');
         }
+    }
+
+    /**
+     * Check whether a diff carries no changes at all.
+     *
+     * Only an incremental 'diff' can be meaningfully empty: a full backup is
+     * always worth publishing, and key documents are produced by a separate
+     * path. A diff is empty when every collection it carries has no actions.
+     */
+    public static isEmptyDiff(diff: IPolicyCollectionDiff): boolean {
+        if (!diff || diff.type !== 'diff') {
+            return false;
+        }
+        const collections = Object.values(diff) as any[];
+        for (const collection of collections) {
+            if (collection && Array.isArray(collection.actions) && collection.actions.length > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public async create(full = false): Promise<{ backup: IPolicyCollectionDiff, diff: IPolicyCollectionDiff }> {

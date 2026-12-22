@@ -1,23 +1,17 @@
 import { ApiResponse } from '../api/helpers/api-response.js';
 import { Controller } from '@nestjs/common';
-import {
-    BinaryMessageResponse,
-    DataBaseHelper,
-    DatabaseServer,
-    GenerateBlocks,
-    IAuthUser,
-    JsonToXlsx,
-    MessageError,
-    MessageResponse,
-    NewNotifier,
-    NotificationStep,
-    PinoLogger,
-    RunFunctionAsync,
-    Schema as SchemaCollection,
-    ImportExportUtils,
-    Users,
-    XlsxToJson
-} from '@guardian/common';
+import { BinaryMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { NotificationStep } from '@guardian/common/notification/notification-step';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { ImportExportUtils } from '@guardian/common/import-export/utils';
+import { Users } from '@guardian/common/helpers/users';
+import { JsonToXlsx, XlsxToJson } from '../xlsx/index.js';
 import {
     IOwner,
     GenerateUUIDv4,
@@ -29,11 +23,16 @@ import {
     ModuleStatus,
     Schema,
     SchemaCategory,
+    SchemaEntity,
+    DefaultFieldDictionary,
     SchemaField,
     SchemaHelper,
     SchemaNode,
     SchemaStatus,
-    TopicType
+    SchemaReferenceValidationRequest,
+    TopicType,
+    IwaVersion,
+    resolveIwaVersion
 } from '@guardian/interfaces';
 import {
     checkForCircularDependency,
@@ -50,9 +49,15 @@ import {
     previewToolByMessage,
     SchemaImportExportHelper,
     updateSchemaDefs,
-    updateToolConfig
+    updateToolConfig,
+    readSchemaTemplateXlsx
 } from '../helpers/import-helpers/index.js'
+import { getPublishedTopics } from '../helpers/import-helpers/schema/schema-publish-helper.js';
+import { checkSchemaReferences } from '../helpers/import-helpers/schema/schema-reference-validation.js';
 import { validateSchemaDependencies } from '../helpers/import-helpers/schema/schema-dependency-validator.js';
+import { validateSchemaFieldKeys } from '../helpers/import-helpers/schema/schema-field-key-validator.js';
+import { getFormulaWarnings, validateFormulaLinksForReplace } from '../helpers/import-helpers/schema/schema-formula-validator.js';
+import { PolicyAccessCode, PolicyEngine } from '../policy-engine/policy-engine.js';
 import { getPageOptions } from './helpers/index.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -70,10 +75,44 @@ function getSchemaFields(schema: ISchema): SchemaField[] {
     return new Schema(schema, true).fields || [];
 }
 
+/**
+ * Content hash for one condition - "structure" (trigger/operator/rows + branch field
+ * identity/target paths), not the branch fields' own content, which has its own independent
+ * per-field lock. Used by the per-condition lock, alongside signature-based match/removal
+ * detection (which alone would miss a same-signature content change, e.g. a predicate's
+ * comparator changing without its field/value changing). Shared with the update-preview
+ * builder in schema-template.service.ts, which needs the identical notion of "changed".
+ * @param condition
+ */
+function conditionComparableHash(condition: any): string {
+    return SchemaHelper.getConditionComparableHash(condition);
+}
+
+function getConditionConfig(schemaConfig: ISchemaTemplateSchemaConfig, condition: any): any {
+    const signature = SchemaHelper.getConditionTriggerSignature(condition);
+    if (!signature) {
+        return null;
+    }
+    return schemaConfig.conditions?.[signature.join(',')] || null;
+}
+
+function getArrayDependencyConfig(schemaConfig: ISchemaTemplateSchemaConfig, fields: SchemaField[], dependency: any): any {
+    const templateFieldId = SchemaHelper.resolveFieldByPath(fields, dependency?.field || [])?.templateFieldId;
+    return templateFieldId ? (schemaConfig.repeatableLinks?.[templateFieldId] || null) : null;
+}
+
+function arrayDependencyComparableHash(dependency: any): string {
+    return SchemaHelper.stableStringify(dependency);
+}
+
+/**
+ * Flattens a field tree. Children are included only for template fields, because the
+ * children of a custom field belong to the schema it references.
+ */
 function flattenFields(fields: SchemaField[], result: SchemaField[] = []): SchemaField[] {
     for (const field of fields || []) {
         result.push(field);
-        if (Array.isArray(field.fields)) {
+        if (field.templateFieldId && Array.isArray(field.fields)) {
             flattenFields(field.fields, result);
         }
     }
@@ -89,14 +128,24 @@ function getFieldConfig(schemaConfig: ISchemaTemplateSchemaConfig, field: Schema
 }
 
 function isTemplateFieldLocked(schemaConfig: ISchemaTemplateSchemaConfig, field: SchemaField): boolean {
-    if (!field.templateFieldId) {
+    if (!field.templateFieldId || FIELD_LOCK_IGNORED_NAMES.has(field.name)) {
         return false;
     }
     return getFieldConfig(schemaConfig, field)?.locked !== false;
 }
 
+// System fields (DefaultFieldDictionary) are owned by the schema editor, which rebuilds them on every save, so they are never template-locked.
+const FIELD_LOCK_IGNORED_NAMES = new Set(
+    DefaultFieldDictionary.getDefaultFields(SchemaEntity.VC).map((field: SchemaField) => field.name)
+);
+
+const FIELD_HASH_IGNORED_KEYS = new Set(['path', 'fullPath', 'fullType', 'arrayLvl', 'errors', 'order', 'conditionUserOrdered']);
+
 function fieldComparableHash(field: SchemaField): string {
-    return SchemaHelper.stableStringify(SchemaHelper.cloneSchemaRuntimeValue(field));
+    const clone = SchemaHelper.cloneSchemaRuntimeValue(field, FIELD_HASH_IGNORED_KEYS);
+    clone.comment = SchemaHelper.cleanCommentForHash(clone.comment);
+    clone.$comment = SchemaHelper.cleanCommentForHash(clone.$comment);
+    return SchemaHelper.stableStringify(clone);
 }
 
 function getConfigForTemplateSchema(
@@ -126,17 +175,19 @@ async function getTemplateSchemaValidationContext(
     }
 
     const policy = await DatabaseServer.getPolicy({ topicId: schema.topicId });
-    if (!policy?.schemaTemplate?.templateId) {
+    // A policy can hold several bindings, so match on the schema's own templateId to find the right one.
+    const binding = policy?.schemaTemplates?.find((item) => item.templateId === schema.templateId);
+    if (!binding?.templateId) {
         return null;
     }
 
     let config: ISchemaTemplateConfig | null | undefined;
-    if (policy.schemaTemplate.snapshotId) {
-        const snapshot = await DatabaseServer.getSchemaTemplateSnapshotById(policy.schemaTemplate.snapshotId);
+    if (binding.snapshotId) {
+        const snapshot = await DatabaseServer.getSchemaTemplateSnapshotById(binding.snapshotId);
         config = snapshot?.config;
     }
     if (!config) {
-        const template = await DatabaseServer.getSchemaTemplateById(policy.schemaTemplate.templateId);
+        const template = await DatabaseServer.getSchemaTemplateById(binding.templateId);
         config = template?.config;
     }
 
@@ -182,6 +233,67 @@ export function validateTemplateSchemaUpdateByConfig(
 ): void {
     if (schemaConfig.schemaSettingsLocked && getSchemaSettingsHash(previous) !== getSchemaSettingsHash(next)) {
         throw new Error(`Schema settings for "${previous.name}" are locked by schema template and cannot be edited.`);
+    }
+
+    const previousConditions = new Schema(previous, true).conditions || [];
+    const nextConditions = new Schema(next, true).conditions || [];
+
+    // Mirrors customFieldsLocked exactly: blocks adding a brand-new condition, not editing or
+    // removing an existing one - that's the per-condition lock's job, below. Count-based, not
+    // identity-based: a condition has no stable key independent of its own content (unlike a
+    // field's `path`), so matching by trigger field names/operator would misclassify a
+    // legitimate structural edit to an individually-unlocked condition (e.g. changing its
+    // operator or trigger field) as "a new condition was added".
+    if (schemaConfig.conditionsLocked && nextConditions.length > previousConditions.length) {
+        throw new Error(`Schema "${previous.name}" does not allow new conditions because it is locked by schema template.`);
+    }
+
+    // Per-individual-condition lock - independent of conditionsLocked above. Unlike per-field
+    // locks, a condition with no config entry defaults to *unlocked*: this is an opt-in extra
+    // restriction, not a default-safe state every condition starts in.
+    for (const previousCondition of previousConditions) {
+        if (getConditionConfig(schemaConfig, previousCondition)?.locked !== true) {
+            continue;
+        }
+        const signature = SchemaHelper.getConditionTriggerSignature(previousCondition);
+        const matchIndex = SchemaHelper.findConditionIndexBySignature(nextConditions, signature);
+        if (matchIndex === -1) {
+            throw new Error(`A condition in "${previous.name}" is locked by schema template and cannot be removed.`);
+        }
+        if (conditionComparableHash(previousCondition) !== conditionComparableHash(nextConditions[matchIndex])) {
+            throw new Error(`A condition in "${previous.name}" is locked by schema template and cannot be edited.`);
+        }
+    }
+
+    const previousFieldTree = getSchemaFields(previous);
+    const nextFieldTree = getSchemaFields(next);
+    const previousLinks = new Schema(previous, true).arrayDependencies || [];
+    const nextLinks = new Schema(next, true).arrayDependencies || [];
+
+    // Mirrors customFieldsLocked/conditionsLocked: blocks adding a brand-new repeatable link,
+    // not editing or removing an existing one - that's the per-link lock's job, below.
+    // Count-based for the same reason as conditions above: re-pointing an individually-unlocked
+    // link to a different source/dependent array is a legitimate edit, not an addition, even
+    // though it changes the field/on pair that would otherwise identify the link.
+    if (schemaConfig.repeatableLinksLocked && nextLinks.length > previousLinks.length) {
+        throw new Error(`Schema "${previous.name}" does not allow new repeatable links because it is locked by schema template.`);
+    }
+
+    // Per-individual-repeatable-link lock, same opt-in-only default as conditions above.
+    for (const previousLink of previousLinks) {
+        if (getArrayDependencyConfig(schemaConfig, previousFieldTree, previousLink)?.locked !== true) {
+            continue;
+        }
+        const templateFieldId = SchemaHelper.resolveFieldByPath(previousFieldTree, previousLink.field || [])?.templateFieldId;
+        const matchIndex = nextLinks.findIndex((candidate) =>
+            SchemaHelper.resolveFieldByPath(nextFieldTree, candidate.field || [])?.templateFieldId === templateFieldId
+        );
+        if (matchIndex === -1) {
+            throw new Error(`A repeatable link in "${previous.name}" is locked by schema template and cannot be removed.`);
+        }
+        if (arrayDependencyComparableHash(previousLink) !== arrayDependencyComparableHash(nextLinks[matchIndex])) {
+            throw new Error(`A repeatable link in "${previous.name}" is locked by schema template and cannot be edited.`);
+        }
     }
 
     const previousFields = flattenFields(getSchemaFields(previous));
@@ -476,6 +588,48 @@ async function resolveTemplateSchemaContext(item: ISchema, owner: IOwner): Promi
  * Connect to the message broker methods of working with schemas.
  */
 export async function schemaAPI(logger: PinoLogger): Promise<void> {
+    ApiResponse(MessageAPI.VALIDATE_SCHEMA_REFERENCES,
+        async (msg: { request: SchemaReferenceValidationRequest; owner: IOwner; category?: 'system' | 'regular' }) => {
+            try {
+                const { request, owner, category } = msg;
+                const scope: FilterObject<SchemaCollection> = category === 'system'
+                    ? { category: SchemaCategory.SYSTEM }
+                    : category === 'regular' ? { category: { $ne: SchemaCategory.SYSTEM } } : {};
+                const findings = await checkSchemaReferences(request, owner, {
+                    findSchemasByIds: ids => DatabaseServer.getSchemas({ ...scope, id: { $in: ids } }),
+                    findDraftParents: async iris => {
+                        const filter = { ...scope, defs: { $in: iris }, status: { $ne: SchemaStatus.PUBLISHED } };
+                        const [own, system] = await Promise.all([
+                            DatabaseServer.getSchemas({ ...filter, owner: owner.owner }),
+                            DatabaseServer.getSchemas({ ...filter, system: true })
+                        ]);
+                        return [...new Map([...own, ...system].map(schema => [schema.id, schema])).values()];
+                    },
+                    canAccessPolicy: async policyId => await new PolicyEngine(logger).accessPolicyCode(
+                        await DatabaseServer.getPolicyById(policyId), owner) === PolicyAccessCode.AVAILABLE,
+                    findPackage: async input => {
+                        const item = 'policyId' in input
+                            ? await DatabaseServer.getPolicyById(input.policyId)
+                            : await DatabaseServer.getToolById(input.toolId);
+                        if (!item?.topicId || item.owner !== owner.owner) {
+                            throw new Error('Policy or tool not found.');
+                        }
+                        return {
+                            topicId: item.topicId,
+                            schemas: await DatabaseServer.getSchemas({ topicId: item.topicId })
+                        };
+                    },
+                    findPackageChildren: async (iris, topicId) => DatabaseServer.getSchemas({
+                        iri: { $in: iris },
+                        topicId: { $in: await getPublishedTopics(topicId) }
+                    })
+                });
+                return new MessageResponse(findings);
+            } catch (error) {
+                return new MessageError(error);
+            }
+        });
+
     /**
      * Create schema
      *
@@ -490,10 +644,12 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
         }) => {
             try {
                 const { item, owner } = msg;
+                validateSchemaFieldKeys(item);
                 await resolveTemplateSchemaContext(item, owner);
                 prepareSchemaTemplateMetadata(item);
-                await createSchemaAndArtifacts(item.category, item, owner, NewNotifier.empty());
-                const schemas = await DatabaseServer.getSchemas({ owner: owner.owner }, { limit: 100 });
+                const created = await createSchemaAndArtifacts(item.category, item, owner, NewNotifier.empty());
+                const list = await DatabaseServer.getSchemas({ owner: owner.owner }, { limit: 100 });
+                const schemas = list.some(s => s.id === created.id) ? list : [...list, created];
                 return new MessageResponse(schemas);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -561,9 +717,6 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 if (!row || row.owner !== owner.owner) {
                     throw new Error('Invalid schema');
                 }
-                if (checkForCircularDependency(row)) {
-                    throw new Error(`There is circular dependency in schema: ${row.iri}`);
-                }
                 const previous = {
                     templateId: row.templateId,
                     templateSchemaId: row.templateSchemaId,
@@ -576,7 +729,12 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     entity: item.entity,
                     document: item.document ? JSON.parse(JSON.stringify(item.document)) : item.document
                 } as ISchema;
+                if (checkForCircularDependency(next)) {
+                    throw new Error(`There is circular dependency in schema: ${next.iri}`);
+                }
+                validateSchemaFieldKeys(next);
                 validateSchemaDependencies(next);
+                SchemaHelper.validateReadOnlyDefaults(next);
                 await resolveTemplateSchemaContext(next, owner);
                 prepareSchemaTemplateMetadata(next, previous);
                 await validateTemplateSchemaUpdate(row, next);
@@ -680,6 +838,76 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 );
 
                 return new MessageResponse(parents);
+            } catch (error) {
+                await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                return new MessageError(error);
+            }
+        });
+
+    /**
+     * Load a draft schema that is eligible for an IWA v3 upgrade.
+     *
+     * Published schemas are excluded: their document is frozen on IPFS, so the
+     * only way forward there is to create a new version and upgrade that draft.
+     */
+    async function loadUpgradableSchema(
+        schemaId: string,
+        owner: IOwner
+    ): Promise<{ schema?: SchemaCollection, error?: string, code?: number }> {
+        const schema = await DatabaseServer.getSchemaById(schemaId);
+        if (!schema) {
+            return { error: 'Schema is not found', code: 404 };
+        }
+        if (schema.owner !== owner.owner) {
+            return { error: 'Invalid schema owner', code: 403 };
+        }
+        if (schema.status !== SchemaStatus.DRAFT && schema.status !== SchemaStatus.ERROR) {
+            return {
+                error: 'Only a draft schema can be upgraded. Create a new version first.',
+                code: 422
+            };
+        }
+        if (resolveIwaVersion(schema) === IwaVersion.V3) {
+            return { error: 'Schema is already on IWA v3', code: 422 };
+        }
+        return { schema };
+    }
+
+    ApiResponse(MessageAPI.GET_SCHEMA_IWA_UPGRADE_PREVIEW,
+        async (msg: { schemaId: string, owner: IOwner }) => {
+            try {
+                if (!msg?.schemaId || !msg?.owner) {
+                    return new MessageError('Invalid upgrade preview parameters', 400);
+                }
+                const { schema, error, code } = await loadUpgradableSchema(msg.schemaId, msg.owner);
+                if (error) {
+                    return new MessageError(error, code);
+                }
+                const report = SchemaHelper.remapIwaPropertiesToV3(schema.document, false);
+                return new MessageResponse(report);
+            } catch (error) {
+                await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                return new MessageError(error);
+            }
+        });
+
+    ApiResponse(MessageAPI.UPGRADE_SCHEMA_TO_IWA_V3,
+        async (msg: { schemaId: string, owner: IOwner }) => {
+            try {
+                if (!msg?.schemaId || !msg?.owner) {
+                    return new MessageError('Invalid upgrade parameters', 400);
+                }
+                const { schema, error, code } = await loadUpgradableSchema(msg.schemaId, msg.owner);
+                if (error) {
+                    return new MessageError(error, code);
+                }
+                const document = schema.document;
+                const report = SchemaHelper.remapIwaPropertiesToV3(document, true);
+                schema.document = document;
+                schema.iwaVersion = IwaVersion.V3;
+                await DatabaseServer.updateSchema(schema.id, schema);
+                await updateSchemaDefs(schema.iri);
+                return new MessageResponse({ report, schema });
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                 return new MessageError(error);
@@ -1076,10 +1304,15 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                             }
                         }
 
+                        // `links` when present, otherwise the single `link` of older items
+                        const itemLinks = (item: any): any[] => Array.isArray(item?.links)
+                            ? item.links.filter((l: any) => !!l)
+                            : (item?.link ? [item.link] : []);
+
                         const formulaReferencesSchema = (f: any): boolean => {
                             const items = f.config?.formulas || [];
                             return items.some((item: any) =>
-                                item.link && item.link.type === 'schema' && iriToAlias.has(item.link.entityId)
+                                itemLinks(item).some((link: any) => link.type === 'schema' && iriToAlias.has(link.entityId))
                             );
                         };
 
@@ -1100,11 +1333,13 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                                     if (relevantFormulaUuids.has(f.uuid)) {
                                         const items1 = f.config?.formulas || [];
                                         for (const item of items1) {
-                                            if (item.link && item.link.type === 'formula' && !relevantFormulaUuids.has(item.link.entityId)) {
-                                                const dep = formulaByUuid.get(item.link.entityId);
-                                                if (dep) {
-                                                    relevantFormulaUuids.add(dep.uuid);
-                                                    changed = true;
+                                            for (const link of itemLinks(item)) {
+                                                if (link.type === 'formula' && !relevantFormulaUuids.has(link.entityId)) {
+                                                    const dep = formulaByUuid.get(link.entityId);
+                                                    if (dep) {
+                                                        relevantFormulaUuids.add(dep.uuid);
+                                                        changed = true;
+                                                    }
                                                 }
                                             }
                                         }
@@ -1112,7 +1347,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                                     }
                                     const items = f.config?.formulas || [];
                                     const linksToRelevant = items.some((item: any) =>
-                                        item.link && item.link.type === 'formula' && relevantFormulaUuids.has(item.link.entityId)
+                                        itemLinks(item).some((link: any) => link.type === 'formula' && relevantFormulaUuids.has(link.entityId))
                                     );
                                     if (linksToRelevant) {
                                         relevantFormulaUuids.add(f.uuid);
@@ -1172,30 +1407,32 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                                 }
 
                                 const isInput = item.type === 'variable';
-                                if (item.link && item.link.type === 'schema') {
-                                    const resolved = await resolveFieldPath(item.link.entityId, item.link.item, isDirect);
-                                    if (resolved) {
-                                        if (isInput) {
-                                            formulaLinks.push(
-                                                `${resolved.alias}::${resolved.field} --> ${compAlias}`
-                                            );
-                                        } else {
-                                            formulaLinks.push(
-                                                `${compAlias} --> ${resolved.alias}::${resolved.field}`
-                                            );
+                                for (const link of itemLinks(item)) {
+                                    if (link.type === 'schema') {
+                                        const resolved = await resolveFieldPath(link.entityId, link.item, isDirect);
+                                        if (resolved) {
+                                            if (isInput) {
+                                                formulaLinks.push(
+                                                    `${resolved.alias}::${resolved.field} --> ${compAlias}`
+                                                );
+                                            } else {
+                                                formulaLinks.push(
+                                                    `${compAlias} --> ${resolved.alias}::${resolved.field}`
+                                                );
+                                            }
                                         }
-                                    }
-                                } else if (item.link && item.link.type === 'formula') {
-                                    const targetAlias = resolveFormulaLink(item.link);
-                                    if (targetAlias) {
-                                        if (isInput) {
-                                            formulaLinks.push(
-                                                `${targetAlias} --> ${compAlias}`
-                                            );
-                                        } else {
-                                            formulaLinks.push(
-                                                `${compAlias} --> ${targetAlias}`
-                                            );
+                                    } else if (link.type === 'formula') {
+                                        const targetAlias = resolveFormulaLink(link);
+                                        if (targetAlias) {
+                                            if (isInput) {
+                                                formulaLinks.push(
+                                                    `${targetAlias} --> ${compAlias}`
+                                                );
+                                            } else {
+                                                formulaLinks.push(
+                                                    `${compAlias} --> ${targetAlias}`
+                                                );
+                                            }
                                         }
                                     }
                                 }
@@ -1419,6 +1656,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 }
                 const { options, owner } = msg;
                 const otherOptions: any = getPageOptions(options);
+                otherOptions.orderBy = { templateFeatured: 'DESC', ...otherOptions.orderBy };
                 const filter: any = {
                     readonly: false,
                     system: false
@@ -1922,7 +2160,21 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 }
 
                 const stepMap = new Map<string, NotificationStep>();
-                const results = new Map<string, boolean>();
+                const results: { id: string, name: string, deleted: boolean }[] = [];
+                // A schema still referenced by a policy schema is skipped below via
+                // blockedSchemaIds; without this the caller is never told, and the task
+                // reports success for a delete that did not happen. Only schemas that
+                // were delete candidates count: with includeChildren off, a blocked
+                // child was never going to be deleted, so reporting it is noise.
+                const requestedIris = new Set(schemas.map(schema => schema.iri));
+                const errors = blockedChildren
+                    .filter(blocked => includeChildren || requestedIris.has(blocked.schema.iri))
+                    .map(blocked => ({
+                        type: 'schema',
+                        uuid: blocked.schema.iri,
+                        name: blocked.schema.name,
+                        error: 'Still referenced by ' + blocked.blockingSchemas.map(s => s.name).join(', ')
+                    }));
                 const schemasToDelete: SchemaCollection[] = [];
 
                 if (includeChildren) {
@@ -1959,11 +2211,11 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 for (const schema of schemasToDelete) {
 
                     const deleteSchemaStep = stepMap.get(schema.id);
-                    const result = await deleteSchema(schema.id, owner, deleteSchemaStep);
-                    results.set(schema.id, result);
+                    const deleted = await deleteSchema(schema.id, owner, deleteSchemaStep);
+                    results.push({ id: schema.id, name: schema.name, deleted: !!deleted });
                 }
 
-                notifier.result(results);
+                notifier.result({ results, errors });
             }, async (error) => {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                 notifier.fail(error);
@@ -2084,7 +2336,9 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     notifier.fail('Invalid import schema parameter');
                 }
 
-                const category = await getSchemaCategory(topicId);
+                const schemaTarget = await getSchemaTarget(topicId);
+                const category = schemaTarget?.category || SchemaCategory.POLICY;
+                const target = schemaTarget?.target || null;
 
                 const schemasMap = await SchemaImportExportHelper.importSchemasByMessages(
                     messageIds,
@@ -2098,7 +2352,21 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     owner?.id,
                     schemasIds,
                 );
-                notifier.result(schemasMap);
+
+                let validation = null;
+                if (category === SchemaCategory.POLICY && target) {
+                    await PolicyImportExportHelper.updatePolicyComponents(target, logger, owner?.id);
+                    validation = await PolicyImportExportHelper.validatePolicyAfterImport(new PolicyEngine(logger), target.id, logger, owner?.id);
+                }
+
+                const formulaWarnings = await getFormulaWarnings(logger, category, target?.id, topicId, schemasMap?.schemasMap, owner?.id);
+
+                notifier.result({
+                    ...schemasMap,
+                    policyId: category === SchemaCategory.POLICY ? target?.id : null,
+                    validation,
+                    formulaWarnings
+                });
             }, async (error) => {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                 notifier.fail(error);
@@ -2171,7 +2439,9 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     notifier.fail('Invalid import schema parameter');
                 }
 
-                const category = await getSchemaCategory(topicId);
+                const schemaTarget = await getSchemaTarget(topicId);
+                const category = schemaTarget?.category || SchemaCategory.POLICY;
+                const target = schemaTarget?.target || null;
                 let result = await SchemaImportExportHelper.importSchemaByFiles(
                     schemas,
                     owner,
@@ -2185,7 +2455,20 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 );
                 result = await importTagsByFiles(result, tags, notifier);
 
-                notifier.result(result);
+                let validation = null;
+                if (category === SchemaCategory.POLICY && target) {
+                    await PolicyImportExportHelper.updatePolicyComponents(target, logger, owner?.id);
+                    validation = await PolicyImportExportHelper.validatePolicyAfterImport(new PolicyEngine(logger), target.id, logger, owner?.id);
+                }
+
+                const formulaWarnings = await getFormulaWarnings(logger, category, target?.id, topicId, result?.schemasMap, owner?.id);
+
+                notifier.result({
+                    ...result,
+                    policyId: category === SchemaCategory.POLICY ? target?.id : null,
+                    validation,
+                    formulaWarnings
+                });
             }, async (error) => {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                 notifier.fail(error);
@@ -2307,6 +2590,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.active = false;
                 schemaObject.category = SchemaCategory.SYSTEM;
                 schemaObject.readonly = false;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
                 return new MessageResponse(result);
             } catch (error) {
@@ -2596,6 +2880,7 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 schemaObject.system = false;
                 schemaObject.owner = owner.owner;
                 schemaObject.creator = owner.creator;
+                SchemaHelper.validateReadOnlyDefaults(schemaObject);
                 const topic = await DatabaseServer.getTopicByType(schemaObject.owner, TopicType.UserTopic);
                 schemaObject.topicId = topic.topicId;
                 const result = await DatabaseServer.createAndSaveSchema(schemaObject);
@@ -2679,7 +2964,8 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
             try {
                 const { ids } = msg;
                 const schemas = await SchemaImportExportHelper.exportSchemas(ids);
-                const buffer = await JsonToXlsx.generate(schemas, [], []);
+                const template = await readSchemaTemplateXlsx();
+                const buffer = await JsonToXlsx.generate(schemas, [], [], { template });
                 return new BinaryMessageResponse(buffer);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2725,7 +3011,6 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 xlsxResult.updateSchemas(false);
                 xlsxResult.updatePolicy(target);
                 xlsxResult.addErrors(errors);
-                GenerateBlocks.generate(xlsxResult);
 
                 const result = await SchemaImportExportHelper.importSchemaByFiles(
                     xlsxResult.schemas,
@@ -2739,16 +3024,20 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     owner?.id
                 );
 
+                let validation = null;
                 if (category === SchemaCategory.TOOL) {
                     await updateToolConfig(target);
                     await DatabaseServer.updateTool(target);
                 } else if (category === SchemaCategory.POLICY) {
                     await PolicyImportExportHelper.updatePolicyComponents(target, logger, owner?.id);
+                    validation = await PolicyImportExportHelper.validatePolicyAfterImport(new PolicyEngine(logger), target.id, logger, owner?.id);
                 }
 
                 return new MessageResponse({
                     schemas: xlsxResult.schemas,
-                    errors: result.errors
+                    validation,
+                    errors: result.errors,
+                    warnings: result.warnings
                 });
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2813,10 +3102,6 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 xlsxResult.updateSchemas(false);
                 xlsxResult.updatePolicy(target);
                 xlsxResult.addErrors(errors);
-                const isReplacement = Array.isArray(schemasIds) && schemasIds.some((schemaId) => !!schemaId);
-                if (!isReplacement) {
-                    GenerateBlocks.generate(xlsxResult);
-                }
                 notifier.completeStep(STEP_IMPORT_TOOLS);
 
                 notifier.startStep(STEP_IMPORT_SCHEMAS);
@@ -2834,17 +3119,25 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                 );
                 notifier.completeStep(STEP_IMPORT_SCHEMAS);
 
+                let validation = null;
                 if (category === SchemaCategory.TOOL) {
                     await updateToolConfig(target);
                     await DatabaseServer.updateTool(target);
                 } else if (category === SchemaCategory.POLICY) {
                     await PolicyImportExportHelper.updatePolicyComponents(target, logger, owner?.id);
+                    validation = await PolicyImportExportHelper.validatePolicyAfterImport(new PolicyEngine(logger), target.id, logger, owner?.id);
                 }
                 notifier.complete();
 
+                const formulaWarnings = await getFormulaWarnings(logger, category, target?.id, topicId, result?.schemasMap, owner?.id);
+
                 notifier.result({
                     schemas: xlsxResult.schemas,
-                    errors: result.errors
+                    policyId: category === SchemaCategory.POLICY ? target.id : null,
+                    validation,
+                    formulaWarnings,
+                    errors: result.errors,
+                    warnings: result.warnings
                 });
             }, async (error) => {
                 await logger.error(error, ['GUARDIAN_SERVICE'], owner?.id);
@@ -2880,7 +3173,6 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     }
                 }
                 xlsxResult.updateSchemas(false);
-                GenerateBlocks.generate(xlsxResult);
 
                 return new MessageResponse(xlsxResult.toJson());
             } catch (error) {
@@ -2890,16 +3182,17 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
         });
 
     /**
-     * Check for schemas dublicates
+     * Check for schemas duplicates
      */
-    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUBLICATES,
+    ApiResponse(MessageAPI.SCHEMA_IMPORT_CHECK_FOR_DUPLICATES,
         async (msg: {
             schemaNames: string[];
+            schemas?: ISchema[];
             owner?: IOwner;
             policyId?: string;
         }) => {
             try {
-                const { schemaNames, policyId } = msg;
+                const { schemaNames, policyId, schemas } = msg;
                 if (!schemaNames?.length) {
                     throw new Error('files in body is empty');
                 }
@@ -2917,8 +3210,18 @@ export async function schemaAPI(logger: PinoLogger): Promise<void> {
                     }
                 }, {}) : []
 
+                let formulaWarnings = [];
+                if (schemasCanBeReplaced.length && schemas?.length) {
+                    try {
+                        formulaWarnings = await validateFormulaLinksForReplace(policyId, schemasCanBeReplaced, schemas);
+                    } catch (error) {
+                        await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    }
+                }
+
                 return new MessageResponse({
                     schemasCanBeReplaced,
+                    formulaWarnings,
                 });
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);

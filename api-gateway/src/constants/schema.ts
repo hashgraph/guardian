@@ -8,6 +8,7 @@ export const REQUIRED_PROPS = {
     TOPIC_ID: 'topicId',
     _ID: '_id',
     CREATOR: 'creator',
+    DEFS: 'defs',
     ERRORS: 'errors',
     VERSION: 'version',
     IRI: 'iri',
@@ -16,6 +17,7 @@ export const REQUIRED_PROPS = {
     DESCRIPTION: 'description',
     TEMPLATE_ID: 'templateId',
     TEMPLATE_SCHEMA_ID: 'templateSchemaId',
+    TEMPLATE_FEATURED: 'templateFeatured'
 };
 
 export const UN_REQUIRED_PROPS = {
@@ -28,7 +30,7 @@ export const UN_REQUIRED_PROPS = {
     CONTEXT_URL: 'contextURL',
     CREATE_DATE: 'createDate',
     // CREATOR: 'creator',
-    DEFS: 'defs',
+    // DEFS: 'defs',
     // DESCRIPTION: 'description',
     DOCUMENT_FILE_ID: 'documentFileId',
     DOCUMENT_URL: 'documentURL',

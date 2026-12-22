@@ -4,9 +4,9 @@ const homepage = new HomePage();
 import { LogsPage } from '../../pages/logs';
 const logs = new LogsPage();
 
-context('Check logs page', { tags: ['ui'] }, () => {
+context('Check logs page', { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
+    const SRUsername = Cypress.expose('SRUser');
 
     beforeEach(() => {
         cy.viewport(1920, 1080);
@@ -46,7 +46,6 @@ context('Check logs page', { tags: ['ui'] }, () => {
 
     it('Verify if it possible to save logs', () => {
         logs.clickOnButton('Save logs');
-        cy.wait(2000);
         cy.checkIfFileExistByPartialName('logs');
     });
 

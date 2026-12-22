@@ -4,9 +4,9 @@ import { STATUS_CODE } from '../../../support/api/api-const';
 import * as Modules from '../../../support/api/modules';
 import * as Authorization from '../../../support/authorization';
 
-context('Edit Module', { tags: ['modules', 'thirdPool', 'all'] }, () => {
+context('Edit Module', { tags: ['modules', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-  const SRUsername = Cypress.env('SRUser');
+  const SRUsername = Cypress.expose('SRUser');
   const moduleName = 'FirstAPIModule';
   const tagBlock = 'APIBlockModule1';
   const tagBlock2 = 'APIBlockModule2';

@@ -382,7 +382,7 @@ The comprehensive monitoring and verification requirements ensure that VM0033 pr
 VM0033 operates within an interconnected framework of environmental methodologies and standardized tools. The methodology builds upon established procedures while introducing innovative approaches specific to tidal wetland restoration. Understanding these relationships is essential for effective implementation and recognizing opportunities for cross-methodology integration.
 
 {% hint style="info" %}
-**CDM Tool Integration**: VM0033 incorporates multiple CDM tools (AR-Tool02, AR-Tool03, AR-Tool14, AR-Tool05) that are available as [reusable modules](https://github.com/hashgraph/guardian/blob/develop/docs/Methodology%20Library/Modules/README.md) in Guardian's methodology library.
+**CDM Tool Integration**: VM0033 incorporates multiple CDM tools (AR-Tool02, AR-Tool03, AR-Tool14, AR-Tool05) that are available as [reusable modules](https://github.com/hashgraph/guardian/blob/develop/Methodology%20Library/Modules/README.md) in Guardian's methodology library.
 {% endhint %}
 
 **Foundation on CDM Tools**

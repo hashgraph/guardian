@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import { PolicyEngineService } from 'src/app/services/policy-engine.service';
 import { PolicyHelper } from 'src/app/services/policy-helper.service';
 import { DialogBlock } from '../../dialog-block/dialog-block.component';
@@ -8,8 +8,14 @@ import { ViewerDialog } from '../../../dialogs/viewer-dialog/viewer-dialog.compo
 import { DialogService } from 'primeng/dynamicdialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { VCFullscreenDialog } from 'src/app/modules/schema-engine/vc-fullscreen-dialog/vc-fullscreen-dialog.component';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin, firstValueFrom, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CommentsService } from 'src/app/services/comments.service';
+import { richTextToText, withNewTabLinks } from 'src/app/modules/schema-engine/rich-text-editor/rich-text-sanitizer';
+import { collectImageReferences, markdownToHtml } from 'src/app/modules/schema-engine/rich-text-editor/markdown';
+import { IPFSService } from 'src/app/services/ipfs.service';
+import { PolicyProgressService } from '../../../services/policy-progress.service';
+import { FormTakeoverService } from '../../form-takeover/form-takeover.service';
 
 /**
  * Component for display block of 'interfaceDocumentsSource' types.
@@ -52,6 +58,8 @@ export class DocumentsSourceBlockComponent implements OnInit {
     readonly: boolean = false;
 
     private _destroy$ = new Subject<void>();
+    private policyProgress = inject(PolicyProgressService, { optional: true });
+    private formTakeover = inject(FormTakeoverService, { optional: true });
 
     constructor(
         private policyEngineService: PolicyEngineService,
@@ -60,6 +68,7 @@ export class DocumentsSourceBlockComponent implements OnInit {
         private dialog: DialogService,
         private dialogService: DialogService,
         private commentsService: CommentsService,
+        private ipfs: IPFSService,
     ) {
         this.fields = [];
         this.columns = [];
@@ -77,6 +86,7 @@ export class DocumentsSourceBlockComponent implements OnInit {
     }
 
     ngOnDestroy(): void {
+        this.clearRichTextHideTimer();
         if (this.socket) {
             this.socket.unsubscribe();
         }
@@ -127,19 +137,17 @@ export class DocumentsSourceBlockComponent implements OnInit {
             const fields: any[] = data.fields || [];
             const _fieldMap: any = {};
             const _fields: any[] = [];
+            const bound = await this.getBindBlocks(fields);
             for (let i = 0; i < fields.length; i++) {
                 const element = fields[i];
                 element.names = element.name.split('.');
                 element.index = String(i);
                 if (element.bindBlock) {
-                    element._block = await this.getBindBlock(element.bindBlock);
+                    element._block = bound.get(element.bindBlock) ?? null;
                 }
-
-                element._blocks = element.bindBlocks ? await Promise.all(
-                    element.bindBlocks.map(
-                        async (item: any) => await this.getBindBlock(item)
-                    )
-                ) : [];
+                element._blocks = element.bindBlocks
+                    ? element.bindBlocks.map((item: any) => bound.get(item) ?? null)
+                    : [];
 
                 if (_fieldMap[element.title]) {
                     _fieldMap[element.title].push(element);
@@ -155,6 +163,7 @@ export class DocumentsSourceBlockComponent implements OnInit {
             }
             this.documents = data.data || [];
             this.sortHistory(this.documents);
+            this.buildRichTextCellText(fields);
             this.isActive = true;
             const sortingField = _fields.find(item => item.name === data.orderField);
             this.sortOptions.active = sortingField && sortingField.index || '';
@@ -204,7 +213,11 @@ export class DocumentsSourceBlockComponent implements OnInit {
         }
         const autoSize = Math.round((100 - minCol) / autoCol);
         for (const field of this.fields) {
-            field.__sortable = field.type === 'text' && field.name;
+            // Sorting reorders only the rows loaded in the browser, so it is offered
+            // without pagination, and not for paths PrimeNG cannot resolve ('L').
+            field.__sortable = field.type === 'text' && !!field.name
+                && !this.paginationAddon && !field.names?.includes('L');
+            field.__isAction = this.isActionField(field);
             if (field.width) {
                 field.__width = field.width;
                 field.__minWidth = field.width;
@@ -258,14 +271,28 @@ export class DocumentsSourceBlockComponent implements OnInit {
         }
     }
 
-    async getBindBlock(blockTag: any) {
-        return new Promise<any>(async (resolve, reject) => {
-            this.policyEngineService.getBlockDataByName(blockTag, this.policyId, this.savepointIds).subscribe((data: any) => {
-                resolve(data);
-            }, (e) => {
-                resolve(null);
-            });
-        });
+    private async getBindBlocks(fields: any[]): Promise<Map<string, any>> {
+        const tags = new Set<string>();
+        for (const field of fields) {
+            if (field.bindBlock) {
+                tags.add(field.bindBlock);
+            }
+            for (const tag of field.bindBlocks || []) {
+                tags.add(tag);
+            }
+        }
+        const result = new Map<string, any>();
+        if (!tags.size) {
+            return result;
+        }
+        const list = Array.from(tags);
+        const values = await firstValueFrom(forkJoin(
+            list.map((tag) => this.policyEngineService
+                .getBlockDataByName(tag, this.policyId, this.savepointIds)
+                .pipe(catchError(() => of(null))))
+        ));
+        list.forEach((tag, index) => result.set(tag, values[index]));
+        return result;
     }
 
     onDialog(row: any, field: any, comments?: boolean) {
@@ -274,6 +301,7 @@ export class DocumentsSourceBlockComponent implements OnInit {
         if (field._block) {
             const dialogRef = this.dialog.open(DialogBlock, {
                 width: '90%',
+                styleClass: 'pv-scope',
                 data: {
                     data: data,
                     document: document,
@@ -289,31 +317,169 @@ export class DocumentsSourceBlockComponent implements OnInit {
             dialogRef.onClose.subscribe(async (result) => {
             });
         } else {
+            const data = {
+                type: 'VC',
+                title: field.dialogContent,
+                subtitle: [
+                    this.policyProgress?.policyName(this.policyId),
+                    this.policyProgress?.activeStep?.label
+                ].filter(Boolean).join(' · '),
+                viewDocument: true,
+                dryRun: !!row.dryRunId,
+                id: row.id,
+                row: row,
+                document: document,
+                openComments: comments,
+                destroy: this._destroy$
+            };
+            if (this.formTakeover) {
+                // As the request form: the view takes over the content area of the viewer
+                const ref = this.formTakeover.open(VCFullscreenDialog, { config: data });
+                ref.instance.closed.subscribe(() => this.refreshCommentsCount(row));
+                return;
+            }
             const dialogRef = this.dialogService.open(VCFullscreenDialog, {
                 showHeader: false,
                 width: '90%',
                 styleClass: 'guardian-dialog',
                 maskStyleClass: 'guardian-fullscreen-dialog',
-                data: {
-                    type: 'VC',
-                    backLabel: 'Back to Policy',
-                    title: field.dialogContent,
-                    viewDocument: true,
-                    dryRun: !!row.dryRunId,
-                    id: row.id,
-                    row: row,
-                    document: document,
-                    openComments: comments,
-                    destroy: this._destroy$
-                }
+                data
             })!;
-            dialogRef.onClose.subscribe(async (result) => {
-                this.commentsService
-                    .getPolicyCommentsCount(this.policyId, row.id)
-                    .subscribe((count) => {
-                        row.comments = count?.count ?? row.comments;
-                    });
-            });
+            dialogRef.onClose.subscribe(() => this.refreshCommentsCount(row));
+        }
+    }
+
+    private refreshCommentsCount(row: any): void {
+        if (row.dryRunId) {
+            // dry-run documents are never persisted as real VC records,
+            // so the backend cannot resolve a count for this row.
+            return;
+        }
+        this.commentsService
+            .getPolicyCommentsCount(this.policyId, row.id)
+            .subscribe(
+                (count) => {
+                    row.comments = count?.count ?? row.comments;
+                },
+                (error) => console.error('[documents-source] comment count failed', error)
+            );
+    }
+
+    public richTextValue = '';
+
+    private richTextHideTimer: any = null;
+
+    private richTextImages = new Map<string, string | null>();
+
+    private richTextImageRequests = new Map<string, Promise<string | null>>();
+
+    private richTextTarget: { row: any, field: any } | null = null;
+
+    private richTextImagesResolved: Promise<void> = Promise.resolve();
+
+    public getRichTextCellText(row: any, field: any): string {
+        return row && row._richTextCellText ? (row._richTextCellText[field.index] || '') : '';
+    }
+
+    public hasRichTextContent(row: any, field: any): boolean {
+        return !!(row && row._richTextCellContent && row._richTextCellContent[field.index]);
+    }
+
+    private buildRichTextCellText(fields: any[]): void {
+        const richTextFields = fields.filter((item) => item.type === 'richText');
+        if (!richTextFields.length || !Array.isArray(this.documents)) {
+            return;
+        }
+        for (const row of this.documents) {
+            const cells: any = {};
+            const content: any = {};
+            for (const item of richTextFields) {
+                const value = this.getText(row, item);
+                const markdown = typeof value === 'string' ? value : '';
+                const text = richTextToText(this.toRichTextHtml(row, item));
+                cells[item.index] = text;
+                content[item.index] = !!text || collectImageReferences(markdown).length > 0;
+            }
+            row._richTextCellText = cells;
+            row._richTextCellContent = content;
+        }
+    }
+
+    private toRichTextHtml(row: any, field: any): string {
+        const value = this.getText(row, field);
+        const markdown = typeof value === 'string' ? value : '';
+        const resolved = new Map<string, string>();
+        for (const reference of collectImageReferences(markdown)) {
+            const source = this.richTextImages.get(this.richTextImageKey(reference));
+            if (source) {
+                resolved.set(reference, source);
+            }
+        }
+        return markdownToHtml(markdown, resolved);
+    }
+
+    private richTextImageKey(reference: string): string {
+        return `${this.dryRun ? 'dry-run' : 'ipfs'}:${reference}`;
+    }
+
+    public onRichTextEnter(event: Event, row: any, field: any, popover: any): void {
+        const value = this.getText(row, field);
+        const references = collectImageReferences(typeof value === 'string' ? value : '');
+        if (!this.getRichTextCellText(row, field) && !references.length) {
+            return;
+        }
+        this.clearRichTextHideTimer();
+        this.richTextTarget = { row, field };
+        this.richTextValue = withNewTabLinks(this.toRichTextHtml(row, field));
+        if (this.richTextValue) {
+            popover.show(event);
+        }
+        this.richTextImagesResolved = this.resolveRichTextImages(references, row, field);
+    }
+
+    private resolveRichTextImages(references: string[], row: any, field: any): Promise<void> {
+        const missing = references.filter((reference) => !this.richTextImages.has(this.richTextImageKey(reference)));
+        if (!missing.length) {
+            return Promise.resolve();
+        }
+        return Promise.all(missing.map(async (reference) => {
+            const key = this.richTextImageKey(reference);
+            let request = this.richTextImageRequests.get(key);
+            if (!request) {
+                request = this.readRichTextImage(reference)
+                    .catch(() => null)
+                    .finally(() => this.richTextImageRequests.delete(key));
+                this.richTextImageRequests.set(key, request);
+            }
+            this.richTextImages.set(key, await request);
+        })).then(() => {
+            if (this.richTextTarget?.row === row && this.richTextTarget?.field === field) {
+                this.richTextValue = withNewTabLinks(this.toRichTextHtml(row, field));
+            }
+        });
+    }
+
+    private readRichTextImage(reference: string): Promise<string> {
+        return this.ipfs.getImageWithDryRunFallback(reference, !!(this.dryRun && this.policyId));
+    }
+
+    public onRichTextLeave(popover: any): void {
+        this.clearRichTextHideTimer();
+        this.richTextHideTimer = setTimeout(() => {
+            this.richTextHideTimer = null;
+            this.richTextTarget = null;
+            popover.hide();
+        }, 250);
+    }
+
+    public onRichTextPopoverEnter(): void {
+        this.clearRichTextHideTimer();
+    }
+
+    private clearRichTextHideTimer(): void {
+        if (this.richTextHideTimer) {
+            clearTimeout(this.richTextHideTimer);
+            this.richTextHideTimer = null;
         }
     }
 
@@ -571,8 +737,31 @@ export class DocumentsSourceBlockComponent implements OnInit {
         }
     }
 
+    private static readonly STATUS_TONES: { tone: 'bad' | 'wait' | 'ok', keywords: string[] }[] = [
+        { tone: 'bad', keywords: ['reject', 'revok', 'fail', 'declin', 'cancel'] },
+        { tone: 'wait', keywords: ['waiting', 'pending', 'minting', 'submitted', 'review', 'resubmit', 'revision'] },
+        { tone: 'ok', keywords: ['approv', 'minted', 'verified', 'validated', 'issued', 'registered', 'published', 'complete'] }
+    ];
+
+    public getStatusTone(value: any): 'ok' | 'wait' | 'bad' | 'neutral' {
+        const text = String(value ?? '').toLowerCase();
+        for (const { tone, keywords } of DocumentsSourceBlockComponent.STATUS_TONES) {
+            if (keywords.some((keyword) => text.includes(keyword))) {
+                return tone;
+            }
+        }
+        return 'neutral';
+    }
+
+    public isActionField(field: any): boolean {
+        if (field.type === 'button') {
+            return field.uiClass !== 'link';
+        }
+        return field.type === 'block' || field.type === 'blocks';
+    }
+
     getClass(type: string): string {
-        if (type === 'text') {
+        if (type === 'text' || type === 'richText') {
             return 'text-container';
         }
         if (type === 'button') {

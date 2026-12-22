@@ -1,15 +1,16 @@
-## TYMLEZ Carbon Emissions
+# TYMLEZ Carbon Emissions
 
-### StandardRegistry
+## StandardRegistry
+
 1. Setup standard registry (standard-registry.md)
 2. Login as StandardRegistry and import CET policy from policy folder(Tymlez-CET.policy)
-3. Publish `Tymlez CET` policy from (http://localhost:3000/policy-viewer)
+3. Publish `Tymlez CET` policy from (<http://localhost:3000/policy-viewer>)
 4. Open `Tymlez CET` and add new site information (CET does not require project so leave `ProjectId` as empty)
 
    ![Add-Site](images/cet/1-add-site.png)
 
+## Project Owner
 
-### Project Owner
 1. Register for the new user if it doesn't exist yet.
       ![owner-register](images/cet/2-owner-register.png)
 2. Select corresponding standard registry for the new user
@@ -18,32 +19,32 @@
    ![owner-tokens](images/cet/3.owner-associate-token.png)
 5. Open policy `Tymlez CET` and fill in the owner information when the screen has loaded
     - select role as `TOKEN_OWNER`
-    -  ![owner-tokens](images/cet/4.owner-role.png)
-    -  After confirming the roles, enter owner vc information in the dialog
+    - ![owner-tokens](images/cet/4.owner-role.png)
+    - After confirming the roles, enter owner vc information in the dialog
     - ![owner-vc](images/cet/5.owner-vc.png)
 
-### Installer
-1. Register new guardian user and select corresponding standard registry 
+## Installer
+
+1. Register new guardian user and select corresponding standard registry
 2. Login as new installer and finish the setup steps
 3. Associate owner with CET (Click on tokens from nav link and click on associate button on the table , see picture below)
    ![owner-tokens](images/cet/3.owner-associate-token.png)
 4. Open policy `Tymlez CET` and fill in the installer information when screen loaded
     - select role as `INSTALLER`
-    -  ![installer-tokens](images/cet/6.installer-role.png)
-    -  Afert confirming the roles, enter owner vc information in the dialog
+    - ![installer-tokens](images/cet/6.installer-role.png)
+    - Afert confirming the roles, enter owner vc information in the dialog
     - ![owner-vc](images/cet/7.installer-vc.png)
 5. Download the device config from the list
 6. Installer can add new device(meter, sensor, iot... from devices tabs)
     - ![devices](images/cet/8.devices.png)
     - Click on `New Sensor` and fill in information for the device. Note that the site-ID is the DID of Site that was created in the step StandardRegistry#4
     - After this step, Login as StandardRegistry and go to Sites tabs, you can associate the Site to other Sites or if it not entered correctly.
-    ![sites-associate](images/cet/10.site-association)
+    ![sites-associate](images/cet/10.site-association.png)
 
+## Sending MRV
 
-
-
-### Sending MRV
 MRV will be injected using external data source API  with below json structure
+
 ```json
 {
     "owner": "DID of installer or devices",
@@ -53,7 +54,7 @@ MRV will be injected using external data source API  with below json structure
 
 ```
 
-**document**: is the full VC document, please refer to (https://github.com/hashgraph/guardian/blob/main/mrv-sender/src/index.ts#L89). The final payload will look like the below:
+**document**: is the full VC document, please refer to (<https://github.com/hashgraph/guardian/blob/main/mrv-sender/src/index.ts#L89>). The final payload will look like the below:
 
 ```json
     {
@@ -105,8 +106,11 @@ MRV will be injected using external data source API  with below json structure
 }
 
 ```
-### Add MRV using guardian UI
+
+## Add MRV using guardian UI
+
 The policy designed with the policy block that allow `Token Owner` can manually add MRV from guardian UI, we suggesst using this for testing purpose only, the realtime data need to be injected via API method above
+
 - Login as Token Owner
 - Open CET policy
 - Open MRV tabs
@@ -115,11 +119,15 @@ The policy designed with the policy block that allow `Token Owner` can manually 
 - Submit MRV then the new MRV will display in the list, Aggregation will running in background and respect the token mint rule same with realtime data ingression.
 - ![mrvpage](images/cet/14.mrv-form.png)
 
-**Note**
+### Note
+
 - OwnerAccountId: need to set to the Hedera Account ID of TOken Owner user. This value can be copy from profile page
-- DeviceID: should be set to Device DID 
-### Verification
+- DeviceID: should be set to Device DID
+
+## Verification
+
 After sending MRV using above API call you can login as Root Authority  or Token Owner to view the VP in trustchain block.
+
 - VP data
     ![vp](images/cet/11.vp.png)
 

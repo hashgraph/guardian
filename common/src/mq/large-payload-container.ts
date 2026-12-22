@@ -1,9 +1,18 @@
-import express from 'express'
 import http from 'node:http'
 import https from 'node:https'
 import { hostname } from 'node:os';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
+import jwt from 'jsonwebtoken';
 import { Singleton } from '../decorators/singleton.js';
+import { JwtServicesValidator } from '../security/jwt-services-validator.js';
+
+const UNFETCHED_PAYLOAD_TTL = 5 * 60 * 1000;
+const FETCHED_PAYLOAD_TTL = 60 * 1000;
+
+interface StoredPayload {
+    body: Buffer | Uint8Array;
+    unfetchedTimer?: NodeJS.Timeout;
+}
 
 /**
  * Large objects container
@@ -34,7 +43,7 @@ export class LargePayloadContainer {
      * Objects map
      * @private
      */
-    private readonly objectsMap: Map<string, Buffer | Uint8Array>;
+    private readonly objectsMap: Map<string, StoredPayload>;
 
     /**
      * Protocol
@@ -108,19 +117,30 @@ export class LargePayloadContainer {
         if (this.started) {
             return;
         }
-        const app = express();
-        app.get('/:objectId', (req, res) => {
-            const objectID = req.params.objectId;
-            const buf = this.objectsMap.get(objectID);
-            if (!buf) {
-                res.sendStatus(404);
-                return
+        const requestListener: http.RequestListener = async (req, res) => {
+            const objectID = this.parseObjectId(req);
+            if (objectID && this.objectsMap.has(objectID) && !await this.authorizeDownload(req, objectID)) {
+                res.writeHead(401, { 'Content-Type': 'text/plain' });
+                res.end('Unauthorized');
+                return;
             }
-            setTimeout(() => {
-                this.objectsMap.delete(objectID);
-            }, 60 * 1000);
-            res.send(buf);
-        })
+            const payload = objectID && this.objectsMap.get(objectID);
+            if (!payload) {
+                res.writeHead(404, { 'Content-Type': 'text/plain' });
+                res.end('Not Found');
+                return;
+            }
+            if (payload.unfetchedTimer) {
+                clearTimeout(payload.unfetchedTimer);
+                payload.unfetchedTimer = undefined;
+                this.expireObject(objectID, FETCHED_PAYLOAD_TTL);
+            }
+            res.writeHead(200, {
+                'Content-Type': 'application/octet-stream',
+                'Content-Length': String(payload.body.byteLength)
+            });
+            res.end(payload.body);
+        };
 
         let s: http.Server | https.Server;
 
@@ -129,9 +149,9 @@ export class LargePayloadContainer {
                 key: this.tlsKey,
                 cert: this.tlsCert,
                 ca: this.tlsCA
-            }, app);
+            }, requestListener);
         } else {
-            s = http.createServer(app);
+            s = http.createServer(requestListener);
         }
 
         const server = s.listen(this.PORT, () => {
@@ -160,8 +180,51 @@ export class LargePayloadContainer {
      */
     public addObject(o: Buffer | Uint8Array): URL {
         const objectID = GenerateUUIDv4();
-        this.objectsMap.set(objectID, o);
+        const unfetchedTimer = this.expireObject(objectID, UNFETCHED_PAYLOAD_TTL);
+        this.objectsMap.set(objectID, { body: o, unfetchedTimer });
         return new URL(`/${objectID}`, `${this.PROTOCOL}://${this.DOMAIN}:${this.PORT}`);
+    }
+
+    private expireObject(objectID: string, ttl: number): NodeJS.Timeout {
+        return setTimeout(() => this.objectsMap.delete(objectID), ttl).unref();
+    }
+
+    private async authorizeDownload(req: http.IncomingMessage, objectID: string): Promise<boolean> {
+        if (process.env.QM_VERIFICATION === 'false') {
+            return true;
+        }
+        const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+        if (!token) {
+            return false;
+        }
+        try {
+            await JwtServicesValidator.verify(token);
+            const payload = jwt.decode(token);
+            return typeof payload === 'object' && payload?.payloadId === objectID;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Extract the object id from a single-segment GET request path
+     * @param req
+     * @private
+     */
+    private parseObjectId(req: http.IncomingMessage): string | null {
+        if (req.method !== 'GET') {
+            return null;
+        }
+        const pathname = new URL(req.url, `${this.PROTOCOL}://${this.DOMAIN}`).pathname;
+        const segments = pathname.split('/').filter((segment) => segment.length > 0);
+        if (segments.length !== 1) {
+            return null;
+        }
+        try {
+            return decodeURIComponent(segments[0]);
+        } catch {
+            return null;
+        }
     }
 
     /**

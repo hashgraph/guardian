@@ -1,4 +1,4 @@
-import { SchemaCondition } from '../interface/schema-condition.interface.js';
+import { SchemaCondition, SchemaPredicateComparator } from '../interface/schema-condition.interface.js';
 import { SchemaField } from '../interface/schema-field.interface.js';
 import { Schema } from '../models/schema.js';
 import { SchemaEntity } from '../type/schema-entity.type.js';
@@ -31,6 +31,7 @@ export interface IFieldJson {
     key: string;
     title: string;
     description: string;
+    advisoryText?: string;
     required: string;
     type: string;
     isArray: boolean;
@@ -42,11 +43,13 @@ export interface IFieldJson {
 
     enum?: string[] | string;
     enumName?: string;
+    tableColumns?: { name: string; key: string }[];
     availableOptions?: string[] | string;
 
     textSize?: string;
     textColor?: string;
     textBold?: boolean;
+    textItalic?: boolean;
     pattern?: string;
 
     expression?: string;
@@ -62,6 +65,7 @@ export interface IIfRuleJson {
     field: string;
     fieldValue: any;
     fieldPath?: string[];
+    comparator?: SchemaPredicateComparator;
 }
 
 export interface IConditionTargetJson {
@@ -73,6 +77,7 @@ export interface IConditionJson {
         field?: string;
         fieldValue?: any;
         fieldPath?: string[];
+        comparator?: SchemaPredicateComparator;
         AND?: IIfRuleJson[];
         OR?: IIfRuleJson[];
     },
@@ -184,6 +189,10 @@ export class SchemaToJson {
             return 'HederaAccount';
         }
 
+        if (field.customType === 'richText') {
+            return 'Rich Text';
+        }
+
         for (const type of FieldTypesDictionary.FieldTypes) {
             if (FieldTypesDictionary.equal(field, type)) {
                 return type.name;
@@ -250,12 +259,14 @@ export class SchemaToJson {
         size: string;
         color: string;
         bold: boolean;
+        italic?: boolean;
     } | null {
-        if (field.textSize || field.textColor || field.textBold) {
+        if (field.textSize || field.textColor || field.textBold || field.textItalic) {
             return {
                 size: field.textSize || '18',
                 color: field.textColor || '#000000',
                 bold: field.textBold || false,
+                ...(field.textItalic ? { italic: true } : {}),
             };
         }
         return null;
@@ -308,6 +319,10 @@ export class SchemaToJson {
             isUpdatable: field.isUpdatable || false,
         };
 
+        if (field.advisoryText?.trim()) {
+            fieldJson.advisoryText = field.advisoryText.trim();
+        }
+
         const privateValue = SchemaToJson.getPrivate(field);
         if (privateValue !== null) {
             fieldJson.private = privateValue;
@@ -323,6 +338,9 @@ export class SchemaToJson {
         if (field.enumName) {
             fieldJson.enumName = field.enumName;
         }
+        if (Array.isArray(field.tableColumns) && field.tableColumns.length) {
+            fieldJson.tableColumns = field.tableColumns;
+        }
 
         const availableOptionsValue = SchemaToJson.getAvailableOptions(field);
         if (availableOptionsValue) {
@@ -334,6 +352,9 @@ export class SchemaToJson {
             fieldJson.textSize = font.size;
             fieldJson.textColor = font.color;
             fieldJson.textBold = font.bold;
+            if (font.italic) {
+                fieldJson.textItalic = true;
+            }
         }
 
         const expression = SchemaToJson.getExpression(field);
@@ -392,6 +413,7 @@ export class SchemaToJson {
         const serializePredicate = (p: any): IIfRuleJson => {
             const r: IIfRuleJson = { field: p.field.name, fieldValue: p.fieldValue };
             if (p.fieldPath?.length > 1) { r.fieldPath = p.fieldPath; }
+            if (p.comparator) { r.comparator = p.comparator; }
             return r;
         };
 
@@ -400,6 +422,7 @@ export class SchemaToJson {
                 json.if.field = ic.AND[0]?.field?.name;
                 json.if.fieldValue = ic.AND[0]?.fieldValue;
                 if (ic.AND[0]?.fieldPath?.length > 1) { json.if.fieldPath = ic.AND[0].fieldPath; }
+                if (ic.AND[0]?.comparator) { json.if.comparator = ic.AND[0].comparator; }
                 return json;
             }
             json.if.AND = ic.AND
@@ -413,6 +436,7 @@ export class SchemaToJson {
                 json.if.field = ic.OR[0]?.field?.name;
                 json.if.fieldValue = ic.OR[0]?.fieldValue;
                 if (ic.OR[0]?.fieldPath?.length > 1) { json.if.fieldPath = ic.OR[0].fieldPath; }
+                if (ic.OR[0]?.comparator) { json.if.comparator = ic.OR[0].comparator; }
                 return json;
             }
             json.if.OR = ic.OR
@@ -425,6 +449,7 @@ export class SchemaToJson {
             json.if.field = ic.field.name;
             json.if.fieldValue = ic.fieldValue;
             if (ic.fieldPath?.length > 1) { json.if.fieldPath = ic.fieldPath; }
+            if (ic.comparator) { json.if.comparator = ic.comparator; }
             return json;
         }
         if (Array.isArray(ic?.predicates) && ic.predicates.length) {
@@ -432,6 +457,7 @@ export class SchemaToJson {
                 json.if.field = ic.predicates[0].field?.name;
                 json.if.fieldValue = ic.predicates[0].fieldValue;
                 if (ic.predicates[0]?.fieldPath?.length > 1) { json.if.fieldPath = ic.predicates[0].fieldPath; }
+                if (ic.predicates[0]?.comparator) { json.if.comparator = ic.predicates[0].comparator; }
             } else if (ic.op === 'ANY_OF') {
                 json.if.OR = ic.predicates
                     .filter((p: any) => p?.field?.name !== undefined)
@@ -713,12 +739,14 @@ export class JsonToSchema {
         size: string | undefined;
         color: string | undefined;
         bold: boolean | undefined;
+        italic?: boolean;
     } {
         if (JsonToSchema.equalString(value.type, 'Help Text')) {
             return {
                 size: JsonToSchema.fromTextSize(value.textSize, context.add('textSize')) || '18',
                 color: JsonToSchema.fromTextColor(value.textColor, context.add('textColor')) || '#000000',
                 bold: JsonToSchema.fromBoolean(value.textBold, context.add('textBold')) || false,
+                ...(JsonToSchema.fromBoolean(value.textItalic, context.add('textItalic')) ? { italic: true } : {}),
             }
         }
         if (value.textSize) {
@@ -739,6 +767,13 @@ export class JsonToSchema {
             throw JsonToSchema.createError(
                 context
                     .add('textBold')
+                    .setMessage(JsonError.NOT_AVAILABLE)
+            );
+        }
+        if (value.textItalic) {
+            throw JsonToSchema.createError(
+                context
+                    .add('textItalic')
                     .setMessage(JsonError.NOT_AVAILABLE)
             );
         }
@@ -938,6 +973,29 @@ export class JsonToSchema {
         }
     }
 
+    private static fromTableColumns(
+        value: IFieldJson,
+        context: ErrorContext
+    ): { name: string; key: string }[] | undefined {
+        context = context.add('tableColumns');
+
+        if (!Array.isArray(value.tableColumns)) {
+            return undefined;
+        }
+
+        const columns: { name: string; key: string }[] = [];
+        for (let i = 0; i < value.tableColumns.length; i++) {
+            const columnContext = context.add(`[${i}]`);
+            const column = value.tableColumns[i];
+            columns.push({
+                name: JsonToSchema.fromRequiredString(column?.name, columnContext.add('name')),
+                key: JsonToSchema.fromRequiredString(column?.key, columnContext.add('key')),
+            });
+        }
+
+        return columns;
+    }
+
     private static fromExpression(
         value: IFieldJson,
         context: ErrorContext
@@ -1066,6 +1124,7 @@ export class JsonToSchema {
             name: JsonToSchema.fromRequiredString(value.key, context.add('key')),
             title: JsonToSchema.fromString(value.title, context.add('title')),
             description: JsonToSchema.fromString(value.description, context.add('description')) || '',
+            advisoryText: JsonToSchema.fromString(value.advisoryText, context.add('advisoryText'))?.trim() || undefined,
             property: JsonToSchema.fromString(value.property, context.add('property')) || '',
             type: JsonToSchema.fromType(value, all, context.add('type')),
             format: JsonToSchema.fromFormat(value, context.add('format')) as any,
@@ -1091,9 +1150,11 @@ export class JsonToSchema {
             textColor: JsonToSchema.fromFont(value, context).color,
             textSize: JsonToSchema.fromFont(value, context).size,
             textBold: JsonToSchema.fromFont(value, context).bold,
+            textItalic: JsonToSchema.fromFont(value, context).italic,
 
             enum: JsonToSchema.fromEnum(value, context).enum,
             enumName: JsonToSchema.fromString(value.enumName, context.add('enumName')) as any,
+            tableColumns: JsonToSchema.fromTableColumns(value, context),
             availableOptions: JsonToSchema.fromAvailableOptions(value, context).availableOptions,
             remoteLink: JsonToSchema.fromEnum(value, context).link,
 
@@ -1215,6 +1276,7 @@ export class JsonToSchema {
                 fieldValue: p.fieldValue,
             };
             if (p.fieldPath?.length > 1) { pred.fieldPath = p.fieldPath; }
+            if (p.comparator) { pred.comparator = p.comparator; }
             return pred;
         };
 
@@ -1254,6 +1316,7 @@ export class JsonToSchema {
         const target = resolvePredicateField(ifField, ifFieldPath, ifCtx.add('field'));
         const single: any = { field: target, fieldValue: val };
         if (ifFieldPath?.length > 1) { single.fieldPath = ifFieldPath; }
+        if (value?.if?.comparator) { single.comparator = value.if.comparator; }
         return single as any;
     }
 

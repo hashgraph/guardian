@@ -1,14 +1,22 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 // Exclude "all" tag, if needs to stop using MGS in CI tests run
-context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
+// Skipped until the shared remote Guardian environment and its credentials are available: see pending-issues/folders-blocked-by-environment.md
+context.skip('Policies', { tags: ['remote_policy', 'secondPool', 'api-all', 'all'] }, () => {
 
-    const MainSRUsername = Cypress.env('MainSRUser');
-    const DepSRUsername = Cypress.env('DepSRUser');
-    const MainUserUsername = Cypress.env('MainUser');
-    const DepUserUsername = Cypress.env('DepUser');
-    const MGSAdminUsername = Cypress.env('MGSAdmin');
+    const MainSRUsername = Cypress.expose('MainSRUser');
+    const DepSRUsername = Cypress.expose('DepSRUser');
+    const MainUserUsername = Cypress.expose('MainUser');
+    const DepUserUsername = Cypress.expose('DepUser');
+    let MGSAdminUsername;
+
+    before(() => {
+        cy.env(['MGSAdmin']).then((secrets) => {
+            MGSAdminUsername = secrets.MGSAdmin;
+        });
+    });
     const tenantName = 'testTenantFromOS';
 
     let policyId; let remoteMessageId; let tokenId; let tenantId;
@@ -29,7 +37,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 response.body.tenants.forEach(element => {
-                    if (element.tenantName == tenantName) {
+                    if (element.tenantName === tenantName) {
                         tenantId = element.id
                     }
                 })
@@ -50,7 +58,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                             'content-type': 'binary/octet-stream',
                             authorization,
                         },
-                        timeout: 180000,
+                        timeout: TIMEOUTS.longOperation,
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.SUCCESS);
                         cy.request({
@@ -59,11 +67,11 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                             headers: {
                                 authorization,
                             },
-                            timeout: 180000
+                            timeout: TIMEOUTS.backend
                         }).then((response) => {
                             expect(response.status).to.eq(STATUS_CODE.OK);
                             response.body.forEach(element => {
-                                if (element.name == 'iRec2ForRemote') {
+                                if (element.name === 'iRec2ForRemote') {
                                     policyId = element.id
                                 }
                             })
@@ -77,7 +85,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                                 headers: {
                                     authorization,
                                 },
-                                timeout: 180000,
+                                timeout: TIMEOUTS.longOperation,
                             }).then((response) => {
                                 expect(response.status).to.eq(STATUS_CODE.OK);
                                 cy.request({
@@ -86,7 +94,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                                     headers: {
                                         authorization,
                                     },
-                                    timeout: 180000
+                                    timeout: TIMEOUTS.backend
                                 }).then((response) => {
                                     expect(response.status).to.eq(STATUS_CODE.OK);
                                     remoteMessageId = response.body.messageId;
@@ -109,7 +117,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.longOperation
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 Authorization.getAccessToken(DepSRUsername).then((authorization) => {
@@ -119,7 +127,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                         headers: {
                             authorization,
                         },
-                        timeout: 180000
+                        timeout: TIMEOUTS.backend
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.ACCEPTED);
                     })
@@ -139,7 +147,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.longOperation
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 let userKey = response.body.key;
@@ -154,7 +162,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                         headers: {
                             authorization,
                         },
-                        timeout: 180000
+                        timeout: TIMEOUTS.longOperation
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.OK);
                     })
@@ -177,7 +185,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.SUCCESS);
             })
@@ -195,11 +203,11 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 response.body.forEach(element => {
-                    if (element.messageId == remoteMessageId) {
+                    if (element.messageId === remoteMessageId) {
                         policyId = element.id;
                     }
                 })
@@ -209,11 +217,11 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                     headers: {
                         authorization,
                     },
-                    timeout: 180000
+                    timeout: TIMEOUTS.backend
                 }).then((response) => {
                     expect(response.status).to.eq(STATUS_CODE.OK);
                     response.body.forEach(element => {
-                        if (element.policyIds[0] == policyId) {
+                        if (element.policyIds[0] === policyId) {
                             tokenId = element.tokenId;
                         }
                     })
@@ -226,7 +234,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                         body: {
                             isValid: true
                         },
-                        timeout: 180000
+                        timeout: TIMEOUTS.backend
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.OK);
                         Authorization.getAccessTokenMGS(MainSRUsername, tenantId).then((authorization) => {
@@ -239,7 +247,7 @@ context('Policies', { tags: ['remote_policy', 'secondPool', 'all'] }, () => {
                                 body: {
                                     isValid: true
                                 },
-                                timeout: 180000
+                                timeout: TIMEOUTS.backend
                             }).then((response) => {
                                 expect(response.status).to.eq(STATUS_CODE.OK);
                             })

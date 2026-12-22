@@ -1,0 +1,308 @@
+@if (loading) {
+  <div class="loading">
+    <div class="preloader-image preloader-image-l-size"></div>
+  </div>
+}
+
+@if (!editing) {
+  <div class="guardian-page">
+    <guardian-page-header pageTitle="External Connections"
+      description="APIs that policies on this instance can read data from, such as a registry. Keys stay on the server and are never shown again after they are saved.">
+      @if (user.SETTINGS_CONNECTIONS_CREATE) {
+        <div class="header-actions">
+          <p-button label="New connection" (click)="onCreate()" class="toolbar-btn-primary"
+            pTooltip="Add a connection" tooltipPosition="bottom">
+            <svg-icon src="/assets/images/icons/add.svg" svgClass="color-white"></svg-icon>
+          </p-button>
+        </div>
+      }
+    </guardian-page-header>
+
+    @if (error) {
+      <div class="error-line">{{ error }}</div>
+    }
+
+    <div class="guardian-stats">
+      <div class="guardian-stat">
+        <div class="guardian-stat-label">Connections</div>
+        <div class="guardian-stat-value">{{ connections.length }}</div>
+        <div class="guardian-stat-sub">on this instance</div>
+      </div>
+      <div class="guardian-stat">
+        <div class="guardian-stat-label">Keys set</div>
+        <div class="guardian-stat-value">{{ keysSet }} of {{ connections.length }}</div>
+        <div class="guardian-stat-sub">{{ keysSet < connections.length ? 'some connections have no key yet' : 'all set' }}</div>
+      </div>
+      <div class="guardian-stat">
+        <div class="guardian-stat-label">Used by</div>
+        <div class="guardian-stat-value">{{ usedByTotal }}</div>
+        <div class="guardian-stat-sub">{{ usedByTotal === 1 ? 'policy' : 'policies' }}</div>
+      </div>
+    </div>
+
+    <div class="actions-container">
+      <span class="p-input-icon-right">
+        <i class="pi pi-search"></i>
+        <input class="search-input" pInputText placeholder="Search by name" type="text" [(ngModel)]="search" (ngModelChange)="onSearch()"/>
+      </span>
+    </div>
+
+    @if (filtered.length > 0) {
+      <div class="table-container">
+        <div class="guardian-grid-container">
+          <p-table [value]="page" class="guardian-grid-table" [scrollable]="true">
+            <ng-template pTemplate="header">
+              <tr class="guardian-grid-header">
+                <th class="header-cell-text" style="min-width: 200px;">Connection</th>
+                <th class="header-cell-text" style="min-width: 260px;">Base URL</th>
+                <th class="header-cell-text" style="min-width: 180px;">Authentication</th>
+                <th class="header-cell-text" style="min-width: 100px; width: 100px;">Key</th>
+                <th class="header-cell-text" style="min-width: 120px; width: 120px;">Used by</th>
+                <th class="header-cell-text" style="min-width: 100px; width: 100px;">Operations</th>
+                <th class="header-cell-text" style="min-width: 60px; width: 60px;"></th>
+              </tr>
+            </ng-template>
+            <ng-template let-row pTemplate="body">
+              <tr class="guardian-grid-row"
+                [class.guardian-list-row]="user.SETTINGS_CONNECTIONS_UPDATE"
+                (click)="onEdit(row)">
+                <td class="row-cell-text" style="min-width: 200px;">
+                  <div class="cell-stack">
+                    <span class="conn-title">{{ row.title }}</span>
+                    <span class="conn-sub mono">{{ row.name }}</span>
+                  </div>
+                </td>
+                <td class="row-cell-text mono" style="min-width: 260px;">{{ row.baseUrl }}</td>
+                <td class="row-cell-text" style="min-width: 180px;">
+                  <div class="cell-stack">
+                    <span>{{ authLabel(row) }}</span>
+                    @if (authDetail(row)) {
+                      <span class="conn-sub">{{ authDetail(row) }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="row-cell-text" style="min-width: 100px; width: 100px;">
+                  @if (hasKey(row)) {
+                    <span class="pill pill--ok pill--dot">Set</span>
+                  } @else {
+                    <span class="pill pill--wait pill--dot">Not set</span>
+                  }
+                </td>
+                <td class="row-cell-text" style="min-width: 120px; width: 120px;">
+                  @if (row.usedBy?.length) {
+                    {{ row.usedBy.length }} {{ row.usedBy.length === 1 ? 'policy' : 'policies' }}
+                  } @else {
+                    <span class="muted">–</span>
+                  }
+                </td>
+                <td class="row-cell-text" style="min-width: 100px; width: 100px;" (click)="$event.stopPropagation()">
+                  <div class="row-operations">
+                    @if (user.SETTINGS_CONNECTIONS_UPDATE) {
+                      <span class="op-btn" title="Edit" (click)="onEdit(row)"><i class="pi pi-pencil"></i></span>
+                    }
+                    @if (user.SETTINGS_CONNECTIONS_DELETE) {
+                      <span class="op-btn op-btn--delete" title="Delete" (click)="onDelete(row)"><i class="pi pi-trash"></i></span>
+                    }
+                  </div>
+                </td>
+                <td class="row-cell-text" style="min-width: 60px; width: 60px;">
+                  @if (user.SETTINGS_CONNECTIONS_UPDATE) {
+                    <i class="pi pi-arrow-right guardian-list-row-go"></i>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+          <div class="guardian-grid-paginator">
+            <app-paginator
+              [pageIndex]="pageIndex"
+              [pageSize]="pageSize"
+              [length]="filtered.length"
+              (page)="onPage($event)"
+            ></app-paginator>
+          </div>
+        </div>
+      </div>
+    } @else if (!loading) {
+      <div class="not-exist">
+        <svg-icon class="svg-icon-32" src="/assets/images/icons/32/list.svg" svgClass="disabled-color"></svg-icon>
+        @if (search) {
+          <span class="info-text-strong">No connections match the search</span>
+        } @else {
+          <span class="info-text-strong">There are no connections yet</span>
+          <span class="info-text">Add a connection so that policies can read data from an external API</span>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="guardian-page connection-editor-page">
+    <div class="top-toolbar">
+      <nav class="pc-breadcrumb">
+        <div (click)="onBack()" class="pc-back-crumb" title="Back to External Connections">
+          <i class="pi pi-arrow-left"></i>
+        </div>
+        <a (click)="onBack()" class="pc-crumb-link">External Connections</a>
+        <i class="pi pi-chevron-right pc-breadcrumb-sep"></i>
+      </nav>
+      <div class="policy-identity policy-identity--static">
+        <span class="guardian-avatar"><i class="pi pi-link"></i></span>
+        <div class="policy-identity-text">
+          <span class="policy-identity-name">{{ isNew ? (title || 'New connection') : original?.title }}</span>
+          <span class="policy-identity-meta">Connection</span>
+        </div>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div (click)="onBack()" class="top-toolbar-btn bordered-btn" title="Cancel"><span>Cancel</span></div>
+      @if (isNew ? user.SETTINGS_CONNECTIONS_CREATE : user.SETTINGS_CONNECTIONS_UPDATE) {
+        <div (click)="canSave && onSave()"
+          class="top-toolbar-btn top-toolbar-btn--primary"
+          [class.is-disabled]="!canSave"
+          [title]="isNew ? 'Create' : 'Save'">
+          <i class="pi pi-check"></i>
+          <span>{{ isNew ? 'Create' : 'Save' }}</span>
+        </div>
+      }
+    </div>
+
+    @if (error) {
+      <div class="error-line">{{ error }}</div>
+    }
+
+    <div class="editor">
+      <nav class="category-list">
+        <div class="category-list-title">Connection</div>
+        <div class="category-item" [attr.selected]="section === 'details'" (click)="onSelectSection('details')"><span>Details</span></div>
+        <div class="category-item" [attr.selected]="section === 'auth'" (click)="onSelectSection('auth')"><span>Authentication</span></div>
+        <div class="category-item" [attr.selected]="section === 'test'" (click)="onSelectSection('test')"><span>Test</span></div>
+      </nav>
+
+      <div class="edit-body">
+        <div class="details-grid">
+          <div class="details-form">
+            <div class="section-head">
+              <div class="eyebrow">Connection</div>
+              <h2>{{ section === 'details' ? 'Details' : section === 'auth' ? 'Authentication' : 'Test' }}</h2>
+            </div>
+            @if (section === 'details') {
+              <label class="field-label" for="conn-title">Title *</label>
+              <input class="uline" id="conn-title" type="text" [(ngModel)]="title" placeholder="Verra Project Hub"/>
+
+              <label class="field-label" for="conn-name">Name *</label>
+              <input class="uline mono" id="conn-name" type="text" [(ngModel)]="name" [readonly]="!isNew" placeholder="verra-project-hub"/>
+              <div class="hint">
+                Policies refer to the connection by this name, also after import on another instance. It can’t be changed later.
+                Lowercase letters, digits and dashes.
+              </div>
+
+              <label class="field-label" for="conn-url">Base URL *</label>
+              <input class="uline mono" id="conn-url" type="text" [(ngModel)]="baseUrl"/>
+              <div class="hint">
+                HTTPS only. Use the sandbox URL on test instances. Policies add their own paths, such as <span class="mono">/projects</span>.
+              </div>
+
+              <label class="field-label" for="conn-timeout">Timeout</label>
+              <div class="inline centered">
+                <input class="uline short" id="conn-timeout" type="number" min="1" max="60" [(ngModel)]="timeoutSec"/>
+                <span class="muted">seconds</span>
+              </div>
+            }
+
+            @if (section === 'auth') {
+              <div class="auth-grid">
+                @for (item of authMethods; track item.value) {
+                  <button type="button" class="auth-card" [class.on]="method === item.value" (click)="onSelectMethod(item.value)">
+                    <b>{{ item.title }}</b>
+                    <span>{{ item.description }}</span>
+                  </button>
+                }
+              </div>
+
+              @if (method === 'apiKey') {
+                <label class="field-label" for="conn-header">Header name *</label>
+                <input class="uline mono" id="conn-header" type="text" [(ngModel)]="header"/>
+              }
+              @if (method !== 'none') {
+                @if (showKeyInput) {
+                  <label class="field-label" for="conn-key">{{ keyLabel }} *</label>
+                  <div class="key-field">
+                    <input class="uline mono" id="conn-key" [type]="showKey ? 'text' : 'password'" autocomplete="new-password"
+                      [(ngModel)]="key" [placeholder]="'Paste the ' + keyLabel.toLowerCase()"/>
+                    <button type="button" class="reveal" [title]="showKey ? 'Hide' : 'Show'" (click)="showKey = !showKey">
+                      <i class="pi" [class.pi-eye]="!showKey" [class.pi-eye-slash]="showKey"></i>
+                    </button>
+                  </div>
+                  <div class="hint">
+                    Stored in the Secret Manager. It is never shown again or sent to browsers.
+                    @if (targetChanged) {
+                      The stored key is only sent to the URL and header it was saved for, so enter it again.
+                    }
+                  </div>
+                } @else {
+                  <div class="field-label">{{ keyLabel }}</div>
+                  <div class="key-set">
+                    <span class="pill pill--ok"><i class="pi pi-lock"></i> Set</span>
+                    <span class="muted grow">Hidden. It can be replaced, not viewed.</span>
+                    <button type="button" class="link-btn" (click)="onReplaceKey()">Replace</button>
+                  </div>
+                }
+                <div class="field-label">Requests will include</div>
+                <div class="send-preview mono">{{ preview }}</div>
+              } @else {
+                <div class="notice">No key is sent. Use this only for public APIs that need no authentication.</div>
+              }
+            }
+
+            @if (section === 'test') {
+              <p class="section-lead">Sends a GET request through the server with the saved key, exactly like a policy would.</p>
+              @if (isNew) {
+                <div class="notice">Create the connection first, then test it.</div>
+              } @else {
+                <label class="field-label" for="conn-test-path">Path</label>
+                <div class="inline">
+                  <input class="uline mono grow" id="conn-test-path" type="text" [(ngModel)]="testPath"/>
+                  <button type="button" class="send-btn" [disabled]="!canTest" (click)="onTest()">
+                    <i class="pi pi-play"></i> Send
+                  </button>
+                </div>
+                @if (testRunning) {
+                  <div class="hint">Sending request…</div>
+                }
+                @if (testResult) {
+                  <div class="test-result" [class.test-result--ok]="testResult.ok" [class.test-result--bad]="!testResult.ok">
+                    <div class="test-result-title">{{ testResult.ok ? 'Reachable' : 'The request failed' }}</div>
+                    <div class="test-result-hint">{{ testSummary }}</div>
+                  </div>
+                }
+              }
+            }
+          </div>
+
+          <aside class="side-card">
+            <div class="eyebrow">Used by</div>
+            @if (usedBy.length) {
+              <b class="used-count">{{ usedBy.length }} {{ usedBy.length === 1 ? 'policy' : 'policies' }}</b>
+              <ul class="used-list">
+                @for (item of usedBy; track item.id) {
+                  <li>{{ item.name }}</li>
+                }
+              </ul>
+            } @else {
+              <div class="muted">No policy uses this connection yet.</div>
+            }
+            <div class="eyebrow side-gap">Authentication</div>
+            <div>{{ authLabels[method] }}</div>
+            <div class="eyebrow side-gap">Status</div>
+            @if (status === 'ready') {
+              <span class="pill pill--ok pill--dot">Ready</span>
+            } @else {
+              <span class="pill pill--wait pill--dot">Key not set</span>
+            }
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+}

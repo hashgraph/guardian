@@ -1,5 +1,5 @@
 const BASE_URL = Cypress.config('baseUrl');
-const PORT = Cypress.env('portWeb') || 4200;
+const PORT = Cypress.expose('portWeb') || 4200;
 
 function withoutTrailingSlash(url) {
 	if (!url) {return url;}
@@ -12,6 +12,7 @@ const URL = {
 
 	//Tabs
 	Policies: '/policy-viewer',
+	Tools: '/tools',
 	Tokens: '/tokens',
 	Contracts: '/contracts',
 	Modules: '/modules',
@@ -22,6 +23,9 @@ const URL = {
 	Status: '/admin/status',
 	Settings: '/admin/settings',
 	Logs: '/admin/logs',
+	ExternalConnections: '/external-connections',
+	UserManagement: '/user-management',
+	TokensUser: '/tokens-user',
 };
 
 export default URL;

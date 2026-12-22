@@ -33,7 +33,7 @@ Dry Run mode can be started by calling the following API:
 PUT: /api/v1/policies/{policyId}/dry-run
 ```
 
-To get complete information on the above API, please check : [#dry-run-policy](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/running-policy-without-making-any-changes.md#dry-run-policy "mention")
+To get complete information on the above API, please check : [Dry Run policy](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 ### 2. Exit Dry Run and return to Draft status
 
@@ -59,7 +59,7 @@ Dry Run mode can be exited to Draft status by calling following API:
 PUT: /api/v1/policies/{policyId}/draft
 ```
 
-To get complete information on the above API, please check : [#return-policy-to-editing](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/returning-policy-to-editing.md#return-policy-to-editing "mention")
+To get complete information on the above API, please check : [Return policy to editing](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 ### 3. Opening of a running Policy in Dry Run mode
 
@@ -79,9 +79,9 @@ There's a **Go** option in Policy Configurator page to view the Policy in Dry Ru
 
 ### 4. Policy Instance
 
-#### 4.1 View Config
+#### 4.1 Edit
 
-This option is used to navigate back to the Policy Configurator page to edit the Policy in Dry Run mode.
+The **Edit** button (pencil icon) in the top bar navigates back to the Policy Configurator page to edit the Policy in Dry Run mode.
 
 ![](../../../../.gitbook/assets/dr8.png)
 
@@ -91,9 +91,9 @@ Restart is used to reset the state of the Policy by removing all the records for
 
 #### 4.2.1 From Policy View Page
 
-By clicking on **Restart** button, which is located beside View Config.
+By clicking the refresh icon (tooltip **Restart dry run**) on the right side of the top bar.
 
-![](../../../../.gitbook/assets/dr9.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-top-bar.png" alt="The top bar of a policy in Dry Run: the policy name and status, the Acting as chip, Edit, Restart dry run, the savepoint and record buttons and the view button, with the restart button marked"><figcaption></figcaption></figure>
 
 #### 4.2.2 By calling the API
 
@@ -103,7 +103,7 @@ Restart can also be performed by calling the following API:
 POST: /api/v1/policies/{policyId}/dry-run/restart
 ```
 
-To get complete information on above API, please check :[#restarts-the-execution-of-the-policy](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/restarting-the-execution-of-policy.md#restarts-the-execution-of-the-policy "mention")
+To get complete information on above API, please check : [Restart the execution of the policy](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.3 Create User
 
@@ -111,9 +111,9 @@ The system provides a facility for the creation of ‘virtual’ users to enable
 
 #### 4.3.1 From the Policy View Page
 
-Virtual User can be created by clicking on **Create User** button as shown below:
+Virtual User can be created by opening the **Acting as** menu in the top bar and clicking **Create virtual user**, as shown below:
 
-![](../../../../.gitbook/assets/dr10.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-create-virtual-user.png" alt="The Acting as menu of the top bar, with Create virtual user marked"><figcaption></figcaption></figure>
 
 #### 4.3.2 By calling an API
 
@@ -123,7 +123,7 @@ Virtual User for Dry Run can also be created by calling following API:
 POST: /api/v1/policies/{policyId}/dry-run/user
 ```
 
-To get complete information on the above API, please check : [#create-a-new-virtual-account](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/creating-virtual-account.md#create-a-new-virtual-account "mention")
+To get complete information on the above API, please check : [Create a new virtual account](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.4 Users
 
@@ -133,9 +133,9 @@ Virtual user can be selected in multiple ways:
 
 #### 4.4.1 From the Policy View Page
 
-Virtual user can be selected by clicking on respective users in the drop down list as shown below:
+Virtual user can be selected by opening the **Acting as** menu in the top bar and clicking the respective user, as shown below:
 
-![](../../../../.gitbook/assets/dr11.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-acting-as-menu.png" alt="The Acting as menu listing the Administrator and the virtual users, with a virtual user marked"><figcaption></figcaption></figure>
 
 #### 4.4.2 By calling the API
 
@@ -145,25 +145,25 @@ Virtual user also can be selected by calling the following API:
 POST: /api/v1/policies/{policyId}/dry-run/login
 ```
 
-To get complete information on above API, please check : [#logs-virtual-user-into-the-system](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/logging-virtual-user.md#logs-virtual-user-into-the-system "mention")
+To get complete information on above API, please check : [Log virtual user into the system](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.5 Policy View
 
-This option is used to view complete Policy with its tabs in it.
+The view button on the right side of the top bar (tooltip **Switch view**) shows the name of the current view and opens a menu with the available views: **Policy**, the **Technical views** (**Transactions**, **Artifacts**, **IPFS**) and the **Developer tools** (**Mock config**, **Mock data**). The **Policy** view shows the complete Policy, where the policy is run and its forms are filled in.
 
-![](<../../../../.gitbook/assets/Screen Shot 2022-08-15 at 12.21.49 PM.png>)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-view-menu.png" alt="The view menu: Policy, the Technical views Transactions, Artifacts and IPFS, and the Developer tools Mock config and Mock data"><figcaption></figcaption></figure>
 
 #### 4.6 Transactions
 
-This tab shows the list of mock transactions performed as part of the execution of the policy. These transactions do not actually get executed, they will be performed when the policy runs in the production mode. These transaction records only exist in the local database.
+This view shows the list of mock transactions performed as part of the execution of the policy. These transactions do not actually get executed, they will be performed when the policy runs in the production mode. These transaction records only exist in the local database.
 
 These transactions can be viewed in different ways:
 
 #### 4.6.1 From the Policy View Page
 
-All the transactions can be viewed by clicking on **Transactions** tab as shown below:
+All the transactions can be viewed by selecting **Transactions** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr13.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-transactions-view.png" alt="The Transactions view: a table of the virtual transactions with date, type, owner and size"><figcaption></figcaption></figure>
 
 #### 4.6.2 By calling an API
 
@@ -173,19 +173,19 @@ Transactions can also be viewed by calling the following API:
 GET: /api/v1/policies/{policyId}/dry-run/transactions?pageIndex=0&pageSize=100
 ```
 
-To get more information on the above API, please check:[#returns-lists-of-virtual-transactions](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/returns-list-of-transactions.md#returns-lists-of-virtual-transactions "mention")
+To get more information on the above API, please check: [Returns list of virtual transactions](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.7 Artifacts
 
-This tab contains the list of documents created during the execution of the Policy.
+This view contains the list of documents created during the execution of the Policy.
 
 These Artifacts can be viewed in different ways:
 
 #### 4.7.1 From Policy View Page
 
-All the Artifacts can be viewed by clicking on **Artifacts** option as shown below:
+All the Artifacts can be viewed by selecting **Artifacts** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr14.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-artifacts-view.png" alt="The Artifacts view: a table of the documents created by the policy with date, type, owner and size"><figcaption></figcaption></figure>
 
 #### 4.7.2 By calling an API
 
@@ -195,19 +195,19 @@ We can also view Artifacts list by calling the following API:
 GET: /api/v1/policies/{policyId}/dry-run/artifacts?pageIndex=0&pageSize=100
 ```
 
-To get complete information on the above API, please check : [#returns-lists-of-virtual-artifacts](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/returns-list-of-artifacts.md#returns-lists-of-virtual-artifacts "mention")
+To get complete information on the above API, please check : [Returns list of virtual artifacts](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.8 IPFS
 
-This tab shows the list of files that would have been saved in IPFS during the execution of the policy. In ‘Dry Run’ these files are not exported into IPFS and only exist in the local database.
+This view shows the list of files that would have been saved in IPFS during the execution of the policy. In ‘Dry Run’ these files are not exported into IPFS and only exist in the local database.
 
 There are different ways to view the list of files:
 
 #### 4.8.1 From the Policy View Page
 
-To view the list of the files, that will be stored in IPFS, click on **IPFS** option as shown below:
+To view the list of the files, that will be stored in IPFS, select **IPFS** in the view menu as shown below:
 
-![](../../../../.gitbook/assets/dr15.png)
+<figure><img src="../../../../.gitbook/assets/ui-dry-run-ipfs-view.png" alt="The IPFS view: a table of the files that would be stored in IPFS, with their size and URL"><figcaption></figcaption></figure>
 
 #### 4.8.2 By calling an API
 
@@ -217,7 +217,7 @@ The IPFS files list can also be viewed by calling the following API:
 GET: /api/v1/policies/{policyId}/dry-run/ipfs?pageIndex=0&pageSize=100
 ```
 
-To get complete information on above API, please check : [#returns-lists-of-ipfs-files.](../../../../developer-tools-and-resources/api-reference/dry-run-mode-using-apis/returns-list-of-ipfs-files.md#returns-lists-of-ipfs-files. "mention")
+To get complete information on above API, please check : [Returns list of IPFS files](https://guardian.hedera.com/api-reference-guardian/guardian-policies/policies)
 
 #### 4.9 Savepoint
 

@@ -1,9 +1,10 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Set Policy Themes', { tags: ['themes', 'secondPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Set Policy Themes', { tags: ['themes', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     const themeName = 'ThemeAPI';
 
     let themeId;
@@ -16,7 +17,7 @@ context('Set Policy Themes', { tags: ['themes', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 60000,
+                timeout: TIMEOUTS.backend,
             }).then((response) => {
                 themeId = response.body.at(0).id;
             });
@@ -181,7 +182,7 @@ context('Set Policy Themes', { tags: ['themes', 'secondPool', 'all'] }, () => {
                 headers: {
                     authorization,
                 },
-                timeout: 60000,
+                timeout: TIMEOUTS.backend,
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.OK);
             })

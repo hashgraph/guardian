@@ -4,7 +4,13 @@ import { PolicyEngine } from './helpers/policy-engine.js';
 import { WebSocketsService } from './api/service/websockets.js';
 import { Users } from './helpers/users.js';
 import { Wallet } from './helpers/wallet.js';
-import { GenerateTLSOptionsNats, JwtServicesValidator, LargePayloadContainer, markServiceBooted, MessageBrokerChannel, OldSecretManager, PinoLogger, setGlobalErrorLogger } from '@guardian/common';
+import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { markServiceBooted, setGlobalErrorLogger } from '@guardian/common/helpers/process-error-handlers';
+import { LargePayloadContainer } from '@guardian/common/mq/large-payload-container';
+import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
+import { OldSecretManager } from '@guardian/common/secret-manager/old-style/old-secret-manager';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
 import { TaskManager } from './helpers/task-manager.js';
 import { AppModule } from './app.module.js';
 import { NestFactory } from '@nestjs/core';
@@ -15,7 +21,6 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { SwaggerConfig } from './helpers/swagger-config.js';
 import { applyScalarTagMetadata } from './helpers/swagger-tags.js';
 import { setupApiDocs } from './helpers/setup-api-docs.js';
-import { MeecoAuth } from './helpers/meeco.js';
 import * as extraModels from './middlewares/index.js'
 import { ProjectService } from './helpers/projects.js';
 import { AISuggestions } from './helpers/ai-suggestions.js';
@@ -84,11 +89,8 @@ Promise.all([
         await new PolicyEngine().setConnection(cn).init();
         await new Users().setConnection(cn).init();
         await new Wallet().setConnection(cn).init();
-        await new AISuggestions().setConnection(cn).init();
+        await new AISuggestions(logger).setConnection(cn).init();
         await new ProjectService().setConnection(cn).init();
-
-        await new MeecoAuth().setConnection(cn).init();
-        new MeecoAuth().registerListeners();
 
         const server = app.getHttpServer();
         const wsService = new WebSocketsService(logger);

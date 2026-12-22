@@ -1,9 +1,10 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Get tokens for policy label', { tags: ['policy_labels', 'firstPool', 'all'] }, () => {
-    const UserUsername = Cypress.env('User');
+context('Get tokens for policy label', { tags: ['policy_labels', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const UserUsername = Cypress.expose('User');
 
     let policyLabel; let tokenLabel;
 
@@ -17,11 +18,8 @@ context('Get tokens for policy label', { tags: ['policy_labels', 'firstPool', 'a
                 },
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.OK);
-                response.body.forEach(element => {
-                    if (element.status == 'PUBLISHED') {
-                        policyLabel = element;
-                    }
-                })
+                //newest first: the label 06 has just published, on the policy copy 00 minted a token in
+                policyLabel = response.body.find((element) => element.status === 'PUBLISHED');
                 cy.request({
                     method: METHOD.GET,
                     url: API.ApiServer + API.PolicyLabels + policyLabel.id + '/' + API.ListOfTokens,
@@ -60,7 +58,7 @@ context('Get tokens for policy label', { tags: ['policy_labels', 'firstPool', 'a
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.SUCCESS);
                 expect(response.body).to.have.property('createDate');

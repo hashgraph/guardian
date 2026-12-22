@@ -37,11 +37,11 @@ describe('RequestVcDocumentBlockAddon.validate', () => {
         assert.deepEqual(v.errors, []);
     });
 
-    it('requires presetSchema only when preset is truthy', async () => {
+    it('does not require presetSchema even when the stale preset flag is true', async () => {
         const v = new FakeValidator({ schemas: new Set(['#A']) });
         await RequestVcDocumentBlockAddon.validate(v, {
             options: { schema: '#A', preset: true, buttonName: 'b', dialogTitle: 'd' }
         });
-        assert.include(v.errors, 'Option "presetSchema" is not set');
+        assert.notInclude(v.errors, 'Option "presetSchema" is not set');
     });
 });

@@ -2,8 +2,8 @@ import { STATUS_CODE, METHOD } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 
-context('Tags', { tags: ['tags', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Tags', { tags: ['tags', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     let contractId;
 
     before(() => {

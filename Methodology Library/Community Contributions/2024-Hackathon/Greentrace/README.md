@@ -1,8 +1,8 @@
+# Greentrace
+
 <p align='center'>
   <a href="https://imgbb.com/"><img src="https://i.ibb.co/h2fwv6V/logo.png" alt="logo" border="0"></a>
 </p>
-
-# Greentrace
 
 Greentrace is an app that utilizes Hedera to provide users with a transparent and immutable platform for tracing product origins and verifying sustainability practices, fostering eco-conscious consumption habits.
 
@@ -10,9 +10,10 @@ Built, deployed, and open sourced for the <a href="https://dlt-climate-hackathon
 
 Live Demo URL: usegreentrace.vercel.app (scan items!)
 
-Demo video: https://youtu.be/SVaPdyQLuFk
+Demo video: <https://youtu.be/SVaPdyQLuFk>
 
 ## Inspiration
+
 The inspiration behind Greentrace stems from the urgent need to address climate change and promote sustainable practices in supply chains. By leveraging emerging technologies like Distributed Ledger Technology (DLT) and the Hedera Guardian, Greentrace aims to empower consumers and businesses to make informed choices about the products they purchase and the companies they support. The goal is to create a transparent and auditable system that traces the origins of products back to their sustainable creation practices, thus promoting accountability and incentivizing eco-friendly production methods.
 
 ## What it does
@@ -24,6 +25,7 @@ On the registration side, businesses can assign a barcode a history record detai
 Anyone that uses the Greentrace policy has free access to the Greentrace web app for either uploading barcodes and their origin material or on the consumer side when viewing products out in the market in real time.
 
 Summary:
+
 1. Certifiers can upload information on products adhering to the policy schema to the Greentrace index regarding their sustainable production.
 2. Consumers can scan products for uploaded products in the wild (ex: at stores, businesses, etc.) and be able to view the data directly from their mobile or camera-equipped devices.
 
@@ -32,10 +34,11 @@ Summary:
 Greentrace leverages Hedera's innovative policies and methodologies to establish a robust framework for ensuring data integrity and accountability in sustainable supply chains. By implementing Hedera policies, Greentrace can securely freeze and tamper-seal sustainability records, guaranteeing their immutability and reliability. This approach not only instills trust in the information stored on the platform but also empowers users to make informed decisions about their purchases, thereby driving forward climate accountability and supporting the mission of Auditable, Discoverable, and Liquid sustainability/ESG assets.
 
 <p align='center'>
-<img src='./img/diagram.png' width=600 />
+<img alt="Diagram" src='./img/diagram.png' width=600 />
 </p>
 
 ## Repo structure
+
 <pre>
 `/` (root): Main web project
 `/policy`: Methodology and policy schema for the Greentrace application.
@@ -52,30 +55,32 @@ The web project should now be running on port 3000
 
 The policy is structured as metadata that get either directly filled or autofilled from the consumer application. The policy schema is available <a href="https://github.com/cbonoz/greentrace/blob/main/policy/schema.json" target="_blank">here</a>
 
-
 ## Challenges we ran into
+
 - Integrating the barcode reader functionality seamlessly into the web application.
 - Ensuring the secure and tamper-proof storage of sustainability records using the Hedera Guardian.
 - Designing an intuitive user interface for both the verification and registration sides of the application.
 
-
 ## Accomplishments that we're proud of
+
 - Successfully implementing the barcode scanning feature for product verification.
 - Establishing a secure and auditable system for recording sustainable practices using the Hedera Guardian.
 - Creating a user-friendly web application that promotes transparency and accountability in supply chains.
 
 ## What we learned
+
 - How to integrate third-party libraries and SDKs into web applications effectively.
 - The importance of data security and integrity in sustainable supply chain management.
 - Strategies for designing and developing user-friendly interfaces for complex applications.
 
 ## Potential future work
+
 - Expanding the database of sustainable practices and certifications to provide more comprehensive information to consumers.
 - Integrating additional features such as user reviews and ratings to further enhance transparency and trust in the system.
 - Collaborating with manufacturers and retailers to encourage widespread adoption of Greentrace and promote sustainable consumption habits globally.
 - Integration of additional credential validation for product uploaders.
 
-# Image Gallery
+## Image Gallery
 
 <!-- https://i.ibb.co/F4XTtnv/Screenshot-2024-04-07-at-5-51-55-PM.png -->
 

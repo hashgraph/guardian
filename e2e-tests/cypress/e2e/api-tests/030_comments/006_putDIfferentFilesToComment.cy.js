@@ -1,11 +1,12 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, () => {
+context('Put files as a comment', { tags: ['comments', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const UserUsername = Cypress.env('User');
+    const SRUsername = Cypress.expose('SRUser');
+    const UserUsername = Cypress.expose('User');
 
     let policyId; let documentId; let discussionId;
 
@@ -18,7 +19,7 @@ context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, ()
                 'content-type': 'binary/octet-stream',
                 authorization,
             },
-            timeout: 200000,
+            timeout: TIMEOUTS.backend,
         });
     };
 
@@ -38,7 +39,7 @@ context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, ()
             headers: {
                 authorization,
             },
-            timeout: 200000,
+            timeout: TIMEOUTS.backend,
         });
     };
 
@@ -49,7 +50,7 @@ context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, ()
             body,
             headers: { authorization },
             failOnStatusCode,
-            timeout: 60000
+            timeout: TIMEOUTS.backend
         });
     };
 
@@ -63,7 +64,7 @@ context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, ()
             },
             headers: { authorization },
             failOnStatusCode,
-            timeout: 60000
+            timeout: TIMEOUTS.backend
         });
     };
 
@@ -75,12 +76,19 @@ context('Put files as a comment', { tags: ['comments', 'firstPool', 'all'] }, ()
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
-                response.body.forEach(element => {
-                    if (element.name == 'iRec_3') {policyId = element.id}
-                })
+                //The iRec 3 flow imports its policy from a fixture, and the import suffixes the
+                //name of every copy after the first, so the published copies are matched on the
+                //common prefix and the most recent one is taken
+                const policy = response.body
+                    .filter((element) => String(element.name).startsWith('iRec_3')
+                        && element.status === 'PUBLISH')
+                    .sort((a, b) => String(b.createDate).localeCompare(String(a.createDate)))
+                    .at(0);
+                expect(policy, 'a published iRec_3 policy').to.not.be.undefined;
+                policyId = policy.id;
                 cy.getBlockByTag(authorization, policyId, 'registrants_grid').then((response) => {
                     documentId = response.body.data.at(0).id;
                     createDiscussion({ authorization, policyId, documentId }).then((response) => {

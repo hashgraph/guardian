@@ -121,9 +121,8 @@ export class TransformationButtonBlockComponent implements OnInit {
                 this.commonVisible = true;
                 this.loading = false;
                 if (data) {
-                    const token = localStorage.getItem('accessToken') as string;
                     this.policyEngineService
-                        .sendData(data.url, data.data, token).subscribe((data) => {
+                        .sendData(data.url, data.data).subscribe((data) => {
                             this.toastService.success(`The data was sent to ${data.url}`, '');
                         }, (error) => {
                             console.log(error);

@@ -1,7 +1,7 @@
-import { BaseEntity } from '../models/index.js';
+import { BaseEntity } from '../models/base-entity.js';
 import { GenerateUUIDv4, IPolicySchemaTemplateBinding, LocationType, PolicyAvailability, PolicyCategoryExport, PolicyEditableFieldDTO, PolicyStatus } from '@guardian/interfaces';
 import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property, Unique } from '@mikro-orm/core';
-import { DataBaseHelper } from '../helpers/index.js';
+import { DataBaseHelper } from '../helpers/db-helper.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 
 /**
@@ -238,10 +238,10 @@ export class Policy extends BaseEntity {
     tools?: any;
 
     /**
-     * Server-managed schema template binding.
+     * Server-managed schema template bindings, one per applied template.
      */
     @Property({ nullable: true, type: 'unknown' })
-    schemaTemplate?: IPolicySchemaTemplateBinding;
+    schemaTemplates?: IPolicySchemaTemplateBinding[];
 
     /**
      * Discontinued date

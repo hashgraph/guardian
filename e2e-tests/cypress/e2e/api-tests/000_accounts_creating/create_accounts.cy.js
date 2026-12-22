@@ -1,14 +1,14 @@
 import { METHOD } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all', 'ui'] }, () => {
+context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'api-all', 'all', 'all-no-mgs', 'ui'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const SR2Username = Cypress.env('SR2User');
-    const Installer = Cypress.env('Installer');
-    const userUsername = Cypress.env('User');
-    const password = Cypress.env('Password');
+    const SRUsername = Cypress.expose('SRUser');
+    const SR2Username = Cypress.expose('SR2User');
+    const Installer = Cypress.expose('Installer');
+    const userUsername = Cypress.expose('User');
 
     let SRDid;
 
@@ -20,18 +20,17 @@ context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all
             { username: userUsername, role: 'USER' },
         ];
 
-        const registerUser = (username, role) => {
-            return cy.request({
+        const registerUser = (username, role) =>
+            cy.env(['Password']).then(({ Password }) => cy.request({
                 method: METHOD.POST,
                 url: `${API.ApiServer}${API.AccountRegister}`,
                 body: {
                     username,
-                    password,
-                    password_confirmation: password,
+                    password: Password,
+                    password_confirmation: Password,
                     role,
                 }
-            });
-        };
+            }));
 
         cy.request({
             method: METHOD.GET,
@@ -68,7 +67,7 @@ context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all
                     method: METHOD.GET,
                     url: API.ApiServer + API.RandomKey,
                     headers: { authorization },
-                    timeout: 600000
+                    timeout: TIMEOUTS.ui
                 }).then((response) => {
                     let hederaAccountId = response.body.id
                     let hederaAccountKey = response.body.key
@@ -99,7 +98,7 @@ context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all
                                 '@context': [],
                             },
                         },
-                        timeout: 400000,
+                        timeout: TIMEOUTS.backend,
                     }).then(() => {
                         cy.task('log', `hedera credentials created for ${username}. hederaAccountId: ${hederaAccountId}`);
                         cy.task('log', 'Remember to transfer hbar funds to this account for running tests.');
@@ -138,14 +137,14 @@ context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all
                         }
                     }).then((response) => {
                         response.body.forEach(element => {
-                            if (element.username == SRUsername)
+                            if (element.username === SRUsername)
                                 {SRDid = element.did;}
                         })
                         cy.request({
                             method: METHOD.GET,
                             url: API.ApiServer + API.RandomKey,
                             headers: { authorization },
-                            timeout: 600000
+                            timeout: TIMEOUTS.backend
                         }).then((response) => {
                             let hederaAccountId = response.body.id
                             let hederaAccountKey = response.body.key
@@ -160,7 +159,7 @@ context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'all
                                     hederaAccountKey,
                                     parent: SRDid
                                 },
-                                timeout: 400000,
+                                timeout: TIMEOUTS.longOperation,
                             }).then(() => {
                                 cy.task('log', `hedera credentials created for ${userUsername}. hederaAccountId: ${hederaAccountId}`);
                             });

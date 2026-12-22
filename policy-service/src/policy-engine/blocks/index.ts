@@ -51,6 +51,8 @@ export { ToolBlock } from './tool.js';
 export { ExtractDataBlock } from './extract-data-block.js';
 export { ButtonBlockAddon } from './button-block-addon.js';
 export { DropdownBlockAddon } from './dropdown-block-addon.js';
+export { ExternalTableBlock } from './external-table-block.js';
+export { ExternalLookupAddon } from './external-lookup-addon.js';
 export { RequestVcDocumentBlockAddon } from './request-vc-document-block-addon.js';
 export { DataTransformationAddon } from './data-transformation-addon.js';
 export { HttpRequestUIAddon } from './http-request-ui-addon.js';

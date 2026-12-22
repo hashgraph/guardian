@@ -1,7 +1,7 @@
 import { GenerateUUIDv4, IListenerOptions, ListenerEvents } from '@guardian/interfaces';
 import { NatsConnection, Subscription } from 'nats';
 import { Singleton } from '../decorators/singleton.js';
-import { NatsService } from '../mq/index.js';
+import { NatsService } from '../mq/nats-service.js';
 
 export interface ITopicMessage {
     sequenceNumber: number;
@@ -35,6 +35,7 @@ export class TopicListener {
 
     private _name: string;
     private _startNumber: number | null;
+    private _latencySensitive: boolean;
     private _listenerId: string | null;
     private _subscription: Subscription;
 
@@ -45,6 +46,7 @@ export class TopicListener {
         this.topicId = topicId;
 
         this._startNumber = null;
+        this._latencySensitive = false;
         this._observable = null;
         this._listenerId = null;
     }
@@ -53,6 +55,14 @@ export class TopicListener {
         if (name && typeof name === 'string') {
             this._name = name;
         }
+        return this;
+    }
+
+    /**
+     * Poll this topic on a short idle cap. For topics where someone waits for the answer.
+     */
+    public setLatencySensitive(value: boolean = true): TopicListener {
+        this._latencySensitive = !!value;
         return this;
     }
 
@@ -103,8 +113,13 @@ export class TopicListener {
 
             const index = message.sequenceNumber;
             if (index > this._startNumber) {
-                this._startNumber = index;
-                await this._observable(message);
+                try {
+                    await this._observable(message);
+                    this._startNumber = index;
+                } catch (error) {
+                    // The message is confirmed below and dropped by the service: it is not retried.
+                    await this.sendError(error);
+                }
             }
 
             await TopicListener.channel.publish(`${ListenerEvents.CONFIRM_LISTENER_MESSAGE}.${this._listenerId}`, index);
@@ -133,7 +148,13 @@ export class TopicListener {
             if (this._name) {
                 options.name = this._name;
             }
-            if (this._startNumber) {
+            if (this._latencySensitive) {
+                options.latencySensitive = true;
+            }
+            // typeof, not truthiness, so a start position of 0 is still sent. A listener
+            // with no start position (null) sends none and resumes from the service's
+            // persisted index.
+            if (typeof this._startNumber === 'number') {
                 options.index = this._startNumber;
             }
             const result = await TopicListener.channel

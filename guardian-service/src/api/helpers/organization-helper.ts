@@ -8,27 +8,24 @@ import {
     TopicType,
     WorkerTaskType,
 } from '@guardian/interfaces';
-import {
-    DatabaseServer,
-    DidDocument as DidDocumentCollection,
-    DIDMessage,
-    INotificationStep,
-    KeyType,
-    MessageAction,
-    MessageServer,
-    OrganizationMessage,
-    PinoLogger,
-    RegistrationMessage,
-    Topic,
-    TopicConfig,
-    TopicHelper,
-    Users,
-    VcHelper,
-    Wallet,
-    Workers,
-} from '@guardian/common';
-import { AccountId, PrivateKey } from '@hiero-ledger/sdk';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { DidDocument as DidDocumentCollection } from '@guardian/common/entity/did-document';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { KeyType, Wallet } from '@guardian/common/helpers/wallet';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Topic } from '@guardian/common/entity/topic';
+import { Users } from '@guardian/common/helpers/users';
+import { Workers } from '@guardian/common/helpers/workers';
+import { DIDMessage } from '@guardian/hedera/message/did-message';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { OrganizationMessage } from '@guardian/hedera/message/organization-message';
+import { RegistrationMessage } from '@guardian/hedera/message/registration-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { VcHelper } from '@guardian/hedera/vc-helper';
 import { getGlobalTopic } from './profile-helper.js';
+import { validateHederaAccountKey } from './hedera-key-validator.js';
 
 /**
  * Lightweight shape used by guardian-service to round-trip Organization records over NATS.
@@ -205,25 +202,13 @@ export async function publishOrganization({
     // ------------------------
     notifier.startStep(STEP_RESOLVE_ACCOUNT);
     try {
-        const workers = new Workers();
-        AccountId.fromString(payload.hederaAccountId);
-        PrivateKey.fromString(payload.hederaAccountKey);
-        await workers.addNonRetryableTask({
-            type: WorkerTaskType.GET_USER_BALANCE,
-            data: {
-                hederaAccountId: payload.hederaAccountId,
-                hederaAccountKey: payload.hederaAccountKey
-            }
-        }, {
-            priority: 20,
-            attempts: 0,
-            registerCallback: true,
-            interception: owner.id,
-            userId: owner.id
+        await validateHederaAccountKey(payload.hederaAccountId, payload.hederaAccountKey, {
+            userId: owner.id,
+            interception: owner.id
         });
     } catch (error) {
         logger.error(error, ['GUARDIAN_SERVICE'], logId);
-        throw new Error('Invalid Hedera account or key.');
+        throw error;
     }
     notifier.completeStep(STEP_RESOLVE_ACCOUNT);
     // ------------------------

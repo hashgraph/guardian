@@ -2,9 +2,11 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { seededMessageId } from '../../../support/CustomHelpers/ipfsSeeding';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Analytics', { tags: ['analytics', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Analytics', { tags: ['analytics', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
 
     const URLS = {
         tools: `${API.ApiServer}${API.Tools}`,
@@ -25,7 +27,7 @@ context('Analytics', { tags: ['analytics', 'thirdPool', 'all'] }, () => {
         toolIds,
     });
 
-    const importToolWithAuth = (authorization, messageId, timeout = 180000) =>
+    const importToolWithAuth = (authorization, messageId, timeout = TIMEOUTS.longOperation) =>
         cy.request({
             method: METHOD.POST,
             url: URLS.toolsImportMsg,
@@ -95,10 +97,13 @@ context('Analytics', { tags: ['analytics', 'thirdPool', 'all'] }, () => {
 
     before(() => {
         Authorization.getAccessToken(SRUsername).then((authorization) => {
-            resolveToolId(authorization, Cypress.env('tool_for_compare1'), 1800000).then((id1) => {
-                toolId1 = id1;
-
-                resolveToolId(authorization, Cypress.env('tool_for_compare2')).then((id2) => {
+            seededMessageId('tool_for_compare1').then((messageId1) => {
+                resolveToolId(authorization, messageId1, 1800000).then((id1) => {
+                    toolId1 = id1;
+                });
+            });
+            seededMessageId('tool_for_compare2').then((messageId2) => {
+                resolveToolId(authorization, messageId2).then((id2) => {
                     toolId2 = id2;
                 });
             });

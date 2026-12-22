@@ -4,11 +4,12 @@ import API from '../../../support/ApiUrls';
 import * as Checks from '../../../support/checkingMethods';
 import * as Authorization from '../../../support/authorization';
 import * as IpfsSeeding from '../../../support/CustomHelpers/ipfsSeeding';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Policies', { tags: ['policies', 'secondPool', 'all'] }, () => {
+context('Policies', { tags: ['policies', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const UserUsername = Cypress.env('User');
+    const SRUsername = Cypress.expose('SRUser');
+    const UserUsername = Cypress.expose('User');
 
     const policyFixture = 'test_Field_Validation.policy';
     const policiesBase = `${API.ApiServer}${API.Policies}`;
@@ -64,7 +65,7 @@ context('Policies', { tags: ['policies', 'secondPool', 'all'] }, () => {
             Authorization.getAccessToken(SRUsername).then((authorization) => {
                 requestWithAuth(METHOD.PUT, publishUrl(policyId), authorization, {
                     body: { policyVersion: '1.2.5' },
-                    timeout: 18000000,
+                    timeout: TIMEOUTS.longOperation,
                 }).then((response) => {
                     expect(response.status).to.eq(STATUS_CODE.OK);
                 });

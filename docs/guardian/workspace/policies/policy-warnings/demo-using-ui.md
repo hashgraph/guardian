@@ -134,6 +134,11 @@ Validation logic inspects:
 
 These connect automatically to the next sibling block in sequence.
 
+#### External data sources
+
+* `External connection "<name>" does not exist on this instance. Data sources that use it will not return records until it is added.` It is a warning, so the policy can still be published. Add the connection on the instance or bind another one on import. See [External Connections](../../../platform/external-connections/README.md).
+* The [externalTableBlock](../policy-creation/introduction/external-table-block.md) and the [externalLookupAddon](../policy-creation/introduction/external-lookup-addon.md) report "Data source is not selected". The lookup addon also reports "Source name is empty" and "Record name is empty", and "The External lookup addon belongs under a Request block". See [Data Source Reference](../external-data-sources/data-source-reference.md) for the other validation messages.
+
 ## 2. Demo Video
 
 [Youtube](https://youtu.be/VYKE2NAbfmI?si=9RwWglglvlWrfLbL\&t=191)

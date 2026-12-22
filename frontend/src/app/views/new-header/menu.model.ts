@@ -111,6 +111,10 @@ const NAVBAR_MENU_STANDARD_REGISTRY: NavbarMenuItem[] = [
                 routerLink: '/branding'
             },
             {
+                title: 'External Connections',
+                routerLink: '/external-connections'
+            },
+            {
                 title: 'Settings',
                 routerLink: '/admin/settings'
             },
@@ -145,7 +149,11 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
         user.POLICIES_POLICY_READ ||
         user.POLICIES_POLICY_EXECUTE ||
         user.POLICIES_POLICY_MANAGE ||
-        user.TOOLS_TOOL_READ
+        user.TOOLS_TOOL_READ ||
+        // without this a template-only role opens no Manage section at all, so gating
+        // the item below on TEMPLATES_TEMPLATE_READ would hide it from the very users
+        // who can use it
+        user.TEMPLATES_TEMPLATE_READ
     ) {
         const childItems: any = [];
         const canReadPolicies = user.POLICIES_POLICY_READ ||
@@ -189,10 +197,8 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
                 routerLink: '/schema-rules'
             });
         }
-        if (
-            user.SCHEMAS_SCHEMA_READ ||
-            user.SCHEMAS_SYSTEM_SCHEMA_READ
-        ) {
+        // gated on the permission the ROUTE requires, not on schema-read
+        if (user.TEMPLATES_TEMPLATE_READ) {
             childItems.push({
                 title: 'Schema Templates',
                 routerLink: '/schema-templates'
@@ -304,6 +310,7 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
         user.PERMISSIONS_ROLE_UPDATE ||
         user.PERMISSIONS_ROLE_DELETE ||
         user.SETTINGS_SETTINGS_READ ||
+        user.SETTINGS_CONNECTIONS_READ ||
         user.POLICIES_EXTERNAL_POLICY_READ ||
         user.LOG_LOG_READ
     ) {
@@ -351,6 +358,12 @@ function customMenu(user: UserPermissions): NavbarMenuItem[] {
             childItems.push({
                 title: 'Application Branding',
                 routerLink: '/branding'
+            });
+        }
+        if (user.SETTINGS_CONNECTIONS_READ) {
+            childItems.push({
+                title: 'External Connections',
+                routerLink: '/external-connections'
             });
         }
         if (user.SETTINGS_SETTINGS_READ) {

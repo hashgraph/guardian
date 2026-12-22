@@ -40,6 +40,7 @@ import { UserContractConfigComponent } from './modules/contract-engine/configs/u
 import { AnnotationBlockComponent } from './modules/project-comparison/component/annotation-block/annotation-block.component';
 import { ProjectsComparisonTableComponent } from './modules/project-comparison/component/projects-comparison-table/projects-comparison-table.component';
 import { RolesViewComponent } from './views/roles/roles-view.component';
+import { ExternalConnectionsComponent } from './views/external-connections/external-connections.component';
 import { UsersManagementComponent } from './views/user-management/user-management.component';
 import { UsersManagementDetailComponent } from './views/user-management-detail/user-management-detail.component';
 import { WorkerTasksComponent } from './views/worker-tasks/worker-tasks.component';
@@ -62,7 +63,8 @@ import { ExternalPolicyComponent } from './modules/policy-engine/external-polici
 import { PolicyRequestsComponent } from './modules/policy-engine/requests/requests.component';
 import { PolicyRepositoryComponent } from './modules/policy-engine/policy-repository/policy-repository.component';
 import { RelayerAccountsComponent } from './views/relayer-accounts/relayer-accounts.component';
-import { SchemasConfigurationComponent } from './views/schemas-configuration/schemas-configuration.component';
+import { SchemasConfigurationShellComponent } from './views/schemas-configuration/schemas-configuration-shell.component';
+import { schemasConfigurationLeaveGuard } from './views/schemas-configuration/schemas-configuration.guard';
 import { SchemaTemplatesComponent } from './views/schema-templates/schema-templates.component';
 
 @Injectable({
@@ -237,8 +239,9 @@ const routes: Routes = [
     },
     {
         path: 'schema-configuration',
-        component: SchemasConfigurationComponent,
+        component: SchemasConfigurationShellComponent,
         canActivate: [PermissionsGuard],
+        canDeactivate: [schemasConfigurationLeaveGuard],
         data: {
             roles: [
                 UserRole.STANDARD_REGISTRY,
@@ -251,8 +254,24 @@ const routes: Routes = [
     },
     {
         path: 'schema-template-configuration',
-        component: SchemasConfigurationComponent,
+        component: SchemasConfigurationShellComponent,
         canActivate: [PermissionsGuard],
+        canDeactivate: [schemasConfigurationLeaveGuard],
+        data: {
+            roles: [
+                UserRole.STANDARD_REGISTRY,
+                UserRole.USER
+            ],
+            permissions: [
+                Permissions.TEMPLATES_TEMPLATE_READ
+            ]
+        }
+    },
+    {
+        path: 'schema-template-preview',
+        component: SchemasConfigurationShellComponent,
+        canActivate: [PermissionsGuard],
+        canDeactivate: [schemasConfigurationLeaveGuard],
         data: {
             roles: [
                 UserRole.STANDARD_REGISTRY,
@@ -550,6 +569,20 @@ const routes: Routes = [
                 Permissions.PERMISSIONS_ROLE_CREATE,
                 Permissions.PERMISSIONS_ROLE_UPDATE,
                 Permissions.PERMISSIONS_ROLE_DELETE,
+            ]
+        }
+    },
+    {
+        path: 'external-connections',
+        component: ExternalConnectionsComponent,
+        canActivate: [PermissionsGuard],
+        data: {
+            roles: [
+                UserRole.STANDARD_REGISTRY,
+                UserRole.USER
+            ],
+            permissions: [
+                Permissions.SETTINGS_CONNECTIONS_READ
             ]
         }
     },

@@ -1,4 +1,12 @@
-import { DatabaseServer, DidDocument, HederaBBSMethod, HederaDidDocument, HederaEd25519Method, IAuthUser, KeyType, PolicyRoles, Users, Wallet } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { DidDocument } from '@guardian/common/entity/did-document';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { KeyType, Wallet } from '@guardian/common/helpers/wallet';
+import { PolicyRoles } from '@guardian/common/entity/policy-roles';
+import { Users } from '@guardian/common/helpers/users';
+import { HederaBBSMethod } from '@guardian/hedera/vcjs/did/components/hedera-bbs-method';
+import { HederaDidDocument } from '@guardian/hedera/vcjs/did/hedera-did-document';
+import { HederaEd25519Method } from '@guardian/hedera/vcjs/did/components/hedera-ed25519-method';
 import { ISignOptions, LocationType, OrgRolePermission, Permissions, PolicyRole, PolicyStatus, SignType } from '@guardian/interfaces';
 import { AnyBlockType, IPolicyDocument, IPolicyInstance } from './policy-engine.interface.js';
 
@@ -83,6 +91,14 @@ export class PolicyUser {
      */
     public readonly policyOwner: string | null;
     /**
+     * The DID of the Standard Registry this user belongs to, derived the same way
+     * EntityOwner derives `owner` (user.parent for a USER, user.did for an SR).
+     *
+     * Null for a virtual (dry-run) user or one built from a bare DID, where the
+     * parent is unknown - callers must not read that as "no owner".
+     */
+    public readonly parent: string | null;
+    /**
      * Policy status
      */
     public readonly policyStatus: PolicyStatus | null;
@@ -131,6 +147,7 @@ export class PolicyUser {
             this.location = LocationType.LOCAL;
             this._userId = null;
             this._hederaAccountId = null;
+            this.parent = null;
         } else {
             this.did = arg.did;
             this.username = arg.username;
@@ -138,6 +155,7 @@ export class PolicyUser {
             this.location = arg.location || LocationType.LOCAL;
             this._userId = arg.id;
             this._hederaAccountId = arg.hederaAccountId;
+            this.parent = arg.parent || null;
         }
         this.role = null;
         this.group = null;

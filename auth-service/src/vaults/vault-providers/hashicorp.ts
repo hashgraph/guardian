@@ -75,7 +75,6 @@ export class Hashicorp implements IVault{
             if (!initialized) {
                 const {keys, root_token} = await this.vault.init({secret_shares: 1, secret_threshold: 1});
                 this.vault.token = root_token;
-                console.info('Root Token', root_token);
                 await this.vault.unseal({secret_shares: 1, key: keys[0]});
             }
 

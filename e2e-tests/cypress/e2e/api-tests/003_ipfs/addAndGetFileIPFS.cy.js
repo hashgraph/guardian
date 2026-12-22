@@ -4,10 +4,11 @@ import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 import * as Checks from '../../../support/checkingMethods';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('IPFS', { tags: ['ipfs', 'secondPool', 'all'] }, () => {
+context('IPFS', { tags: ['ipfs', 'secondPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
+    const SRUsername = Cypress.expose('SRUser');
     const ipfsFileUrl = `${API.ApiServer}${API.IPFSFile}`;
 
     let cid;
@@ -24,7 +25,7 @@ context('IPFS', { tags: ['ipfs', 'secondPool', 'all'] }, () => {
                 'content-type': 'binary/octet-stream',
                 authorization,
             },
-            timeout: 200000,
+            timeout: TIMEOUTS.backend,
         });
 
     const addFileWithoutAuth = (headers = {}) =>

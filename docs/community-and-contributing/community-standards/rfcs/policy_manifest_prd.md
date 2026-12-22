@@ -200,14 +200,14 @@ Methodology Library/
     Verified Carbon Standard (VCS)/
       VM0007/
         policy.yml          ← manifest (this PRD)
-        readme.md           ← existing prose docs (unchanged)
+        README.md           ← existing prose docs (unchanged)
         Policies/
           Verra VM0007 (3.0.0 - groups).policy
   Gold Standard/
     Metered Energy Cooking/
       MECD v2.0/
         policy.yml
-        readme.md
+        README.md
         MECD-v2.0.policy
 ```
 
@@ -596,7 +596,7 @@ Nanosecond-precision Hedera consensus timestamp as returned by Guardian's publis
 Verra/Verified Carbon Standard (VCS)/VM0007/
   policy.yml           ← hedera_timestamp: "1707207286.119377003"  (author-maintained)
   publications.json    ← full 4-entry history across 3 versions    (script-maintained)
-  readme.md
+  README.md
   Policies/
     Verra VM0007 (3.0.0 - groups).policy
 ```

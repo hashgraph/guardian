@@ -20,43 +20,36 @@ import {
     IgnoreRule,
     ModuleStatus
 } from '@guardian/interfaces';
-import {
-    Artifact,
-    DatabaseServer,
-    findAllEntities,
-    FormulaImportExport,
-    getArtifactType,
-    INotificationStep,
-    IPFS,
-    IPolicyComponents,
-    MessageAction,
-    MessageServer,
-    MessageType,
-    MockEntityType,
-    MockHelper,
-    MultiPolicy,
-    NatsService,
-    NewNotifier,
-    NotificationHelper, PinoLogger,
-    Policy,
-    PolicyImportExport,
-    PolicyMessage,
-    replaceAllEntities,
-    replaceAllVariables,
-    replaceArtifactProperties,
-    Schema as SchemaCollection,
-    SchemaFields,
-    SchemaMessage,
-    Singleton,
-    SynchronizationMessage,
-    Token,
-    TokenMessage,
-    Topic,
-    TopicConfig,
-    TopicHelper,
-    Users,
-    VcHelper
-} from '@guardian/common';
+import { Artifact } from '@guardian/common/entity/artifact';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { findAllEntities, getArtifactType, replaceAllEntities, replaceAllVariables, replaceArtifactProperties, SchemaFields } from '@guardian/common/helpers/utils';
+import { FormulaImportExport } from '@guardian/common/import-export/formula';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { IPFS } from '@guardian/common/helpers/ipfs';
+import { IPolicyComponents, PolicyImportExport } from '@guardian/common/import-export/policy';
+import { MockEntityType } from '@guardian/common/helpers/mock-types';
+import { MultiPolicy } from '@guardian/common/entity/multi-policy';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { NotificationHelper } from '@guardian/common/notification/notification-helper';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { Token } from '@guardian/common/entity/token';
+import { Topic } from '@guardian/common/entity/topic';
+import { Users } from '@guardian/common/helpers/users';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { MockHelper } from '@guardian/hedera/mock-service';
+import { PolicyMessage } from '@guardian/hedera/message/policy-message';
+import { SchemaMessage } from '@guardian/hedera/message/schema-message';
+import { SynchronizationMessage } from '@guardian/hedera/message/synchronization-message';
+import { TokenMessage } from '@guardian/hedera/message/token-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
+import { VcHelper } from '@guardian/hedera/vc-helper';
 import {
     deleteDemoSchema,
     deleteSchema,
@@ -70,6 +63,7 @@ import {
     publishSystemSchemasPackage
 } from '../helpers/import-helpers/index.js';
 import { PolicyConverterUtils } from '../helpers/import-helpers/policy/policy-converter-utils.js';
+import { validateSchemaFieldKeys } from '../helpers/import-helpers/schema/schema-field-key-validator.js';
 import { ISerializedErrors } from './policy-validation-results-container.js';
 import { PolicyServiceChannelsContainer } from '../helpers/policy-service-channels-container.js';
 import { createHederaToken } from '../api/token.service.js';
@@ -79,6 +73,7 @@ import { AISuggestionsService } from '../helpers/ai-suggestions.js';
 import { publishFormula } from '../api/helpers/formulas-helpers.js';
 import { FilterObject } from '@mikro-orm/core';
 import { PolicyDataMigrator } from './helpers/policy-data-migrator.js';
+import { removePolicySchemaTemplateSnapshot } from '../api/schema-template.service.js';
 
 /**
  * Result of publishing
@@ -105,27 +100,34 @@ export enum PolicyAccessCode {
 }
 
 export async function validatePolicySchemaTemplateBeforePublish(model: Policy): Promise<void> {
-    const binding = model.schemaTemplate;
-    const hasTemplateBinding = !!(
-        binding?.templateId ||
-        binding?.snapshotId ||
-        Object.keys(binding?.schemaMap || {}).length
-    );
-    if (!hasTemplateBinding) {
-        return;
-    }
-    if (!binding?.templateId) {
-        throw new Error(
-            'Policy cannot be published while it uses a schema template snapshot without a linked template. ' +
-            'Select a published schema template or detach it from the policy.'
+    const bindings = model.schemaTemplates || [];
+    const errors: string[] = [];
+    for (const binding of bindings) {
+        const hasTemplateBinding = !!(
+            binding?.templateId ||
+            binding?.snapshotId ||
+            Object.keys(binding?.schemaMap || {}).length
         );
+        if (!hasTemplateBinding) {
+            continue;
+        }
+        if (!binding?.templateId) {
+            errors.push(
+                'Policy cannot be published while it uses a schema template snapshot without a linked template. ' +
+                'Select a published schema template or detach it from the policy.'
+            );
+            continue;
+        }
+        const template = await DatabaseServer.getSchemaTemplateById(binding.templateId);
+        if (!template || template.status !== ModuleStatus.PUBLISHED) {
+            errors.push(
+                `Policy cannot be published while it uses a draft schema template ("${binding.templateName || binding.templateId}"). ` +
+                'Publish the schema template first or detach it from the policy.'
+            );
+        }
     }
-    const template = await DatabaseServer.getSchemaTemplateById(binding.templateId);
-    if (!template || template.status !== ModuleStatus.PUBLISHED) {
-        throw new Error(
-            'Policy cannot be published while it uses a draft schema template. ' +
-            'Publish the schema template first or detach it from the policy.'
-        );
+    if (errors.length) {
+        throw new Error(errors.join(' '));
     }
 }
 
@@ -197,6 +199,8 @@ export function resolveDraftTokensToDelete(
  */
 @Singleton
 export class PolicyEngine extends NatsService {
+    private readonly pendingDiscontinuedStarts = new Map<string, Promise<boolean>>();
+
     constructor(private readonly logger: PinoLogger) {
         super();
     }
@@ -237,6 +241,18 @@ export class PolicyEngine extends NatsService {
     private readonly policyReadyCallbacks: Map<string, (data: any, error?: any) => void> = new Map();
 
     /**
+     * Starts currently in flight, keyed by policy id
+     * @private
+     */
+    private readonly inFlightStarts: Map<string, Promise<any>> = new Map();
+
+    /**
+     * Ceiling on one start attempt, after which the entry is released so a later
+     * caller can retry rather than await a promise that will never settle.
+     */
+    private static readonly START_TIMEOUT_MS = 15 * 60 * 1000;
+
+    /**
      * Policy initialization errors container
      * @private
      */
@@ -260,7 +276,6 @@ export class PolicyEngine extends NatsService {
                 $in: [
                     PolicyStatus.PUBLISH,
                     PolicyStatus.DRY_RUN,
-                    PolicyStatus.DISCONTINUED,
                     PolicyStatus.DEMO,
                     PolicyStatus.VIEW,
                 ]
@@ -273,6 +288,98 @@ export class PolicyEngine extends NatsService {
                 await this.logger.error(error, ['GUARDIAN_SERVICE'], policy.ownerId);
             }
         }));
+
+        new GuardiansService().setPolicyHooks({
+            ensureRunning: (policyId) => this.ensureDiscontinuedRunning(policyId)
+        });
+
+        // Discontinued policies are started on demand (see ensureDiscontinuedRunning) and
+        // stop themselves when idle. Processes left over from before this was introduced
+        // do not, so they are stopped here. This runs on every boot, so a restart of
+        // guardian-service also stops discontinued policies that are in use: the next
+        // request starts them again.
+        void this.stopRunningDiscontinued();
+    }
+
+    /**
+     * Stop discontinued policies whose process is still alive
+     * @private
+     */
+    private async stopRunningDiscontinued(): Promise<void> {
+        try {
+            const policies = await DatabaseServer.getPolicies(
+                { status: PolicyStatus.DISCONTINUED },
+                { fields: ['id', 'ownerId'] }
+            );
+            await Promise.all(policies.map((policy) =>
+                this.stopDiscontinued(policy.id.toString(), policy.ownerId)
+            ));
+        } catch (error) {
+            await this.logger.error(error, ['GUARDIAN_SERVICE'], null);
+        }
+    }
+
+    /**
+     * Set `isRunning` on discontinued policies, so the UI can tell a stopped one
+     * (it starts on demand and may take a while) from a running one
+     * @param policies
+     */
+    public async setRunningState(policies: any[]): Promise<void> {
+        const guardians = new GuardiansService();
+        await Promise.all(policies.map(async (policy) => {
+            if (policy?.status === PolicyStatus.DISCONTINUED) {
+                policy.isRunning = await guardians.checkIfPolicyAlive(policy.id.toString());
+            }
+        }));
+    }
+
+    /**
+     * Stop the process of a discontinued policy. Failures are logged, not thrown:
+     * the status is already saved and the process is only an optimization.
+     * @param policyId
+     * @param policyOwnerId
+     */
+    public async stopDiscontinued(policyId: string, policyOwnerId: string | null): Promise<void> {
+        try {
+            await this.withPolicyRestartLock(policyId, () =>
+                this.destroyModelForMigration(policyId, policyOwnerId)
+            );
+        } catch (error) {
+            await this.logger.error(error, ['GUARDIAN_SERVICE'], policyOwnerId || null);
+        }
+    }
+
+    /**
+     * Start a discontinued policy if it is stopped. The process stops itself when idle.
+     * @param policyId
+     * @returns false if the policy is not discontinued (nothing is started)
+     */
+    public ensureDiscontinuedRunning(policyId: string): Promise<boolean> {
+        // A viewer opens several blocks at once: they all share one start
+        let pending = this.pendingDiscontinuedStarts.get(policyId);
+        if (!pending) {
+            pending = this.startDiscontinued(policyId).finally(() => {
+                this.pendingDiscontinuedStarts.delete(policyId);
+            });
+            this.pendingDiscontinuedStarts.set(policyId, pending);
+        }
+        return pending;
+    }
+
+    private async startDiscontinued(policyId: string): Promise<boolean> {
+        // Checked before taking the lock: most callers here are not discontinued policies
+        const policy = await DatabaseServer.getPolicy(
+            { id: policyId, status: PolicyStatus.DISCONTINUED },
+            { fields: ['id'] } as any
+        );
+        if (!policy) {
+            return false;
+        }
+        return await this.withPolicyRestartLock(policyId, async () => {
+            // startModel returns at once when the process is already alive
+            await this.generateModel(policyId, false);
+            return true;
+        });
     }
 
     /**
@@ -940,6 +1047,8 @@ export class PolicyEngine extends NatsService {
         notifier.completeStep(STEP_DELETE_CREDENTIALS);
 
         notifier.startStep(STEP_DELETE_POLICY);
+        // must run before the policy row goes: snapshotId lives on it
+        await removePolicySchemaTemplateSnapshot(policyToDelete, logger);
         await DatabaseServer.deletePolicy(policyToDelete.id);
         notifier.completeStep(STEP_DELETE_POLICY);
 
@@ -1034,6 +1143,8 @@ export class PolicyEngine extends NatsService {
         notifier.completeStep(STEP_DELETE_CREDENTIALS);
 
         notifier.startStep(STEP_DELETE_POLICY);
+        // must run before the policy row goes: snapshotId lives on it
+        await removePolicySchemaTemplateSnapshot(policyToDelete, logger);
         await DatabaseServer.deletePolicy(policyToDelete.id);
         notifier.completeStep(STEP_DELETE_POLICY);
 
@@ -1146,6 +1257,8 @@ export class PolicyEngine extends NatsService {
         notifier.completeStep(STEP_DELETE_CREDENTIALS);
 
         notifier.startStep(STEP_DELETE_POLICY);
+        // must run before the policy row goes: snapshotId lives on it
+        await removePolicySchemaTemplateSnapshot(policyToDelete, logger);
         await DatabaseServer.deletePolicy(policyToDelete.id);
         notifier.completeStep(STEP_DELETE_POLICY);
 
@@ -1322,6 +1435,7 @@ export class PolicyEngine extends NatsService {
             const schemaStep = notifier.addStep(`${schema.name || '-'}`, 1, true);
             schemaStep.start();
 
+            validateSchemaFieldKeys(schema);
             schema.context = generateSchemaContext(schema);
             SchemaHelper.updateIRI(schema);
             updatedSchemas.push(schema);
@@ -1746,7 +1860,7 @@ export class PolicyEngine extends NatsService {
             const modelToPublish = Object.assign(Object.create(Object.getPrototypeOf(model)), model);
             modelToPublish.config = configToPublish;
 
-            const zip = await PolicyImportExport.generate(modelToPublish, schemaPackageDocuments);
+            const zip = await PolicyImportExport.generate(modelToPublish, new VcHelper(), schemaPackageDocuments);
             const buffer = await zip.generateAsync({
                 type: 'arraybuffer',
                 compression: 'DEFLATE',
@@ -1995,7 +2109,7 @@ export class PolicyEngine extends NatsService {
 
         //Send Message
         notifier.startStep(STEP_PUBLISH_MESSAGE);
-        const zip = await PolicyImportExport.generate(model);
+        const zip = await PolicyImportExport.generate(model, new VcHelper());
         const buffer = await zip.generateAsync({
             type: 'arraybuffer',
             compression: 'DEFLATE',
@@ -2437,8 +2551,19 @@ export class PolicyEngine extends NatsService {
      * @param policyOwnerId
      */
     public async destroyModel(policyId: string, policyOwnerId: string | null): Promise<void> {
+        //a start in flight can no longer complete: the child exits with code 0 and no
+        //ready event follows, so the entry has to go with it
+        this.clearInFlightStart(policyId);
         PolicyServiceChannelsContainer.deletePolicyServiceChannel(policyId);
         new GuardiansService().sendPolicyMessage(PolicyEvents.DELETE_POLICY, policyId, { policyOwnerId });
+    }
+
+    /**
+     * Drop a recorded start attempt, so the next caller starts afresh.
+     * @param policyId
+     */
+    private clearInFlightStart(policyId: string): void {
+        this.inFlightStarts.delete(policyId);
     }
 
     /**
@@ -2446,6 +2571,41 @@ export class PolicyEngine extends NatsService {
      * @param policyId
      */
     public async generateModel(policyId: string, enableMock: boolean): Promise<any> {
+        const inFlight = this.inFlightStarts.get(policyId);
+        if (inFlight) {
+            return inFlight;
+        }
+
+        // Bounded: startModel's confirmed branch waits on POLICY_READY with no timeout,
+        // and that event never arrives if policy-service gives up after
+        // maxRestartAttempts or the policy is destroyed mid-start. An unbounded entry
+        // would make every later caller await a promise that cannot settle, leaving the
+        // policy unstartable for the lifetime of the process.
+        let expiry: any;
+        const bound = new Promise((_resolve, reject) => {
+            expiry = setTimeout(
+                () => reject(new Error(`Policy ${policyId} did not start within ${PolicyEngine.START_TIMEOUT_MS}ms`)),
+                PolicyEngine.START_TIMEOUT_MS
+            );
+        });
+
+        const start = Promise.race([this.startModel(policyId, enableMock), bound])
+            // Released before the caller settles, so a `.then` that starts the policy
+            // again cannot observe a stale entry. `finally` runs too late for that.
+            .then(
+                (result) => { clearTimeout(expiry); this.clearInFlightStart(policyId); return result; },
+                (error) => { clearTimeout(expiry); this.clearInFlightStart(policyId); throw error; }
+            );
+        this.inFlightStarts.set(policyId, start);
+        return start;
+    }
+
+    /**
+     * Start the policy process. Callers go through generateModel, which serialises
+     * concurrent starts of the same policy.
+     * @param policyId
+     */
+    private async startModel(policyId: string, enableMock: boolean): Promise<any> {
         const policy = await DatabaseServer.getPolicyById(policyId);
         if (!policy || (typeof policy !== 'object')) {
             throw new Error('Policy was not exist');
@@ -2486,7 +2646,7 @@ export class PolicyEngine extends NatsService {
             } else {
                 await new Promise(resolve => setTimeout(resolve, 10000));
 
-                return this.generateModel(policyId, enableMock);
+                return this.startModel(policyId, enableMock);
             }
         } else {
             return Promise.resolve();
@@ -2519,6 +2679,7 @@ export class PolicyEngine extends NatsService {
      * @param policyOwnerId
      */
     public async destroyModelForMigration(policyId: string, policyOwnerId: string | null): Promise<void> {
+        this.clearInFlightStart(policyId);
         PolicyServiceChannelsContainer.deletePolicyServiceChannel(policyId);
 
         const guardians = new GuardiansService();

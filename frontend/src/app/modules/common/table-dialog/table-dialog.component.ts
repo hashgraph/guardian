@@ -1,6 +1,9 @@
+import { TableFormulaCellComponent } from './table-formula-cell.component';
+import { ITableFormulaActions } from './table-formula-actions';
+import { TableFormulaHeaderComponent } from './table-formula-header.component';
 import {Component, Input, OnInit} from '@angular/core';
 import {
-    BodyScrollEvent, CellEditingStoppedEvent, ColDef, GridApi, GridReadyEvent,
+    BodyScrollEvent, CellEditingStoppedEvent, ColDef, GridApi, GridReadyEvent, ICellRendererParams,
     ModuleRegistry, AllCommunityModule, themeQuartz
 } from 'ag-grid-community';
 import { DynamicDialogRef, DynamicDialogConfig } from 'primeng/dynamicdialog';
@@ -18,9 +21,12 @@ export class TableDialogComponent implements OnInit {
 
     public readOnly: boolean = false;
 
+    private fixedColumns: boolean = false;
+    private fixedColumnKeys: string[] = [];
+
     private dataColumnDefs: ColDef[] = [];
 
-    get columnDefs(): ColDef[] { return [this.rowNumberCol, ...this.dataColumnDefs]; }
+    public columnDefs: ColDef[] = [];
 
     rowData: any[] = [];
     defaultColDef: ColDef = { editable: true, resizable: true, minWidth: 100 };
@@ -56,20 +62,51 @@ export class TableDialogComponent implements OnInit {
     ) {}
 
     ngOnInit(): void {
-        const data = (this.config?.data ?? {}) as { columnDefs?: ColDef[]; rowData?: any[]; readOnly?: boolean };
+        const data = (this.config?.data ?? {}) as {
+            columnDefs?: ColDef[];
+            rowData?: any[];
+            readOnly?: boolean;
+            fixedColumns?: boolean;
+            formulaActions?: ITableFormulaActions;
+        };
 
         this.readOnly = !!data.readOnly;
 
         if (data.columnDefs?.length) {
-            this.dataColumnDefs = data.columnDefs.map(c => ({ ...c, editable: !this.readOnly }));
+            this.dataColumnDefs = data.columnDefs.map(c => ({
+                ...c,
+                editable: !this.readOnly,
+                ...(data.formulaActions?.cell ? {
+                    cellRendererSelector: (params: ICellRendererParams) => data.formulaActions?.cell?.(String(c.field), params.node.sourceRowIndex)
+                        ? { component: TableFormulaCellComponent, params: { formulaActions: data.formulaActions, columnKey: String(c.field) } }
+                        : undefined
+                } : {}),
+                ...(data.formulaActions?.column(String(c.field)) ? {
+                    headerComponentParams: {
+                        ...c.headerComponentParams,
+                        innerHeaderComponent: TableFormulaHeaderComponent,
+                        innerHeaderComponentParams: { formulaActions: data.formulaActions, columnKey: String(c.field) }
+                    }
+                } : {})
+            }));
         }
         if (data.rowData?.length) {
             this.rowData = data.rowData.map(r => ({ ...r }));
         }
 
-        if (!this.dataColumnDefs.length || !this.rowData.length) {
+        this.fixedColumns = !!data.fixedColumns && this.dataColumnDefs.length > 0;
+
+        if (this.fixedColumns) {
+            this.fixedColumnKeys = this.dataColumnDefs.map(def => String(def.field || ''));
+
+            if (!this.rowData.length && !this.readOnly) {
+                this.rowData = Array.from({ length: this.initRows }, () => this.makeEmptyRow());
+            }
+        } else if (!this.dataColumnDefs.length || (!this.rowData.length && !this.readOnly)) {
             this.initBlank(this.initRows, this.initCols);
         }
+
+        this.columnDefs = [this.rowNumberCol, ...this.dataColumnDefs];
     }
 
     private updateRowNumberWidth(): void {
@@ -95,6 +132,11 @@ export class TableDialogComponent implements OnInit {
             this.api?.sizeColumnsToFit();
             this.updateRowNumberWidth();
         }, 0);
+    }
+
+    onGridSizeChanged(): void {
+        this.api?.sizeColumnsToFit();
+        this.updateRowNumberWidth();
     }
 
     onPasteStart(ev: any): void {
@@ -133,7 +175,7 @@ export class TableDialogComponent implements OnInit {
     onBodyScroll(_ev: BodyScrollEvent): void {
         if (!this.api) { return; }
         const lastIdx = this.api.getLastDisplayedRowIndex() ?? (this.rowData.length - 1);
-        if (lastIdx >= this.rowData.length - this.growThreshold) {
+        if (!this.readOnly && lastIdx >= this.rowData.length - this.growThreshold) {
             this.ensureSize(this.rowData.length + this.rowGrowChunk, this.dataColumnDefs.length);
         }
 
@@ -156,11 +198,12 @@ export class TableDialogComponent implements OnInit {
         let columnsChanged = false;
         let rowsChanged = false;
 
-        if (minCols > this.dataColumnDefs.length) {
+        if (!this.fixedColumns && minCols > this.dataColumnDefs.length) {
             const start = this.dataColumnDefs.length;
             for (let i = start; i < minCols; i++) {
                 this.dataColumnDefs.push(this.makeColDef(i));
             }
+            this.columnDefs = [this.rowNumberCol, ...this.dataColumnDefs];
             this.api?.setGridOption('columnDefs', this.columnDefs);
             columnsChanged = true;
 
@@ -194,7 +237,7 @@ export class TableDialogComponent implements OnInit {
 
     private makeEmptyRow(): any {
         const obj: any = {};
-        for (let i = 0; i < this.dataColumnDefs.length; i++) { obj[this.colKey(i)] = ''; }
+        for (const def of this.dataColumnDefs) { obj[String(def.field || '')] = ''; }
         return obj;
     }
 
@@ -206,7 +249,12 @@ export class TableDialogComponent implements OnInit {
     }
 
     private colKey(i: number): string { return `C${i + 1}`; }
-    private colIndexByKey(key: string): number { return parseInt(key.slice(1), 10) - 1; }
+    private colIndexByKey(key: string): number {
+        if (this.fixedColumns) {
+            return this.fixedColumnKeys.indexOf(key);
+        }
+        return parseInt(key.slice(1), 10) - 1;
+    }
 
     cancel(): void {
         this.ref.close(null);

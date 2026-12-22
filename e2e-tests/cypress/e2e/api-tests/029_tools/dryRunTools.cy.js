@@ -2,9 +2,10 @@ import { randomInt } from '../../../support/random';
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Tools', { tags: ['tools', 'thirdPool', 'all'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Tools', { tags: ['tools', 'thirdPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     let toolId; let policy; let policyId;
     const toolBlockConfigUUID = randomInt(99999).toString();
 
@@ -41,7 +42,7 @@ context('Tools', { tags: ['tools', 'thirdPool', 'all'] }, () => {
                             'content-type': 'binary/octet-stream',
                             authorization,
                         },
-                        timeout: 18000000,
+                        timeout: TIMEOUTS.longOperation,
                     }).then((response) => {
                         expect(response.status).to.eq(STATUS_CODE.SUCCESS);
                         policyId = JSON.parse(new TextDecoder().decode(response.body)).at(0).id;
@@ -137,7 +138,7 @@ context('Tools', { tags: ['tools', 'thirdPool', 'all'] }, () => {
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.OK);
                 response.body.forEach(element => {
-                    if (element.name == 'toolDryRunTest') {
+                    if (element.name === 'toolDryRunTest') {
                         policy.config.children.at(0).children.splice(2, 0,
                             {
                                 'id': toolBlockConfigUUID,
@@ -191,7 +192,7 @@ context('Tools', { tags: ['tools', 'thirdPool', 'all'] }, () => {
                                 headers: {
                                     authorization,
                                 },
-                                timeout: 180000,
+                                timeout: TIMEOUTS.longOperation,
                             }).then((response) => {
                                 expect(response.status).to.eq(STATUS_CODE.OK);
                             });

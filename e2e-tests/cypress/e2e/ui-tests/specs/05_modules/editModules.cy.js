@@ -1,12 +1,7 @@
-import { ModulesPage } from '../../pages/modulesPage';
-const modulesPage = new ModulesPage();
-
-import { HomePage } from '../../pages/homePage';
-const homePage = new HomePage();
 //TBD: w8 for "Back" button
-// context("Workflow Module Editing", { tags: ['ui'] }, () => {
+// context("Workflow Module Editing", { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-//     const SRUsername = Cypress.env('SRUser');
+//     const SRUsername = Cypress.expose('SRUser');
 //     const moduleName = "UIModuleFor";
 //     let newName;
 

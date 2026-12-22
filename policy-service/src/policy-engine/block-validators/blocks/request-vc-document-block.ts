@@ -1,5 +1,6 @@
 import { BlockValidator, IBlockProp } from '../../block-validators/index.js';
 import { CommonBlock } from './common.js';
+import { validatePresetConditions, validateReadonlyPresets } from '../../helpers/preset-check.js';
 
 /**
  * Request VC document block
@@ -24,6 +25,8 @@ export class RequestVcDocumentBlock {
             validator.checkBlockError(
                 validator.validateSchemaVariable('presetSchema', ref.options.presetSchema, false)
             );
+            validateReadonlyPresets(validator, ref.options);
+            validatePresetConditions(validator, ref.options);
         } catch (error) {
             validator.addError(`Unhandled exception ${validator.getErrorMessage(error)}`);
         }

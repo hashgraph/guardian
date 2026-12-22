@@ -207,12 +207,14 @@ Configure the worker-service in ./guardian/worker-service/configs/.env.worker.de
 
 ```
 IPFS_TIMEOUT="720"
-IPFS_PROVIDER="filebase" # 'filebase', 'web3storage' or 'local'
+IPFS_PROVIDER="local" # 'local' (default, own IPFS node) or 'filebase'
 #Single quote IPFS_PUBLIC_GATEWAY
-IPFS_PUBLIC_GATEWAY='https://ipfs.io/ipfs/{cid}'
-IPFS_STORAGE_API_KEY="..."
-IPFS_NODE_ADDRESS="http://ipfs-node:5001"
+IPFS_PUBLIC_GATEWAY='http://localhost:8080/ipfs/{cid}'
+IPFS_STORAGE_API_KEY="..." # only for 'filebase'
+IPFS_NODE_ADDRESS="http://localhost:5001"
 ```
+
+Without Docker, the worker uploads to and reads from an IPFS node that runs on the same machine. To upload to Filebase instead, set `IPFS_PROVIDER="filebase"` and your Filebase bucket token in `IPFS_STORAGE_API_KEY`.
 
 ### 4) To use the docker-compose configuration and overriding specific service
 
