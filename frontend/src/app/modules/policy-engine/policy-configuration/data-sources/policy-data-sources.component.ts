@@ -59,11 +59,12 @@ export class PolicyDataSourcesComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
-        // a user without the permission to read connections gets no status, not an error
+        // a user without the permission to read connections gets no status, not an error.
+        // The list is filled in place: an editor opened before the answer holds this same array.
         this.connectionsService.list().pipe(takeUntil(this.destroy$)).subscribe((list) => {
-            this.connections = list || [];
+            this.connections.splice(0, this.connections.length, ...(list || []));
         }, () => {
-            this.connections = [];
+            this.connections.splice(0, this.connections.length);
         });
     }
 

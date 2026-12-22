@@ -67,6 +67,16 @@ describe('PolicyDataSourcesComponent', () => {
         expect(policy.externalDataSources.map((d: any) => d.name)).toEqual(['Added']);
     });
 
+    it('lists the connections in an editor opened before they are loaded', () => {
+        const { component, dialogs } = create([], []);
+        const answer = new Subject<any[]>();
+        component.connectionsService = { list: () => answer };
+        component.ngOnInit();
+        component.onAdd();
+        answer.next([{ name: 'verra', keySet: true }]);
+        expect(dialogs[0].config.data.connections.map((c: any) => c.name)).toEqual(['verra']);
+    });
+
     it('asks for the policy to be saved after an add, an edit, a delete and an import, but not after Cancel', () => {
         const { component, policy, answer } = create([source('ds1', 'A')]);
         const saved = vi.fn();
