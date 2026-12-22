@@ -2,6 +2,8 @@
 name: "PR Formatting"
 on:
   pull_request_target:
+    branches-ignore:
+      - 'dependabot/**'
     types:
       - assigned
       - unassigned
@@ -28,10 +30,10 @@ permissions:
 jobs:
   title-check:
     name: Title Check
-    runs-on: guardian-linux-medium
+    runs-on: hg-guard-lin-md
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -42,11 +44,11 @@ jobs:
 
   assignee-check:
     name: Assignee Check
-    runs-on: guardian-linux-medium
+    runs-on: hg-guard-lin-md
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 

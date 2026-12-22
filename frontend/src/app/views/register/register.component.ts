@@ -32,8 +32,8 @@ export class RegisterComponent implements OnInit {
     loginForm = new UntypedFormGroup({
         login: new UntypedFormControl(Math.random().toString(36).substring(2, 10), [Validators.required, noWhitespaceValidator()]),
         role: new UntypedFormControl('USER', [Validators.required]),
-        password: new UntypedFormControl('test', [Validators.required, noWhitespaceValidator()]),
-        confirmPassword: new UntypedFormControl('test', [Validators.required, noWhitespaceValidator()]),
+        password: new UntypedFormControl('TestPass1', [Validators.required, noWhitespaceValidator()]),
+        confirmPassword: new UntypedFormControl('TestPass1', [Validators.required, noWhitespaceValidator()]),
     }, { validators: checkPasswords });
 
     private _isRoleSelected$ = new ReplaySubject<boolean>(1);
@@ -65,7 +65,6 @@ export class RegisterComponent implements OnInit {
                     this.auth.setRefreshToken(result.refreshToken);
                     this.auth.updateAccessToken().subscribe((_result) => {
                         this.auth.setAccessToken(_result);
-                        this.auth.setUsername(d.login);
                         this.authState.updateState(true);
                         const home = this.auth.home(result.role);
                         this.router.navigate([home]);

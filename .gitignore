@@ -8,6 +8,8 @@ www-data/
 /test_results/
 /guardian-service/config.json
 tsconfig.tsbuildinfo
+# CYPRESS_CACHE_FOLDER in .github/workflows/e2e-tests.yml
+.cache/
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
@@ -19,7 +21,7 @@ node_modules
 runtime-data/
 
 # OSX related metadata removal and IDE nonsense
-.DS_store
+.DS_Store
 .idea
 
 logs/
@@ -43,11 +45,11 @@ logs/
 # Contracts
 /contractAddresses.json
 
-# SSL certificates
-certs/
-
 # Claude Code
 .claude/
 .claude/settings.local.json
 !.claude/settings.json
 CLAUDE.local.md
+
+# Local only files
+.local

@@ -1,3 +1,5 @@
+@import '../../formulas/formula-type';
+
 .loading {
     background: var(--guardian-background, #fff);
     position: absolute;
@@ -67,6 +69,11 @@
     white-space: pre-line;
 }
 
+.confirmation-text--regular {
+    font-weight: 400;
+    line-height: 22px;
+}
+
 .confirmation-texts {
     font-family: Inter, sans-serif;
     font-size: 16px;
@@ -76,6 +83,22 @@
     margin-top: 25px;
     white-space: pre-line;
     margin-bottom: 48px;
+
+    div {
+        margin-bottom: 8px;
+    }
+}
+
+.confirmation-details {
+    font-family: Inter, sans-serif;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 18px;
+    color: #848FA9;
+    margin-top: 8px;
+    margin-bottom: 48px;
+    white-space: pre-line;
 
     div {
         margin-bottom: 8px;
@@ -123,8 +146,114 @@
             font-size: 14px;
             line-height: 16px;
             letter-spacing: 0%;
-            color: #848FA9;
+            color: var(--guardian-disabled-color);
             padding-top: 4px;
         }
+
+        // Same shape as the child-schema block in the bulk delete dialog, so the two
+        // "here is what will and will not be deleted" surfaces read as one thing.
+        .option-value-details {
+            margin-top: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--guardian-border-color);
+            background: var(--guardian-grey-background);
+            font-family: Inter, sans-serif;
+            font-style: normal;
+
+            .option-value-details-label {
+                margin-bottom: 4px;
+                font-weight: 500;
+                font-size: 14px;
+                line-height: 24px;
+                letter-spacing: 0%;
+                color: var(--guardian-font-color);
+            }
+
+            .option-value-details-list {
+                margin: 0;
+                padding: 0 24px;
+
+                li {
+                    font-weight: 400;
+                    font-size: 14px;
+                    line-height: 24px;
+                    letter-spacing: 0%;
+                    color: var(--guardian-primary-color);
+                }
+            }
+        }
+
+        // Kept-not-deleted is the half a user is most likely to miss, so it is the
+        // half that gets the warning colour.
+        .option-value-details-warning {
+            border-color: var(--guardian-warning-color);
+            background: var(--guardian-warning-background);
+
+            .option-value-details-label,
+            .option-value-details-list li {
+                color: var(--guardian-warning-color);
+            }
+        }
+    }
+
+    // A radio centred against a long list drifts away from the title it belongs to.
+    .option-value-tall {
+        align-items: flex-start;
+
+        .option-value-select {
+            margin-top: 8px;
+        }
+    }
+}
+
+.confirmation-details {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+// Same rendering as the JSON view of the "View document" dialog
+.confirmation-document {
+    word-break: keep-all;
+    white-space: pre;
+    font-family: monospace;
+    cursor: text;
+    width: 100%;
+    max-height: 320px;
+    overflow: auto;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    padding: 10px;
+    box-sizing: border-box;
+    margin-bottom: 24px;
+}
+
+.confirmation-typed-items {
+    margin-top: 16px;
+    margin-bottom: 32px;
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .typed-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: Inter, sans-serif;
+        font-size: 14px;
+        line-height: 18px;
+        min-width: 0;
+    }
+
+    .typed-item-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .f-type-icon {
+        @include formula-type-icon;
     }
 }

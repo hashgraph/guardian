@@ -11,11 +11,22 @@ import {
     SchemaStatus,
     SentinelHubContext
 } from '@guardian/interfaces';
-import { DatabaseServer, INotificationStep, MessageAction, MessageServer, Schema as SchemaCollection, SchemaMessage, SchemaPackageMessage, schemasToContext, TopicConfig, UrlType } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { schemasToContext } from '@guardian/common/helpers/schemas-to-context';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { SchemaMessage } from '@guardian/hedera/message/schema-message';
+import { SchemaPackageMessage } from '@guardian/hedera/message/schema-package-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { UrlType } from '@guardian/hedera/message/url.interface';
 import { checkForCircularDependency } from '../common/load-helper.js';
 import { incrementSchemaVersion, updateSchemaDefs, updateSchemaDocument } from './schema-helper.js';
 import { publishSchemaTags } from '../tag/tag-publish-helper.js';
 import { SchemaImportExportHelper } from './schema-import-helper.js';
+import { validateSchemaDependencies } from './schema-dependency-validator.js';
+import { validateSchemaFieldKeys } from './schema-field-key-validator.js';
 
 function checkSchemaProps(item: SchemaCollection, document: ISchemaDocument) {
     const names = Object.keys(document.properties);
@@ -147,7 +158,7 @@ async function generateSchemaVersion(schema: SchemaCollection): Promise<SchemaCo
     return schema;
 }
 
-async function getPublishedTopics(topicId: string): Promise<string[]> {
+export async function getPublishedTopics(topicId: string): Promise<string[]> {
     const publishedToolsTopics = await DatabaseServer.getTools({
         status: ModuleStatus.PUBLISHED,
     }, {
@@ -173,6 +184,9 @@ export async function publishSchema(
     if (checkForCircularDependency(item)) {
         throw new Error(`There is circular dependency in schema: ${item.iri}`);
     }
+    validateSchemaFieldKeys(item);
+    validateSchemaDependencies(item);
+    SchemaHelper.validateReadOnlyDefaults(item);
 
     item.context = generateSchemaContext(item);
 
@@ -391,6 +405,9 @@ export async function publishSchemasPackage(options: {
         if (checkForCircularDependency(item)) {
             throw new Error(`There is circular dependency in schema: ${item.iri}`);
         }
+        validateSchemaFieldKeys(item);
+        validateSchemaDependencies(item);
+        SchemaHelper.validateReadOnlyDefaults(item);
     }
 
     for (const item of draftSchemas) {
@@ -685,6 +702,8 @@ export async function findAndDryRunSchema(
     if (item.status === SchemaStatus.PUBLISHED) {
         throw new Error('Invalid status');
     }
+
+    validateSchemaFieldKeys(item);
 
     item.context = generateSchemaContext(item);
     SchemaHelper.updateIRI(item);

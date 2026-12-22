@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <style>
+      .head { font-size: 15px; font-weight: bold; fill: #1a202c; }
+      .area { font-size: 14px; font-weight: bold; fill: #1a202c; }
+      .text { font-size: 12.5px; fill: #2d3748; }
+      .mono { font-size: 13px; fill: #2d3748; font-weight: bold; }
+      .note { font-size: 11.5px; fill: #718096; font-style: italic; }
+      .today { fill: #fff5f5; stroke: #c53030; stroke-width: 1.5; }
+      .target { fill: #f0fff4; stroke: #2f855a; stroke-width: 1.5; }
+      .keep { fill: #f7fafc; stroke: #718096; stroke-width: 1.5; }
+      .line { stroke: #4a5568; stroke-width: 1.5; fill: none; }
+      .tl { stroke: #4a5568; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1000" height="560" rx="12" fill="#ffffff"/>
+
+  <text class="head" x="300" y="34" text-anchor="middle">Today (quantum-vulnerable)</text>
+  <text class="head" x="760" y="34" text-anchor="middle">Target (post-quantum)</text>
+
+  <!-- Hedera -->
+  <text class="area" x="20" y="88">Hedera</text>
+  <rect class="today" x="150" y="55" width="300" height="70" rx="8"/>
+  <text class="text" x="300" y="82" text-anchor="middle">Account, token and topic keys</text>
+  <text class="mono" x="300" y="104" text-anchor="middle">Ed25519 · ECDSA secp256k1</text>
+  <line class="line" x1="450" y1="90" x2="548" y2="90" marker-end="url(#arrow)"/>
+  <rect class="target" x="550" y="55" width="420" height="70" rx="8"/>
+  <text class="mono" x="760" y="82" text-anchor="middle">ML-DSA-87 (FIPS 204, category 5)</text>
+  <text class="text" x="760" y="104" text-anchor="middle">opt-in key type; threshold keys allow classical + PQ hybrids</text>
+
+  <!-- VC -->
+  <text class="area" x="20" y="173">VC / VP</text>
+  <text class="area" x="20" y="191">proofs</text>
+  <rect class="today" x="150" y="145" width="300" height="70" rx="8"/>
+  <text class="mono" x="300" y="172" text-anchor="middle">Ed25519Signature2018</text>
+  <text class="text" x="300" y="194" text-anchor="middle">#did-root-key</text>
+  <line class="line" x1="450" y1="180" x2="548" y2="180" marker-end="url(#arrow)"/>
+  <rect class="target" x="550" y="145" width="420" height="70" rx="8"/>
+  <text class="mono" x="760" y="172" text-anchor="middle">DataIntegrityProof · mldsa44-rdfc-2024</text>
+  <text class="text" x="760" y="194" text-anchor="middle">ML-DSA public key as Multikey in the DID document</text>
+
+  <!-- SD -->
+  <text class="area" x="20" y="263">Selective</text>
+  <text class="area" x="20" y="281">disclosure</text>
+  <rect class="today" x="150" y="235" width="300" height="70" rx="8"/>
+  <text class="mono" x="300" y="262" text-anchor="middle">BbsBlsSignature2020</text>
+  <text class="text" x="300" y="284" text-anchor="middle">private fields removed from VPs</text>
+  <line class="line" x1="450" y1="270" x2="548" y2="270" marker-end="url(#arrow)"/>
+  <rect class="target" x="550" y="235" width="420" height="70" rx="8"/>
+  <text class="mono" x="760" y="262" text-anchor="middle">mldsa44-sd-2024 (salted hashes + Merkle tree)</text>
+  <text class="text" x="760" y="284" text-anchor="middle">private fields removed from VPs, as today</text>
+
+  <!-- Unchanged -->
+  <text class="area" x="20" y="353">Already</text>
+  <text class="area" x="20" y="371">fine</text>
+  <rect class="keep" x="150" y="325" width="820" height="70" rx="8"/>
+  <text class="text" x="560" y="352" text-anchor="middle">AES-256-GCM with keys whose public key is never published · SHA-256 for DIDs, CIDs and policy hashes</text>
+  <text class="text" x="560" y="374" text-anchor="middle">PBKDF2 for passwords and encryption keys (symmetric primitives and hashes keep their strength)</text>
+
+  <!-- Hedera timeline -->
+  <text class="area" x="20" y="440">Hedera</text>
+  <text class="area" x="20" y="458">roadmap</text>
+  <line class="tl" x1="150" y1="450" x2="960" y2="450" marker-end="url(#arrow)"/>
+  <circle cx="230" cy="450" r="7" fill="#2f855a"/>
+  <text class="text" x="230" y="480" text-anchor="middle">end of Q1 2027</text>
+  <text class="text" x="230" y="498" text-anchor="middle">ML-DSA-87 keys on testnet</text>
+  <circle cx="520" cy="450" r="7" fill="#2f855a"/>
+  <text class="text" x="520" y="480" text-anchor="middle">2027</text>
+  <text class="text" x="520" y="498" text-anchor="middle">PQ signatures for events and blocks,</text>
+  <text class="text" x="520" y="516" text-anchor="middle">PQ TLS between nodes and clients</text>
+  <circle cx="820" cy="450" r="7" fill="#718096"/>
+  <text class="text" x="820" y="480" text-anchor="middle">mainnet: following Hedera's</text>
+  <text class="text" x="820" y="498" text-anchor="middle">release process (no date yet)</text>
+  <text class="note" x="560" y="545" text-anchor="middle">Source: Hedera, "Roadmap to Post-Quantum Cryptography on Hedera", 10 December 2026</text>
+</svg>

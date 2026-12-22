@@ -1,7 +1,8 @@
 import JSZip from 'jszip';
-import { Formula, Policy } from '../entity/index.js';
+import { Formula } from '../entity/formula.js';
+import { Policy } from '../entity/policy.js';
 import { EntityStatus, GenerateUUIDv4, IFormulaConfig } from '@guardian/interfaces';
-import { DatabaseServer } from '../database-modules/index.js';
+import { DatabaseServer } from '../database-modules/database-server.js';
 import { ImportExportUtils } from './utils.js';
 import { findBlocks } from '../helpers/utils.js';
 
@@ -85,6 +86,7 @@ export class FormulaImportExport {
      */
     public static async generateZipFile(components: IFormulaComponents): Promise<JSZip> {
         const formulas = { ...components.formula };
+        formulas.config = FormulaImportExport.validateConfig(formulas.config);
         delete formulas.id;
         delete formulas._id;
         delete formulas.owner;
@@ -125,12 +127,41 @@ export class FormulaImportExport {
     }
 
     /**
-     * Validate Config
+     * Validate Config: drops relationships that match no item. The config is changed in place.
      *
      * @param data config
      */
     public static validateConfig(data?: IFormulaConfig): IFormulaConfig {
+        const items = data?.formulas;
+        if (!Array.isArray(items)) {
+            return data;
+        }
+        const uuids = new Set<string>(items.map((item: any) => item?.uuid));
+        for (const item of items as any[]) {
+            if (Array.isArray(item?.relationships)) {
+                item.relationships = item.relationships.filter((uuid: string) => uuids.has(uuid));
+            }
+        }
         return data;
+    }
+
+    /**
+     * Distinct link objects of an item: `links` and the mirrored `link`.
+     * Items saved before `links` existed have `link` only.
+     */
+    private static getLinkObjects(item: any): any[] {
+        const result = new Set<any>();
+        if (item?.link) {
+            result.add(item.link);
+        }
+        if (Array.isArray(item?.links)) {
+            for (const link of item.links) {
+                if (link) {
+                    result.add(link);
+                }
+            }
+        }
+        return Array.from(result);
     }
 
     /**
@@ -143,8 +174,10 @@ export class FormulaImportExport {
             const formulas = data.formulas;
             if (Array.isArray(formulas)) {
                 for (const component of formulas) {
-                    if (component.link && component.link.entityId === oldId) {
-                        component.link.entityId = newId;
+                    for (const link of FormulaImportExport.getLinkObjects(component)) {
+                        if (link.entityId === oldId) {
+                            link.entityId = newId;
+                        }
                     }
                 }
             }
@@ -158,9 +191,10 @@ export class FormulaImportExport {
             const formulas = data.formulas;
             if (Array.isArray(formulas)) {
                 for (const component of formulas) {
-                    const link = component.link;
-                    if (link && link.type === 'schema') {
-                        ids.add(link.entityId)
+                    for (const link of FormulaImportExport.getLinkObjects(component)) {
+                        if (link.type === 'schema') {
+                            ids.add(link.entityId)
+                        }
                     }
                 }
             }
@@ -190,9 +224,9 @@ export class FormulaImportExport {
             const formulas = config.formulas;
             if (Array.isArray(formulas)) {
                 for (const component of formulas) {
-                    if (component.link && component.link.type === 'schema') {
-                        if (idMap.has(component.link.entityId)) {
-                            component.link.entityId = idMap.get(component.link.entityId);
+                    for (const link of FormulaImportExport.getLinkObjects(component)) {
+                        if (link.type === 'schema' && idMap.has(link.entityId)) {
+                            link.entityId = idMap.get(link.entityId);
                         }
                     }
                 }
@@ -288,9 +322,85 @@ export class FormulaImportExport {
                 }
                 item.relationships = relationships;
             }
-            // Outputs
             const outputs = FormulaImportExport.getItems(expression?.outputs, []);
+            const columnWrappers = new Map<string, any>();
+            const tableItemsByName = new Map<string, any>();
+            const tableTargetKeys = new WeakMap<object, Set<string>>();
+            const tableName = (value: unknown): string => {
+                const text = typeof value === 'string' ? value.trim() : '';
+                return (/^[A-Za-z]\w*(?:,\w+)*$/).test(text) ? text.replace(/,/g, '_') : '';
+            };
+            for (const item of items) {
+                const key = tableName(item.name);
+                if (key && !tableItemsByName.has(key)) {
+                    tableItemsByName.set(key, item);
+                }
+            }
+            const addTableLink = (output: any, columnKey: string, rawName: unknown, position?: { rowIndex: number; tableIndex?: number }) => {
+                const name = tableName(rawName);
+                if (!name) {
+                    return;
+                }
+                let target = tableItemsByName.get(name);
+                if (!target) {
+                    return;
+                }
+                if (target.type === 'variable') {
+                    let wrapper = columnWrappers.get(name);
+                    if (!wrapper) {
+                        wrapper = {
+                            uuid: GenerateUUIDv4(),
+                            name: target.name.trim(),
+                            description: block.tag,
+                            type: 'formula',
+                            value: target.name.trim(),
+                            relationships: [target.uuid]
+                        };
+                        items.push(wrapper);
+                        columnWrappers.set(name, wrapper);
+                    }
+                    target = wrapper;
+                }
+                const link = { entityId: outputSchema, item: output.field, type: 'schema', columnKey, ...position };
+                const links = Array.isArray(target.links) ? target.links : (target.link ? [target.link] : []);
+                const linkKey = (entry: any) => JSON.stringify([
+                    entry.entityId, entry.item, entry.columnKey, entry.rowIndex, entry.tableIndex
+                ]);
+                let keys = tableTargetKeys.get(target);
+                if (!keys) {
+                    keys = new Set<string>(links.map(linkKey));
+                    tableTargetKeys.set(target, keys);
+                }
+                const key = linkKey(link);
+                if (!keys.has(key)) {
+                    links.push(link);
+                    keys.add(key);
+                }
+                target.links = links;
+                target.link = links[0];
+            };
             for (const item of outputs) {
+                if (item.columns && typeof item.columns === 'object') {
+                    for (const [key, name] of Object.entries(item.columns)) {
+                        addTableLink(item, key, name);
+                    }
+                    continue;
+                }
+                if (Array.isArray(item.rows) || Array.isArray(item.tables)) {
+                    const grids = Array.isArray(item.tables) ? item.tables : [item.rows];
+                    grids.forEach((rows: Record<string, unknown>[], tableIndex: number) => {
+                        if (!Array.isArray(rows)) {
+                            return;
+                        }
+                        rows.forEach((row, rowIndex) => {
+                            for (const [key, name] of Object.entries(row || {})) {
+                                const position = Array.isArray(item.tables) ? { rowIndex, tableIndex } : { rowIndex };
+                                addTableLink(item, key, name, position);
+                            }
+                        });
+                    });
+                    continue;
+                }
                 let link = items.find((e) => e.name === item.name);
                 if (link) {
                     if (link.type === 'variable') {
@@ -301,14 +411,20 @@ export class FormulaImportExport {
                             type: 'formula',
                             value: item.name,
                             relationships: [link.uuid]
-                        }
+                        };
                         items.push(newTarget);
                         link = newTarget;
                     }
-                    link.link = {
+                    const target = {
                         entityId: outputSchema,
                         item: item.field,
                         type: 'schema'
+                    };
+                    if (Array.isArray(link.links)) {
+                        link.links.push(target);
+                        link.link = link.links[0];
+                    } else {
+                        link.link = target;
                     }
                 }
             }

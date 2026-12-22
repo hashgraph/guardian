@@ -1,0 +1,76 @@
+.dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+}
+
+.dialog-header {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.notice {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--guardian-warning-background, #fff4e5);
+}
+
+.used-by {
+    margin: 0;
+    padding-left: 18px;
+    line-height: 1.9;
+}
+
+.hint {
+    color: var(--color-grey-5, #848fa9);
+    font-size: 13px;
+}
+
+.mono {
+    font-family: monospace;
+}
+
+.uline {
+    border: 0;
+    border-bottom: 1px solid var(--color-grey-4, #c3c8d6);
+    padding: 6px 0;
+    outline: none;
+}
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    button {
+        height: 40px;
+        padding: 0 20px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .btn-secondary {
+        background: transparent;
+        border: 1px solid var(--color-grey-4, #c3c8d6);
+    }
+
+    .btn-delete {
+        background: var(--guardian-danger-color, #e53935);
+        border: 0;
+        color: #fff;
+
+        &:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    }
+}

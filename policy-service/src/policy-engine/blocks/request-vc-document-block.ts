@@ -1,19 +1,31 @@
-import { CheckResult, LocationType, removeObjectProperties, Schema, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
+import { CheckResult, LocationType, Schema, SchemaEntity, SchemaHelper } from '@guardian/interfaces';
 import { PolicyUtils } from '../helpers/utils.js';
+import { checkPresetConditions, checkReadonlyPreset, presetConditionPaths } from '../helpers/preset-check.js';
 import { BlockActionError } from '../errors/index.js';
 import { ActionCallback, StateField } from '../helpers/decorators/index.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyGetData, IPolicyRequestBlock, IPolicyValidatorBlock } from '../policy-engine.interface.js';
 import { IPolicyEvent, PolicyInputEventType, PolicyOutputEventType } from '../interfaces/index.js';
 import { ChildrenType, ControlType } from '../interfaces/block-about.js';
+import { lookupInfo, sanitizeLookupDraft } from '../helpers/external-data-service.js';
 import { EventBlock } from '../helpers/decorators/event-block.js';
-import { VcDocument as VcDocumentCollection, VcHelper } from '@guardian/common';
+import { VcDocument as VcDocumentCollection } from '@guardian/common/entity/vc-document';
+import { VcHelper } from '@guardian/hedera/vc-helper';
 import { PolicyComponentsUtils } from '../policy-components-utils.js';
 import { PolicyUser } from '../policy-user.js';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
-import deepEqual from 'deep-equal';
 import { PolicyActionsUtils } from '../policy-actions/utils.js';
-import { hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
+import { hydrateTablesInObject, loadFileTextById, withSubmittedTableValues } from '../helpers/table-field.js';
 import { RecordActionStep } from '../record-action-step.js';
+import { GeospatialFileValidator } from '../helpers/geospatial-file-validator.js';
+import {
+    calculatePreviewAutoFields,
+    collectPreviewHiddenPaths,
+    collectPreviewNullPaths,
+    collectPreviewUnavailablePaths,
+    collectPreviewPaths,
+    fillPreviewPlaceholders,
+    removePreviewEmptyValues,
+} from '../helpers/preview.js';
 
 /**
  * Request VC document block
@@ -137,6 +149,10 @@ export class RequestVcDocumentBlock {
         const ref = PolicyComponentsUtils.GetBlockRef<IPolicyRequestBlock>(this);
         const sources = await ref.getSources(user);
         const restoreData = this.state[user.id] && this.state[user.id].restoreData;
+        // A draft is stored on the server only when something listens to the DraftEvent
+        const draftEnabled = (ref.sourceLinks || []).some(
+            (link) => link.outputType === PolicyOutputEventType.DraftEvent
+        );
 
         return {
             id: ref.uuid,
@@ -146,9 +162,21 @@ export class RequestVcDocumentBlock {
                 ref.actionType === LocationType.REMOTE &&
                 user.location === LocationType.REMOTE
             ),
-            schema: { ...this._schema, fields: [], conditions: [] },
+            // Lightweight schema reference; the client resolves the full schema by id.
+            schema: {
+                id: this._schema.id,
+                iri: this._schema.iri,
+                uuid: this._schema.uuid,
+                name: this._schema.name,
+                version: this._schema.version,
+            },
             presetSchema: options.presetSchema,
             presetFields: options.presetFields,
+            presetConditions: options.presetConditions,
+            user: {
+                username: user.username,
+                hederaAccountId: user.hederaAccountId,
+            },
             editType: options.editType || 'new',
             relayerAccount: !!options.relayerAccount,
             enableAdditionalData: !!options.enableAdditionalData,
@@ -156,6 +184,8 @@ export class RequestVcDocumentBlock {
             hideFields: options.hideFields || [],
             data: sources && sources.length && sources[0] || null,
             restoreData,
+            draftEnabled,
+            ...lookupInfo(ref),
         };
     }
 
@@ -182,7 +212,7 @@ export class RequestVcDocumentBlock {
         output: [PolicyOutputEventType.RunEvent, PolicyOutputEventType.RefreshEvent]
     })
     async setData(user: PolicyUser, data: IPolicyDocument, _, actionStatus): Promise<any> {
-        if (this.state.hasOwnProperty(user.id)) {
+        if (!actionStatus?.preview && this.state.hasOwnProperty(user.id)) {
             delete this.state[user.id].restoreData;
         }
 
@@ -198,8 +228,9 @@ export class RequestVcDocumentBlock {
         const options = await ref.getOptions(user);
         try {
             const actionStatusId = actionStatus?.id ?? (ref.dryRun ? data?.recordActionId ?? null : null);
+            const preview = !!actionStatus?.preview;
             //Prepare data
-            const document = await this.prepareDocument(data);
+            const document = await this.prepareDocument(data, actionStatus);
             const draft = data.draft;
             const draftId = data.draftId;
             const editType = options.editType;
@@ -224,7 +255,7 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate preset
-            const presetCheck = await this.checkPreset(ref, document, documentRef, user);
+            const presetCheck = await this.checkPreset(ref, document, documentRef, user, !draft && !preview);
             if (!presetCheck.valid) {
                 throw new BlockActionError(
                     JSON.stringify(presetCheck.error),
@@ -234,16 +265,27 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate
-            if (!draft) {
+            if (!draft && !preview) {
                 const _vcHelper = new VcHelper();
-                const res = await _vcHelper.verifySubject(credentialSubject);
+                const res = await _vcHelper.verifySubject(
+                    credentialSubject,
+                    documentRef ? presetConditionPaths(options) : []
+                );
                 if (!res.ok) {
                     throw new BlockActionError(JSON.stringify(res.error), ref.blockType, ref.uuid);
                 }
             }
 
             //Create Verifiable Credential
-            const item = await this.createVerifiableCredential(user, documentOwner, relayerAccount, credentialSubject, actionStatusId, data.evidence);
+            const item = await this.createVerifiableCredential(
+                user,
+                documentOwner,
+                relayerAccount,
+                credentialSubject,
+                actionStatusId,
+                data.evidence,
+                !draft && !preview
+            );
             PolicyUtils.setDocumentRef(item, documentRef);
 
             //Update metadata
@@ -251,6 +293,10 @@ export class RequestVcDocumentBlock {
             item.draftId = draftId;
             if (draft) {
                 item.draftRef = credentialSubject?.ref;
+                const lookup = sanitizeLookupDraft(Reflect.get(data, 'lookup'));
+                if (lookup) {
+                    item.option = { ...(item.option || {}), lookup };
+                }
             }
             if (editType === 'edit') {
                 item.startMessageId = documentRef?.startMessageId;
@@ -264,16 +310,18 @@ export class RequestVcDocumentBlock {
             }
 
             //Validate
-            if (!draft) {
-                const error = await this.validateDocuments(user, state);
-                if (error) {
-                    throw new BlockActionError(error.message, ref.blockType, ref.uuid, error.data);
+            if (!draft && !preview) {
+                const validationError = await this.validateDocuments(user, state);
+                if (validationError) {
+                    throw new BlockActionError(validationError.message, ref.blockType, ref.uuid, validationError.data);
                 }
             }
 
             //Trigger Events
+            let draftRecord: { id: string; updateDate: Date } | null = null;
             if (draft) {
                 await ref.triggerEvents(PolicyOutputEventType.DraftEvent, user, state, actionStatus);
+                draftRecord = await this.getDraftRecord(ref, state.data);
             } else {
                 // actionStatus.saveResult(state);
                 await ref.triggerEvents(PolicyOutputEventType.RunEvent, user, state, actionStatus);
@@ -289,11 +337,36 @@ export class RequestVcDocumentBlock {
 
             //Backup
             ref.backup();
+            if (draftRecord) {
+                item.draftRecord = draftRecord;
+            }
             return item;
         } catch (error) {
             ref.error(`setData: ${PolicyUtils.getErrorMessage(error)}`);
             throw new BlockActionError(error, ref.blockType, ref.uuid, error.data);
         }
+    }
+
+    /**
+     * Id and update time of the draft record stored by the DraftEvent target, or null if none was stored
+     * @param ref Block
+     * @param saved Event data after the DraftEvent was triggered
+     */
+    private async getDraftRecord(
+        ref: AnyBlockType,
+        saved: any
+    ): Promise<{ id: string; updateDate: Date } | null> {
+        const savedId = saved?.id ?? saved?._id;
+        if (!savedId) {
+            return null;
+        }
+        const id = String(savedId);
+        const record = await ref.databaseServer.getVcDocument({
+            id: { $eq: id },
+            policyId: { $eq: ref.policyId },
+            draft: { $eq: true }
+        });
+        return record ? { id, updateDate: record.updateDate } : null;
     }
 
     /**
@@ -330,54 +403,18 @@ export class RequestVcDocumentBlock {
         ref: AnyBlockType,
         document: any,
         documentRef: VcDocumentCollection,
-        user?: PolicyUser
+        user?: PolicyUser,
+        enforceRequired: boolean = true
     ): Promise<CheckResult> {
         const options = await ref.getOptions(user);
-
-        if (
-            options.presetFields &&
-            options.presetFields.length &&
-            options.presetSchema
-        ) {
-            const readonly = options.presetFields.filter(
-                (item: any) => item.readonly && item.value
-            );
-            if (!readonly.length || !document || !documentRef) {
-                return { valid: true };
-            }
-
-            const presetDocument =
-                PolicyUtils.getCredentialSubject(documentRef);
-            if (!presetDocument) {
-                return {
-                    error: 'Readonly preset fields can not be verified.',
-                    valid: false,
-                };
-            }
-
-            const presetDocumentCopy = removeObjectProperties(
-                ['@context'],
-                JSON.parse(JSON.stringify(presetDocument))
-            );
-            for (const field of readonly) {
-                if (
-                    !deepEqual(
-                        document[field.name],
-                        presetDocumentCopy[field.value]
-                    )
-                ) {
-                    return {
-                        error: `Readonly preset field (${field.name}) can not be modified.`,
-                        valid: false,
-                    };
-                }
-            }
+        const readonly = checkReadonlyPreset(options, this._schema, document, documentRef, user);
+        if (!readonly.valid) {
+            return readonly;
         }
-
-        return { valid: true };
+        return checkPresetConditions(options, this._schema, document, documentRef, enforceRequired);
     }
 
-    private async prepareDocument(data: IPolicyDocument): Promise<any> {
+    private async prepareDocument(data: IPolicyDocument, actionStatus?: RecordActionStep): Promise<any> {
         const ref = PolicyComponentsUtils.GetBlockRef<IPolicyRequestBlock>(this);
 
         const document = data.document;
@@ -386,14 +423,70 @@ export class RequestVcDocumentBlock {
             throw new BlockActionError('Invalid document.', ref.blockType, ref.uuid);
         }
 
-        const disposeTables = await hydrateTablesInObject(
-            document,
-            async (fileId: string) => loadFileTextById(ref, fileId),
+        if (actionStatus?.preview) {
+            removePreviewEmptyValues(document);
+        }
+        const source = actionStatus?.preview ? structuredClone(document) : null;
+        const readOnlyDefaults = PolicyUtils.setReadOnlyDefaultFields(
+            this._schema.fields, document, this._schema.conditions, this._schema
         );
 
-        PolicyUtils.setAutoCalculateFields(this._schema, document);
+        const loadTable = (fileId: string) => loadFileTextById(ref, fileId);
+        const disposeTables = readOnlyDefaults
+            ? await hydrateTablesInObject(document, loadTable, ',', readOnlyDefaults.isLockedField)
+            : await hydrateTablesInObject(document, loadTable);
 
-        disposeTables();
+        if (actionStatus?.preview) {
+            const collectUnavailable = () => collectPreviewUnavailablePaths(this._schema.fields, this._schema.conditions, document);
+            const unavailable = readOnlyDefaults ? withSubmittedTableValues(document, collectUnavailable) : collectUnavailable();
+            const previewFields = Reflect.get(data, 'previewFields') === true;
+            if (previewFields) {
+                fillPreviewPlaceholders(this._schema.fields, document);
+            }
+            const dependencies: Record<string, string[]> = {};
+            const errors: string[] = [];
+            if (readOnlyDefaults) {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields, '', readOnlyDefaults.refresh);
+                disposeTables();
+                readOnlyDefaults.finish(source, previewFields);
+            } else {
+                calculatePreviewAutoFields(this._schema.fields, document, dependencies, errors, '', previewFields);
+            }
+            actionStatus.setPreviewSource({
+                schema: this._schema.iri,
+                document: source,
+                paths: collectPreviewPaths(this._schema.fields),
+                dependencies,
+                hidden: collectPreviewHiddenPaths(this._schema.fields),
+                nulls: collectPreviewNullPaths(this._schema.fields),
+                unavailable,
+                discovery: previewFields
+            });
+            for (const path of Object.keys(dependencies)) {
+                actionStatus.addPreviewRead(this._schema.iri, path);
+            }
+            if (errors.length && !previewFields) {
+                if (!readOnlyDefaults) {
+                    disposeTables();
+                }
+                throw new Error(errors[0]);
+            }
+            for (const error of errors) {
+                actionStatus.addError(new Error(error), ref.blockType);
+            }
+        } else {
+            if (readOnlyDefaults) {
+                PolicyUtils.setAutoCalculateFields(this._schema, document, readOnlyDefaults.refresh);
+            } else {
+                PolicyUtils.setAutoCalculateFields(this._schema, document);
+            }
+            disposeTables();
+            readOnlyDefaults?.finish();
+        }
+
+        if (actionStatus?.preview && !readOnlyDefaults) {
+            disposeTables();
+        }
 
         return document;
     }
@@ -440,8 +533,12 @@ export class RequestVcDocumentBlock {
         relayerAccount: string,
         credentialSubject: any,
         actionStatusId: string,
-        evidence?: { dataType: string; data: string }[]
+        evidence?: { dataType: string; data: string }[],
+        validateGeospatialFiles = true
     ): Promise<IPolicyDocument> {
+        if (validateGeospatialFiles) {
+            await GeospatialFileValidator.validateDocument(credentialSubject, issuer.userId);
+        }
         const ref = PolicyComponentsUtils.GetBlockRef<IPolicyRequestBlock>(this);
 
         const groupContext = await PolicyUtils.getGroupContext(ref, issuer);

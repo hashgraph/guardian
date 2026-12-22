@@ -1,15 +1,80 @@
 import { BlockType, GenerateUUIDv4, IOwner, IRootConfig, ModuleStatus, PolicyToolMetadata, SchemaCategory, SchemaStatus, TagType, TopicType } from '@guardian/interfaces';
-import { DatabaseServer, INotificationStep, IToolComponents, MessageAction, MessageServer, MessageType, PolicyTool, replaceAllEntities, replaceAllVariables, SchemaFields, TagMessage, ToolImportExport, ToolMessage, TopicConfig, TopicHelper, Users } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { IToolComponents, ToolImportExport } from '@guardian/common/import-export/tool';
+import { PolicyTool } from '@guardian/common/entity/tool';
+import { replaceAllEntities, replaceAllVariables, SchemaFields } from '@guardian/common/helpers/utils';
+import { Users } from '@guardian/common/helpers/users';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { TagMessage } from '@guardian/hedera/message/tag-message';
+import { ToolMessage } from '@guardian/hedera/message/tool-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { importTag } from '../tag/tag-import-helper.js';
 import { SchemaImportExportHelper } from '../schema/schema-import-helper.js';
 import { ImportToolMap, ImportToolResult, ImportToolResults } from './tool-import.interface.js';
 import { resolveToolOverrides } from './tool-override-resolver.js';
+
+// backstop only - `visited` is what catches cycles
+const MAX_TOOL_IMPORT_DEPTH = 32;
+
+export async function getToolSchemas(tools: PolicyTool[]): Promise<{ name: string; iri: string }[]> {
+    const toolsSchemas = await DatabaseServer.getSchemas(
+        {
+            category: SchemaCategory.TOOL,
+            topicId: { $in: tools.map((tool) => tool.topicId) },
+        },
+        {
+            fields: ['name', 'iri'],
+        }
+    );
+    const directTopicIds = new Set(tools.map((subTool) => subTool.topicId));
+    const nestedTopicIds = new Set<string>();
+    for (const subTool of tools) {
+        for (const nestedTool of subTool.tools || []) {
+            if (nestedTool?.topicId && !directTopicIds.has(nestedTool.topicId)) {
+                nestedTopicIds.add(nestedTool.topicId);
+            }
+        }
+    }
+    if (nestedTopicIds.size) {
+        const nestedSchemas = await DatabaseServer.getSchemas(
+            {
+                category: SchemaCategory.TOOL,
+                topicId: { $in: Array.from(nestedTopicIds) },
+            },
+            {
+                fields: ['name', 'iri'],
+            }
+        );
+        const directNames = new Set(toolsSchemas.map((schema) => schema.name));
+        const nestedIrisByName = new Map<string, Set<string>>();
+        for (const schema of nestedSchemas) {
+            if (directNames.has(schema.name)) {
+                continue;
+            }
+            const iris = nestedIrisByName.get(schema.name) || new Set<string>();
+            iris.add(schema.iri);
+            nestedIrisByName.set(schema.name, iris);
+        }
+        for (const schema of nestedSchemas) {
+            if (nestedIrisByName.get(schema.name)?.size === 1) {
+                toolsSchemas.push(schema);
+                nestedIrisByName.delete(schema.name);
+            }
+        }
+    }
+    return toolsSchemas.map(({ name, iri }) => ({ name, iri }));
+}
 
 /**
  * Import tools by messages
  * @param owner
  * @param messages
  * @param notifier
+ * @param visited message ids on the current import path
  */
 export async function importSubTools(
     hederaAccount: IRootConfig,
@@ -19,7 +84,8 @@ export async function importSubTools(
     }[],
     user: IOwner,
     notifier: INotificationStep,
-    userId: string | null
+    userId: string | null,
+    visited: Set<string> = new Set<string>()
 ): Promise<ImportToolResults> {
     notifier.start();
 
@@ -40,7 +106,8 @@ export async function importSubTools(
                 message.messageId,
                 user,
                 step,
-                userId
+                userId,
+                visited
             );
             if (importResult.tool) {
                 tools.push(importResult.tool);
@@ -52,11 +119,14 @@ export async function importSubTools(
             }
             index++;
         } catch (error) {
+            // Keep the underlying cause. Flattening every failure to 'Invalid
+            // tool' makes a transient IPFS/Hedera error undiagnosable - the real
+            // status only survives as an unattributed worker log line.
             errors.push({
                 type: 'tool',
                 name: message.name,
                 messageId: message.messageId,
-                error: 'Invalid tool'
+                error: error?.message || String(error) || 'Invalid tool'
             });
         }
     }
@@ -79,7 +149,8 @@ export async function importToolByMessage(
     messageId: string,
     user: IOwner,
     notifier: INotificationStep,
-    userId: string | null
+    userId: string | null,
+    visited: Set<string> = new Set<string>()
 ): Promise<ImportToolResult> {
     // <-- Steps
     const STEP_LOAD_FILE = 'Load tool file';
@@ -107,6 +178,27 @@ export async function importToolByMessage(
         throw new Error('Invalid Message Id');
     }
     messageId = messageId.trim();
+
+    /*
+     * The getTool dedup below cannot catch this: createTool writes that row only
+     * after the recursion returns, so a tool on the current path is invisible to
+     * its own check and a self-referencing archive recursed without end.
+     * `visited` is the path, not everything seen - the id is popped on the way
+     * out, so a diamond still resolves twice instead of reading as a cycle.
+     */
+    if (visited.has(messageId)) {
+        throw new Error(
+            `Circular tool reference: "${messageId}" is already being imported further up the chain.`
+        );
+    }
+    if (visited.size >= MAX_TOOL_IMPORT_DEPTH) {
+        throw new Error(
+            `Tool import nested deeper than ${MAX_TOOL_IMPORT_DEPTH} levels; refusing to continue.`
+        );
+    }
+    visited.add(messageId);
+
+    try {
     const message = await messageServer
         .getMessage<ToolMessage>({
             messageId,
@@ -114,9 +206,6 @@ export async function importToolByMessage(
             userId,
             interception: null
         });
-    if (!message) {
-        throw new Error('Invalid Message');
-    }
     if (message.type !== MessageType.Tool) {
         throw new Error('Invalid Message Type');
     }
@@ -161,16 +250,18 @@ export async function importToolByMessage(
     }
     notifier.completeStep(STEP_LOAD_FILE);
 
-    notifier.startStep(STEP_SAVE_FILE_IN_DB);
-    const buffer = Buffer.from(message.document);
-    const contentFileId = await DatabaseServer.saveFile(GenerateUUIDv4(), buffer);
-    notifier.completeStep(STEP_SAVE_FILE_IN_DB);
-
     notifier.startStep(STEP_PARSE_FILE);
     const components = await ToolImportExport.parseZipFile(message.document);
 
     // Import Tools
-    const toolsResults = await importSubTools(hederaAccount, components.tools, user, notifier, userId);
+    const toolsResults = await importSubTools(hederaAccount, components.tools, user, notifier, userId, visited);
+
+    // saved after the recursion: a blob written before it is orphaned by anything
+    // that throws in between, with no reference and no cleanup path
+    notifier.startStep(STEP_SAVE_FILE_IN_DB);
+    const buffer = Buffer.from(message.document);
+    const contentFileId = await DatabaseServer.saveFile(GenerateUUIDv4(), buffer);
+    notifier.completeStep(STEP_SAVE_FILE_IN_DB);
 
     delete components.tool._id;
     delete components.tool.id;
@@ -263,6 +354,9 @@ export async function importToolByMessage(
         tool: result,
         errors
     };
+    } finally {
+        visited.delete(messageId);
+    }
 }
 
 /**
@@ -455,16 +549,7 @@ export async function importToolByFile(
         toolMapping.newHash = toolByMessageId?.hash;
     }
 
-    const toolsSchemas = (await DatabaseServer.getSchemas(
-        {
-            category: SchemaCategory.TOOL,
-            // tslint:disable-next-line:no-shadowed-variable
-            topicId: { $in: toolsResult.tools.map((tool) => tool.topicId) },
-        },
-        {
-            fields: ['name', 'iri'],
-        }
-    ));
+    const toolsSchemas = await getToolSchemas(toolsResult.tools);
     notifier.completeStep(STEP_IMPORT_SUB_SCHEMAS);
 
     // Import Schemas
@@ -476,7 +561,7 @@ export async function importToolByFile(
             category: SchemaCategory.TOOL,
             topicId: tool.topicId,
             skipGenerateId: false,
-            outerSchemas: toolsSchemas as { name: string; iri: string }[]
+            outerSchemas: toolsSchemas
         },
         notifier.getStep(STEP_IMPORT_SCHEMAS),
         userId
@@ -520,7 +605,8 @@ export async function importToolByFile(
 
     return {
         tool: item,
-        errors
+        errors,
+        warnings: schemasResult.warnings || []
     };
 }
 
@@ -609,9 +695,6 @@ export async function previewToolByMessage(messageId: string, userId: string | n
             interception: null
         });
 
-    if (!message) {
-        throw new Error('Invalid Message');
-    }
     if (message.type !== MessageType.Tool) {
         throw new Error('Invalid Message Type');
     }

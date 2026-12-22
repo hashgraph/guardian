@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup, Validators, } from '@angular/forms';
 import { forkJoin, Subscription } from 'rxjs';
 import { IPolicy, IStandardRegistryResponse, IUser, LocationType, Schema, SchemaEntity, UserPermissions, } from '@guardian/interfaces';
@@ -26,6 +26,12 @@ import { OtpConfigDialogComponent } from '../login/otp-config-dialog/otp-config-
 import { OtpDisableDialogComponent } from '../login/otp-disable-dialog/otp-disable-dialog.component';
 import { OtpCodesDialogComponent } from '../login/otp-codes-dialog/otp-codes-dialog.component';
 import moment from 'moment';
+import { AppTheme, AppThemeOption, AppThemeService } from '../../services/app-theme.service';
+import { MenuLayout, MenuLayoutOption, MenuLayoutService } from '../../services/menu-layout.service';
+import { DocWidgetService } from '../../services/doc-widget.service';
+import { FirstStepsService } from '../../services/first-steps.service';
+import { formatBalance, getUserInitials } from '../../utils';
+import { SchemaFormRootComponent } from '../../modules/schema-engine/schema-form-root/schema-form-root.component';
 
 
 enum OperationMode {
@@ -66,6 +72,7 @@ interface IColumn {
     standalone: false
 })
 export class UserProfileComponent implements OnInit {
+    @ViewChild(SchemaFormRootComponent) formRoot?: SchemaFormRootComponent;
     public loading: boolean = true;
     public subLoading: boolean = false;
     public taskId: string | undefined = undefined;
@@ -132,6 +139,7 @@ export class UserProfileComponent implements OnInit {
     public vcDocumentForm!: UntypedFormGroup;
     public remoteCredentialsForm!: UntypedFormGroup;
     public remoteDidDocumentForm!: UntypedFormControl;
+    public remoteProofForm!: UntypedFormControl;
     public didKeys: any[] = [];
 
     public tab: 'general' | 'keys' | 'relayerAccounts' | 'credentials' = 'general';
@@ -173,7 +181,11 @@ export class UserProfileComponent implements OnInit {
         private router: Router,
         private dialogService: DialogService,
         private headerProps: HeaderPropsService,
-        private cdRef: ChangeDetectorRef
+        private cdRef: ChangeDetectorRef,
+        private docWidgetService: DocWidgetService,
+        private appThemeService: AppThemeService,
+        private menuLayoutService: MenuLayoutService,
+        private firstStepsService: FirstStepsService
     ) {
         this.balances = new Map<string, string>();
         this.standardRegistryForm = new UntypedFormControl('', [Validators.required]);
@@ -202,6 +214,7 @@ export class UserProfileComponent implements OnInit {
             topicId: new UntypedFormControl('', [Validators.required, noWhitespaceValidator()])
         });
         this.remoteDidDocumentForm = new UntypedFormControl('', [Validators.required]);
+        this.remoteProofForm = new UntypedFormControl('', [Validators.required]);
 
         this.localFullForm = new UntypedFormGroup({});
         this.localFullForm.addControl('standardRegistry', this.standardRegistryForm);
@@ -218,6 +231,7 @@ export class UserProfileComponent implements OnInit {
         this.remoteFullForm.addControl('locationType', this.locationType);
         this.remoteFullForm.addControl('hederaCredentials', this.remoteCredentialsForm);
         this.remoteFullForm.addControl('didDocument', this.remoteDidDocumentForm);
+        this.remoteFullForm.addControl('proof', this.remoteProofForm);
 
         // Steps
         // Common
@@ -253,7 +267,8 @@ export class UserProfileComponent implements OnInit {
                 return this.locationType.value;
             },
             canNext: () => {
-                return !this.locationType.value && this.hederaCredentialsForm.valid || this.remoteCredentialsForm.valid && this.remoteDidDocumentForm.valid;
+                return !this.locationType.value && this.hederaCredentialsForm.valid ||
+                    this.remoteCredentialsForm.valid && this.remoteDidDocumentForm.valid && this.remoteProofForm.valid;
             },
             next: () => {
                 if (!this.locationType.value) {
@@ -388,7 +403,7 @@ export class UserProfileComponent implements OnInit {
             tooltip: false
         }, {
             id: 'messageId',
-            title: 'Message',
+            title: 'Policy Public ID',
             type: 'text',
             size: 'auto',
             tooltip: false
@@ -466,7 +481,11 @@ export class UserProfileComponent implements OnInit {
                 this.cdRef.detectChanges();
             })
         );
-        this.loadDate();
+        // changeTab() has just loaded it for the general tab. A second load would end the loading state
+        // again after the wizard is shown, and drop the progress of a Generate clicked in between.
+        if (this.tab !== 'general') {
+            this.loadDate();
+        }
         this.update();
         this.refreshOtpStatus();
     }
@@ -618,6 +637,26 @@ export class UserProfileComponent implements OnInit {
         }
     }
 
+    public onConfirm(): void {
+        if (!this.validForm) {
+            for (const form of [
+                this.standardRegistryForm,
+                this.hederaCredentialsForm,
+                this.didDocumentForm,
+                this.didKeysForm,
+                this.vcDocumentForm,
+                this.remoteCredentialsForm,
+                this.remoteDidDocumentForm,
+                this.remoteProofForm
+            ]) {
+                form.markAllAsTouched();
+            }
+            this.formRoot?.revealErrors();
+            return;
+        }
+        this.onNext();
+    }
+
     public onNext(): void {
         if (this.currentStep?.canNext()) {
             this.currentStep.next();
@@ -749,6 +788,9 @@ export class UserProfileComponent implements OnInit {
                 return false;
             }
             if (!this.remoteDidDocumentForm.valid) {
+                return false;
+            }
+            if (!this.remoteProofForm.valid) {
                 return false;
             }
             return true;
@@ -921,6 +963,14 @@ export class UserProfileComponent implements OnInit {
             profile.hederaAccountId = data.hederaCredentials.id?.trim();
             profile.topicId = data.hederaCredentials.topicId;
             profile.didDocument = data.didDocument;
+            try {
+                profile.proof = JSON.parse(data.proof);
+            } catch (error) {
+                this.remoteProofForm.setErrors({ incorrect: true });
+                this.loading = false;
+                this.headerProps.setLoading(false);
+                return;
+            }
         } else {
             //Local
             const data = this.localFullForm.value;
@@ -982,24 +1032,22 @@ export class UserProfileComponent implements OnInit {
     }
 
     public download() {
-        if (this.profile) {
-            const name = this.profile.username;
-            const data = {
-                username: this.profile.username,
-                hederaAccountId: this.profile.hederaAccountId,
-                topicId: this.profile.topicId,
-                did: this.profile.did,
-                didDocument: this.profile.didDocument?.document,
-                vcDocument: this.profile.vcDocument?.document,
-            }
+        if (!this.profile) {
+            return;
+        }
+        this.loading = true;
+        this.profileService.exportRemoteUser().subscribe((data) => {
             const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data));
             const downloadAnchorNode = document.createElement('a');
             downloadAnchorNode.setAttribute('href', dataStr);
-            downloadAnchorNode.setAttribute('download', name + '.user');
+            downloadAnchorNode.setAttribute('download', data.username + '.user');
             document.body.appendChild(downloadAnchorNode);
             downloadAnchorNode.click();
             downloadAnchorNode.remove();
-        }
+            this.loading = false;
+        }, () => {
+            this.loading = false;
+        });
     }
 
     public importFromFile(event: any) {
@@ -1013,6 +1061,7 @@ export class UserProfileComponent implements OnInit {
                 topicId: config.topicId || ''
             })
             this.remoteDidDocumentForm.setValue(JSON.stringify(config.didDocument))
+            this.remoteProofForm.setValue(config.proof ? JSON.stringify(config.proof) : '');
         });
     }
 
@@ -1304,5 +1353,70 @@ export class UserProfileComponent implements OnInit {
                 });
             }
         })
+    }
+    public readonly getUserInitials = getUserInitials;
+
+    formatBalance(balance: string | null | undefined): string {
+        return formatBalance(balance);
+    }
+
+    formatRole(role: string | undefined): string {
+        if (!role) { return ''; }
+        return role.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+    }
+
+    get appThemes(): AppThemeOption[] {
+        return this.appThemeService.themes;
+    }
+
+    get selectedTheme(): AppTheme {
+        return this.appThemeService.getCurrentTheme();
+    }
+
+    get menuLayouts(): MenuLayoutOption[] {
+        return this.menuLayoutService.layouts;
+    }
+
+    get selectedMenuLayout(): MenuLayout {
+        return this.menuLayoutService.layout;
+    }
+
+    get docWidgetEnabled(): boolean {
+        return this.docWidgetService.isEnabled();
+    }
+
+    get docWidgetAvailable(): boolean {
+        return this.docWidgetService.available;
+    }
+
+    get firstStepsEnabled(): boolean {
+        return this.firstStepsService.isEnabled();
+    }
+
+    onThemeChange(theme: AppTheme): void {
+        this.appThemeService.setTheme(theme);
+    }
+
+    onMenuLayoutChange(layout: MenuLayout): void {
+        this.menuLayoutService.setLayout(layout);
+    }
+
+    onDocWidgetToggle(checked: boolean): void {
+        this.docWidgetService.setEnabled(checked);
+    }
+
+    onFirstStepsToggle(checked: boolean): void {
+        this.firstStepsService.setEnabled(checked);
+    }
+
+    onToggle2fa(checked: boolean): void {
+        checked ? this.generate2fa() : this.deactivate2fa();
+    }
+
+    copyToClipboard(value: string | null | undefined): void {
+        if (!value) { return; }
+        navigator.clipboard.writeText(value).then(() => {
+            this.toastService.success('Copied to clipboard');
+        }).catch((error) => console.error(error));
     }
 }

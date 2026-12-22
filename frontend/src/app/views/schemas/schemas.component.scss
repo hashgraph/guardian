@@ -33,7 +33,7 @@
 
 .actions-controls-container {
     display: flex;
-    height: 60px;
+    min-height: 60px;
 }
 
 .toolbar-icons {
@@ -403,6 +403,10 @@ a {
 
 .policy-dropdown-container {
     display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 12px 16px;
 }
 
 .policy-dropdown {
@@ -447,6 +451,12 @@ a {
 
 .schema-actions-buttons-container {
     margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* tooltip anchor around each toolbar p-button - must not change the layout */
+.toolbar-tooltip-anchor {
+    display: inline-flex;
 }
 
 .toolbar-btn[readonly="true"] {
@@ -631,13 +641,32 @@ a {
 
 .topic-search {
     width: 400px;
-    margin-right: 16px;
+}
+
+.schema-grid-featured-icon {
+    font-size: 14px;
+    color: var(--color-accent-yellow-1, #DA9B22);
+}
+
+.schema-filter-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    color: var(--color-grey-6, #23252E);
+    font-family: Inter, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .text-search {
     position: relative;
     display: grid;
-    grid-template-columns: 156px auto;
+    grid-template-columns: 156px minmax(0, 1fr);
+    width: 100%;
+    max-width: 765px;
+    min-width: 0;
 
     &::ng-deep {
         .guardian-multiselect {
@@ -654,6 +683,7 @@ a {
     }
 
     input {
+        min-width: 0;
         border-top-left-radius: 0px;
         border-bottom-left-radius: 0px;
         position: relative;
@@ -668,14 +698,15 @@ a {
         pointer-events: none;
         color: #6c757d;
     }
-}
 
-::ng-deep .schema-text-search-options {
-    .p-multiselect-list-container,
-    .p-multiselect-items-wrapper {
-        max-height: 300px !important;
+    .search-hint {
+        grid-column: 2;
+        margin-top: 4px;
+        font-size: 12px;
+        color: #6c757d;
     }
 }
+
 
 .guardian-user-not-data {
     position: absolute;
@@ -727,8 +758,8 @@ a {
     justify-content: space-between;
     position: fixed;
     bottom: 0;
-    right: 0;
-    width: 100%;
+    right: var(--first-steps-offset);
+    width: calc(100% - var(--first-steps-offset));
     border-top: 1px solid var(--color-grey-3, #E1E7EF);
     background: var(--guardian-background, #FFF);
 
@@ -818,6 +849,15 @@ a {
     }
 
     ::ng-deep .guardian-grid-table {
+        // Reserve the vertical scrollbar gutter on both the header and the
+        // body so their tables keep identical content widths and the columns
+        // stay aligned (the CSS max-height below scrolls the body without
+        // triggering PrimeNG's own scrollbar compensation).
+        .p-treetable-scrollable-header,
+        .p-treetable-scrollable-body {
+            scrollbar-gutter: stable;
+        }
+
         .p-treetable-scrollable-body {
             max-height: calc(100vh - var(--header-height) - 435px);
         }
@@ -900,5 +940,42 @@ a {
                 }
             }
         }
+    }
+}
+
+// Policy grid columns; Name takes the remaining space but never less than its minimum,
+// below that the table scrolls horizontally.
+.policy-grid {
+    --col-select: 0px;
+    --col-name-min: 200px;
+    --col-topic: 112px;
+    --col-version: 85px;
+    --col-entity: 100px;
+    --col-template: 185px;
+    --col-tags: 185px;
+    --col-status: 100px;
+    --col-operations: 140px;
+    --col-actions: 145px;
+    --col-fixed-total: calc(
+        var(--col-topic) + var(--col-version) + var(--col-entity) + var(--col-template)
+        + var(--col-tags) + var(--col-status) + var(--col-operations) + var(--col-actions)
+    );
+
+    col.col-select { width: var(--col-select); }
+    col.col-topic { width: var(--col-topic); }
+    col.col-version { width: var(--col-version); }
+    col.col-entity { width: var(--col-entity); }
+    col.col-template { width: var(--col-template); }
+    col.col-tags { width: var(--col-tags); }
+    col.col-status { width: var(--col-status); }
+    col.col-operations { width: var(--col-operations); }
+    col.col-actions { width: var(--col-actions); }
+
+    ::ng-deep table {
+        min-width: calc(var(--col-select) + var(--col-name-min) + var(--col-fixed-total));
+    }
+
+    &.policy-grid-select {
+        --col-select: 54px;
     }
 }

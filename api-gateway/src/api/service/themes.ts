@@ -1,4 +1,5 @@
-import { IAuthUser, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { CacheService, EntityOwner, getCacheKey, Guardians, InternalException, ONLY_SR, UseCache } from '#helpers';
 import { Body, Controller, Delete, Get, HttpCode, HttpException, HttpStatus, Param, Post, Put, Req, Response } from '@nestjs/common';
 import { ApiBody, ApiCreatedResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
@@ -367,9 +368,10 @@ export class ThemesApi {
         }
     })
     @HttpCode(HttpStatus.OK)
-    @UseCache()
+    @UseCache({ isFastify: true })
     async exportTheme(
         @AuthUser() user: IAuthUser,
+        @Req() req,
         @Param('themeId') themeId: string,
         @Response() res: any
     ): Promise<any> {
@@ -379,6 +381,7 @@ export class ThemesApi {
             const file: any = await guardian.exportThemeFile(themeId, owner);
             res.header('Content-disposition', `attachment; filename=theme_${Date.now()}`);
             res.header('Content-type', 'application/zip');
+            req.locals = file;
             return res.send(file);
         } catch (error) {
             await InternalException(error, this.logger, user.id);

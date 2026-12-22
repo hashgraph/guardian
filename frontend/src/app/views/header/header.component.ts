@@ -177,7 +177,6 @@ export class HeaderComponent implements OnInit {
 
     logOut() {
         this.auth.removeAccessToken();
-        this.auth.removeUsername();
         this.authState.updateState(false);
         this.router.navigate(['/login']);
     }
@@ -220,6 +219,7 @@ export class HeaderComponent implements OnInit {
                     this.activeLinkRoot === '/artifacts' ||
                     this.activeLinkRoot === '/modules' ||
                     this.activeLinkRoot === '/tools' ||
+                    this.activeLinkRoot === '/schema-templates' ||
                     this.activeLinkRoot === '/suggestions' ||
                     this.activeLinkRoot === '/policy-viewer' ||
                     this.activeLinkRoot === '/policy-configuration' ||
@@ -252,6 +252,8 @@ export class HeaderComponent implements OnInit {
                 return this.activeLinkRoot === '/modules';
             case 'SR_TOOLS':
                 return this.activeLinkRoot === '/tools';
+            case 'SR_SCHEMA_TEMPLATES':
+                return this.activeLinkRoot === '/schema-templates';
             case 'SR_SUGGESTIONS':
                 return this.activeLinkRoot === '/suggestions';
             case 'SR_POLICIES_LIST':
@@ -330,6 +332,9 @@ export class HeaderComponent implements OnInit {
                 return true;
             case 'SR_TOOLS':
                 this.router.navigate(['/tools']);
+                return true;
+            case 'SR_SCHEMA_TEMPLATES':
+                this.router.navigate(['/schema-templates']);
                 return true;
             case 'SR_POLICIES_LIST':
                 this.router.navigate(['/policy-viewer']);

@@ -71,9 +71,9 @@ describe('PropertyModel.equal', () => {
 });
 
 describe('PropertyModel.hash', () => {
-    it('returns "path:value" at any level when propLvl is non-Simple', () => {
+    it('returns [path, value] at any level when propLvl is non-Simple', () => {
         const p = new PropertyModel('x', 'property', 'v', 3, 'a.b.x');
-        assert.equal(p.hash(opts({ propLvl: ALL })), 'a.b.x:v');
+        assert.equal(p.hash(opts({ propLvl: ALL })), '["a.b.x","v"]');
     });
 
     it('returns null at lvl > 1 when propLvl=Simple', () => {
@@ -81,9 +81,9 @@ describe('PropertyModel.hash', () => {
         assert.equal(p.hash(opts({ propLvl: SIMPLE })), null);
     });
 
-    it('returns "path:value" at lvl=1 when propLvl=Simple', () => {
+    it('returns [path, value] at lvl=1 when propLvl=Simple', () => {
         const p = new PropertyModel('x', 'property', 'v', 1);
-        assert.equal(p.hash(opts({ propLvl: SIMPLE })), 'x:v');
+        assert.equal(p.hash(opts({ propLvl: SIMPLE })), '["x","v"]');
     });
 });
 

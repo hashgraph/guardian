@@ -1,50 +1,43 @@
-import {
-    BinaryMessageResponse,
-    CommentMessage,
-    DataBaseHelper,
-    DatabaseServer,
-    DiscussionMessage,
-    DryRun,
-    DryRunFiles,
-    EncryptUtils,
-    findAllEntities,
-    GenerateBlocks,
-    IAuthUser,
-    IMessageResponse,
-    ImportExportUtils,
-    IPFS,
-    JsonToXlsx,
-    MessageAction,
-    MessageError,
-    MessageResponse,
-    MessageServer,
-    MessageType,
-    MigrationFailedItem,
-    MigrationRun,
-    MockEntityType,
-    MockEvent,
-    MockType,
-    MockHelper,
-    NatsService,
-    NewNotifier,
-    NotificationStep,
-    PinoLogger,
-    Policy,
-    PolicyAction, PolicyComment,
-    PolicyDiscussion,
-    PolicyImportExport,
-    PolicyMessage,
-    PolicyParameters,
-    RecordImportExport,
-    RunFunctionAsync,
-    Schema as SchemaCollection,
-    Singleton,
-    TopicConfig,
-    Users,
-    VcHelper,
-    MintTransaction,
-    XlsxToJson
-} from '@guardian/common';
+import { BinaryMessageResponse, IMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { DryRun } from '@guardian/common/entity/dry-run';
+import { DryRunFiles } from '@guardian/common/entity/dry-run-files';
+import { EncryptUtils } from '@guardian/common/helpers/encrypt-utils';
+import { findAllEntities, containsRegex } from '@guardian/common/helpers/utils';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
+import { ImportExportUtils } from '@guardian/common/import-export/utils';
+import { IPFS } from '@guardian/common/helpers/ipfs';
+import { MigrationFailedItem } from '@guardian/common/entity/migration-failed-item';
+import { MigrationRun } from '@guardian/common/entity/migration-run';
+import { MockEntityType, MockType } from '@guardian/common/helpers/mock-types';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { NotificationStep } from '@guardian/common/notification/notification-step';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
+import { PolicyComment } from '@guardian/common/entity/policy-comment';
+import { PolicyDiscussion } from '@guardian/common/entity/policy-discussion';
+import { PolicyImportExport } from '@guardian/common/import-export/policy';
+import { PolicyParameters } from '@guardian/common/entity/policy-parameters';
+import { RecordImportExport } from '@guardian/common/import-export/record';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { Schema as SchemaCollection } from '@guardian/common/entity/schema';
+import { Singleton } from '@guardian/common/decorators/singleton';
+import { Users } from '@guardian/common/helpers/users';
+import { MintTransaction } from '@guardian/common/entity/mint-transaction';
+import { expandTablesInDocument } from '@guardian/common/helpers/table-csv';
+import { MockEvent, MockHelper } from '@guardian/hedera/mock-service';
+import { VcHelper } from '@guardian/hedera/vc-helper';
+import { CommentMessage } from '@guardian/hedera/message/comment-message';
+import { DiscussionMessage } from '@guardian/hedera/message/discussion-message';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { loadErrorCode } from '@guardian/hedera/message/message-load.error';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { PolicyMessage } from '@guardian/hedera/message/policy-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { JsonToXlsx, XlsxToJson } from '../xlsx/index.js';
 import {
     DocumentCategoryType,
     DocumentType,
@@ -62,8 +55,6 @@ import {
     SchemaField,
     TopicType,
     PolicyAvailability,
-    PolicyActionType,
-    PolicyActionStatus,
     IgnoreRule,
     SchemaStatus,
     PolicyEditableFieldDTO,
@@ -72,8 +63,11 @@ import {
     MintTransactionStatus,
     TokenType,
     IPolicyDocumentationEntry,
-    POLICY_ALIAS_REGEX
+    WorkerTaskType
 } from '@guardian/interfaces';
+import { Workers } from '@guardian/common/helpers/workers';
+import { tryDataSource } from './try-data-source.js';
+import { connectionsForPreview } from '../helpers/import-helpers/policy/policy-import-connections.js';
 import { AccountId, PrivateKey } from '@hiero-ledger/sdk';
 import { NatsConnection } from 'nats';
 import { createHash } from 'node:crypto';
@@ -87,38 +81,16 @@ import { PolicyDataImportExport } from './helpers/policy-data/policy-data-import
 import { PolicyComponentsUtils } from './policy-components-utils.js';
 import { PolicyAccessCode, PolicyEngine } from './policy-engine.js';
 import { IPolicyUser } from './policy-user.js';
-import { getSchemaCategory, ImportMode, ImportPolicyOptions, importSubTools, PolicyImportExportHelper, previewToolByMessage, SchemaImportExportHelper } from '../helpers/import-helpers/index.js';
+import {
+    getSchemaCategory, ImportMode, ImportPolicyOptions, importSubTools, PolicyImportExportHelper, previewToolByMessage,
+    readSchemaTemplateXlsx, SchemaImportExportHelper
+} from '../helpers/import-helpers/index.js';
+import { getFormulaWarnings } from '../helpers/import-helpers/schema/schema-formula-validator.js';
 import { PolicyCommentsUtils } from './policy-comments-utils.js';
+import { getRemoteRequestDocument, getRemoteRequests, getRemoteRequestsCount } from './helpers/remote-requests.js';
 import { PersistStepPayload, RecordPersistService } from './helpers/record-persist.service.js';
-
-/**
- * Build technical and DMRV URLs for user-configured documentation entries.
- * Called on policy save to enrich entries with generated URLs.
- */
-function buildDocumentationUrls(
-    policyId: string,
-    entries: IPolicyDocumentationEntry[]
-): IPolicyDocumentationEntry[] {
-    if (!Array.isArray(entries)) {
-        return [];
-    }
-    return entries.map((entry) => {
-        const tag = entry.target;
-        const alias = entry.alias;
-        if (!alias || !POLICY_ALIAS_REGEX.test(alias)) {
-            throw new Error(
-                `Invalid alias "${alias}" — only lowercase letters, digits, hyphens; segments separated by '/'.`
-            );
-        }
-        const technicalUrl = `/api/v1/policies/${policyId}/tag/${tag}/blocks`;
-        const dmrvUrl = `/api/v1/dmrv/${policyId}/${alias}`;
-        return {
-            ...entry,
-            url: technicalUrl,
-            dmrvUrl,
-        };
-    });
-}
+import { buildDocumentationUrls } from './helpers/build-documentation-urls.js';
+import { preparePolicyDocumentation } from './helpers/prepare-policy-documentation.js';
 
 /**
  * PolicyEngineChannel
@@ -199,7 +171,7 @@ export class PolicyEngineService {
      * @param user
      * @private
      */
-    private async blockErrorCb(blockType: string, message: any, user: IAuthUser) {
+    private async blockErrorCb(blockType: string, message: any, user: IAuthUser, data?: any) {
         if (!user || !user.did) {
             return;
         }
@@ -207,7 +179,8 @@ export class PolicyEngineService {
         await this.channel.publish('block-error', {
             blockType,
             message,
-            user
+            user,
+            data
         });
     }
 
@@ -222,7 +195,7 @@ export class PolicyEngineService {
             return;
         }
 
-        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user);
+        const userGroups = await PolicyComponentsUtils.GetGroups(policy.id.toString(), user, PolicyComponentsUtils.GetDryRunId(policy));
 
         let userGroup = userGroups.find(g => g.active !== false);
         if (!userGroup) {
@@ -311,8 +284,8 @@ export class PolicyEngineService {
                         break;
                     }
                     case 'error': {
-                        const [blockType, message, user] = data;
-                        PolicyComponentsUtils.BlockErrorFn(blockType, message, user);
+                        const [blockType, message, user, errorData] = data;
+                        PolicyComponentsUtils.BlockErrorFn(blockType, message, user, errorData);
                         break;
                     }
                     case 'update-user': {
@@ -599,7 +572,9 @@ export class PolicyEngineService {
                             data,
                             syncEvents,
                             history,
-                            waitRemotePolicy
+                            waitRemotePolicy,
+                            // only a caller-set timeout bounds the wait for a remote policy
+                            timeout: msg.timeout ? timeout : undefined
                         }, timeout) as any;
                     return new MessageResponse(blockData);
                 } catch (error) {
@@ -634,7 +609,9 @@ export class PolicyEngineService {
                             data,
                             syncEvents,
                             history,
-                            waitRemotePolicy
+                            waitRemotePolicy,
+                            // only a caller-set timeout bounds the wait for a remote policy
+                            timeout: msg.timeout ? timeout : undefined
                         }, timeout) as any
                     return new MessageResponse(blockData);
                 } catch (error) {
@@ -860,6 +837,101 @@ export class PolicyEngineService {
                 }
             });
 
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_POLICY_GRIDS,
+            async (msg: {
+                user: IAuthUser,
+                policyId: string
+            }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { user, policyId } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    if (!policy) {
+                        throw Object.assign(new Error('Policy not found'), { code: 404 });
+                    }
+                    await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
+                    const result = await new GuardiansService()
+                        .sendPolicyMessage(PolicyEvents.GET_POLICY_GRIDS, policyId, { user, policyId }) as any;
+                    return new MessageResponse(result);
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.user?.id);
+                    return new MessageError(error, error.code);
+                }
+            });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_GRID_ACTIONS,
+            async (msg: {
+                user: IAuthUser,
+                policyId: string,
+                gridId: string
+            }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { user, policyId, gridId } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    if (!policy) {
+                        throw Object.assign(new Error('Policy not found'), { code: 404 });
+                    }
+                    await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
+                    const result = await new GuardiansService()
+                        .sendPolicyMessage(PolicyEvents.GET_GRID_ACTIONS, policyId, { user, gridId }) as any;
+                    return new MessageResponse(result);
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.user?.id);
+                    return new MessageError(error, error.code);
+                }
+            });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_GRID_RECORDS,
+            async (msg: {
+                user: IAuthUser,
+                policyId: string,
+                gridId: string,
+                params: any
+            }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { user, policyId, gridId, params } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    if (!policy) {
+                        throw Object.assign(new Error('Policy not found'), { code: 404 });
+                    }
+                    await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
+                    const result = await new GuardiansService()
+                        .sendPolicyMessage(PolicyEvents.GET_GRID_RECORDS, policyId, { user, gridId, params }) as any;
+                    return new MessageResponse(result);
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.user?.id);
+                    return new MessageError(error, error.code);
+                }
+            });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.EXECUTE_GRID_ACTION,
+            async (msg: {
+                user: IAuthUser,
+                policyId: string,
+                gridId: string,
+                recordId: string,
+                actionId: string,
+                body: any,
+                syncEvents?: boolean,
+                timeout?: number
+            }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { user, policyId, gridId, recordId, actionId, body, syncEvents } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    if (!policy) {
+                        throw Object.assign(new Error('Policy not found'), { code: 404 });
+                    }
+                    await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
+                    const timeout = Math.min(Math.max(msg.timeout || 5 * 60 * 1000, 10), 60 * 60 * 1000);
+                    const result = await new GuardiansService()
+                        .sendBlockMessage(PolicyEvents.EXECUTE_GRID_ACTION, policyId,
+                            { user, policyId, gridId, recordId, actionId, body, syncEvents }, timeout) as any;
+                    return new MessageResponse(result);
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.user?.id);
+                    return new MessageError(error, error.code);
+                }
+            });
+
         this.channel.getMessages<any, any>(PolicyEngineEvents.GET_POLICY_GROUPS,
             async (msg: {
                 user: IAuthUser,
@@ -908,34 +980,56 @@ export class PolicyEngineService {
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA,
             async (msg: any) => {
+                const strict = msg.strict === true && !msg.syncEvents;
                 try {
                     const { data } = msg;
                     const policy = await DatabaseServer.getPolicyByTag(data?.policyTag);
-                    if (policy) {
-                        const policyId = policy.id.toString();
-                        new GuardiansService().sendPolicyMessage(PolicyEvents.MRV_DATA, policyId, {
-                            policyId,
-                            data: msg
-                        });
+                    if (!policy) {
+                        return strict
+                            ? new MessageError('Policy not found', 404)
+                            : new MessageResponse(true);
                     }
-                    return new MessageResponse(true);
+                    const policyId = policy.id.toString();
+                    const pending = new GuardiansService().sendPolicyMessage<{ retrying?: boolean }>(
+                        PolicyEvents.MRV_DATA, policyId, { policyId, data: msg }, 100000, strict
+                    );
+                    if (!strict) {
+                        pending.catch((error) => logger.error(error, ['GUARDIAN_SERVICE'], null));
+                        return new MessageResponse(true);
+                    }
+                    const result = await pending;
+                    if (result === null) {
+                        return new MessageError('Policy is not running', 503);
+                    }
+                    return new MessageResponse(result?.retrying === true ? { retrying: true } : true);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], null);
-                    return new MessageError(error, error.code);
+                    return new MessageError(error, strict && error.code === 'REQUEST_TIMEOUT' ? 504 : error.code);
                 }
             });
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.RECEIVE_EXTERNAL_DATA_CUSTOM,
             async (msg: any) => {
+                const strict = msg.strict === true && !msg.syncEvents;
                 try {
-                    new GuardiansService().sendPolicyMessage(PolicyEvents.MRV_DATA_CUSTOM, msg.policyId, {
-                        policyId: msg.policyId,
-                        data: msg
-                    });
-                    return new MessageResponse(true);
+                    if (strict && !await DatabaseServer.getPolicyById(msg.policyId)) {
+                        return new MessageError('Policy not found', 404);
+                    }
+                    const pending = new GuardiansService().sendPolicyMessage<{ retrying?: boolean }>(
+                        PolicyEvents.MRV_DATA_CUSTOM, msg.policyId, { policyId: msg.policyId, data: msg }, 100000, strict
+                    );
+                    if (!strict) {
+                        pending.catch((error) => logger.error(error, ['GUARDIAN_SERVICE'], null));
+                        return new MessageResponse(true);
+                    }
+                    const result = await pending;
+                    if (result === null) {
+                        return new MessageError('Policy is not running', 503);
+                    }
+                    return new MessageResponse(result?.retrying === true ? { retrying: true } : true);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], null);
-                    return new MessageError(error, error.code);
+                    return new MessageError(error, strict && error.code === 'REQUEST_TIMEOUT' ? 504 : error.code);
                 }
             });
 
@@ -1010,6 +1104,7 @@ export class PolicyEngineService {
                 if (policy.status !== PolicyStatus.PUBLISH && policy.status !== PolicyStatus.DISCONTINUED) {
                     result.withRecords = !!policy.autoRecordSteps;
                 }
+                await this.policyEngine.setRunningState([result]);
 
                 return new MessageResponse(result);
             });
@@ -1057,6 +1152,7 @@ export class PolicyEngineService {
                             'createDate',
                             'instanceTopicId',
                             'tools',
+                            'schemaTemplates',
                             'policyGroups',
                             'policyRoles',
                             'discontinuedDate',
@@ -1080,6 +1176,7 @@ export class PolicyEngineService {
                     for (const policy of policies) {
                         await PolicyComponentsUtils.GetPolicyInfo(policy, userFull);
                     }
+                    await this.policyEngine.setRunningState(policies);
                     return new MessageResponse({ policies, count });
                 } catch (error) {
                     return new MessageError(error);
@@ -1116,6 +1213,7 @@ export class PolicyEngineService {
                     for (const policy of policies) {
                         await PolicyComponentsUtils.GetPolicyInfo(policy, userFull);
                     }
+                    await this.policyEngine.setRunningState(policies);
                     return new MessageResponse({ policies, count });
                 } catch (error) {
                     return new MessageError(error);
@@ -1455,6 +1553,28 @@ export class PolicyEngineService {
                 }
             });
 
+        this.channel.getMessages<any, any>(PolicyEngineEvents.SAVE_POLICY_DOCUMENTATION,
+            async (msg: { policyId: string, entries: IPolicyDocumentationEntry[], owner: IOwner }): Promise<IMessageResponse<any>> => {
+                try {
+                    const { policyId, entries, owner } = msg;
+                    const policy = await DatabaseServer.getPolicyById(policyId);
+                    await this.policyEngine.accessPolicy(policy, owner, 'update');
+
+                    const prepared = preparePolicyDocumentation(policy, entries);
+                    await DatabaseServer.updatePolicyDocumentation(policy, prepared);
+
+                    await logger.info(
+                        `Policy documentation updated (${prepared.length} entries, status ${policy.status})`,
+                        ['GUARDIAN_SERVICE'],
+                        owner?.id
+                    );
+                    return new MessageResponse({ id: policy.id, status: policy.status, policyDocumentation: prepared });
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    return new MessageError(error);
+                }
+            });
+
         this.channel.getMessages<any, any>(PolicyEngineEvents.PUBLISH_POLICIES,
             async (msg: {
                 policyId: string,
@@ -1531,56 +1651,48 @@ export class PolicyEngineService {
             }): Promise<IMessageResponse<any>> => {
                 try {
                     const { policyId, owner, enableMock } = msg;
-
-                    const model = await DatabaseServer.getPolicyById(policyId);
-                    await this.policyEngine.accessPolicy(model, owner, 'publish');
-
-                    if (!model.config) {
-                        throw new Error('The policy is empty');
-                    }
-                    if (model.status === PolicyStatus.PUBLISH) {
-                        throw new Error(`Policy published`);
-                    }
-                    if (model.status === PolicyStatus.DISCONTINUED) {
-                        throw new Error(`Policy is discontinued`);
-                    }
-                    if (model.status === PolicyStatus.DRY_RUN) {
-                        throw new Error(`Policy already in Dry Run`);
-                    }
-                    if (model.status === PolicyStatus.PUBLISH_ERROR) {
-                        throw new Error(`Failed policy cannot be started in dry run mode`);
-                    }
-                    if (model.status === PolicyStatus.DEMO) {
-                        throw new Error(`Policy imported in demo mode`);
-                    }
-                    if (model.status === PolicyStatus.VIEW) {
-                        throw new Error(`Policy imported in view mode`);
-                    }
-
-                    const errors = await this.policyEngine.validateModel(policyId, true);
-                    const isValid = !errors.blocks.some(block => !block.isValid);
-                    if (isValid) {
-                        await this.policyEngine.dryRunPolicy(model, owner, 'Dry Run', false, logger, enableMock);
-                        await this.policyEngine.generateModel(model.id.toString(), enableMock);
-                    }
-
-                    const savepointsCount = await DatabaseServer.getSavepointsCount(policyId);
-
-                    if (savepointsCount === 0) {
-                        await DatabaseServer.nullifyInitialDryRunSavepointIds();
-                    } else {
-                        await DatabaseServer.removeDryRunWithEmptySavepoint(policyId);
-                        PolicyDataMigrator.clearRunCacheByPolicyId(policyId);
-                    }
-
+                    const result = await this.policyEngine.validateAndDryRunPolicy(
+                        policyId,
+                        owner,
+                        enableMock,
+                        NewNotifier.empty(),
+                        logger
+                    );
                     return new MessageResponse({
-                        isValid,
-                        errors
+                        isValid: result.isValid,
+                        errors: result.errors
                     });
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
                     return new MessageError(error);
                 }
+            });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.DRY_RUN_POLICIES_ASYNC,
+            async (msg: {
+                policyId: string,
+                owner: IOwner,
+                enableMock: boolean,
+                task: any
+            }): Promise<IMessageResponse<any>> => {
+                const { policyId, owner, enableMock, task } = msg;
+                const notifier = await NewNotifier.create(task);
+
+                RunFunctionAsync(async () => {
+                    const result = await this.policyEngine.validateAndDryRunPolicy(
+                        policyId,
+                        owner,
+                        enableMock,
+                        notifier,
+                        logger
+                    );
+                    notifier.result(result);
+                }, async (error) => {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    notifier.fail(error);
+                });
+
+                return new MessageResponse(task);
             });
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.DISCONTINUE_POLICY,
@@ -1632,7 +1744,13 @@ export class PolicyEngineService {
                         });
                     await DatabaseServer.updatePolicy(model);
 
-                    await new GuardiansService().sendPolicyMessage(PolicyEvents.REFRESH_MODEL, policyId, {});
+                    if (model.status === PolicyStatus.DISCONTINUED) {
+                        // Discontinued policies run only on demand, so stop the process now.
+                        // Not awaited: the status is saved and the stop can take a while.
+                        void this.policyEngine.stopDiscontinued(policyId, owner?.id);
+                    } else {
+                        await new GuardiansService().sendPolicyMessage(PolicyEvents.REFRESH_MODEL, policyId, {});
+                    }
 
                     return new MessageResponse(true);
                 } catch (error) {
@@ -1748,6 +1866,23 @@ export class PolicyEngineService {
                     return new MessageError(error);
                 }
             });
+
+        this.channel.getMessages<any, any>(PolicyEngineEvents.TRY_DATA_SOURCE,
+            async (msg: any): Promise<IMessageResponse<any>> => {
+                try {
+                    return new MessageResponse(await tryDataSource(msg, {
+                        getPolicy: (policyId) => DatabaseServer.getPolicyById(policyId),
+                        access: (policy, owner) => this.policyEngine.accessPolicy(policy, owner, 'update'),
+                        send: (task) => new Workers().addNonRetryableTask({
+                            type: WorkerTaskType.HTTP_REQUEST,
+                            data: { payload: task }
+                        }, { priority: 10 })
+                    }));
+                } catch (error) {
+                    await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
+                    return new MessageError(error);
+                }
+            });
         //#endregion
 
         //#region Export endpoints
@@ -1765,7 +1900,7 @@ export class PolicyEngineService {
                         return new BinaryMessageResponse(arrayBuffer);
                     }
 
-                    const zip = await PolicyImportExport.generate(policy);
+                    const zip = await PolicyImportExport.generate(policy, new VcHelper());
                     const file = await zip.generateAsync({
                         type: 'arraybuffer',
                         compression: 'DEFLATE',
@@ -1808,7 +1943,8 @@ export class PolicyEngineService {
                     const policy = await DatabaseServer.getPolicyById(policyId);
                     await this.policyEngine.accessPolicy(policy, owner, 'read');
                     const { schemas, tools, toolSchemas } = await PolicyImportExport.loadAllSchemas(policy);
-                    const buffer = await JsonToXlsx.generate(schemas, tools, toolSchemas);
+                    const template = await readSchemaTemplateXlsx();
+                    const buffer = await JsonToXlsx.generate(schemas, tools, toolSchemas, { template });
                     return new BinaryMessageResponse(buffer);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -1830,6 +1966,7 @@ export class PolicyEngineService {
                     const filters = await this.policyEngine.addAccessFilters({ hash }, owner);
                     const similarPolicies = await DatabaseServer.getListOfPolicies(filters);
                     (policyToImport as any).similar = similarPolicies;
+                    (policyToImport as any).connections = await connectionsForPreview(policyToImport.policy?.config);
                     return new MessageResponse(policyToImport);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -1910,10 +2047,12 @@ export class PolicyEngineService {
                     // <-- Steps
                     const STEP_IMPORT_POLICY = 'Import policy';
                     const STEP_START_POLICY = 'Start policy';
+                    const STEP_VALIDATE_POLICY = 'Validate policy';
                     // Steps -->
 
-                    notifier.addStep(STEP_IMPORT_POLICY, 90);
+                    notifier.addStep(STEP_IMPORT_POLICY, 80);
                     notifier.addStep(STEP_START_POLICY, 10);
+                    notifier.addStep(STEP_VALIDATE_POLICY, 10);
                     notifier.start();
 
                     await logger.info(`Import policy by file`, ['GUARDIAN_SERVICE'], owner?.id);
@@ -1942,9 +2081,16 @@ export class PolicyEngineService {
                             notifier.getStep(STEP_START_POLICY)
                         );
                     }
+
+                    notifier.startStep(STEP_VALIDATE_POLICY);
+                    const validation = await PolicyImportExportHelper.validatePolicyAfterImport(this.policyEngine, result.policy.id, logger, owner?.id);
+                    notifier.completeStep(STEP_VALIDATE_POLICY);
+
                     notifier.result({
                         policyId: result.policy.id,
-                        errors: result.errors
+                        validation,
+                        errors: result.errors,
+                        warnings: result.warnings
                     });
 
                     if (originalTracking && result.policy) {
@@ -1978,6 +2124,7 @@ export class PolicyEngineService {
                     const similarPolicies = await DatabaseServer.getListOfPolicies(filters);
                     policyToImport.similar = similarPolicies;
                     policyToImport.withRecords = !!policyToImport.policy.autoRecordSteps;
+                    policyToImport.connections = await connectionsForPreview(policyToImport.policy?.config);
                     return new MessageResponse(policyToImport);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2074,7 +2221,8 @@ export class PolicyEngineService {
                     return new MessageResponse(true);
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                    return new MessageError(error);
+                    // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                    return new MessageError(error, loadErrorCode(error));
                 }
             });
 
@@ -2101,11 +2249,13 @@ export class PolicyEngineService {
                         const STEP_LOAD_POLICY = 'Load policy';
                         const STEP_IMPORT_POLICY = 'Import policy';
                         const STEP_START_POLICY = 'Start policy';
+                        const STEP_VALIDATE_POLICY = 'Validate policy';
                         // Steps -->
 
                         notifier.addStep(STEP_LOAD_POLICY, 5);
-                        notifier.addStep(STEP_IMPORT_POLICY, 90);
+                        notifier.addStep(STEP_IMPORT_POLICY, 80);
                         notifier.addStep(STEP_START_POLICY, 5);
+                        notifier.addStep(STEP_VALIDATE_POLICY, 10);
                         notifier.start();
 
                         notifier.startStep(STEP_LOAD_POLICY);
@@ -2138,10 +2288,17 @@ export class PolicyEngineService {
                                 notifier.getStep(STEP_START_POLICY)
                             );
                         }
+
+                        notifier.startStep(STEP_VALIDATE_POLICY);
+                        const validation = await PolicyImportExportHelper.validatePolicyAfterImport(this.policyEngine, result.policy.id, logger, owner?.id);
+                        notifier.completeStep(STEP_VALIDATE_POLICY);
+
                         notifier.complete();
                         notifier.result({
                             policyId: result.policy.id,
-                            errors: result.errors
+                            validation,
+                            errors: result.errors,
+                            warnings: result.warnings
                         });
 
                         if (originalTracking && result.policy) {
@@ -2156,7 +2313,8 @@ export class PolicyEngineService {
                         }
                     } catch (error) {
                         await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                        notifier.fail(error);
+                        // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                        notifier.fail(error, loadErrorCode(error));
                     }
                 });
                 return new MessageResponse(task);
@@ -2183,7 +2341,6 @@ export class PolicyEngineService {
                         }
                     }
                     xlsxResult.updateSchemas(false);
-                    GenerateBlocks.generate(xlsxResult);
                     return new MessageResponse(xlsxResult.toJson());
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2213,7 +2370,6 @@ export class PolicyEngineService {
                     xlsxResult.updateSchemas(false);
                     xlsxResult.updatePolicy(policy);
                     xlsxResult.addErrors(errors);
-                    GenerateBlocks.generate(xlsxResult);
                     const category = await getSchemaCategory(policy.topicId);
                     const result = await SchemaImportExportHelper.importSchemaByFiles(
                         xlsxResult.schemas,
@@ -2226,10 +2382,22 @@ export class PolicyEngineService {
                         notifier,
                         owner?.id
                     );
+                    const schemaMap = new Map<string, string>();
+                    for (const item of result.schemasMap || []) {
+                        if (item.oldIRI && item.newIRI && item.oldIRI !== item.newIRI) {
+                            schemaMap.set(item.oldIRI, item.newIRI);
+                        }
+                    }
+                    if (schemaMap.size) {
+                        await this.policyEngine.updateSchemaId(policy, schemaMap);
+                    }
                     await PolicyImportExportHelper.updatePolicyComponents(policy, logger, owner?.id);
+                    const validation = await PolicyImportExportHelper.validatePolicyAfterImport(this.policyEngine, policy.id, logger, owner?.id);
                     return new MessageResponse({
                         policyId: policy.id,
-                        errors: result.errors
+                        validation,
+                        errors: result.errors,
+                        warnings: result.warnings
                     });
                 } catch (error) {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2253,11 +2421,13 @@ export class PolicyEngineService {
                     const STEP_LOAD_POLICY = 'Load file';
                     const STEP_IMPORT_TOOLS = 'Import tools';
                     const STEP_IMPORT_SCHEMAS = 'Import schemas';
+                    const STEP_VALIDATE_POLICY = 'Validate policy';
                     // Steps -->
 
                     notifier.addStep(STEP_LOAD_POLICY);
                     notifier.addStep(STEP_IMPORT_TOOLS);
                     notifier.addStep(STEP_IMPORT_SCHEMAS);
+                    notifier.addStep(STEP_VALIDATE_POLICY);
                     notifier.start();
 
                     notifier.startStep(STEP_LOAD_POLICY);
@@ -2280,7 +2450,6 @@ export class PolicyEngineService {
                     xlsxResult.updateSchemas(false);
                     xlsxResult.updatePolicy(policy);
                     xlsxResult.addErrors(errors);
-                    GenerateBlocks.generate(xlsxResult);
                     notifier.completeStep(STEP_IMPORT_TOOLS);
 
                     notifier.startStep(STEP_IMPORT_SCHEMAS);
@@ -2297,13 +2466,30 @@ export class PolicyEngineService {
                         owner?.id,
                         schemasIds,
                     );
+                    const schemaMap = new Map<string, string>();
+                    for (const item of result.schemasMap || []) {
+                        if (item.oldIRI && item.newIRI && item.oldIRI !== item.newIRI) {
+                            schemaMap.set(item.oldIRI, item.newIRI);
+                        }
+                    }
+                    if (schemaMap.size) {
+                        await this.policyEngine.updateSchemaId(policy, schemaMap);
+                    }
+                    const formulaWarnings = await getFormulaWarnings(logger, category, policy.id, policy.topicId, result.schemasMap, owner?.id);
                     await PolicyImportExportHelper.updatePolicyComponents(policy, logger, owner?.id);
                     notifier.completeStep(STEP_IMPORT_SCHEMAS);
+
+                    notifier.startStep(STEP_VALIDATE_POLICY);
+                    const validation = await PolicyImportExportHelper.validatePolicyAfterImport(this.policyEngine, policy.id, logger, owner?.id);
+                    notifier.completeStep(STEP_VALIDATE_POLICY);
                     notifier.complete();
 
                     notifier.result({
                         policyId: policy.id,
-                        errors: result.errors
+                        validation,
+                        formulaWarnings,
+                        errors: result.errors,
+                        warnings: result.warnings
                     });
                 }, async (error) => {
                     await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
@@ -2324,6 +2510,7 @@ export class PolicyEngineService {
                         throw new Error(`Policy is not in Dry Run`);
                     }
                     const users = await DatabaseServer.getVirtualUsers(policyId, savepointIds, false, false, owner?.id);
+                    await PolicyComponentsUtils.SetVirtualUserRoles(model, users, savepointIds);
                     return new MessageResponse(users);
                 } catch (error) {
                     return new MessageError(error);
@@ -2400,6 +2587,7 @@ export class PolicyEngineService {
                         });
 
                     const users = await DatabaseServer.getVirtualUsers(policyId, savepointIds, false, false, owner?.id);
+                    await PolicyComponentsUtils.SetVirtualUserRoles(model, users, savepointIds);
                     return new MessageResponse(users);
                 } catch (error) {
                     return new MessageError(error);
@@ -2485,6 +2673,7 @@ export class PolicyEngineService {
 
                     await DatabaseServer.setVirtualUser(policyId, virtualDID, owner?.id)
                     const users = await DatabaseServer.getVirtualUsers(policyId, undefined, false, false, owner?.id);
+                    await PolicyComponentsUtils.SetVirtualUserRoles(model, users);
 
                     await (new GuardiansService())
                         .sendPolicyMessage(PolicyEvents.SET_VIRTUAL_USER, policyId, { did: virtualDID });
@@ -3583,6 +3772,12 @@ export class PolicyEngineService {
                 owner: IOwner,
                 policyId: string,
                 includeDocument: boolean,
+                tables: {
+                    expand?: boolean,
+                    offset?: number | string,
+                    limit?: number | string,
+                    columns?: string
+                },
                 type: DocumentType,
                 pageIndex: string,
                 pageSize: string
@@ -3592,6 +3787,7 @@ export class PolicyEngineService {
                         owner,
                         policyId,
                         includeDocument,
+                        tables,
                         type,
                         pageIndex,
                         pageSize,
@@ -3683,10 +3879,35 @@ export class PolicyEngineService {
                     } else {
                         throw new Error(`Unknown type: ${type}`);
                     }
-                    return new MessageResponse([
-                        await loader.get(filters, otherOptions),
-                        await loader.get(filters, null, true),
-                    ]);
+                    const rows = await loader.get(filters, otherOptions);
+                    const total = await loader.get(filters, null, true);
+
+                    if (!tables?.expand || !includeDocument) {
+                        return new MessageResponse([rows, total]);
+                    }
+
+                    const parsedOffset = parseInt(String(tables.offset), 10);
+                    const parsedLimit = parseInt(String(tables.limit), 10);
+                    const tableOptions = {
+                        offset: Number.isInteger(parsedOffset) ? parsedOffset : undefined,
+                        limit: Number.isInteger(parsedLimit) ? parsedLimit : undefined,
+                        columns: typeof tables.columns === 'string' && tables.columns.trim()
+                            ? tables.columns.split(',').map((key: string) => key.trim()).filter(Boolean)
+                            : undefined
+                    };
+
+                    const expanded = [];
+                    for (const row of rows as any[]) {
+                        const copy = Object.assign(Object.create(Object.getPrototypeOf(row)), row);
+                        copy.document = await expandTablesInDocument(
+                            row.document,
+                            async (fileId: string) => (await DatabaseServer.getGridFile(fileId)).buffer,
+                            tableOptions
+                        );
+                        expanded.push(copy);
+                    }
+
+                    return new MessageResponse([expanded, total]);
                 } catch (error) {
                     return new MessageError(error);
                 }
@@ -4216,260 +4437,11 @@ export class PolicyEngineService {
         //#endregion
 
         //#region Requests
-        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUESTS,
-            async (msg: {
-                options: {
-                    filters: {
-                        policyId?: string,
-                        status?: string,
-                        type?: string
-                    },
-                    pageIndex: string,
-                    pageSize: string
-                }, user: IAuthUser
-            }) => {
-                try {
-                    const { options, user } = msg;
-                    const {
-                        filters,
-                        pageIndex,
-                        pageSize,
-                    } = options;
-                    const _filters: any = {
-                        status: PolicyActionStatus.NEW,
-                        accountId: user.hederaAccountId
-                    };
-                    if (filters?.policyId) {
-                        _filters.policyId = filters.policyId;
-                    }
-                    if (filters?.status) {
-                        _filters.lastStatus = filters.status;
-                    }
-                    if (filters?.type) {
-                        _filters.type = filters.type;
-                    }
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUESTS, getRemoteRequests);
 
-                    const otherOptions: any = {};
-                    const _pageSize = parseInt(pageSize, 10);
-                    const _pageIndex = parseInt(pageIndex, 10);
-                    if (Number.isInteger(_pageSize) && Number.isInteger(_pageIndex)) {
-                        otherOptions.orderBy = { startMessageId: -1 };
-                        otherOptions.limit = _pageSize;
-                        otherOptions.offset = _pageIndex * _pageSize;
-                    } else {
-                        otherOptions.orderBy = { startMessageId: -1 };
-                        otherOptions.limit = 100;
-                    }
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUEST_DOCUMENT, getRemoteRequestDocument);
 
-                    const em = new DataBaseHelper(PolicyAction);
-                    const count = await em.count(_filters);
-                    const aggregate: any[] = [{
-                        $project: {
-                            _id: '$_id',
-                            createDate: '$createDate',
-                            accountId: '$accountId',
-                            type: '$type',
-                            documentType: '$document.type',
-                            startMessageId: '$startMessageId',
-                            policyId: '$policyId',
-                            status: '$status',
-                            topicId: '$topicId',
-                            messageId: '$messageId',
-                            blockTag: '$blockTag',
-                            index: '$index',
-                            loaded: '$loaded',
-                        }
-                    }, {
-                        $match: {
-                            accountId: user.hederaAccountId
-                        }
-                    }, {
-                        $sort: { startMessageId: -1 }
-                    }, {
-                        $group: {
-                            _id: '$startMessageId',
-                            type: { $last: '$type' },
-                            documentType: { $last: '$documentType' },
-                            statuses: { $addToSet: '$status' },
-                            createDate: { $last: '$createDate' },
-                            policyId: { $last: '$policyId' },
-                            topicId: { $last: '$topicId' },
-                            messageId: { $last: '$messageId' },
-                            startMessageId: { $last: '$startMessageId' },
-                            blockTag: { $last: '$blockTag' },
-                            loaded: { $last: '$loaded' },
-                        }
-                    }, {
-                        $project: {
-                            statuses: '$statuses',
-                            type: '$type',
-                            documentType: '$documentType',
-                            status: {
-                                $switch: {
-                                    branches: [
-                                        { case: { $in: ['ERROR', '$statuses'] }, then: 'ERROR' },
-                                        { case: { $in: ['CANCELED', '$statuses'] }, then: 'CANCELED' },
-                                        { case: { $in: ['REJECTED', '$statuses'] }, then: 'REJECTED' },
-                                        { case: { $in: ['COMPLETED', '$statuses'] }, then: 'COMPLETED' },
-                                    ],
-                                    default: 'NEW'
-                                }
-                            },
-                            policyId: '$policyId',
-                            createDate: '$createDate',
-                            topicId: '$topicId',
-                            messageId: '$messageId',
-                            startMessageId: '$startMessageId',
-                            blockTag: '$blockTag',
-                            loaded: '$loaded'
-                        }
-                    }];
-
-                    if (filters?.policyId) {
-                        aggregate.push({
-                            $match: {
-                                policyId: filters.policyId,
-                            }
-                        })
-                    }
-                    if (filters?.status) {
-                        aggregate.push({
-                            $match: {
-                                status: filters.status,
-                            }
-                        })
-                    }
-                    if (filters?.type) {
-                        aggregate.push({
-                            $match: {
-                                type: filters.type,
-                            }
-                        })
-                    }
-
-                    if (otherOptions.orderBy) {
-                        aggregate.push({
-                            $sort: otherOptions.orderBy
-                        })
-                    }
-
-                    if (otherOptions.offset) {
-                        aggregate.push({
-                            $skip: otherOptions.offset
-                        })
-                    }
-
-                    if (otherOptions.limit) {
-                        aggregate.push({
-                            $limit: otherOptions.limit
-                        })
-                    }
-
-                    const items = await em.aggregate(aggregate);
-
-                    const policyIds = new Set<string>();
-                    for (const row of items) {
-                        policyIds.add(row.policyId);
-
-                        row.document = row.document || {};
-                        row.document.type = (await DatabaseServer
-                            .getRemoteRequest({ startMessageId: row.startMessageId, status: PolicyActionStatus.NEW }))?.document?.type
-                    }
-
-                    const policies = await DatabaseServer.getPolicies({
-                        id: { $in: Array.from(policyIds) }
-                    });
-
-                    for (const item of items as any) {
-                        const policy = policies.find(p => p.id === item.policyId);
-                        if (policy) {
-                            item.policyName = policy.name;
-                            item.policyDescription = policy.description;
-                            item.policyVersion = policy.version;
-                        }
-                    }
-
-                    return new MessageResponse({ items, count });
-                } catch (error) {
-                    return new MessageError(error);
-                }
-            });
-
-        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUEST_DOCUMENT,
-            async (msg: { options: any, user: IAuthUser }) => {
-                try {
-                    const { options } = msg;
-                    const { filters, startMessageId } = options;
-                    const _filters: any = { ...filters };
-
-                    if (startMessageId) {
-                        _filters.startMessageId = startMessageId;
-                    }
-
-                    const requestDocuments = await DatabaseServer.getRemoteRequests({
-                        ..._filters
-                    }, { orderBy: { updateDate: -1 } });
-
-                    const requestMap = new Map<string, PolicyAction>();
-
-                    requestDocuments.forEach(element => {
-                        if (element && !requestMap.has(element.status)) {
-                            requestMap.set(element.status, element);
-                        }
-                    });
-
-                    const requestDocument: any = requestMap[PolicyActionStatus.ERROR]
-                        || requestMap[PolicyActionStatus.CANCELED]
-                        || requestMap[PolicyActionStatus.REJECTED]
-                        || requestMap[PolicyActionStatus.COMPLETED]
-                        || requestDocuments[0];
-
-                    return new MessageResponse(requestDocument);
-                } catch (error) {
-                    return new MessageError(error);
-                }
-            });
-
-        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUESTS_COUNT,
-            async (msg: { options: any, user: IAuthUser }) => {
-                try {
-                    const { options, user } = msg;
-                    const { filters, policyId } = options;
-                    const _filters: any = { ...filters };
-
-                    _filters.accountId = user.hederaAccountId;
-                    if (policyId) {
-                        _filters.policyId = policyId;
-                    }
-
-                    const requestsCount = await DatabaseServer.getRemoteRequestsCount({
-                        ..._filters,
-                        lastStatus: PolicyActionStatus.NEW,
-                        type: PolicyActionType.REQUEST
-                    }, {});
-                    const actionsCount = await DatabaseServer.getRemoteRequestsCount({
-                        ..._filters,
-                        lastStatus: PolicyActionStatus.NEW,
-                        type: PolicyActionType.ACTION
-                    }, {});
-                    const delayCount = await DatabaseServer.getRemoteRequestsCount({
-                        ..._filters,
-                        lastStatus: PolicyActionStatus.COMPLETED,
-                        updateDate: { $gt: new Date(Date.now() - 60 * 1000) }
-                    }, {});
-                    const total = await DatabaseServer.getRemoteRequestsCount({
-                        ..._filters
-                    }, {});
-                    return new MessageResponse({
-                        requestsCount,
-                        actionsCount,
-                        delayCount,
-                        total
-                    });
-                } catch (error) {
-                    return new MessageError(error);
-                }
-            });
+        this.channel.getMessages<any, any>(PolicyEngineEvents.GET_REMOTE_REQUESTS_COUNT, getRemoteRequestsCount);
 
         this.channel.getMessages<any, any>(PolicyEngineEvents.APPROVE_REMOTE_REQUEST,
             async (msg: { user: IAuthUser, messageId: string }) => {
@@ -4611,7 +4583,7 @@ export class PolicyEngineService {
                         }
                     }
 
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']
@@ -4769,11 +4741,12 @@ export class PolicyEngineService {
                         });
                     }
                     if (params?.search) {
+                        const searchFilter = containsRegex(params.search);
                         filters.$and.push({
                             $or: [{
-                                name: { $regex: '.*' + params.search + '.*' }
+                                name: searchFilter
                             }, {
-                                fieldName: { $regex: '.*' + params.search + '.*' }
+                                fieldName: searchFilter
                             }]
                         });
                     }
@@ -5025,14 +4998,15 @@ export class PolicyEngineService {
                         discussionId
                     };
                     if (params?.search) {
+                        const searchFilter = containsRegex(params.search);
                         filters.$or = [{
-                            text: { $regex: '.*' + params.search + '.*' }
+                            text: searchFilter
                         }, {
-                            fieldName: { $regex: '.*' + params.search + '.*' }
+                            fieldName: searchFilter
                         }, {
-                            senderName: { $regex: '.*' + params.search + '.*' }
+                            senderName: searchFilter
                         }, {
-                            senderRole: { $regex: '.*' + params.search + '.*' }
+                            senderRole: searchFilter
                         }]
                     }
                     if (params?.field) {
@@ -5322,7 +5296,7 @@ export class PolicyEngineService {
                     await this.policyEngine.accessPolicy(policy, new EntityOwner(user), 'execute');
 
                     const items: any = [];
-                    const dryRun = PolicyHelper.isDryRunMode(policy) ? policyId : null;
+                    const dryRun = PolicyComponentsUtils.GetDryRunId(policy);
                     const db = new DatabaseServer(dryRun);
                     const groups: any[] = await db.getPolicyGroups({ policyId }, {
                         fields: ['username', 'did', 'role']

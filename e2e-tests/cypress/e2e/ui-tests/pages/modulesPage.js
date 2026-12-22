@@ -1,23 +1,54 @@
-import * as Checks from "../../../support/checkingMethods";
-import CommonElements from "../../../support/defaultUIElements";
+import URL from '../../../support/GuardianUrls';
+import * as Checks from '../../../support/checkingMethods';
+import CommonElements from '../../../support/defaultUIElements';
+import { dropFile } from '../../../support/importFlow';
+import { addTag, deleteTag } from '../../../support/tagsExplorer';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
+
+// The modules list (PrimeNG table, newest modules first, so a module created by a run is on page 1).
+const List = {
+    row: 'tr.guardian-grid-row',
+    nameCell: 'td .text-truncate',
+    statusCell: 'td:nth-child(4)',
+    headerCell: 'tr.guardian-grid-header th',
+    publishButton: 'button:contains("Publish")',
+    exportIcon: 'svg-icon[src*="export.svg"]',
+    editIcon: 'svg-icon[src*="edit.svg"]',
+    deleteIcon: 'svg-icon[src*="delete.svg"]',
+    toolbarButton: 'p-button.toolbar-btn-primary',
+    // The new-module dialog is a custom PrimeNG dialog, the others are guardian dialogs.
+    dialog: 'div.p-dialog',
+    deleteConfirm: 'button.button-color-red',
+    ipfsInput: 'input#timestamp',
+    previewImportButton: 'div.dialog-footer button:contains("Import")',
+    exportFileButton: 'button:contains("Save to file")',
+    exportMessageIdButton: 'button:contains("Copy message identifier")',
+    tagsExplorer: 'tags-explorer',
+    tagCreateButton: 'button:contains("Create a Tag")',
+};
+
+const nameCellMatches = (name) => (_, row) => row.querySelector(List.nameCell)?.textContent.trim() === name;
+
+// Importing an archive whose name is taken adds a `_<timestamp>` suffix to the new module.
+// Each import of an already taken name appends another `_<number>`, and the seeded module may already carry one.
 
 const ModulesPageLocators = {
-    createNewButton: "Create a Module",
+    createNewButton: 'Create a Module',
     nameInput: '[formcontrolname="name"]',
     descriptionInput: '[formcontrolname="description"]',
     finalCreateButton: 'button[label="Create"]',
-    importButton: "Import",
-    importIPFSButton: " Import from IPFS ",
+    importButton: 'Import',
+    importIPFSButton: ' Import from IPFS ',
     timestampInput: '[formcontrolname="timestamp"]',
     moduleImportButton: 'button:contains("Import")',
     pImportButton: 'button[label="Import"]',
     moduleDeleteIcon: '[ng-reflect-src="/assets/images/icons/delete.sv"]',
     moduleDeleteButton: 'span:contains("Delete")',
     exportModule: '[ng-reflect-src="/assets/images/icons/export.sv"]',
-    exportFileButton: " Save to file ",
-    exportMessageIdButton: " Copy message identifier ",
-    publishButton: "Publish ",
-    publishedStatus: "Published",
+    exportFileButton: ' Save to file ',
+    exportMessageIdButton: ' Copy message identifier ',
+    publishButton: 'Publish ',
+    publishedStatus: 'Published',
     createButton: "[ng-reflect-label='Create']",
     deleteTagIcon: "svg-icon[svgclass='accent-color-red']",
     closeWindowButton: "[ng-reflect-label='Close']",
@@ -31,96 +62,113 @@ const ModulesPageLocators = {
     expandBlockBtn: (value) => `[block-instance="${value}"] .block-expand`,
     deleteBlockBtn: 'button[class*="delete-action"]:visible',
 
-
-
-
-    okButton: "Ok",
-    modulesList: "/api/v1/modules?pageIndex=0&pageSize=10",
-    postPreviewIPFS: "/api/v1/modules/import/message/preview",
-    postPreviewFile: "/api/v1/modules/import/file/preview",
+    okButton: 'Ok',
+    modulesList: '/api/v1/modules?pageIndex=0&pageSize=10',
+    postPreviewIPFS: '/api/v1/modules/import/message/preview',
+    postPreviewFile: '/api/v1/modules/import/file/preview',
     moduleRowSelector: 'tbody>tr[role="row"]',
     exportButton: '[mattooltip="Export"]',
     exportFileLabel: 'Save to file',
     exportIPFSLabel: 'Copy message identifier',
-    createFinalBtn: "div.g-dialog-actions-btn",
+    createFinalBtn: 'div.g-dialog-actions-btn',
     tagCreationModal: 'tags-create-dialog',
     createTagButton: ' Create a Tag ',
     tagNameInput: '[ng-reflect-name="name"]',
-    tagDeleteButton: "div.delete-tag",
+    tagDeleteButton: 'div.delete-tag',
     tagDescInput: '[ng-reflect-name="description"]',
-    tagsListRequest: "/api/v1/tags/",
-    tagsDeleteRequest: "/api/v1/tags/*",
+    tagsListRequest: '/api/v1/tags/',
+    tagsDeleteRequest: '/api/v1/tags/*',
 };
 
 export class ModulesPage {
 
     openModulesTab() {
-        cy.get(CommonElements.navBar).should('exist')
-        cy.get("body").then(($body) => {
-            if ($body.find(`span:contains(${CommonElements.modulesTab})`).length == 0)
-                cy.get(CommonElements.navBar).contains(CommonElements.mainPoliciesTab).click();
-        })
-        cy.get(CommonElements.navBar).contains(CommonElements.modulesTab).click();
+        cy.visit(URL.Root + URL.Modules);
         Checks.waitForLoading();
+        // The list is loaded once either its rows or the empty-state message are rendered.
+        cy.get(`${List.row}, div.not-exist`, { timeout: TIMEOUTS.backend }).should('exist');
+    }
+
+    _row(name) {
+        return cy.get(List.row, { timeout: TIMEOUTS.backend }).filter(nameCellMatches(name));
     }
 
     createNewModule(moduleName) {
-        cy.contains(ModulesPageLocators.createNewButton).click();
-        cy.get(ModulesPageLocators.nameInput).type(moduleName);
-        cy.get(ModulesPageLocators.descriptionInput).type(moduleName);
-        cy.get(ModulesPageLocators.finalCreateButton).click();
+        cy.contains(List.toolbarButton, 'Create a Module').click();
+        cy.get(List.dialog, { timeout: TIMEOUTS.ui }).find('input#name').type(moduleName);
+        cy.get(List.dialog).find('input#name').should('have.value', moduleName);
+        cy.get(List.dialog).contains('button', 'Create').click();
         Checks.waitForLoading();
-        cy.contains(moduleName).should("exist");
+        this._row(moduleName).should('exist');
     }
 
-    importNewModuleIPFS(messageId, name) {
-        cy.contains(ModulesPageLocators.importButton).click();
-        cy.contains(ModulesPageLocators.importIPFSButton).click();
-        cy.get(ModulesPageLocators.timestampInput).type(messageId);
-        cy.get(CommonElements.dialogWindow).find(ModulesPageLocators.moduleImportButton).click();
-        Checks.waitForElement("div:contains('Details')")
-        cy.get(ModulesPageLocators.moduleImportButton).last().click();
-        Checks.waitForLoading();
-        cy.contains(name).should("exist");
+    _openImportDialog() {
+        cy.contains(List.toolbarButton, 'Import').click();
+        cy.get(CommonElements.dialogWindow, { timeout: TIMEOUTS.ui }).should('be.visible');
     }
 
-    importNewModuleFile(fileName, name) {
-        Checks.waitForLoading();
-        cy.contains(ModulesPageLocators.importButton).click();
-        cy.get(CommonElements.fileInput).selectFile('cypress/fixtures/' + fileName, { force: true });
-        Checks.waitForElement("div:contains('Details')")
-        cy.get(ModulesPageLocators.moduleImportButton).last().click();
-        Checks.waitForLoading();
-        cy.contains(name).should("exist");
+    // The preview dialog that follows both imports: its footer holds the Import button that creates the module.
+    // An archive keeps its own name, with a timestamp appended when a module already has it, so the module
+    // created is the one the import request answers with. The list shows the newest first. Yields its name.
+    _importModule(archiveName, startImport) {
+        cy.intercept('POST', /\/modules\/import\/(message|file)$/).as('moduleImport');
+        this._openImportDialog();
+        startImport();
+        // The preview opens over the import dialog and both footers have an Import button: the preview is "Import module".
+        cy.contains(CommonElements.dialogWindow, 'Import module', { timeout: TIMEOUTS.backend })
+            .find(List.previewImportButton).should('not.be.disabled').click();
+        return cy.wait('@moduleImport', { timeout: TIMEOUTS.longOperation }).then(({ response }) => {
+            expect(response.statusCode, 'module import').to.be.within(200, 299);
+            const { name } = response.body;
+            expect(name, 'name of the imported module').to.match(new RegExp(`^${archiveName}(_\\d+)*$`));
+            Checks.waitForLoading();
+            return this._row(name).should('exist').then(() => name);
+        });
     }
 
+    importNewModuleIPFS(messageId, archiveName) {
+        return this._importModule(archiveName, () => {
+            cy.get(CommonElements.dialogWindow).contains('Import from IPFS').click();
+            // The field re-renders as soon as the typed text is a valid id and drops the rest of the
+            // keystrokes, so set the whole value at once.
+            cy.get(List.ipfsInput).invoke('val', messageId).trigger('input');
+            cy.get(List.ipfsInput).should('have.value', messageId);
+            cy.get(CommonElements.dialogWindow).find(List.previewImportButton).should('not.be.disabled').click();
+        });
+    }
+
+    importNewModuleFile(fileName, archiveName) {
+        return this._importModule(archiveName, () => dropFile(fileName));
+    }
+
+    // Deletes the draft module named exactly `moduleName` (only drafts can be deleted).
     deleteModule(moduleName) {
+        this._row(moduleName).find(List.deleteIcon).click();
+        cy.get(List.dialog, { timeout: TIMEOUTS.ui }).find(List.deleteConfirm).click();
         Checks.waitForLoading();
-        cy.contains(moduleName).siblings().find(ModulesPageLocators.moduleDeleteIcon).click();
-        cy.get(ModulesPageLocators.moduleDeleteButton).click();
-        Checks.waitForLoading();
-        cy.contains(moduleName).should("not.exist")
+        cy.get('body').should(($body) => {
+            expect($body.find(List.row).filter(nameCellMatches(moduleName)).length, `rows named ${moduleName}`).to.eq(0);
+        });
     }
 
     checkStatus(name, status) {
-        cy.contains("td", name).siblings().contains(status).should("exist");
+        this._row(name).find(List.statusCell).should('contain.text', status);
     }
 
     openExportModal(name) {
-        cy.contains("td", name).siblings().find(ModulesPageLocators.exportModule).click();
+        this._row(name).find(List.exportIcon).click();
+        cy.get(CommonElements.dialogWindow, { timeout: TIMEOUTS.ui }).should('be.visible');
     }
 
     exportModuleAsFile(name) {
         this.openExportModal(name);
-        Checks.waitForLoading();
-        cy.get(CommonElements.dialogWindow).contains(ModulesPageLocators.exportFileButton).click();
+        cy.get(CommonElements.dialogWindow).find(List.exportFileButton).click();
         cy.verifyDownload('.module', { contains: true });
     }
 
     exportModuleAsMessageId(name) {
         this.openExportModal(name);
-        Checks.waitForLoading();
-        cy.get(CommonElements.dialogWindow).contains(ModulesPageLocators.exportMessageIdButton).realClick();
+        cy.get(CommonElements.dialogWindow).find(List.exportMessageIdButton).realClick();
         cy.window().then((win) => {
             win.navigator.clipboard.readText().then((text) => {
                 //regex numbers.numbers
@@ -129,82 +177,66 @@ export class ModulesPage {
         });
     }
 
-    verifyThatButtonDisabled(buttonName) {
-        cy.contains(buttonName).should('be.disabled');
+    verifyThatButtonDisabled(buttonText) {
+        cy.get(CommonElements.dialogWindow).contains('button', buttonText).should('be.disabled');
     }
 
     publishModule(moduleName) {
-        cy.contains(moduleName).parent().contains(ModulesPageLocators.publishButton).click();
+        this._row(moduleName).find(List.publishButton).click();
         Checks.waitForLoading();
-        cy.contains(moduleName).parent().contains(ModulesPageLocators.publishedStatus);
+        this.checkStatus(moduleName, 'Published');
     }
 
     addTag(name, tagName) {
-        cy.contains(name).siblings().contains(ModulesPageLocators.createTagButton).click();
-        cy.get(ModulesPageLocators.tagNameInput).type(tagName);
-        cy.get(ModulesPageLocators.tagDescInput).type(tagName);
-        cy.get(ModulesPageLocators.createButton).click();
-        cy.contains(tagName).should("exist");
+        addTag(() => this._row(name), tagName);
     }
 
     deleteTag(name, tagName) {
-        cy.contains(name).siblings().contains(tagName).click();
-        cy.get(ModulesPageLocators.deleteTagIcon).click();
-        cy.get(ModulesPageLocators.closeWindowButton).click();
-        cy.contains(tagName).should("not.exist");
+        deleteTag(() => this._row(name), tagName);
     }
 
     verifyButtonsAndHeaders() {
-        cy.contains(ModulesPageLocators.createNewButton).should("exist");
-        cy.contains(ModulesPageLocators.importButton).should("exist");
-        cy.get(ModulesPageLocators.headerSelector).should(($header) => {
-            expect($header.get(0).innerText).to.eq('NAME')
-            expect($header.get(1).innerText).to.eq('DESCRIPTION')
-            expect($header.get(2).innerText).to.eq('TAGS')
-            expect($header.get(3).innerText).to.eq('STATUS')
-            expect($header.get(4).innerText).to.eq('OPERATIONS')
-        })
+        cy.contains(List.toolbarButton, 'Create a Module').should('be.visible');
+        cy.contains(List.toolbarButton, 'Import').should('be.visible');
+        const expected = ['Name', 'Description', 'Tags', 'Status', 'Operations'];
+        cy.get(List.headerCell).should('have.length', expected.length).each(($th, i) => {
+            expect($th.text().trim()).to.eq(expected[i]);
+        });
     }
 
     verifyDraftModuleDataAndActions(name) {
-        cy.contains(new RegExp("^" + name + "$", "g")).parent().should(($module) => {
-            const draftModuleChildren = $module.get(0).childNodes;
-            expect(draftModuleChildren.item(0).innerText).to.eq(name);
-            expect(draftModuleChildren.item(2).getElementsByTagName("button").item(0).innerText).to.eq("Create a Tag");
-            expect(draftModuleChildren.item(3).firstChild.innerText).to.eq("Draft");
-            expect(draftModuleChildren.item(4).getElementsByTagName("button").item(0).innerText).to.eq("Publish");
-            expect(draftModuleChildren.item(4).getElementsByTagName("svg-icon").item(0).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/export.sv");
-            expect(draftModuleChildren.item(4).getElementsByTagName("svg-icon").item(1).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/edit.svg");
-            expect(draftModuleChildren.item(4).getElementsByTagName("svg-icon").item(2).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/delete.sv");
-            expect(draftModuleChildren.item(4).getElementsByTagName("svg-icon").item(2).getAttribute('ng-reflect-svg-class')).to.eq("accent-color-red");
-        })
+        this._row(name).should(($row) => {
+            expect($row.find(List.tagsExplorer).find(List.tagCreateButton).length, 'Create a Tag').to.eq(1);
+            expect($row.find(List.statusCell).text().trim()).to.eq('Draft');
+            expect($row.find(List.publishButton).prop('disabled'), 'Publish is enabled').to.eq(false);
+            expect($row.find(List.exportIcon).length, 'export').to.eq(1);
+            expect($row.find(List.editIcon).length, 'edit').to.eq(1);
+            expect($row.find(List.deleteIcon).length, 'delete').to.eq(1);
+        });
     }
 
     verifyPublishedModuleDataAndActions(name) {
-        cy.contains(name).parent().should(($module) => {
-            const publishedModuleChildren = $module.get(0).childNodes;
-            expect(publishedModuleChildren.item(0).innerText).to.eq(name);
-            expect(publishedModuleChildren.item(2).getElementsByTagName("button").item(0).innerText).to.eq("Create a Tag");
-            expect(publishedModuleChildren.item(3).getElementsByTagName("div").item(0).innerText).to.eq("Published");
-            expect(publishedModuleChildren.item(4).getElementsByTagName("svg-icon").item(0).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/export.sv");
-            expect(publishedModuleChildren.item(4).getElementsByTagName("svg-icon").item(1).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/edit.svg");
-            expect(publishedModuleChildren.item(4).getElementsByTagName("svg-icon").item(2).getAttribute('ng-reflect-src')).to.eq("/assets/images/icons/delete.sv");
-            expect(publishedModuleChildren.item(4).getElementsByTagName("svg-icon").item(2).getAttribute('ng-reflect-svg-class')).to.eq("disabled-color");
-            expect(publishedModuleChildren.item(4).getElementsByTagName("button").item(0).getAttribute('disabled')).exist;
-        })
+        this._row(name).should(($row) => {
+            expect($row.find(List.statusCell).text().trim()).to.eq('Published');
+            expect($row.find(List.publishButton).prop('disabled'), 'Publish is disabled').to.eq(true);
+            expect($row.find(List.exportIcon).length, 'export').to.eq(1);
+            expect($row.find(List.editIcon).length, 'edit').to.eq(1);
+            expect($row.find(List.deleteIcon).length, 'delete').to.eq(1);
+        });
     }
 
     openEditingModule(name) {
         cy.contains(name).parent().find(ModulesPageLocators.moduleEditButton).click();
-        Checks.waitForElement(ModulesPageLocators.moduleBlock, undefined, 5000);
+        Checks.waitForElement(ModulesPageLocators.moduleBlock);
     }
 
     editModuleProperty(property, name) {
-        cy.wait(500)
-        if (property == "Description")
-            cy.contains("td.cellName", new RegExp("^" + property + "$", "g")).parent().find(CommonElements.textarea).clear().type(name);
+        if (property === 'Description')
+            {cy.contains('td.cellName', new RegExp('^' + property + '$', 'g')).parent().find(CommonElements.textarea).clear();
+            cy.contains('td.cellName', new RegExp('^' + property + '$', 'g')).parent().find(CommonElements.textarea).type(name);}
         else
-            cy.contains("td.cellName", new RegExp("^" + property + "$", "g")).parent().find(CommonElements.Input).clear().type(name);
+            {cy.contains('td.cellName', new RegExp('^' + property + '$', 'g')).parent().find(CommonElements.Input).clear();
+            cy.contains('td.cellName', new RegExp('^' + property + '$', 'g')).parent().find(CommonElements.Input).type(name);}
     }
 
     saveModuleEditing() {
@@ -216,8 +248,8 @@ export class ModulesPage {
     }
 
     verifyModuleProperty(name, property, value) {
-        if (property == "Description")
-            cy.contains("td", name).siblings(".cell-description").should('have.text', value + " ");
+        if (property === 'Description')
+            {cy.contains('td', name).siblings('.cell-description').should('have.text', value + ' ');}
     }
 
     addNewBlock(name) {
@@ -225,12 +257,12 @@ export class ModulesPage {
     }
 
     checkBlockExists(name) {
-        cy.get(ModulesPageLocators.blockItemName(name)).should("be.visible");
+        cy.get(ModulesPageLocators.blockItemName(name)).should('be.visible');
     }
 
     editBlockName(name, newName) {
         this.clickOnBlock(name);
-        this.editModuleProperty("Tag", newName);
+        this.editModuleProperty('Tag', newName);
     }
 
     clickOnBlock(name) {
@@ -242,8 +274,7 @@ export class ModulesPage {
     }
 
     checkBlockNotExist(name) {
-        cy.wait(10000)
-        cy.get(ModulesPageLocators.blockItemName(name)).should("not.exist");
+        cy.get(ModulesPageLocators.blockItemName(name), { timeout: TIMEOUTS.ui }).should('not.exist');
     }
 
     clickOnDeleteBlockButton() {
@@ -251,23 +282,10 @@ export class ModulesPage {
     }
 
     checkFieldsInEditModuleIsNotEditable() {
-        cy.contains("td", new RegExp("^Name$", "g")).parent().find(CommonElements.Input).should('have.attr', 'readonly', 'readonly');
-        cy.contains("td", new RegExp("^Topic Description$", "g")).parent().find(CommonElements.Input).should('have.attr', 'readonly', 'readonly');
-        cy.contains("td", new RegExp("^Description$", "g")).parent().find(CommonElements.textarea).should('have.attr', 'readonly', 'readonly');
+        cy.contains('td', new RegExp('^Name$', 'g')).parent().find(CommonElements.Input).should('have.attr', 'readonly', 'readonly');
+        cy.contains('td', new RegExp('^Topic Description$', 'g')).parent().find(CommonElements.Input).should('have.attr', 'readonly', 'readonly');
+        cy.contains('td', new RegExp('^Description$', 'g')).parent().find(CommonElements.textarea).should('have.attr', 'readonly', 'readonly');
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     exportFile(moduleName) {
         cy.contains(moduleName).parent().find(ModulesPageLocators.exportButton).click();
@@ -280,6 +298,6 @@ export class ModulesPage {
     }
 
     checkTheTextIsPresentInModule(text) {
-        cy.contains(text).should("exist");
+        cy.contains(text).should('exist');
     }
 }

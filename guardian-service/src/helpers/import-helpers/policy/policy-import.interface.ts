@@ -1,4 +1,6 @@
-import { IPolicyComponents, PinoLogger, Policy } from '@guardian/common';
+import { IPolicyComponents } from '@guardian/common/import-export/policy';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
 import { IFormula, IOwner, PolicyToolMetadata } from '@guardian/interfaces';
 
 export interface ImportPolicyError {
@@ -29,6 +31,15 @@ export interface ImportPolicyResult {
      * Errors
      */
     errors: ImportPolicyError[]
+    /**
+     * Artifacts the archive could not resolve. Kept out of `errors`: an artifact is
+     * supplementary, so a dropped one must not report the whole import as failed.
+     */
+    artifactErrors?: ImportPolicyError[]
+    /**
+     * Non-fatal issues (e.g. schemas imported with invalid field keys)
+     */
+    warnings?: ImportPolicyError[]
 }
 
 export interface ImportTestResult {

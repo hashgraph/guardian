@@ -15,6 +15,7 @@ import { BrandingService } from '../../services/branding.service';
 import { ExternalPoliciesService } from 'src/app/services/external-policy.service';
 import { Subscription } from 'rxjs';
 import { DocWidgetService } from '../../services/doc-widget.service';
+import { FirstStepsService } from '../../services/first-steps.service';
 
 @Component({
     selector: 'app-new-header',
@@ -37,6 +38,7 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
 
     public policyRequests = 0;
     public newPolicyRequests = 0;
+    public hasRemotePolicies = false;
 
     private commonLinksDisabled: boolean = false;
     private balanceType: string;
@@ -67,6 +69,7 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
         private brandingService: BrandingService,
         private externalPoliciesService: ExternalPoliciesService,
         private docWidgetService: DocWidgetService,
+        public firstSteps: FirstStepsService,
         public menuLayout: MenuLayoutService) {
         this.router.events.subscribe((event) => {
             if (event instanceof NavigationEnd) {
@@ -119,7 +122,7 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
 
         this.policyRequestsSubscription.add(
             this.webSocketService.requestSubscribe((message => {
-                this.updateRemotePolicyRequests();
+                this.updateRemotePolicyRequests(false);
             }))
         );
     }
@@ -204,7 +207,7 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
                 this.applyContainerLayout();
             }
             this.syncActiveGroups();
-            this.updateRemotePolicyRequests();
+            this.updateRemotePolicyRequests(true);
             this.applyBranding();
 
         }, () => {
@@ -257,7 +260,6 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
     public logOut() {
         this.resetBalance();
         this.auth.removeAccessToken();
-        this.auth.removeUsername();
         this.authState.updateState(false);
         this.router.navigate(['/login']);
     }
@@ -270,14 +272,14 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
         }
     }
 
-    /** Open the group whose child matches the current route (and close the others). */
+    /** Open the group whose child matches the current route, leaving other groups as-is. */
     private syncActiveGroups() {
         if (!this.menuItems) {
             return;
         }
         for (const item of this.menuItems) {
-            if (item.childItems) {
-                item.active = this.hasActiveChild(item);
+            if (item.childItems && this.hasActiveChild(item)) {
+                item.active = true;
             }
         }
     }
@@ -348,8 +350,16 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
         }
     }
 
-    private updateRemotePolicyRequests() {
+    /**
+     * @param checkPolicies look up whether the user has remote policies while none were found:
+     * done on navigation, not on every request event, so a user without remote policies
+     * is not asked for the list each time
+     */
+    private updateRemotePolicyRequests(checkPolicies: boolean) {
         if (!this.isLogin) {
+            this.hasRemotePolicies = false;
+            this.policyRequests = 0;
+            this.newPolicyRequests = 0;
             return;
         }
         this.externalPoliciesService.getActionRequestsCount().subscribe((response) => {
@@ -357,6 +367,11 @@ export class NewHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
                 this.newPolicyRequests = response.body.requestsCount;
                 this.policyRequests = response.body.total;
             }
-        })
+        });
+        if (checkPolicies && !this.hasRemotePolicies && this.user.POLICIES_EXTERNAL_POLICY_READ) {
+            this.externalPoliciesService.getPolicyRequests(0, 1).subscribe((response) => {
+                this.hasRemotePolicies = this.externalPoliciesService.parsePage(response).count > 0;
+            });
+        }
     }
 }

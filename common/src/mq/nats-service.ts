@@ -1,9 +1,9 @@
 import { NatsConnection, headers, Subscription } from 'nats';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
-import { ZipCodec } from './zip-codec.js';
-import { IMessageResponse } from '../models/index.js';
+import { withLargePayloadHeader, ZipCodec } from './zip-codec.js';
+import { IMessageResponse } from '../models/message-response.js';
 import { ForbiddenException } from '@nestjs/common';
-import { JwtServicesValidator } from '../security/index.js';
+import { JwtServicesValidator } from '../security/jwt-services-validator.js';
 
 type CallbackFunction = (body: any, error?: string, code?: number, data?: any) => void;
 
@@ -89,9 +89,20 @@ export abstract class NatsService {
                     const serviceToken = msg.headers?.get('serviceToken');
                     const fn = this.responseCallbacksMap.get(messageId);
                     if (fn) {
+                        try {
+                            if (this.availableEvents && !this.availableEvents.includes(msg.subject)) {
+                                throw new Error(`NATS: subscription to "${msg.subject}" not allowed`);
+                            }
+                            await JwtServicesValidator.verify(serviceToken);
+                        } catch (e: any) {
+                            console.error('Reply validation failed:', e.message);
+                            fn(null, e.message, 401);
+                            this.responseCallbacksMap.delete(messageId);
+                            return;
+                        }
                         let message: IMessageResponse<any>;
                         try {
-                            message = (await this.codec.decode(msg.data)) as IMessageResponse<any>;
+                            message = (await this.codec.decode(msg.data, msg.headers)) as IMessageResponse<any>;
                         } catch (e: any) {
                             // Decode may fetch a large-payload directLink; a failure here (e.g.
                             // ECONNREFUSED when the responder died mid-request) must fail this
@@ -103,24 +114,10 @@ export abstract class NatsService {
                             this.responseCallbacksMap.delete(messageId);
                             return;
                         }
-                        if (!message) {
-                            fn(null)
-                        } else {
-                            try {
-                                if (this.availableEvents && !this.availableEvents.includes(msg.subject)) {
-                                    throw new Error(`NATS: subscription to "${msg.subject}" not allowed`);
-                                }
-
-                                try {
-                                    await JwtServicesValidator.verify(serviceToken);
-                                } catch (err) {
-                                    throw err;
-                                }
+                        if (message) {
                             fn(message.body, message.error, message.code, (message as any).data);
-                            } catch (e: any) {
-                                console.error('Reply validation failed:', e.message);
-                                fn(null, e.message, 401);
-                            }
+                        } else {
+                            fn(null)
                         }
                         this.responseCallbacksMap.delete(messageId)
                     }
@@ -161,7 +158,7 @@ export abstract class NatsService {
 
         opts.headers = head;
 
-        this.connection.publish(subject, await this.codec.encode(data), opts);
+        this.connection.publish(subject, withLargePayloadHeader(await this.codec.encode(data), head), opts);
     }
 
     /**
@@ -175,19 +172,13 @@ export abstract class NatsService {
 
         const fn = async (_sub: Subscription) => {
             for await (const m of _sub) {
-                let data = null;
                 try {
                     const serviceToken = m.headers?.get('serviceToken');
                     if (this.availableEvents && !this.availableEvents.includes(m.subject)) {
                         throw new Error(`NATS: subscription to "${subject}" not allowed`);
                     }
-                    data = await this.codec.decode(m.data);
-                    try {
-                        await JwtServicesValidator.verify(serviceToken);
-                    } catch (err) {
-                        throw err;
-                    }
-
+                    await JwtServicesValidator.verify(serviceToken);
+                    const data = await this.codec.decode(m.data, m.headers);
                     cb(data);
                 } catch (e) {
                     console.error(e.message);
@@ -230,7 +221,7 @@ export abstract class NatsService {
                 const token = await JwtServicesValidator.sign(subject);
                 head.append('serviceToken', token);
 
-                this.connection.publish(subject, await this.codec.encode(data), {
+                this.connection.publish(subject, withLargePayloadHeader(await this.codec.encode(data), head), {
                     reply: this.replySubject,
                     headers: head
                 })
@@ -252,14 +243,19 @@ export abstract class NatsService {
 
         const messagePromise = this.sendMessage<T>(subject, data, true, messageId);
 
+        let timer: ReturnType<typeof setTimeout>;
         const timeoutPromise = new Promise<T>((_, reject) => {
-            setTimeout(() => {
+            timer = setTimeout(() => {
                 this.responseCallbacksMap.delete(messageId);
-                reject(new Error(`Timeout exceed (${subject})`));
+                // Reuse REQUEST_TIMEOUT - same "no ack" code requestOrThrow uses below.
+                const error: any = new Error(`Timeout exceed (${subject})`);
+                error.code = 'REQUEST_TIMEOUT';
+                reject(error);
             }, timeout);
         });
 
-        return Promise.race([messagePromise, timeoutPromise]);
+        // Clear the timer once the reply (or an error) arrives, so a hot path does not leave one pending timer per call.
+        return Promise.race([messagePromise, timeoutPromise]).finally(() => clearTimeout(timer));
     }
 
     /**
@@ -287,7 +283,7 @@ export abstract class NatsService {
 
         let msg;
         try {
-            msg = await this.connection.request(subject, await this.codec.encode(data), { timeout, headers: head });
+            msg = await this.connection.request(subject, withLargePayloadHeader(await this.codec.encode(data), head), { timeout, headers: head });
         } catch (error: any) {
             // nats: NoResponders -> '503', Timeout -> 'TIMEOUT'
             if (error?.code === '503' || /no responders/i.test(error?.message || '')) {
@@ -303,26 +299,24 @@ export abstract class NatsService {
             throw error;
         }
 
-        // Mirror the replySubject handler in init(): guard the decode so a
-        // failure (e.g. a directLink fetch that ECONNREFUSEs when the responder
-        // died mid-request) fails this request with a generic message instead of
-        // leaking internal exception text (the directLink URL).
-        let message: IMessageResponse<T>;
-        try {
-            message = (await this.codec.decode(msg.data)) as IMessageResponse<T>;
-        } catch (e: any) {
-            console.error('Reply decode failed:', e.message);
-            throw new MessageError('Failed to decode reply payload', 500);
-        }
-
-        // Verify the reply's serviceToken before trusting the body, so with
-        // QM_VERIFICATION enabled the reply-side auth check is not dropped.
         const serviceToken = msg.headers?.get('serviceToken');
         try {
             await JwtServicesValidator.verify(serviceToken);
         } catch (e: any) {
             console.error('Reply validation failed:', e.message);
             throw new MessageError(e.message, 401);
+        }
+
+        // Mirror the replySubject handler in init(): guard the decode so a
+        // failure (e.g. a directLink fetch that ECONNREFUSEs when the responder
+        // died mid-request) fails this request with a generic message instead of
+        // leaking internal exception text (the directLink URL).
+        let message: IMessageResponse<T>;
+        try {
+            message = (await this.codec.decode(msg.data, msg.headers)) as IMessageResponse<T>;
+        } catch (e: any) {
+            console.error('Reply decode failed:', e.message);
+            throw new MessageError('Failed to decode reply payload', 500);
         }
 
         if (message && message.error) {
@@ -358,7 +352,7 @@ export abstract class NatsService {
                 const token = await JwtServicesValidator.sign(subject);
                 head.append('serviceToken', token);
 
-                this.connection.publish(subject, await this.codec.encode(data), {
+                this.connection.publish(subject, withLargePayloadHeader(await this.codec.encode(data), head), {
                     reply: this.replySubject,
                     headers: head
                 })
@@ -374,17 +368,34 @@ export abstract class NatsService {
      * @param subject
      * @param cb
      * @param noRespond
+     * @param beforeDecode Optional synchronous hook run right after auth, before `codec.decode`.
+     * `codec.decode` can HTTP-fetch an out-of-band `directLink` payload, which for a large task
+     * takes far longer than authenticating the message - a caller that needs to claim some piece
+     * of state per-message (e.g. a busy flag) has to do it here, not in `cb`, or a second message
+     * arriving mid-decode observes the stale pre-claim state. Return a value to short-circuit:
+     * skip `cb`/decode entirely and respond with it (or, if `noRespond`, just skip). Return
+     * `undefined` to proceed normally.
+     * @param onError Runs if auth/decode/cb throws before a response was sent, so a stranded
+     * `beforeDecode` claim can be released. `claimed` is true only for this message's own claim.
      */
-    public getMessages<T, A>(subject: string, cb: Function, noRespond = false): Subscription {
+    public getMessages<T, A>(
+        subject: string,
+        cb: Function,
+        noRespond = false,
+        beforeDecode?: () => unknown,
+        onError?: (error: unknown, claimed: boolean) => void
+    ): Subscription {
         this.addAdditionalAvailableEvents([subject]);
         return this.connection.subscribe(subject, {
             queue: this.messageQueueName,
             callback: async (error, msg) => {
+                let head: ReturnType<typeof headers> | undefined;
+                let claimed = false;
                 try {
                     const messageId = msg.headers?.get('messageId');
                     const serviceToken = msg.headers?.get('serviceToken');
                     // const isRaw = msg.headers.get('rawMessage');
-                    const head = headers();
+                    head = headers();
                     if (messageId) {
                         head.append('messageId', messageId);
                     }
@@ -396,13 +407,13 @@ export abstract class NatsService {
                     // head.append('rawMessage', isRaw);
                     if (this.availableEvents && !this.availableEvents.includes(msg.subject)) {
                         if (!noRespond) {
-                            return msg.respond(await this.codec.encode({
+                            return msg.respond(withLargePayloadHeader(await this.codec.encode({
                                 body: null,
                                 error: 'Forbidden',
                                 code: 403,
                                 name: 'Forbidden',
                                 message: 'Forbidden'
-                              }), { headers: head });
+                              }), head), { headers: head });
                         } else {
                             throw new ForbiddenException();
                         }
@@ -413,13 +424,48 @@ export abstract class NatsService {
                     } catch (err) {
                         throw err;
                     }
+
+                    if (beforeDecode) {
+                        const early = beforeDecode();
+                        if (early !== undefined) {
+                            if (!noRespond) {
+                                msg.respond(withLargePayloadHeader(await this.codec.encode(early), head), { headers: head });
+                            }
+                            return;
+                        }
+                        claimed = true;
+                    }
+
                     if (!noRespond) {
-                        msg.respond(await this.codec.encode(await cb(await this.codec.decode(msg.data), msg.headers)), { headers: head });
+                        msg.respond(withLargePayloadHeader(await this.codec.encode(await cb(await this.codec.decode(msg.data, msg.headers), msg.headers)), head), { headers: head });
                     } else {
-                        cb(await this.codec.decode(msg.data), msg.headers);
+                        cb(await this.codec.decode(msg.data, msg.headers), msg.headers);
                     }
                 } catch (error) {
                     console.error(error);
+
+                    // Release a stranded beforeDecode claim and reply with an error.
+                    if (onError) {
+                        try {
+                            onError(error, claimed);
+                        } catch (hookError) {
+                            console.error(hookError);
+                        }
+                    }
+
+                    if (!noRespond && head) {
+                        try {
+                            await msg.respond(withLargePayloadHeader(await this.codec.encode({
+                                body: null,
+                                error: error instanceof Error ? error.message : String(error),
+                                code: 500,
+                                name: 'Error',
+                                message: error instanceof Error ? error.message : String(error)
+                            }), head), { headers: head });
+                        } catch (respondError) {
+                            console.error(respondError);
+                        }
+                    }
                 }
             }
         });

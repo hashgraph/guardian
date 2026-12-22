@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 echo $TAG
-npx cypress run --env grepTags=@$TAG,grepFilterSpecs=true
+npx cypress run --expose "grepTags=$TAG,grepFilterSpecs=true" --browser chromium

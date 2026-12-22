@@ -1,4 +1,4 @@
-import { NatsService } from '@guardian/common';
+import { NatsService } from '@guardian/common/mq/nats-service';
 import {
     MessageAPI,
     GenerateUUIDv4
@@ -47,7 +47,7 @@ export class ProjectService extends NatsService {
     /**
      * Get policy properties
      */
-    public async getPolicyProperties() {
-        return await this.sendMessage(MessageAPI.GET_POLICY_PROPERTIES, {});
+    public async getPolicyProperties(iwaVersion?: string) {
+        return await this.sendMessage(MessageAPI.GET_POLICY_PROPERTIES, { iwaVersion });
     }
 }

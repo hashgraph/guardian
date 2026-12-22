@@ -1,17 +1,16 @@
-import { METHOD } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all', 'ui'] }, () => {
+context('Prepare accounts for future tests', { tags: ['preparing', 'smoke', 'api-all', 'all', 'all-no-mgs', 'ui'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const SR2Username = Cypress.env('SR2User');
-    const Installer = Cypress.env('Installer');
-    const userUsername = Cypress.env('User');
-    const password = Cypress.env('Password');
+    const SRUsername = Cypress.expose('SRUser');
+    const SR2Username = Cypress.expose('SR2User');
+    const Installer = Cypress.expose('Installer');
+    const userUsername = Cypress.expose('User');
 
     let SRDid;
-
 
     it('Verify that default users exist', () => {
         const defaults = [
@@ -21,18 +20,17 @@ context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all
             { username: userUsername, role: 'USER' },
         ];
 
-        const registerUser = (username, role) => {
-            return cy.request({
+        const registerUser = (username, role) =>
+            cy.env(['Password']).then(({ Password }) => cy.request({
                 method: METHOD.POST,
                 url: `${API.ApiServer}${API.AccountRegister}`,
                 body: {
                     username,
-                    password,
-                    password_confirmation: password,
+                    password: Password,
+                    password_confirmation: Password,
                     role,
                 }
-            });
-        };
+            }));
 
         cy.request({
             method: METHOD.GET,
@@ -56,26 +54,26 @@ context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all
         Authorization.getAccessToken(username).then((authorization) => {
             cy.request({
                 method: METHOD.GET,
-                url: API.ApiServer + "profiles/" + username,
+                url: API.ApiServer + 'profiles/' + username,
                 headers: {
                     authorization,
                 },
             }).then((response) => {
                 if (response.body.confirmed) {
-                    cy.log("User has hedera credentials");
+                    cy.task('log', `${username} already has hedera credentials (accountId: ${response.body.hederaAccountId})`);
                     return;
                 }
                 cy.request({
                     method: METHOD.GET,
                     url: API.ApiServer + API.RandomKey,
                     headers: { authorization },
-                    timeout: 600000
+                    timeout: TIMEOUTS.ui
                 }).then((response) => {
                     let hederaAccountId = response.body.id
                     let hederaAccountKey = response.body.key
                     cy.request({
                         method: METHOD.PUT,
-                        url: API.ApiServer + "profiles/" + username,
+                        url: API.ApiServer + 'profiles/' + username,
                         headers: {
                             authorization,
                         },
@@ -84,25 +82,26 @@ context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all
                             useFireblocksSigning: false,
                             fireblocksConfig:
                             {
-                                fireBlocksVaultId: "",
-                                fireBlocksAssetId: "",
-                                fireBlocksApiKey: "",
-                                fireBlocksPrivateiKey: ""
+                                fireBlocksVaultId: '',
+                                fireBlocksAssetId: '',
+                                fireBlocksApiKey: '',
+                                fireBlocksPrivateiKey: ''
                             },
                             didKeys: [],
-                            hederaAccountId: hederaAccountId,
-                            hederaAccountKey: hederaAccountKey,
+                            hederaAccountId,
+                            hederaAccountKey,
                             vcDocument: {
-                                geography: "testGeography",
-                                law: "testLaw",
-                                tags: "testTags",
-                                type: "StandardRegistry",
-                                "@context": [],
+                                geography: 'testGeography',
+                                law: 'testLaw',
+                                tags: 'testTags',
+                                type: 'StandardRegistry',
+                                '@context': [],
                             },
                         },
-                        timeout: 400000,
+                        timeout: TIMEOUTS.backend,
                     }).then(() => {
-                        cy.log("hedera credentials was created");
+                        cy.task('log', `hedera credentials created for ${username}. hederaAccountId: ${hederaAccountId}`);
+                        cy.task('log', 'Remember to transfer hbar funds to this account for running tests.');
                     });
                 })
             });
@@ -124,7 +123,7 @@ context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all
         Authorization.getAccessToken(userUsername).then((authorization) => {
             cy.request({
                 method: METHOD.GET,
-                url: API.ApiServer + "profiles/" + userUsername,
+                url: API.ApiServer + 'profiles/' + userUsername,
                 headers: {
                     authorization,
                 },
@@ -138,36 +137,36 @@ context("Prepare accounts for future tests", { tags: ['preparing', 'smoke', 'all
                         }
                     }).then((response) => {
                         response.body.forEach(element => {
-                            if (element.username == SRUsername)
-                                SRDid = element.did;
+                            if (element.username === SRUsername)
+                                {SRDid = element.did;}
                         })
                         cy.request({
                             method: METHOD.GET,
                             url: API.ApiServer + API.RandomKey,
                             headers: { authorization },
-                            timeout: 600000
+                            timeout: TIMEOUTS.backend
                         }).then((response) => {
                             let hederaAccountId = response.body.id
                             let hederaAccountKey = response.body.key
                             cy.request({
                                 method: METHOD.PUT,
-                                url: API.ApiServer + "profiles/" + userUsername,
+                                url: API.ApiServer + 'profiles/' + userUsername,
                                 headers: {
                                     authorization,
                                 },
                                 body: {
-                                    hederaAccountId: hederaAccountId,
-                                    hederaAccountKey: hederaAccountKey,
+                                    hederaAccountId,
+                                    hederaAccountKey,
                                     parent: SRDid
                                 },
-                                timeout: 400000,
+                                timeout: TIMEOUTS.longOperation,
                             }).then(() => {
-                                cy.log("hedera credentials was created");
+                                cy.task('log', `hedera credentials created for ${userUsername}. hederaAccountId: ${hederaAccountId}`);
                             });
                         })
                     })
                 } else {
-                    cy.log("User has hedera credentials");
+                    cy.task('log', `${userUsername} already has hedera credentials (accountId: ${response.body.hederaAccountId})`);
                 }
             });
         })

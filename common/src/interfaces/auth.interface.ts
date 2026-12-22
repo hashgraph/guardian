@@ -1,5 +1,5 @@
-import { Request } from 'express';
-import WebSocket from 'ws';
+import type { Request } from 'express';
+import type WebSocket from 'ws';
 import { IGroup, LocationType, UserRole } from '@guardian/interfaces';
 
 /**
@@ -70,30 +70,3 @@ export type AuthenticatedRequest = Request & AdditionalFields;
  * Authenticated websocket
  */
 export type AuthenticatedWebSocket = WebSocket & AdditionalFields;
-
-/**
- * Provider auth user interface
- * Useful for external providers such as Google, Facebook, etc.
- */
-export interface ProviderAuthUser {
-
-    /**
-     * Username
-     */
-    username: string;
-
-    /**
-     * Provider name
-     */
-    provider: string;
-
-    /**
-     * External user id (from provider)
-     */
-    providerId: string;
-
-    /**
-     * User role
-     */
-    role: UserRole;
-}

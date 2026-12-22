@@ -1,13 +1,14 @@
-import { METHOD, STATUS_CODE } from "../../../support/api/api-const";
-import API from "../../../support/ApiUrls";
-import * as Authorization from "../../../support/authorization";
+import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
+import API from '../../../support/ApiUrls';
+import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context("Publish policy label", { tags: ['policy_labels', 'firstPool', 'all'] }, () => {
-    const UserUsername = Cypress.env('User');
+context('Publish policy label', { tags: ['policy_labels', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const UserUsername = Cypress.expose('User');
 
     let policyLabel;
 
-    before("Get policy label", () => {
+    before('Get policy label', () => {
         Authorization.getAccessToken(UserUsername).then((authorization) => {
             cy.request({
                 method: METHOD.GET,
@@ -22,15 +23,15 @@ context("Publish policy label", { tags: ['policy_labels', 'firstPool', 'all'] },
         });
     })
 
-    it("Publish policy label", () => {
+    it('Publish policy label', () => {
         Authorization.getAccessToken(UserUsername).then((authorization) => {
             cy.request({
                 method: METHOD.PUT,
-                url: API.ApiServer + API.PolicyLabels + policyLabel.id + "/" + API.Publish,
+                url: API.ApiServer + API.PolicyLabels + policyLabel.id + '/' + API.Publish,
                 headers: {
                     authorization,
                 },
-                timeout: 180000,
+                timeout: TIMEOUTS.longOperation,
             }).then((response) => {
                 expect(response.status).eql(STATUS_CODE.OK);
                 expect(response.body.id).eql(policyLabel.id);
@@ -39,15 +40,15 @@ context("Publish policy label", { tags: ['policy_labels', 'firstPool', 'all'] },
                 expect(response.body.name).eql(policyLabel.name);
                 expect(response.body.description).eql(policyLabel.description);
                 expect(response.body.policyId).eql(policyLabel.policyId);
-                expect(response.body.status).eql("PUBLISHED");
+                expect(response.body.status).eql('PUBLISHED');
             });
         })
     });
 
-    it("Publish policy label without auth - Negative", () => {
+    it('Publish policy label without auth - Negative', () => {
         cy.request({
             method: METHOD.PUT,
-            url: API.ApiServer + API.PolicyLabels + policyLabel.id + "/" + API.Publish,
+            url: API.ApiServer + API.PolicyLabels + policyLabel.id + '/' + API.Publish,
             headers: {
             },
             failOnStatusCode: false,
@@ -56,12 +57,12 @@ context("Publish policy label", { tags: ['policy_labels', 'firstPool', 'all'] },
         });
     });
 
-    it("Publish policy label with incorrect auth - Negative", () => {
+    it('Publish policy label with incorrect auth - Negative', () => {
         cy.request({
             method: METHOD.PUT,
-            url: API.ApiServer + API.PolicyLabels + policyLabel.id + "/" + API.Publish,
+            url: API.ApiServer + API.PolicyLabels + policyLabel.id + '/' + API.Publish,
             headers: {
-                authorization: "bearer 11111111111111111111@#$",
+                authorization: 'bearer 11111111111111111111@#$',
             },
             failOnStatusCode: false,
         }).then((response) => {
@@ -69,12 +70,12 @@ context("Publish policy label", { tags: ['policy_labels', 'firstPool', 'all'] },
         });
     })
 
-    it("Publish policy label with empty auth - Negative", () => {
+    it('Publish policy label with empty auth - Negative', () => {
         cy.request({
             method: METHOD.PUT,
-            url: API.ApiServer + API.PolicyLabels + policyLabel.id + "/" + API.Publish,
+            url: API.ApiServer + API.PolicyLabels + policyLabel.id + '/' + API.Publish,
             headers: {
-                authorization: "",
+                authorization: '',
             },
             failOnStatusCode: false,
         }).then((response) => {

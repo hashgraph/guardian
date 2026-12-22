@@ -48,12 +48,12 @@ export class DraftFileActionsComponent {
             if (!result) {
                 return;
             }
-            this.draftFileService.confirmDraftImport(result.warnings, () => this.applyImportedDraft(result.document));
+            this.draftFileService.confirmDraftImport(result, () => this.applyImportedDraft(result.document, result.tables));
         });
     }
 
-    private async applyImportedDraft(doc: IRequestDraftDocument): Promise<void> {
-        await this.draftFileService.applyImportedDraft(doc);
+    private async applyImportedDraft(doc: IRequestDraftDocument, tables: Record<string, string>): Promise<void> {
+        await this.draftFileService.applyImportedDraft(doc, tables, this.context);
         this.dataForm.markAsDirty();
         this.draftImported.emit(doc);
     }

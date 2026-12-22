@@ -1,3 +1,369 @@
-.propRowCell {
-    height: 38px;
+.properties .propHeader .request-section-header {
+    gap: 4px !important;
+}
+
+.preset-schema-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .preset-schema-select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.presetCell {
+    padding: 4px 8px 10px 0;
+}
+
+.preset-hint {
+    padding: 8px 2px;
+    font-size: 12px;
+    color: var(--guardian-font-color-secondary);
+}
+
+.preset-summary {
+    padding: 2px 2px 6px;
+    font-size: 12px;
+    color: var(--guardian-font-color-secondary);
+}
+
+.preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.preset-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--guardian-border-color);
+    border-left-width: 3px;
+    border-radius: 8px;
+    background: var(--guardian-background);
+
+    &.mapped {
+        border-left-color: var(--guardian-primary-color);
+        background: var(--guardian-primary-background);
+    }
+
+    &.stale {
+        border-left-color: var(--guardian-warning-color);
+        background: var(--guardian-warning-background);
+    }
+}
+
+.preset-target {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+}
+
+.preset-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--guardian-font-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.preset-chip {
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1px solid var(--guardian-border-color);
+    font-size: 11px;
+    line-height: 18px;
+    color: var(--guardian-font-color-secondary);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.preset-chip-warning {
+    color: var(--guardian-warning-color);
+    border-color: var(--guardian-warning-color);
+
+    .pi {
+        font-size: 10px;
+    }
+}
+
+.preset-opt-warn {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--guardian-warning-color);
+}
+
+.preset-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+p-select.preset-select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
+.preset-readonly {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--guardian-font-color-secondary);
+    cursor: pointer;
+}
+
+.preset-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--guardian-font-color-secondary);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--guardian-hover);
+        color: var(--guardian-failure-color);
+    }
+}
+
+.preset-add {
+    margin-top: 8px;
+}
+
+// Dropdown rows, same look as the schema editor's field pickers
+.sc-cond-opt-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: 22px;
+}
+
+.sc-cond-opt-label {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sc-cond-group-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.sc-cond-group-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sc-cond-group-parents {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--guardian-font-color-secondary);
+}
+
+.preset-opt-type {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1px solid var(--guardian-border-color);
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--guardian-font-color-secondary);
+    white-space: nowrap;
+}
+
+// Selected value inside the select's label area (not a dropdown row)
+.preset-selected {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: 26px;
+    line-height: 26px;
+}
+
+.preset-selected-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.preset-selected .preset-opt-type {
+    margin-left: 0;
+    line-height: 16px;
+}
+
+// Nested field: a short link under the title, the full path is in its tooltip
+.preset-path {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--guardian-font-color-secondary);
+    cursor: help;
+
+    i {
+        font-size: 12px;
+        color: var(--guardian-primary-color);
+    }
+
+    span {
+        border-bottom: 1px dotted currentColor;
+    }
+}
+
+.preset-opt-required {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--guardian-warning-color);
+}
+
+::ng-deep .preset-tooltip {
+    max-width: min(640px, 90vw);
+
+    .p-tooltip-text {
+        white-space: normal;
+        word-break: break-word;
+    }
+}
+
+// Conditions section
+.condition-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.condition-line-wrap {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.condition-required {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.condition-comparator {
+    flex: 0 0 auto;
+    min-width: 96px;
+}
+
+.condition-word {
+    flex: 0 0 auto;
+    min-width: 40px;
+    font-size: 12px;
+    color: var(--guardian-font-color-secondary);
+}
+
+.condition-value {
+    flex: 1 1 96px;
+    width: 96px;
+    min-width: 72px;
+    max-width: 200px;
+    height: var(--pc-control-height, 28px);
+    box-sizing: border-box;
+    padding: 3px 8px;
+    border: 1px solid var(--pc-control-border-color, var(--guardian-border-color));
+    border-radius: var(--pc-control-border-radius, 6px);
+    background: var(--guardian-background, #fff);
+    color: var(--guardian-font-color);
+    font-size: 13px;
+    line-height: 18px;
+    outline: none;
+
+    &:focus {
+        border-color: var(--guardian-primary-color);
+    }
+
+    &[readonly] {
+        color: var(--guardian-font-color-secondary);
+    }
+}
+
+.condition-issue {
+    font-size: 12px;
+    color: var(--guardian-warning-color);
+}
+
+.condition-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px dashed var(--guardian-border-color);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--guardian-primary-color);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    .pi {
+        font-size: 11px;
+    }
+
+    &:hover {
+        background: var(--guardian-primary-background);
+    }
+}
+
+.conditions-disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.condition-edit-hint {
+    margin-bottom: 8px;
+}
+
+.condition-off-chip {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--guardian-warning-color);
 }

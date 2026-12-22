@@ -1,15 +1,13 @@
-import {
-    COMMON_CONNECTION_CONFIG,
-    DatabaseServer,
-    JwtServicesValidator,
-    LargePayloadContainer,
-    MessageBrokerChannel,
-    Migration,
-    mongoForLoggingInitialization,
-    PinoLogger,
-    pinoLoggerInitialization,
-    Workers,
-} from '@guardian/common';
+import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
+import { LargePayloadContainer } from '@guardian/common/mq/large-payload-container';
+import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
+import { Migration } from '@guardian/common/helpers/migration';
+import { mongoForLoggingInitialization } from '@guardian/common/helpers/mongo-logging-initialization';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { pinoLoggerInitialization } from '@guardian/common/helpers/pino-logger-initialization';
+import { Workers } from '@guardian/common/helpers/workers';
 import { HttpStatus, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
@@ -20,6 +18,7 @@ import { ReportService } from './analytics/report.service.js';
 import { AppModule } from './app.module.js';
 import { SwaggerModule } from '@nestjs/swagger';
 import { SwaggerConfig } from './helpers/swagger-config.js';
+import { setupApiDocs } from './helpers/setup-api-docs.js';
 import { AnalyticsUtils } from './helpers/utils.js';
 
 const PORT = process.env.PORT || 3020;
@@ -87,7 +86,7 @@ Promise.all([
         job.start();
 
         const document = SwaggerModule.createDocument(app, SwaggerConfig);
-        SwaggerModule.setup('api-docs', app, document);
+        setupApiDocs(app, document, 'Guardian Analytics API');
 
         app.listen(PORT, async () => {
             const url = await app.getUrl();

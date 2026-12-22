@@ -17,6 +17,7 @@ import { SynchronizationAll } from './helpers/synchronizers/index.js';
 import { fixtures } from './helpers/fixtures.js';
 import { AnalyticsTask } from './helpers/analytics-task.js';
 import {ArtifactsService} from './api/artifacts.service.js';
+import { useHeliaReader } from '@indexer/common/ipfs';
 
 const channelName = (
     process.env.SERVICE_CHANNEL || `indexer-service.${Utils.GenerateUUIDv4(26)}`
@@ -72,6 +73,7 @@ async function updateIndexes() {
                 options: {
                     name: channelName,
                     servers: [`nats://${process.env.MQ_ADDRESS}:4222`],
+                    maxReconnectAttempts: -1, // reconnect forever
                 },
             },
         ]),
@@ -112,7 +114,8 @@ Promise.all([
             name: channelName,
             queue: 'INDEXER_SERVICES',
             servers: [`nats://${process.env.MQ_ADDRESS}:4222`],
-            tls: GenerateTLSOptionsNats()
+            tls: GenerateTLSOptionsNats(),
+            maxReconnectAttempts: -1 // reconnect forever
         },
     }),
 ]).then(
@@ -141,6 +144,8 @@ Promise.all([
         } catch (error) {
             throw new Error('Worker not configured')
         }
+
+        useHeliaReader();
 
         await LoadingQueueService.init();
 

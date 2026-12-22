@@ -1,29 +1,44 @@
-import { ModulesPage } from "../../pages/modulesPage";
+import { randomInt } from '../../../../support/random';
+import { ModulesPage } from '../../pages/modulesPage';
 const modulesPage = new ModulesPage();
 
-import { HomePage } from "../../pages/homePage";
+import { HomePage } from '../../pages/homePage';
 const homePage = new HomePage();
 
-context("Workflow Module Export", { tags: ['ui'] }, () => {
+const login = (username) => {
+    cy.viewport(1920, 1080);
+    homePage.visit();
+    homePage.login(username);
+    modulesPage.openModulesTab();
+};
 
-    const SRUsername = Cypress.env('SRUser');
-    const moduleName = "UIModule";
+context('Workflow Module Export', { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-    beforeEach(() => {
-        cy.viewport(1920, 1080);
-        homePage.visit();
-        homePage.login(SRUsername);
-        modulesPage.openModulesTab();
-    })
+    const SRUsername = Cypress.expose('SRUser');
+    const moduleName = 'UIModule' + randomInt(1000000000);
 
-    it("Verify if it impossible to Export draft module using message identifier", () => {
-        modulesPage.checkStatus(moduleName, "Draft");
-        modulesPage.openExportModal(moduleName);
-        modulesPage.verifyThatButtonDisabled("Copy message identifier");
+    before(() => {
+        login(SRUsername);
+        modulesPage.createNewModule(moduleName);
     });
 
-    it("Verify if it possible to Export draft module using file", () => {
-        modulesPage.checkStatus(moduleName, "Draft");
+    beforeEach(() => {
+        login(SRUsername);
+    })
+
+    it('Verify if it impossible to Export draft module using message identifier', () => {
+        modulesPage.checkStatus(moduleName, 'Draft');
+        modulesPage.openExportModal(moduleName);
+        modulesPage.verifyThatButtonDisabled('Copy message identifier');
+    });
+
+    it('Verify if it possible to Export draft module using file', () => {
+        modulesPage.checkStatus(moduleName, 'Draft');
         modulesPage.exportModuleAsFile(moduleName);
+    });
+
+    after(() => {
+        modulesPage.openModulesTab();
+        modulesPage.deleteModule(moduleName);
     });
 });

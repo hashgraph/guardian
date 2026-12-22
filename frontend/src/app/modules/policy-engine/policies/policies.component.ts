@@ -54,7 +54,10 @@ import { IndexedDbRegistryService } from 'src/app/services/indexed-db-registry.s
 import { DB_NAME, STORES_NAME } from 'src/app/constants';
 import { UserPolicyDialog } from '../dialogs/user-policy-dialog/user-policy-dialog.component';
 import { CustomConfirmDialogComponent } from '../../common/custom-confirm-dialog/custom-confirm-dialog.component';
+import { confirmDryRun } from '../dialogs/dry-run-dialog/dry-run-dialog.component';
 import { ExternalPoliciesService } from 'src/app/services/external-policy.service';
+import { ManageSchemaTemplatesDialog } from '../dialogs/manage-schema-templates-dialog/manage-schema-templates-dialog.component';
+import { formatSchemaTemplateBindingLabel } from 'src/app/utils';
 
 class MenuButton {
     public readonly visible: boolean;
@@ -110,6 +113,16 @@ const columns = [{
     }
 }, {
     id: 'topic',
+    permissions: (user: UserPermissions, type: 'local' | 'remote' | 'disconnected') => {
+        return (
+            user.POLICIES_POLICY_CREATE ||
+            user.POLICIES_POLICY_UPDATE ||
+            user.POLICIES_POLICY_REVIEW ||
+            user.POLICIES_POLICY_DELETE
+        )
+    }
+}, {
+    id: 'template',
     permissions: (user: UserPermissions, type: 'local' | 'remote' | 'disconnected') => {
         return (
             user.POLICIES_POLICY_CREATE ||
@@ -214,6 +227,8 @@ const columns = [{
     }
 }];
 
+const STATUS_FILTER_STORAGE_KEY = 'GUARDIAN_POLICIES_STATUS_FILTER';
+
 /**
  * Component for choosing a policy and
  * display blocks of the selected policy
@@ -228,6 +243,7 @@ export class PoliciesComponent implements OnInit {
     public user: UserPermissions = new UserPermissions();
     public policies: any[] | null;
     public loading: boolean = true;
+    public wizardLoading: boolean = false;
     public isConfirmed: boolean = false;
     public pageIndex: number;
     public pageSize: number;
@@ -238,6 +254,7 @@ export class PoliciesComponent implements OnInit {
     public tagOptions: string[] = [];
     public publishMenuSelector: any = null;
     public noFilterResults: boolean = false;
+    public statusFilter: string[] = [];
     private columns: string[] = [];
     private columnSize = new Map<string, string | undefined>();
 
@@ -333,6 +350,80 @@ export class PoliciesComponent implements OnInit {
 
     public get hasPolicies(): boolean {
         return this.policiesList.length > 0;
+    }
+
+    public get showFilterBar(): boolean {
+        return this.hasPolicies || this.hasStatusFilter;
+    }
+
+    public get hasStatusFilter(): boolean {
+        return this.statusFilter.length > 0;
+    }
+
+    public get statusOptions(): { label: string, value: string }[] {
+        return this.allowedStatuses.map((value) => ({
+            value,
+            label: this.getLabelStatus(value)
+        }));
+    }
+
+    private get allowedStatuses(): string[] {
+        if (this.tab === 'disconnected') {
+            return [];
+        }
+        const statuses: string[] = [
+            PolicyStatus.DRAFT,
+            PolicyStatus.DRY_RUN,
+            PolicyStatus.PUBLISH,
+            PolicyStatus.DISCONTINUED,
+            PolicyStatus.PUBLISH_ERROR,
+            PolicyStatus.DEMO
+        ];
+        if (this.tab === 'remote') {
+            statuses.push(PolicyStatus.VIEW);
+        }
+        return statuses;
+    }
+
+    private get statusFilterKey(): string | null {
+        return this.owner ? `${STATUS_FILTER_STORAGE_KEY}:${this.owner}:${this.tab}` : null;
+    }
+
+    public restoreStatusFilter(): void {
+        let saved: unknown[] = [];
+        const key = this.statusFilterKey;
+        if (key) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                saved = Array.isArray(parsed) ? parsed : [];
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        this.statusFilter = this.allowedStatuses.filter((status) => saved.includes(status));
+    }
+
+    private saveStatusFilter(): void {
+        const key = this.statusFilterKey;
+        if (!key) {
+            return;
+        }
+        try {
+            if (this.statusFilter.length) {
+                localStorage.setItem(key, JSON.stringify(this.statusFilter));
+            } else {
+                localStorage.removeItem(key);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    public onStatusChange(statuses: string[] | null): void {
+        this.statusFilter = statuses || [];
+        this.saveStatusFilter();
+        this.pageIndex = 0;
+        this.loadAllPolicy();
     }
 
     public checkMigrationStatus(status: string): boolean {
@@ -450,6 +541,8 @@ export class PoliciesComponent implements OnInit {
                 return `Discontinued`;
             case PolicyStatus.VIEW:
                 return `View`;
+            case PolicyStatus.DEMO:
+                return 'Demo';
             default:
                 return 'Incorrect status';
         }
@@ -494,36 +587,35 @@ export class PoliciesComponent implements OnInit {
         }
     }
 
+    public readonly stoppedTooltip = 'Stopped – starts automatically when opened and may take a minute.';
+
+    public readonly runningTooltip = 'Running – stops automatically after a period of inactivity.';
+
+    public isStoppedDiscontinued(policy: any): boolean {
+        // isRunning is only set for discontinued policies
+        return policy?.isRunning === false;
+    }
+
     public getDiscontinuedTooltip(date: Date) {
         return date ? `Discontinue date is ${date.toLocaleString()}` : '';
+    }
+
+    public getStatusTooltip(policy: any): string {
+        const lines: string[] = [];
+        if (policy.discontinuedDate) {
+            lines.push(`Discontinued on ${policy.discontinuedDate.toLocaleString()}`);
+        }
+        if (this.isStoppedDiscontinued(policy)) {
+            lines.push(this.stoppedTooltip);
+        } else if (policy.isRunning) {
+            lines.push(this.runningTooltip);
+        }
+        return lines.join('. ');
     }
 
     public getMenu(policy: any) {
         return {
             groups: [{
-                tooltip: 'Analytics',
-                group: false,
-                visible: this.user.ANALYTIC_POLICY_READ,
-                color: 'primary-color',
-                buttons: [
-                    new MenuButton({
-                        visible: this.user.ANALYTIC_POLICY_READ,
-                        disabled: false,
-                        tooltip: 'Search policies',
-                        icon: 'search',
-                        color: 'primary-color',
-                        click: () => this.searchPolicy(policy)
-                    }),
-                    new MenuButton({
-                        visible: this.user.ANALYTIC_POLICY_READ,
-                        disabled: false,
-                        tooltip: 'Compare policies',
-                        icon: 'compare',
-                        color: 'primary-color',
-                        click: () => this.comparePolicy(policy)
-                    })
-                ]
-            }, {
                 tooltip: 'Test',
                 group: false,
                 visible: true,
@@ -579,6 +671,21 @@ export class PoliciesComponent implements OnInit {
                         icon: 'import-xls',
                         color: 'primary-color',
                         click: () => this.importFromExcel(policy)
+                    })
+                ]
+            }, {
+                tooltip: 'Schema Templates',
+                group: false,
+                visible: true,
+                color: 'primary-color',
+                buttons: [
+                    new MenuButton({
+                        visible: this.user.POLICIES_POLICY_UPDATE && this.user.TEMPLATES_TEMPLATE_READ,
+                        disabled: policy.status !== PolicyStatus.DRAFT,
+                        tooltip: 'Schema Templates',
+                        icon: 'link',
+                        color: 'primary-color',
+                        click: () => this.openManageSchemaTemplatesDialog(policy)
                     })
                 ]
             }, {
@@ -714,6 +821,7 @@ export class PoliciesComponent implements OnInit {
     @ViewChild('policySubMenu') policySubMenu?: OverlayPanel;
 
     private _destroy$ = new Subject<void>();
+    private _cancelLoad$ = new Subject<void>();
 
     constructor(
         public tagsService: TagsService,
@@ -820,6 +928,7 @@ export class PoliciesComponent implements OnInit {
             this.isConfirmed = !!(profile && profile.confirmed);
             this.user = new UserPermissions(profile);
             this.owner = this.user.did;
+            this.restoreStatusFilter();
             this.tagSchemas = SchemaHelper.map(tagSchemas);
 
             if (this.isConfirmed) {
@@ -837,11 +946,12 @@ export class PoliciesComponent implements OnInit {
     }
 
     private loadAllPolicy() {
+        this._cancelLoad$.next();
         this.loading = true;
         this.tagOptions = [];
         this.policyEngineService
-            .page(this.pageIndex, this.pageSize, this.tab)
-            .pipe(takeUntil(this._destroy$)).subscribe((policiesResponse) => {
+            .page(this.pageIndex, this.pageSize, this.tab, this.statusFilter)
+            .pipe(takeUntil(this._destroy$), takeUntil(this._cancelLoad$)).subscribe((policiesResponse) => {
                 let publishedPolicy = false;
 
                 this.policies = [];
@@ -904,12 +1014,13 @@ export class PoliciesComponent implements OnInit {
 
     private loadPolicyTags(policies: any[]) {
         if (!this.user.TAGS_TAG_READ || !policies || !policies.length) {
+            this.applyFilters();
             setTimeout(() => {
                 this.loading = false;
             }, 500);
         } else {
             const ids = policies.map((e) => e.id);
-            this.tagsService.search(this.tagEntity, ids).pipe(takeUntil(this._destroy$)).subscribe((data) => {
+            this.tagsService.search(this.tagEntity, ids).pipe(takeUntil(this._destroy$), takeUntil(this._cancelLoad$)).subscribe((data) => {
                 for (const policy of policies) {
                     (policy as any)._tags = data[policy.id];
                     data[policy.id]?.tags.forEach((tag: any) => {
@@ -922,6 +1033,7 @@ export class PoliciesComponent implements OnInit {
                         ];
                     });
                 }
+                this.applyFilters();
                 setTimeout(() => {
                     this.loading = false;
                 }, 500);
@@ -944,75 +1056,33 @@ export class PoliciesComponent implements OnInit {
     }
 
     private dryRun(element: any) {
-        const dialogRef = this.dialogService.open(CustomConfirmDialogComponent, {
-            showHeader: false,
-            width: '640px',
-            styleClass: 'guardian-dialog',
-            data: {
-                header: 'Enable Mock',
-                texts: [
-                    `Mock Data intercepts all external service calls (IPFS, Topics, Tokens, and API requests) and returns pre-configured test responses instead of making real network calls. This lets you run and test your policy in a fully self-contained offline environment.`,
-                    `You can change this setting and configure individual blocks at any time from the 'Mock Config' panel.`,
-                    `Note: enabling Mock pre-records responses for every schema in the policy, so moving to Dry-Run may take several minutes.`
-                ],
-                buttons: [{
-                    name: 'Disable',
-                    class: 'secondary'
-                }, {
-                    name: 'Enable',
-                    class: 'primary'
-                }]
-            },
-        });
+        confirmDryRun(this.dialogService, element.id)
+            .pipe(takeUntil(this._destroy$))
+            .subscribe((choice) => {
+                if (choice) {
+                    this.executeDryRun(element, choice.enableMock);
+                }
+            });
+    }
 
-        dialogRef?.onClose.pipe(takeUntil(this._destroy$)).subscribe((result: string) => {
-            this.loading = true;
-            this.policyEngineService
-                .dryRun(element.id, {
-                    enableMock: result === 'Enable'
-                })
-                .pipe(takeUntil(this._destroy$))
-                .subscribe(
-                    (data: any) => {
-                        const { policies, isValid, errors } = data;
-                        if (!isValid) {
-                            let text = [];
-                            const blocks = errors.blocks;
-                            const invalidBlocks = blocks.filter(
-                                (block: any) => !block.isValid
-                            );
-                            for (let i = 0; i < invalidBlocks.length; i++) {
-                                const block = invalidBlocks[i];
-                                for (let j = 0; j < block.errors.length; j++) {
-                                    const error = block.errors[j];
-                                    if (block.id) {
-                                        text.push(`${block.id}: ${error}`);
-                                    } else {
-                                        text.push(error);
-                                    }
-                                }
-                            }
-                            const msg = text.join('\n');
-                            this.toastService.error(
-                                msg,
-                                'The policy is invalid',
-                                { sticky: true, logMessage: msg }
-                            );
-                            this._configurationErrors.set(element.id, errors);
-                            this.router.navigate(['policy-configuration'], {
-                                queryParams: {
-                                    policyId: element.id,
-                                },
-                                replaceUrl: true,
-                            });
-                        }
-                        this.loadAllPolicy();
-                    },
-                    (e) => {
-                        this.loading = false;
-                    }
-                );
-        });
+    private executeDryRun(element: any, enableMock: boolean) {
+        this.loading = true;
+        this.policyEngineService
+            .pushDryRun(element.id, { enableMock })
+            .pipe(takeUntil(this._destroy$))
+            .subscribe(
+                (result) => {
+                    const { taskId } = result;
+                    this.router.navigate(['task', taskId], {
+                        queryParams: {
+                            last: btoa(location.href),
+                        },
+                    });
+                },
+                (e) => {
+                    this.loading = false;
+                }
+            );
     }
 
     private draft(element: any) {
@@ -1053,7 +1123,7 @@ export class PoliciesComponent implements OnInit {
             policy.uuid === element.uuid && policy.version !== ''
         ) || [];
         const lastVersion = relatedPolicies
-            .sort((a, b) => ModelHelper.versionCompare(a.toString(), b.toString()))
+            .sort((a, b) => ModelHelper.versionCompare(a.version, b.version))
             .pop();
         selectedPolicy.previousVersion = lastVersion?.version || '';
         const dialogRef = this.dialogService.open(PublishPolicyDialog, {
@@ -1342,13 +1412,15 @@ export class PoliciesComponent implements OnInit {
                 const versionOfTopicId = result.versionOfTopicId || null;
                 const demo = result.demo || false;
                 const tools = result.tools;
+                const schemaTemplates = result.schemaTemplates;
+                const connections = result.connections;
                 const importRecords = !!result.importRecords;
                 const originalTracking = !!result.originalTracking;
 
                 this.loading = true;
                 if (type == 'message') {
                     this.policyEngineService
-                        .pushImportByMessage(data, versionOfTopicId, { tools, importRecords }, demo, originalTracking)
+                        .pushImportByMessage(data, versionOfTopicId, { tools, schemaTemplates, connections, importRecords }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$))
                         .subscribe((result) => {
                             const { taskId, expectation } = result;
@@ -1363,7 +1435,7 @@ export class PoliciesComponent implements OnInit {
                         });
                 } else if (type == 'file') {
                     this.policyEngineService
-                        .pushImportByFile(data, versionOfTopicId, { tools }, demo, originalTracking)
+                        .pushImportByFile(data, versionOfTopicId, { tools, schemaTemplates, connections }, demo, originalTracking)
                         .pipe(takeUntil(this._destroy$)).subscribe((result) => {
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {
@@ -1432,7 +1504,7 @@ export class PoliciesComponent implements OnInit {
         })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (res) => {
             if (res) {
-                this.schemaService.checkForDublicates({
+                this.schemaService.checkForDuplicates({
                     policyId: topicId,
                     schemaNames: xlsx.schemas.map(({ name }: { name: string }) => name)
                 }).subscribe(
@@ -1739,7 +1811,11 @@ export class PoliciesComponent implements OnInit {
     }
 
     public openPolicyWizardDialog() {
-        this.loading = true;
+        if (this.wizardLoading) {
+            return;
+        }
+        // The data for the dialog is fetched behind the page: the page-wide loading overlay would blank it out.
+        this.wizardLoading = true;
         forkJoin([
             this.tokenService.getTokens(),
             this.schemaService.getSchemasByPage(),
@@ -1779,8 +1855,8 @@ export class PoliciesComponent implements OnInit {
                     policies
                 );
             },
-            () => undefined,
-            () => (this.loading = false)
+            () => (this.wizardLoading = false),
+            () => (this.wizardLoading = false)
         );
     }
 
@@ -1885,6 +1961,42 @@ export class PoliciesComponent implements OnInit {
                 styleClass: 'guardian-dialog',
             })!
             .onClose.pipe(takeUntil(this._destroy$)).subscribe();
+    }
+
+    public getSchemaTemplateLabel(policy: any): string {
+        const names: string[] = (policy?.schemaTemplates || [])
+            .map((binding: any) => formatSchemaTemplateBindingLabel(binding))
+            .filter((name: string) => !!name);
+        if (!names.length) {
+            return '';
+        }
+        return names.length > 1 ? `${names.length} templates: ${names.join(', ')}` : names[0];
+    }
+
+    public openManageSchemaTemplatesDialog(policy: any): void {
+        this.policyMenu?.hide();
+        const dialogRef = this.dialogService.open(ManageSchemaTemplatesDialog, {
+            showHeader: false,
+            width: '900px',
+            styleClass: 'guardian-dialog',
+            data: {
+                policy
+            }
+        })!;
+        this.redirectToTaskOnClose(dialogRef);
+    }
+
+    private redirectToTaskOnClose(dialogRef: any): void {
+        dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((task: any) => {
+            if (!task?.taskId) {
+                return;
+            }
+            void this.router.navigate(['task', task.taskId], {
+                queryParams: {
+                    last: btoa(location.href)
+                }
+            });
+        });
     }
 
     public onChangeStatus(event: any, policy: any): void {
@@ -1992,6 +2104,7 @@ export class PoliciesComponent implements OnInit {
             this.tab = 'local';
         }
         this.pageIndex = 0;
+        this.restoreStatusFilter();
         this.router.navigate([], {
             queryParams: { tab: this.tab }
         });
@@ -2138,12 +2251,14 @@ export class PoliciesComponent implements OnInit {
                                     //
                                 })
 
-                                return this.indexedDb.clearByKeyPrefixAcrossStores(
+                                await this.indexedDb.clearByKeyPrefixAcrossStores(
                                     DB_NAME.HIDE_EVENTS_UI_STATE,
                                     [STORES_NAME.POLICY_HIDE_EVENTS_STORE],
                                     `${policyId}`
                                 );
                             }
+
+                            this.onClearSelection();
 
                             const { taskId, expectation } = result;
                             this.router.navigate(['task', taskId], {

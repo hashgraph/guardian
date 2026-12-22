@@ -1,5 +1,23 @@
 import { ApiResponse } from '../api/helpers/api-response.js';
-import { BinaryMessageResponse, DatabaseServer, Hashing, INotificationStep, MessageAction, MessageError, MessageResponse, MessageServer, MessageType, NewNotifier, PinoLogger, Policy, PolicyTool, replaceAllEntities, replaceAllVariables, RunFunctionAsync, SchemaFields, ToolImportExport, ToolMessage, TopicConfig, TopicHelper, Users } from '@guardian/common';
+import { BinaryMessageResponse, MessageError, MessageResponse } from '@guardian/common/models/message-response';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { Hashing } from '@guardian/common/helpers/hashing';
+import { INotificationStep } from '@guardian/common/notification/notification-step.interface';
+import { NewNotifier } from '@guardian/common/notification/notifier';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { Policy } from '@guardian/common/entity/policy';
+import { PolicyTool } from '@guardian/common/entity/tool';
+import { replaceAllEntities, replaceAllVariables, SchemaFields } from '@guardian/common/helpers/utils';
+import { RunFunctionAsync } from '@guardian/common/helpers/run-function-async';
+import { ToolImportExport } from '@guardian/common/import-export/tool';
+import { Users } from '@guardian/common/helpers/users';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { loadErrorCode } from '@guardian/hedera/message/message-load.error';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { MessageType } from '@guardian/hedera/message/message-type';
+import { ToolMessage } from '@guardian/hedera/message/tool-message';
+import { TopicConfig } from '@guardian/hedera/topic';
+import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { GenerateUUIDv4, IOwner, IRootConfig, MessageAPI, ModelHelper, ModuleStatus, PolicyEvents, PolicyStatus, SchemaStatus, TagType, TopicType } from '@guardian/interfaces';
 import { ISerializedErrors } from '../policy-engine/policy-validation-results-container.js';
 import { PolicyConverterUtils } from '../helpers/import-helpers/policy/policy-converter-utils.js';
@@ -72,10 +90,6 @@ export async function preparePreviewMessage(
             userId: user.id,
             interception: null
         });
-
-    if (!message) {
-        throw new Error('Invalid Message');
-    }
 
     if (message.type !== MessageType.Tool) {
         throw new Error('Invalid Message Type');
@@ -1121,7 +1135,8 @@ export async function toolsAPI(logger: PinoLogger): Promise<void> {
                 return new MessageResponse(item);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                return new MessageError(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                return new MessageError(error, loadErrorCode(error));
             }
         });
 
@@ -1139,7 +1154,7 @@ export async function toolsAPI(logger: PinoLogger): Promise<void> {
                     throw new Error('file in body is empty');
                 }
                 const preview = await ToolImportExport.parseZipFile(Buffer.from(zip.data));
-                const { tool, errors } = await importToolByFile(owner, preview, metadata, notifier, owner.id);
+                const { tool, errors, warnings } = await importToolByFile(owner, preview, metadata, notifier, owner.id);
                 if (errors?.length) {
                     const message = importToolErrors(errors);
                     notifier.fail(message);
@@ -1147,7 +1162,8 @@ export async function toolsAPI(logger: PinoLogger): Promise<void> {
                 } else {
                     notifier.result({
                         toolId: tool.id,
-                        errors: []
+                        errors: [],
+                        warnings
                     });
                 }
             }, async (error) => {
@@ -1188,7 +1204,8 @@ export async function toolsAPI(logger: PinoLogger): Promise<void> {
                     });
                 }
             }, async (error) => {
-                notifier.fail(error);
+                // Forward error.code (404/422 for message load errors) instead of a generic 500.
+                notifier.fail(error, loadErrorCode(error));
             });
             return new MessageResponse(task);
         });

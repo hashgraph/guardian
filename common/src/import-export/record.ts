@@ -1,6 +1,8 @@
 import JSZip from 'jszip';
-import { Record, VpDocument as VpDocumentCollection, VcDocument as VcDocumentCollection, VcDocument, VpDocument } from '../entity/index.js';
-import { DatabaseServer } from '../database-modules/index.js';
+import { Record } from '../entity/record.js';
+import { VpDocument as VpDocumentCollection, VpDocument } from '../entity/vp-document.js';
+import { VcDocument as VcDocumentCollection, VcDocument } from '../entity/vc-document.js';
+import { DatabaseServer } from '../database-modules/database-server.js';
 import { FilterObject } from '@mikro-orm/core';
 import { IRecordPolicyTestMetadata } from '@guardian/interfaces';
 
@@ -175,7 +177,7 @@ export class RecordImportExport {
     public static async generateSingleRecordZip(
     record: Record,
     results?: IRecordResult[]): Promise<JSZip> {
-        const baseTime = record.time ? Number(record.time) : Date.now();
+        const baseTime = record.time ? RecordImportExport.elapsedTime(record) : Date.now();
 
         const components: IRecordComponents = {
             records: [record],
@@ -216,6 +218,17 @@ export class RecordImportExport {
 
     private static duration(first: string | number | Date, last: string | number | Date): number {
         return (Number(last) - Number(first));
+    }
+
+    /**
+     * Get elapsed recording time, with paused time removed
+     * @param item
+     *
+     * @returns time
+     * @private
+     */
+    private static elapsedTime(item: any): number {
+        return Number(item?.time) - Number(item?.pausedOffset || 0);
     }
 
     /**
@@ -348,7 +361,10 @@ export class RecordImportExport {
         const time: any = first ? first.time : null;
         if (first && last) {
             const results = await RecordImportExport.loadRecordResults(first.policyId, first.time, last.time);
-            const duration = RecordImportExport.duration(first.time, last.time);
+            const duration = RecordImportExport.duration(
+                RecordImportExport.elapsedTime(first),
+                RecordImportExport.elapsedTime(last)
+            );
             return { records, time, duration, results };
         } else {
             return { records, time, duration: 0, results: [] };
@@ -389,7 +405,7 @@ export class RecordImportExport {
         for (const item of components.records) {
             const row = [
                 item.method,
-                RecordImportExport.diffTime(item.time, components.time)
+                RecordImportExport.diffTime(RecordImportExport.elapsedTime(item), components.time)
             ];
             if (item.method === 'START') {
                 row.push('');

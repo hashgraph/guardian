@@ -1,9 +1,18 @@
+import { PolicyCredential } from '../helpers/policy-credential.js';
 import { ActionCallback, TokenBlock } from '../helpers/decorators/index.js';
 import { BlockActionError } from '../errors/index.js';
-import { DocumentSignature, SchemaEntity, SchemaHelper, DocumentCategoryType, LocationType } from '@guardian/interfaces';
+import { DocumentSignature, SchemaEntity, SchemaHelper, DocumentCategoryType, LocationType, OrgRolePermission } from '@guardian/interfaces';
 import { PolicyComponentsUtils } from '../policy-components-utils.js';
 import { CatchErrors } from '../helpers/decorators/catch-errors.js';
-import { HederaDidDocument, MessageAction, MessageMemo, MessageServer, Token as TokenCollection, VcDocumentDefinition as VcDocument, VcHelper, VCMessage, VPMessage, } from '@guardian/common';
+import { Token as TokenCollection } from '@guardian/common/entity/token';
+import { HederaDidDocument } from '@guardian/hedera/vcjs/did/hedera-did-document';
+import { MessageAction } from '@guardian/hedera/message/message-action';
+import { MessageMemo } from '@guardian/hedera/memo-mappings/message-memo';
+import { MessageServer } from '@guardian/hedera/message/message-server';
+import { VcDocument } from '@guardian/hedera/vcjs/vc-document';
+import { VcHelper } from '@guardian/hedera/vc-helper';
+import { VCMessage } from '@guardian/hedera/message/vc-message';
+import { VPMessage } from '@guardian/hedera/message/vp-message';
 
 import { PolicyUtils } from '../helpers/utils.js';
 import { AnyBlockType, IPolicyDocument, IPolicyEventState, IPolicyTokenBlock } from '../policy-engine.interface.js';
@@ -13,6 +22,8 @@ import { PolicyUser, UserCredentials } from '../policy-user.js';
 import { ExternalDocuments, ExternalEvent, ExternalEventType } from '../interfaces/external-event.js';
 import { MintService } from '../mint/mint-service.js';
 import { RecordActionStep } from '../record-action-step.js';
+import { checkOrgTokenPermission } from '../helpers/org-utils.js';
+import { PreviewScope, keepPreviewDocumentOrigins, registerPreviewMessage } from '../helpers/preview.js';
 
 /**
  * Mint block
@@ -80,7 +91,9 @@ export class MintBlock {
         if (options.useTemplate) {
             if (docs[0].tokens) {
                 const tokenId = docs[0].tokens[options.template];
-                token = await ref.databaseServer.getToken(tokenId, ref.dryRun);
+                token = PreviewScope.current()
+                    ? await ref.databaseServer.findOne(TokenCollection, { tokenId })
+                    : await ref.databaseServer.getToken(tokenId, ref.dryRun);
             }
         } else {
             token = await ref.databaseServer.getToken(options.tokenId);
@@ -109,7 +122,7 @@ export class MintBlock {
                 throw new BlockActionError('Invalid VC proof', ref.blockType, ref.uuid);
             }
             const json = VcDocument.fromJsonTree(doc.document);
-            vcs.push(json);
+            vcs.push(keepPreviewDocumentOrigins(doc, json));
             if (doc.messageId) {
                 messages.push(doc.messageId);
             }
@@ -203,7 +216,8 @@ export class MintBlock {
             amount: amount.toString()
         }
         const uuid = await ref.components.generateUUID(actionStatusId);
-        const mintVC = await vcHelper.createVerifiableCredential(
+        const mintVC = await PolicyCredential.createVC(
+            vcHelper,
             vcSubject,
             didDocument,
             null,
@@ -250,7 +264,8 @@ export class MintBlock {
                 vcSubject.relationships = additionalMessages.slice();
             }
             const uuid = await ref.components.generateUUID(actionStatusId);
-            const vc = await vcHelper.createVerifiableCredential(
+            const vc = await PolicyCredential.createVC(
+                vcHelper,
                 vcSubject,
                 policyOwnerDid,
                 null,
@@ -280,7 +295,8 @@ export class MintBlock {
         vcs: VcDocument[]
     ) {
         const vcHelper = new VcHelper();
-        const vp = await vcHelper.createVerifiablePresentation(
+        const vp = await PolicyCredential.createVP(
+            vcHelper,
             vcs,
             didDocument,
             null,
@@ -355,22 +371,26 @@ export class MintBlock {
         // #region Save Mint VC
         const topic = await PolicyUtils.getPolicyTopic(ref, topicId, userId);
         const vcMessage = new VCMessage(MessageAction.CreateVC);
-        vcMessage.setDocument(mintVC);
+        if (!actionStatus?.preview) {
+            vcMessage.setDocument(mintVC);
+        }
         vcMessage.setRelationships(messages);
         vcMessage.setTag(mintVC);
         vcMessage.setEntityType(mintVC);
         vcMessage.setOption(null, ref);
         vcMessage.setUser(null);
-        const vcMessageResult = await messageServer
-            .setTopicObject(topic)
-            .sendMessage(vcMessage, {
-                sendToIPFS: true,
-                memo: null,
-                userId,
-                interception: null,
-                dryRun: ref.dryRun,
-                mockId: ref.mockId
-            });
+        const vcMessageResult = actionStatus?.preview
+            ? registerPreviewMessage(actionStatus, vcMessage, topic?.topicId)
+            : await messageServer
+                .setTopicObject(topic)
+                .sendMessage(vcMessage, {
+                    sendToIPFS: true,
+                    memo: null,
+                    userId,
+                    interception: null,
+                    dryRun: ref.dryRun,
+                    mockId: ref.mockId
+                });
         const mintVcDocument = PolicyUtils.createVC(ref, user, mintVC, actionStatus?.id);
 
         PolicyUtils.setDocumentTags(mintVcDocument, tags);
@@ -391,23 +411,27 @@ export class MintBlock {
 
         // #region Save Mint VP
         const vpMessage = new VPMessage(MessageAction.CreateVP);
-        vpMessage.setDocument(vp);
+        if (!actionStatus?.preview) {
+            vpMessage.setDocument(vp);
+        }
         vpMessage.setRelationships(messages);
         vpMessage.setTag(vp);
         vpMessage.setEntityType(vp);
         vpMessage.setOption(null, vp);
         vpMessage.setUser(null);
 
-        const vpMessageResult = await messageServer
-            .setTopicObject(topic)
-            .sendMessage(vpMessage, {
-                sendToIPFS: true,
-                memo: null,
-                userId,
-                interception: null,
-                dryRun: ref.dryRun,
-                mockId: ref.mockId
-            });
+        const vpMessageResult = actionStatus?.preview
+            ? registerPreviewMessage(actionStatus, vpMessage, topic?.topicId)
+            : await messageServer
+                .setTopicObject(topic)
+                .sendMessage(vpMessage, {
+                    sendToIPFS: true,
+                    memo: null,
+                    userId,
+                    interception: null,
+                    dryRun: ref.dryRun,
+                    mockId: ref.mockId
+                });
         const vpMessageId = vpMessageResult.getId();
         const vpDocument = PolicyUtils.createVP(ref, user, vp, actionStatus?.id);
         PolicyUtils.setDocumentTags(vpDocument, tags);
@@ -544,6 +568,15 @@ export class MintBlock {
 
         const relayerAccount = await PolicyUtils.getDocumentRelayerAccount(ref, docs[0], userId);
         const targetAccount = await this.getAccount(ref, docs, accounts, relayerAccount, userId, event.user);
+
+        // Org token guards must stay in run(): it is the single convergence point of both
+        // entry events (RunEvent and AdditionalMintEvent) — a guard in runAction() alone
+        // would be bypassed by AdditionalMintEvent.
+        const mintUser = event.user;
+        await checkOrgTokenPermission(ref, mintUser, targetAccount, OrgRolePermission.TOKEN_MINTING, userId);
+        if (relayerAccount !== mintUser?.hederaAccountId) {
+            await checkOrgTokenPermission(ref, mintUser, relayerAccount, OrgRolePermission.TOKEN_TRANSFER, userId);
+        }
 
         const [vp, amount] = await this.mintProcessing(
             token,

@@ -33,8 +33,7 @@ This policy can be imported via Github (.policy file) or IPFS timestamp.
 
 | Version | IPFS Timestamp | Policy File Link | Version Differences |
 |---|---|---|---:|
-| VM0003 1.0.0  | 1728491334.273105000 | [Link](https://github.com/hashgraph/guardian/blob/main/Methodology%20Library/Verra/Verra%20Redd/VM00003/Verra%20VM0003%20Policy.policy) | Verra Methodology |
-
+| VM0003 1.0.0  | 1728491334.273105000 | [Verra VM0003 Policy.policy](<Verra VM0003 Policy.policy>) | Verra Methodology |
 
 ### Available Roles
 
@@ -115,17 +114,17 @@ Verified Carbon Unit (VCU) credits, each equivalent to one tonne of CO2.
 
     ![Screenshot 2024-09-14 101806](https://github.com/user-attachments/assets/88efcc69-21bb-4a0e-b9d8-c995ee4ddd6f)
 
-13. Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
+12. Once monitoring report is validated, we login as SR and click on Mint to mint the tokens.
 
     ![Screenshot 2024-09-14 101836](https://github.com/user-attachments/assets/6a1aa109-78b2-4e6f-a948-c7f4ffaa2d72)
 
     ![Screenshot 2024-09-14 101843](https://github.com/user-attachments/assets/64420da6-c01f-4d1b-aebc-b2b542b92a50)
 
-15. Once minting is completed, we can view tokens in Token History tab.
+13. Once minting is completed, we can view tokens in Token History tab.
 
     ![Screenshot 2024-09-15 033243](https://github.com/user-attachments/assets/8bbfe41c-f849-4eeb-8130-ae499cfbbacf)
 
-16. TrustChain can also be viewed by clicking on View TrustChain button.
+14. TrustChain can also be viewed by clicking on View TrustChain button.
 
     ![Screenshot 2024-09-15 033603](https://github.com/user-attachments/assets/74c97ba1-db3d-4ae6-8476-dbfb0f34af68)
 

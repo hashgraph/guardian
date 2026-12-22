@@ -3,7 +3,7 @@
     <p-button
       (click)="openModal()"
       class="primary-btn"
-      [disabled]="readonly || isImporting || isTooLargeForPreview"
+      [disabled]="isImporting || isTooLargeForPreview"
       [attr.title]="isTooLargeForPreview ? 'File is too large for preview. Use Download CSV instead.' : null">
       <span>Open Table</span>
     </p-button>
@@ -57,7 +57,7 @@
     }
   </div>
 
-  @if (!hasData) {
+  @if (!hasData && !hasDeclaredColumns) {
     <div class="table-field__placeholder">
       <div
         class="table-field__placeholder-box"
@@ -75,24 +75,32 @@
     </div>
   }
 
-  @if (hasData) {
+  @if (hasData || hasDeclaredColumns) {
     <div class="table-field__preview">
       <div class="table-field__preview-title">Preview</div>
       <div class="table-field__grid" role="table" aria-label="CSV preview 8x4">
-        <div class="table-field__row table-field__row--header" role="row">
+        <div
+          class="table-field__row table-field__row--header"
+          role="row"
+          [style.grid-template-columns]="previewGridTemplate">
           <div class="table-field__cell table-field__cell--rownum">№</div>
           @for (columnKey of previewHeaderKeysLimited; track columnKey; let columnIndex = $index) {
             <div
               class="table-field__cell table-field__cell--head"
-              role="columnheader">
-              {{ buildColumnHeader(columnIndex) }}
+              role="columnheader"
+              [pTooltip]="previewHeaderNameFor(columnKey, columnIndex)"
+              tooltipPosition="top"
+              tooltipStyleClass="guardian-tooltip">
+              <span class="table-field__head-text">{{ previewHeaderNameFor(columnKey, columnIndex) }}</span>
+              <app-table-formula-button [action]="columnFormula(columnKey)"></app-table-formula-button>
             </div>
           }
         </div>
-        @for (row of previewRowsLimited; track row; let rowIndex = $index) {
+        @for (row of previewRowsLimited; track $index; let rowIndex = $index) {
           <div
             class="table-field__row"
-            role="row">
+            role="row"
+            [style.grid-template-columns]="previewGridTemplate">
             <div class="table-field__cell table-field__cell--rownum">{{ rowIndex + 1 }}</div>
             @for (columnKey of previewHeaderKeysLimited; track columnKey) {
               <div

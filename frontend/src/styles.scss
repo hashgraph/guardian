@@ -7,6 +7,7 @@
 @import "codemirror/addon/hint/show-hint.css";
 @import "primeicons/primeicons.css";
 @import "mathlive/fonts.css";
+@import "mathlive/static.css";
 
 html,
 body {
@@ -176,6 +177,15 @@ p-table {
 
 .p-tooltip-arrow {
     display: none;
+}
+
+/* Tooltips are attached to <body>, so this has to be global: keeps a short label on one line */
+.p-tooltip.nowrap-tooltip {
+    max-width: none;
+
+    .p-tooltip-text {
+        white-space: nowrap;
+    }
 }
 
 button.mat-raised-button,
@@ -596,6 +606,11 @@ svg-icon.svg-icon-16 {
     font-size: 16px;
 }
 
+svg-icon.svg-icon-16 svg {
+    width: 16px;
+    height: 16px;
+}
+
 svg-icon.svg-icon-32 {
     display: inline-block;
     width: 32px;
@@ -760,37 +775,17 @@ svg-icon.svg-icon-32 {
 }
 
 .resize-handler {
-    width: 6px;
-    background: #ddd;
+    width: 4px;
+    background: var(--guardian-border-color, #E1E7EF);
     cursor: col-resize;
     position: relative;
     flex-shrink: 0;
     transition: background-color 0.2s;
-    border-radius: 3px;
-    
-    &:hover {
-        background: #2196F3;
-    }
-    
-    &:active, &.resizing {
-        background: #1976D2;
-    }
-    
-    &::before {
-        content: '⋮';
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        color: #666;
-        font-size: 16px;
-        line-height: 1;
-        opacity: 0.5;
-    }
-    
-    &:hover::before {
-        opacity: 1;
-        color: white;
+
+    &:hover,
+    &:active,
+    &.resizing {
+        background: var(--color-primary, #4169E2);
     }
 }
 

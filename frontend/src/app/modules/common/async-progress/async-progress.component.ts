@@ -1,7 +1,8 @@
-import { Component, ElementRef, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Inject, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, } from '@angular/core';
 import { WebSocketService } from 'src/app/services/web-socket.service';
-import { forkJoin, Subscription } from 'rxjs';
-import { IStatus, StatusType, TaskAction, UserRole, } from '@guardian/interfaces';
+import { EMPTY, forkJoin, interval, Subscription } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
+import { IStatus, StatusType, TaskAction, UserRole, LogMessage, } from '@guardian/interfaces';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TasksService } from 'src/app/services/tasks.service';
 import { ToastService } from 'src/app/services/toast.service';
@@ -9,14 +10,18 @@ import { AuthService } from 'src/app/services/auth.service';
 import { WizardService } from '../../policy-engine/services/wizard.service';
 import { CONFIGURATION_ERRORS } from '../../policy-engine/injectors/configuration.errors.injector';
 
+// How often the task is read again while it has not settled: the first read can land while the
+// gateway still hides the result, and the task-status push is not replayed if it is missed.
+const RESULT_POLL_INTERVAL = 5000;
+
 @Component({
     selector: 'async-progress',
     templateUrl: './async-progress.component.html',
     styleUrls: ['./async-progress.component.scss'],
     standalone: false
 })
-export class AsyncProgressComponent implements OnInit, OnDestroy {
-    public action: TaskAction | string;
+export class AsyncProgressComponent implements OnInit, OnChanges, OnDestroy {
+    public action: TaskAction;
     public progressValue!: number;
     public statusesCount: number = 0;
     public statuses: IStatus[] = [];
@@ -30,6 +35,9 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
     private last?: any;
     private redir?: boolean;
     private lastTimestamp: number = 0;
+    // The finished task arrives both over the websocket and from the initial
+    // request, so the result must only be handled once.
+    private resultHandled: boolean = false;
 
     @Input('taskId') inputTaskId?: string;
     @Output() completed = new EventEmitter<string>();
@@ -38,6 +46,7 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
     @ViewChild('status') statusRef: ElementRef;
 
     private subscription = new Subscription();
+    private resultPolling?: Subscription;
 
     public isInfo(status: IStatus) {
         return status.type == StatusType.INFO;
@@ -84,10 +93,19 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
     }
 
     ngOnChanges(changes: SimpleChanges): void {
-        if (changes.taskId) {
-            this.statusesCount = 0;
-            this.statuses.length = 0;
-            this.progressValue = 0;
+        const change = changes['inputTaskId'];
+        if (!change || change.firstChange) {
+            return;
+        }
+        this.stopResultPolling();
+        this.statusesCount = 0;
+        this.statuses.length = 0;
+        this.progressValue = 0;
+        this.resultHandled = false;
+        this.taskNotFound = false;
+        if (this.inputTaskId) {
+            this.taskId = this.inputTaskId;
+            this.update();
         }
     }
 
@@ -100,7 +118,33 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                 this.taskNotFound = true;
             }
             this.setTask(task);
+            this.pollUntilSettled();
         });
+    }
+
+    private pollUntilSettled() {
+        if (this.resultHandled || this.taskNotFound || this.resultPolling) {
+            return;
+        }
+        const taskId = this.taskId;
+        this.resultPolling = interval(RESULT_POLL_INTERVAL).pipe(
+            // A failed read has already been reported by the HTTP error interceptor; the next tick reads again.
+            switchMap(() => this.taskService.get(taskId).pipe(catchError(() => EMPTY)))
+        ).subscribe((task) => {
+            this.setTask(task);
+            if (this.resultHandled) {
+                this.stopResultPolling();
+            }
+        });
+        this.subscription.add(this.resultPolling);
+    }
+
+    private stopResultPolling() {
+        if (this.resultPolling) {
+            this.resultPolling.unsubscribe();
+            this.subscription.remove(this.resultPolling);
+            this.resultPolling = undefined;
+        }
     }
 
     private initEvents() {
@@ -130,9 +174,17 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
         }
         if (result) {
             this.progressValue = 100;
-            this.setResult(result);
+            if (!this.resultHandled) {
+                this.resultHandled = true;
+                this.stopResultPolling();
+                this.setResult(result);
+            }
         } else if (error) {
-            this.setError(error);
+            if (!this.resultHandled) {
+                this.resultHandled = true;
+                this.stopResultPolling();
+                this.setError(error);
+            }
         }
     }
 
@@ -179,8 +231,88 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                     });
                 }, 500);
                 break;
+            case TaskAction.CREATE_SCHEMA_TEMPLATE: {
+                const templateId = result?.id || result?._id || result;
+                setTimeout(() => {
+                    this.router.navigate(['schema-template-configuration'], {
+                        queryParams: {
+                            type: 'template',
+                            topic: result?.topicId,
+                            templateId
+                        },
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
+            }
+            case TaskAction.CREATE_SCHEMA_TEMPLATE_VERSION: {
+                const templateId = result?.id || result?._id || result;
+                setTimeout(() => {
+                    this.router.navigate(['schema-template-configuration'], {
+                        queryParams: {
+                            type: 'template',
+                            topic: result?.topicId,
+                            templateId
+                        },
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
+            }
+            case TaskAction.IMPORT_SCHEMA_TEMPLATE_FILE:
+            case TaskAction.IMPORT_SCHEMA_TEMPLATE_MESSAGE: {
+                const templateId = result?.templateId;
+                if (templateId) {
+                    setTimeout(() => {
+                        this.router.navigate(['schema-template-configuration'], {
+                            queryParams: {
+                                type: 'template',
+                                templateId
+                            },
+                            replaceUrl: true,
+                        });
+                    }, 500);
+                    break;
+                }
+                setTimeout(() => {
+                    this.router.navigate(['schema-templates'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
+            }
+            case TaskAction.PUBLISH_SCHEMA_TEMPLATE:
+                if (this.last) {
+                    this.redirect(this.last);
+                    return;
+                }
+                setTimeout(() => {
+                    this.router.navigate(['schema-templates'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
+            case TaskAction.APPLY_SCHEMA_TEMPLATE:
+            case TaskAction.DETACH_SCHEMA_TEMPLATE:
+            case TaskAction.UPDATE_APPLIED_SCHEMA_TEMPLATE:
+                this.reportSchemaTemplateDeleteErrors(result);
+                if (this.last) {
+                    this.redirect(this.last);
+                    return;
+                }
+                setTimeout(() => {
+                    this.router.navigate(['policy-viewer'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
             case TaskAction.IMPORT_POLICY_FILE:
             case TaskAction.IMPORT_POLICY_MESSAGE:
+                this.reportFormulaWarnings(result);
+                this.reportImportWarnings(result);
+                if (this.reportImportValidationResult(result)) {
+                    break;
+                }
                 if (this.redir) {
                     setTimeout(() => {
                         this.router.navigate(['policy-configuration'], {
@@ -200,6 +332,7 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                 break;
             case TaskAction.IMPORT_TOOL_FILE:
             case TaskAction.IMPORT_TOOL_MESSAGE:
+                this.reportImportWarnings(result);
                 if (this.redir) {
                     setTimeout(() => {
                         this.router.navigate(['tool-configuration'], {
@@ -233,6 +366,7 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                     });
                 }, 500);
                 break;
+            case TaskAction.DRY_RUN_POLICY:
             case TaskAction.PUBLISH_POLICY:
                 if (result) {
                     const { isValid, errors, policyId } = result;
@@ -259,7 +393,23 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                             'The policy is invalid',
                             { sticky: true, logMessage: msg }
                         );
+                        // The configuration page is the only place the block errors
+                        // can be shown, so go there instead of back to the origin.
                         this._configurationErrors.set(policyId, errors);
+                        setTimeout(() => {
+                            this.router.navigate(['policy-configuration'], {
+                                queryParams: {
+                                    policyId,
+                                },
+                                replaceUrl: true,
+                            });
+                        }, 500);
+                        break;
+                    }
+                    if (this.last) {
+                        // Replace the task page so it is not left in the history.
+                        this.redirect(this.last, true);
+                        return;
                     }
                     setTimeout(() => {
                         this.router.navigate(['policy-configuration'], {
@@ -341,6 +491,17 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                     });
                 }, 500);
                 break;
+            case TaskAction.DELETE_SCHEMA_TEMPLATE:
+                if (this.last) {
+                    this.redirect(this.last);
+                    return;
+                }
+                setTimeout(() => {
+                    this.router.navigate(['schema-templates'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
             // @ts-ignore
             case TaskAction.CREATE_SCHEMA:
                 localStorage.removeItem('restoreSchemaData');
@@ -349,8 +510,18 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
             case TaskAction.DELETE_SCHEMAS:
             case TaskAction.IMPORT_SCHEMA_FILE:
             case TaskAction.IMPORT_SCHEMA_MESSAGE:
+                this.reportSchemaErrors(result, this.action === TaskAction.DELETE_SCHEMAS ? 'deleted' : 'imported');
+                this.reportFormulaWarnings(result);
+                this.reportImportWarnings(result);
+                if (this.reportImportValidationResult(result)) {
+                    break;
+                }
                 if (this.last) {
-                    this.redirect(this.last);
+                    const schemaId = typeof result === 'string' && result ? result : null;
+                    const lastWithSchema = schemaId
+                        ? this.last + (this.last.includes('?') ? '&' : '?') + 'schemaId=' + schemaId
+                        : this.last;
+                    this.redirect(lastWithSchema);
                     return;
                 }
                 setTimeout(() => {
@@ -371,7 +542,6 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                 }, 500);
                 break;
             default:
-                debugger;
                 return;
         }
     }
@@ -381,6 +551,9 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
             this.error.emit(error);
             return;
         }
+
+        // Show the failure before the redirect branches below navigate away.
+        this.toastService.processAsyncError(error);
 
         if (this.last) {
             this.redirect(this.last);
@@ -408,6 +581,8 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
             case TaskAction.IMPORT_POLICY_MESSAGE:
             case TaskAction.IMPORT_TOOL_FILE:
             case TaskAction.IMPORT_TOOL_MESSAGE:
+            case TaskAction.IMPORT_SCHEMA_TEMPLATE_FILE:
+            case TaskAction.IMPORT_SCHEMA_TEMPLATE_MESSAGE:
             case TaskAction.WIZARD_CREATE_POLICY:
             case TaskAction.PUBLISH_POLICY:
             case TaskAction.DELETE_POLICY:
@@ -429,7 +604,102 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
                     });
                 }, 500);
                 break;
+            case TaskAction.CREATE_SCHEMA_TEMPLATE:
+            case TaskAction.CREATE_SCHEMA_TEMPLATE_VERSION:
+            case TaskAction.DELETE_SCHEMA_TEMPLATE:
+            case TaskAction.PUBLISH_SCHEMA_TEMPLATE:
+                setTimeout(() => {
+                    this.router.navigate(['schema-templates'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
+            case TaskAction.APPLY_SCHEMA_TEMPLATE:
+            case TaskAction.DETACH_SCHEMA_TEMPLATE:
+            case TaskAction.UPDATE_APPLIED_SCHEMA_TEMPLATE:
+                setTimeout(() => {
+                    this.router.navigate(['policy-viewer'], {
+                        replaceUrl: true,
+                    });
+                }, 500);
+                break;
         }
+    }
+
+    private reportFormulaWarnings(result: any): void {
+        const warnings = result?.formulaWarnings;
+        if (!Array.isArray(warnings) || !warnings.length) {
+            return;
+        }
+        const msg = warnings.map((warning: any) => warning.text).join('\n');
+        this.toastService.warn(
+            msg,
+            'Formula links are invalid after schema import',
+            { sticky: true, logMessage: msg }
+        );
+    }
+
+    private reportImportValidationResult(result: any): boolean {
+        const validation = result?.validation;
+        if (!validation) {
+            return false;
+        }
+        const policyId = result?.policyId;
+        if (!validation.isValid) {
+            const msg = this.getPolicyValidationText(validation.errors);
+            this.toastService.error(
+                msg,
+                'Policy validation found errors after schema import',
+                {
+                    sticky: true,
+                    logMessage: policyId
+                        ? `${LogMessage.POLICY_IMPORT_VALIDATION_FAILED} (policy ${policyId})`
+                        : LogMessage.POLICY_IMPORT_VALIDATION_FAILED
+                }
+            );
+            if (policyId && validation.errors) {
+                this._configurationErrors.set(policyId, validation.errors);
+                setTimeout(() => {
+                    this.router.navigate(['policy-configuration'], {
+                        queryParams: {
+                            policyId,
+                        },
+                        replaceUrl: true,
+                    });
+                }, 500);
+            }
+            return true;
+        }
+        this.toastService.success(
+            'No policy validation errors were found.',
+            'Policy validation completed'
+        );
+        return false;
+    }
+
+    private getPolicyValidationText(errors: any): string {
+        const text = [];
+        const blocks = Array.isArray(errors?.blocks) ? errors.blocks : [];
+        const invalidBlocks = blocks.filter(
+            (block: any) => !block.isValid
+        );
+        for (let i = 0; i < invalidBlocks.length; i++) {
+            const block = invalidBlocks[i];
+            const blockErrors = Array.isArray(block.errors)
+                ? block.errors.filter((error: any) => !!error)
+                : [];
+            if (!blockErrors.length) {
+                continue;
+            }
+            if (block.id && blockErrors.length > 1) {
+                text.push(`${block.id}:\n${blockErrors.map((error: string) => `- ${error}`).join('\n')}`);
+            } else if (block.id) {
+                text.push(`${block.id}: ${blockErrors[0]}`);
+            } else {
+                text.push(...blockErrors);
+            }
+        }
+        return text.join('\n') || 'The imported schemas introduced policy validation errors.';
     }
 
     private setStatuses(statuses: any) {
@@ -466,7 +736,72 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
         this.applyChanges();
     }
 
-    private redirect(urlString: string) {
+    /**
+     * Report per-schema failures carried on a task result. Nothing downstream renders
+     * `errors`, so flatten it into one sticky toast naming each schema that failed.
+     * @param result task result
+     * @param verb what did not happen to the schemas, e.g. 'imported' or 'deleted'
+     */
+    private reportSchemaErrors(result: any, verb: string = 'imported'): void {
+        const errors = result?.errors;
+        if (!Array.isArray(errors) || !errors.length) {
+            return;
+        }
+        const text = errors
+            .map((e: any) => (e?.name ? `${e.name}: ${e.error}` : e?.error))
+            .filter((line: any) => !!line)
+            .join('\n');
+        const msg = text || `Some schemas could not be ${verb}.`;
+        this.toastService.warn(
+            msg,
+            errors.length === 1 ? `1 schema was not ${verb}` : `${errors.length} schemas were not ${verb}`,
+            { sticky: true, logMessage: msg }
+        );
+    }
+
+    /**
+     * Non-fatal import issues (e.g. schemas imported with invalid field keys). The
+     * import succeeded, so these are shown as a warning.
+     * @param result task result
+     */
+    private reportImportWarnings(result: any): void {
+        const warnings = result?.warnings;
+        if (!Array.isArray(warnings) || !warnings.length) {
+            return;
+        }
+        const text = warnings
+            .map((e: any) => (e?.name ? `${e.name}: ${e.error}` : e?.error))
+            .filter((line: any) => !!line)
+            .join('\n');
+        const msg = text || 'Some schemas were imported with issues.';
+        this.toastService.warn(
+            msg,
+            warnings.length === 1
+                ? '1 schema was imported with issues'
+                : `${warnings.length} schemas were imported with issues`,
+            { sticky: true, logMessage: msg }
+        );
+    }
+
+    /**
+     * detachSchemaTemplate's "also delete the schemas" option deletes on a best-effort
+     * basis so detach itself always succeeds; any per-schema failures come back as
+     * result.deleteErrors and would otherwise vanish since nothing else renders them.
+     */
+    private reportSchemaTemplateDeleteErrors(result: any): void {
+        const deleteErrors = result?.deleteErrors;
+        if (!Array.isArray(deleteErrors) || !deleteErrors.length) {
+            return;
+        }
+        const msg = deleteErrors.join('\n');
+        this.toastService.warn(
+            msg,
+            deleteErrors.length === 1 ? '1 schema was not deleted' : `${deleteErrors.length} schemas were not deleted`,
+            { sticky: true, logMessage: msg }
+        );
+    }
+
+    private redirect(urlString: string, replaceUrl: boolean = false) {
         const url = new URL(urlString);
         const path = [url.pathname];
         const queryParams: any = {};
@@ -482,7 +817,7 @@ export class AsyncProgressComponent implements OnInit, OnDestroy {
             }
         }
         setTimeout(() => {
-            this.router.navigate(path, { queryParams });
+            this.router.navigate(path, { queryParams, replaceUrl });
         }, 500);
 
     }

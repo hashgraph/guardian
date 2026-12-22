@@ -14,7 +14,9 @@ export type IRequestDraftDocument = Record<string, unknown>;
 
 export interface IDraftImportResult {
     document: IRequestDraftDocument;
-    warnings: string[];
+    tables: Record<string, string>;
+    replacesData: boolean;
+    mismatch: boolean;
 }
 
 export interface IRequestVcDraftEnvelope {
@@ -24,6 +26,7 @@ export interface IRequestVcDraftEnvelope {
     policyId?: string | null;
     blockId?: string | null;
     document?: IRequestDraftDocument;
+    tables?: unknown;
 }
 
 /**
@@ -42,7 +45,14 @@ export class RequestDraftFileService {
         private tablePersist: TablePersistenceService,
     ) {}
 
-    public exportDraft(context: IDraftFileContext, formValue: IRequestDraftDocument): void {
+    public async exportDraft(context: IDraftFileContext, formValue: IRequestDraftDocument): Promise<void> {
+        let tables: Record<string, string>;
+        try {
+            tables = await this.tablePersist.collectTablesForDraftFile(formValue);
+        } catch {
+            this.toastService.error('Could not read the table data for the draft file.', 'Export failed');
+            return;
+        }
         const envelope = {
             type: RequestDraftFileService.DRAFT_TYPE,
             version: RequestDraftFileService.DRAFT_VERSION,
@@ -50,6 +60,7 @@ export class RequestDraftFileService {
             policyId: context.policyId,
             blockId: context.blockId,
             document: formValue,
+            ...(Object.keys(tables).length ? { tables } : {}),
         };
         const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -86,12 +97,25 @@ export class RequestDraftFileService {
             this.toastService.error('The selected file does not contain draft data.', 'Import failed');
             return null;
         }
-        const warnings: string[] = [];
-        if (formHasData) {
-            warnings.push('The current form already contains data that will be replaced.');
+        return {
+            document,
+            tables: this.readDraftTables(parsed?.tables),
+            replacesData: formHasData,
+            mismatch: this.hasDraftMismatch(parsed, context)
+        };
+    }
+
+    private readDraftTables(tables: unknown): Record<string, string> {
+        const result: Record<string, string> = {};
+        if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+            return result;
         }
-        warnings.push(...this.getDraftMismatches(parsed, context));
-        return { document, warnings };
+        for (const [idbKey, csv] of Object.entries(tables)) {
+            if (typeof csv === 'string') {
+                result[idbKey] = csv;
+            }
+        }
+        return result;
     }
 
     private readFileAsJson(file: File): Promise<IRequestVcDraftEnvelope> {
@@ -109,47 +133,53 @@ export class RequestDraftFileService {
         });
     }
 
-    private getDraftMismatches(parsed: IRequestVcDraftEnvelope, context: IDraftFileContext): string[] {
-        const mismatches: string[] = [];
+    private hasDraftMismatch(parsed: IRequestVcDraftEnvelope, context: IDraftFileContext): boolean {
         if (parsed?.type && parsed.type !== RequestDraftFileService.DRAFT_TYPE) {
-            mismatches.push('This file is not a request document draft.');
+            return true;
         }
         if (parsed?.schema && context.schema?.iri && parsed.schema !== context.schema.iri) {
-            mismatches.push('The draft was created for a different schema.');
+            return true;
         }
         if (parsed?.policyId && context.policyId && parsed.policyId !== context.policyId) {
-            mismatches.push('The draft was created for a different policy.');
+            return true;
         }
         if (parsed?.blockId && context.blockId && parsed.blockId !== context.blockId) {
-            mismatches.push('The draft was created for a different form.');
+            return true;
         }
-        return mismatches;
+        return false;
     }
 
-    public confirmDraftImport(warnings: string[], onContinue: () => void): void {
-        if (!warnings.length) {
+    public confirmDraftImport(result: IDraftImportResult, onContinue: () => void): void {
+        let header: string;
+        let text: string;
+        let confirm: string;
+        if (result.mismatch) {
+            header = 'Draft may not match this form';
+            text = 'This draft was not created for this form. Proceeding may leave fields empty or incorrect and will replace any data already entered.';
+            confirm = 'Proceed anyway';
+        } else if (result.replacesData) {
+            header = 'Replace form data with draft?';
+            text = 'Loading this draft will replace everything currently entered in the form';
+            confirm = 'Replace';
+        } else {
             onContinue();
             return;
         }
-        const text =
-            'Please review before loading this draft:\n\n' +
-            warnings.map((m) => `• ${m}`).join('\n') +
-            '\n\nDo you want to continue?';
         const dialogOptionRef = this.dialogService.open(CustomConfirmDialogComponent, {
             showHeader: false,
             width: '640px',
             styleClass: 'guardian-dialog without-saving-dialog',
             data: {
-                header: 'Load draft from file?',
+                header,
                 text,
                 buttons: [
                     { name: 'Cancel', class: 'secondary' },
-                    { name: 'Continue', class: 'primary' }
+                    { name: confirm, class: 'primary' }
                 ]
             },
         });
-        dialogOptionRef?.onClose.subscribe((result: string) => {
-            if (result === 'Continue') {
+        dialogOptionRef?.onClose.subscribe((closedWith: string) => {
+            if (closedWith === confirm) {
                 onContinue();
             }
         });
@@ -173,9 +203,13 @@ export class RequestDraftFileService {
      * document itself is still usable, but the user must be told restoration was
      * incomplete rather than seeing an unqualified success message.
      */
-    public async applyImportedDraft(doc: IRequestDraftDocument): Promise<void> {
+    public async applyImportedDraft(
+        doc: IRequestDraftDocument,
+        tables: Record<string, string> = {},
+        context: IDraftFileContext = {}
+    ): Promise<void> {
         try {
-            await this.tablePersist.restoreTablesFromDraft(doc);
+            await this.tablePersist.restoreTablesFromDraft(doc, tables, `${context.policyId}__${context.blockId}`);
             this.toastService.success('Draft loaded from file.', 'Import complete');
         } catch (e) {
             console.error(e);

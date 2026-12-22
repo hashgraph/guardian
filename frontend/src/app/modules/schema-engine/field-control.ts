@@ -16,6 +16,7 @@ export class FieldControl {
     public hidden: UntypedFormControl;
     public controlDescription: UntypedFormControl;
     public controlType: UntypedFormControl;
+    public controlDependency: UntypedFormControl;
     public property: UntypedFormControl;
     public controlRequired: UntypedFormControl;
     public controlArray: UntypedFormControl;
@@ -27,6 +28,7 @@ export class FieldControl {
     public controlColor: UntypedFormControl;
     public controlSize: UntypedFormControl;
     public controlBold: UntypedFormControl;
+    public controlItalic: UntypedFormControl;
     public controlPrivate: UntypedFormControl;
     public controlPattern: UntypedFormControl;
     public controlDefault: UntypedFormControl;
@@ -62,6 +64,7 @@ export class FieldControl {
             this.controlTitle = new UntypedFormControl(field.title, Validators.required);
             this.controlDescription = new UntypedFormControl(field.description, Validators.required);
             this.controlType = new UntypedFormControl(type, Validators.required);
+            this.controlDependency = new UntypedFormControl(field.dependency?.on || null);
             this.controlRequired = new UntypedFormControl(field.required);
             this.controlArray = new UntypedFormControl(field.isArray);
             this.controlUnit = new UntypedFormControl(field.unit);
@@ -82,6 +85,7 @@ export class FieldControl {
             this.controlColor = new UntypedFormControl(field.textColor || '#000000');
             this.controlSize = new UntypedFormControl(field.textSize && +field.textSize.replace('px', '') || 18);
             this.controlBold = new UntypedFormControl(field.textBold || false);
+            this.controlItalic = new UntypedFormControl(field.textItalic || false);
             this.controlPattern = new UntypedFormControl(field.pattern);
             this.controlDefault = new UntypedFormControl(field.default);
             this.controlSuggest = new UntypedFormControl(field.suggest);
@@ -101,6 +105,7 @@ export class FieldControl {
             this.controlTitle = new UntypedFormControl(name || this.name, Validators.required);
             this.controlDescription = new UntypedFormControl('', Validators.required);
             this.controlType = new UntypedFormControl(type, Validators.required);
+            this.controlDependency = new UntypedFormControl(null);
             this.controlRequired = new UntypedFormControl(false);
             this.controlArray = new UntypedFormControl(false);
             this.controlUnit = new UntypedFormControl('');
@@ -111,6 +116,7 @@ export class FieldControl {
             this.controlColor = new UntypedFormControl('#000000');
             this.controlSize = new UntypedFormControl(18);
             this.controlBold = new UntypedFormControl(false);
+            this.controlItalic = new UntypedFormControl(false);
             this.controlPrivate = new UntypedFormControl(false);
             this.controlPattern = new UntypedFormControl('');
             this.controlDefault = new UntypedFormControl();
@@ -196,6 +202,10 @@ export class FieldControl {
         return this.controlBold.value;
     }
 
+    public get italic(): boolean {
+        return this.controlItalic.value;
+    }
+
     public get isPrivate(): boolean {
         return this.controlPrivate.value;
     }
@@ -218,6 +228,7 @@ export class FieldControl {
             controlTitle: this.controlTitle,
             controlDescription: this.controlDescription,
             fieldType: this.controlType,
+            controlDependency: this.controlDependency,
             fieldRequired: this.controlRequired,
             fieldArray: this.controlArray,
             fieldUnit: this.controlUnit,
@@ -228,6 +239,7 @@ export class FieldControl {
             controlColor: this.controlColor,
             controlSize: this.controlSize,
             controlBold: this.controlBold,
+            controlItalic: this.controlItalic,
             controlPrivate: this.controlPrivate,
             controlPattern: this.controlPattern,
             hidden: this.hidden,
@@ -248,6 +260,7 @@ export class FieldControl {
             const title = group.controlTitle;
             const description = group.controlDescription;
             const typeIndex = group.fieldType;
+            const dependency = group.controlDependency;
             const required = group.fieldRequired;
             const isArray = group.fieldArray;
             const unit = group.fieldUnit;
@@ -260,6 +273,7 @@ export class FieldControl {
                 ? group.controlSize + 'px'
                 : undefined;
             const textBold = group.controlBold;
+            const textItalic = group.controlItalic;
             const isPrivate = group.controlPrivate;
             const pattern = group.controlPattern;
             const hidden = group.hidden;
@@ -274,6 +288,7 @@ export class FieldControl {
                 title,
                 description,
                 typeIndex,
+                dependency,
                 required,
                 isArray,
                 unit,
@@ -284,6 +299,7 @@ export class FieldControl {
                 textColor,
                 textSize,
                 textBold,
+                textItalic,
                 isPrivate,
                 pattern,
                 hidden,
@@ -331,6 +347,17 @@ export class FieldControl {
                         valid: false
                     }
                 };
+            }
+            if (typeof control.value === 'string') {
+                const reservedCharacter = ['.', ':'].find((character) => control.value.includes(character));
+                if (reservedCharacter) {
+                    return {
+                        reservedCharacter: {
+                            valid: false,
+                            character: reservedCharacter
+                        }
+                    };
+                }
             }
             return null;
         };
@@ -381,10 +408,12 @@ export class FieldControl {
             this.controlColor.disable();
             this.controlSize.disable();
             this.controlBold.disable();
+            this.controlItalic.disable();
         } else {
             this.controlColor.enable();
             this.controlSize.enable();
             this.controlBold.enable();
+            this.controlItalic.enable();
         }
 
         const _enum = typeName === 'Enum';

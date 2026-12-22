@@ -91,7 +91,8 @@ function loadController(dist) {
             ForbiddenErrorDTO: class {}, TagDTO: class {}, TagFilterDTO: class {},
             TagMapDTO: class {}, ThemeDTO: class {},
         },
-        '@guardian/common': commonMock,
+        '@guardian/common/helpers/pino-logger': commonMock,
+        '@guardian/common/helpers/run-function-async': commonMock,
     });
 }
 
@@ -354,7 +355,7 @@ describe('ToolsApi', function () {
         guardiansStub.getTools = async (options, owner) => { seen = options; return { items: ['a'], count: 3 }; };
         const api = makeApi(ToolsApi);
         const res = makeRes();
-        await api.getTools(makeUser(), res, 0, 10);
+        await api.getTools(makeUser(), {}, res, 0, 10);
         assert.deepEqual(seen, { pageIndex: 0, pageSize: 10 });
         assert.equal(res.headers['X-Total-Count'], 3);
         assert.deepEqual(res.sent, ['a']);
@@ -650,7 +651,8 @@ describe('TagsApi', function () {
                 TagMapDTO: class {}, TaskDTO: class {}, UnprocessableEntityErrorDTO: class {},
                 pageHeader: {}, Response451_DTO: class {},
             },
-            '@guardian/common': commonMock,
+            '@guardian/common/helpers/pino-logger': commonMock,
+            '@guardian/common/helpers/run-function-async': commonMock,
         });
         const api = makeApi(LocalTagsApi);
         await assert.rejects(

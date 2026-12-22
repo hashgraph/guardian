@@ -5,6 +5,7 @@
 In **Hedera Guardian**, a **Standard Registry** is not a person or company—it's a **designated system role** responsible for **creating, managing, and publishing policy frameworks and data schemas** used in verifiable credentials (VCs) and tokens.
 
 > 📌 Think of it as the **source of truth** for:
+>
 > - Policy logic
 > - Schema definitions
 > - Token and credential structures
@@ -24,6 +25,7 @@ In **Hedera Guardian**, a **Standard Registry** is not a person or company—it'
 ### ✅ 1. **Source of Trust & Schema Ownership**
 
 The Standard Registry:
+
 - Creates and signs schemas (e.g. `premium-data.schema`, `living-income.schema`)
 - Publishes them to **IPFS**
 - Ensures all downstream credentials and policies are based on **trusted, version-controlled definitions**
@@ -33,6 +35,7 @@ The Standard Registry:
 ### ✅ 2. **Policy Framework Creation**
 
 Policies must:
+
 - Be linked to schemas from a Standard Registry  
 - Be **published and approved** by the Registry before use  
 
@@ -43,6 +46,7 @@ Policies must:
 ### ✅ 3. **Decentralized Governance**
 
 A Standard Registry:
+
 - Signs all policy templates, schemas, and VCs using a **Guardian-issued DID**
 - Enables **multi-party trust** without central authority
 - Ensures third parties (brands, auditors, funders) can independently verify source definitions
@@ -52,11 +56,13 @@ A Standard Registry:
 ### ✅ 4. **Public Auditability**
 
 Standard Registries publish:
+
 - Policy JSON files  
 - Data schemas  
 - Token definitions  
 
 These artifacts are:
+
 - Stored on **IPFS**  
 - Signed and timestamped on **Hedera**  
 - Verifiable by any external system (wallet, auditor, dashboard)
@@ -82,23 +88,21 @@ These artifacts are:
 
 ---
 
-
 ## ⚙️ Need Help Creating One?
+
 To create a standard registry click sign up, select standard registry option and continue.
 
-![][image1]
+![Account type][image1]
 
 Give the account id and private key, then continue.
 
-![][image2]
+![Hedera account][image2]
 
 Proceed with generate new DID document option
 
-![][image3]
+![Generate DID][image3]
 
-Fill in the details and connect to create the account.![][image4]![][image5]
-
-
+Fill in the details and connect to create the account.![Details][image4]![Connect user][image5]
 
 [image1]: <assets/images/standard_registry/account_type.png>
 [image2]: <assets/images/standard_registry/hedera_account.png>

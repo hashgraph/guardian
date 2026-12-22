@@ -1,28 +1,43 @@
-import { SchemaPage } from "../../pages/schemaPage";
+import { randomInt } from '../../../../support/random';
+import { SchemaPage } from '../../pages/schemaPage';
 const schemaPage = new SchemaPage();
 
-import { HomePage } from "../../pages/homePage";
+import { HomePage } from '../../pages/homePage';
 const homePage = new HomePage();
 
-context("Policy Schema Tags", { tags: ['ui'] }, () => {
+const login = (username) => {
+    cy.viewport(1920, 1080);
+    homePage.visit();
+    homePage.login(username);
+    schemaPage.openSchemasTab();
+    schemaPage.openSchemasSubtab('Policy');
+};
 
-    const SRUsername = Cypress.env('SRUser');
-    const schemaNameImportedIPFS = "Applicant Details";
-    const tagName = "tagTestName";
+context('Policy Schema Tags', { tags: ['ui', 'ui-all', 'all'] }, () => {
 
-    beforeEach(() => {
-        cy.viewport(1920, 1080);
-        homePage.visit();
-        homePage.login(SRUsername);
-        schemaPage.openSchemasTab();
-        schemaPage.openSchemasSubtab("Policy");
-    })
+    const SRUsername = Cypress.expose('SRUser');
+    const schemaName = 'UIPolicySchemaTags' + randomInt(1000000000);
+    const tagName = 'tagTestName';
 
-    it("create tag for policy schema", () => {
-        schemaPage.addTag(schemaNameImportedIPFS, tagName);
+    before(() => {
+        login(SRUsername);
+        schemaPage.createSchema(schemaName);
     });
 
-    it("delete tag", () => {
-        schemaPage.deleteTag(schemaNameImportedIPFS, tagName);
+    beforeEach(() => {
+        login(SRUsername);
+    });
+
+    it('create tag for policy schema', () => {
+        schemaPage.addTag(schemaName, tagName);
+    });
+
+    it('delete tag', () => {
+        schemaPage.deleteTag(schemaName, tagName);
+    });
+
+    after(() => {
+        login(SRUsername);
+        schemaPage.deleteSchema(schemaName);
     });
 });

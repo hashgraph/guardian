@@ -41,6 +41,7 @@ describe('NatsService reply handler decode failure', () => {
     afterEach(() => sinon.restore());
 
     it('routes a decode failure to the caller as code 500 without throwing out of the callback', async () => {
+        sinon.stub(JwtServicesValidator, 'verify').resolves();
         const { svc, getReplyCallback } = await buildService(
             async () => { throw new Error('connect ECONNREFUSED 10.0.0.1:55427'); }
         );

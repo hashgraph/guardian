@@ -24,6 +24,24 @@ export class PolicyApiConfigDialogComponent {
     ];
     public validationErrors: Map<number, string> = new Map();
     public isLargeSize = true;
+    // The policy is already fixed (not a draft): changes are saved at once and affect live API callers
+    public live = false;
+    // The entries cannot be changed (remote policy or no permission)
+    public readonly = false;
+
+    // Block types whose APIs should not be exposed externally: excluded from the
+    // target dropdown and "Add all", and flagged invalid if present in imported
+    // entries. Extend this list by adding another block type string.
+    private static readonly SKIPPED_BLOCK_TYPES: ReadonlySet<string> = new Set<string>([
+        'informationBlock',
+        'interfaceStepBlock',
+        'interfaceContainerBlock',
+        'ipfsTransformationUIAddon',
+        'transformationUIAddon',
+        'httpRequestUIAddon',
+        'documentsSourceAddon',
+        'paginationAddon',
+    ]);
 
     private static readonly POST_PARAMS: { name: string; type: string; description: string }[] = [
         { name: 'timeout', type: 'number', description: 'Request timeout in ms (default: 60000)' },
@@ -55,9 +73,15 @@ export class PolicyApiConfigDialogComponent {
         this.policyId = this.config.data?.policyId ?? '';
         this.blocks = this.config.data?.blocks ?? [];
         this.root = this.config.data?.root;
-        this.eligibleBlocks = this.blocks.filter((block: any) => this.isApiCapableBlock(block));
+        this.eligibleBlocks = this.blocks.filter(
+            (block: any) => this.isApiCapableBlock(block) && !this.isSkippedBlock(block)
+        );
         const existing: IPolicyDocumentationEntry[] = this.config.data?.entries ?? [];
         this.entries = existing.map((e) => ({ ...e }));
+        this.live = !!this.config.data?.live;
+        this.readonly = !!this.config.data?.readonly;
+        // show entries that are already broken (e.g. the block was removed) as soon as the dialog opens
+        this.revalidate();
     }
 
     addEntry(): void {
@@ -165,6 +189,10 @@ export class PolicyApiConfigDialogComponent {
         return !!(about?.get || about?.post);
     }
 
+    private isSkippedBlock(block: any): boolean {
+        return PolicyApiConfigDialogComponent.SKIPPED_BLOCK_TYPES.has(block?.blockType);
+    }
+
     private getBlockAbout(block: any): IBlockAbout | null {
         return this.registeredService.getAbout(block, this.root);
     }
@@ -226,7 +254,13 @@ export class PolicyApiConfigDialogComponent {
         if (!POLICY_ALIAS_REGEX.test(entry.alias)) {
             return "Alias: lowercase letters, digits, hyphens; use '/' to separate path segments";
         }
-        if (!block || !about || (!about.get && !about.post)) {
+        if (!block) {
+            return 'Block no longer exists in the policy. This endpoint is not accessible anymore, select another block or remove it';
+        }
+        if (this.isSkippedBlock(block)) {
+            return 'Selected block cannot be exposed via API';
+        }
+        if (!about || (!about.get && !about.post)) {
             return 'Selected block does not support API aliases';
         }
         if (entry.method === 'GET' && !about.get) {
@@ -324,6 +358,9 @@ export class PolicyApiConfigDialogComponent {
     }
 
     onSave(): void {
+        if (this.readonly) {
+            return;
+        }
         this.revalidate();
         if (this.validationErrors.size > 0) {
             return;

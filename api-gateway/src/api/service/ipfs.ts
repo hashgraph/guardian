@@ -16,7 +16,8 @@ import { Permissions } from '@guardian/interfaces';
 import { Auth, AuthUser } from '#auth';
 import { Examples, InternalServerErrorDTO, NotFoundErrorDTO, BadRequestErrorDTO } from '#middlewares';
 import { CacheService, getCacheKey, Guardians, InternalException, UseCache } from '#helpers';
-import { IAuthUser, PinoLogger } from '@guardian/common';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { IAuthUser } from '@guardian/common/interfaces/auth.interface';
 import { CACHE, PREFIXES } from '#constants';
 
 @Controller('ipfs')
@@ -361,7 +362,7 @@ export class IpfsApi {
         try {
             const guardians = new Guardians();
             const result = await guardians.getFileFromDryRunStorage(user, cid, 'raw');
-            if (result.type !== 'Buffer') {
+            if (result?.type !== 'Buffer') {
                 throw new HttpException('File is not found', HttpStatus.NOT_FOUND)
             }
             return new StreamableFile(Buffer.from(result));
