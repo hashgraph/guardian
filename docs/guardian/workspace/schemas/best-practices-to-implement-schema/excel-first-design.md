@@ -10,14 +10,15 @@ Detailed best practices for Excel-first design in building Hedera Guardian schem
     * Row 1: Schema Name (e.g., "Project Description (Auto)")
     * Row 2: Schema Description
     * Row 3: Schema Type (e.g., "Verifiable Credentials")
-    * Row 4: Column headings for schema field attributes (Required Field, Field Type, Parameter, Visibility, Description, Allow Multiple Answers, Test Value, Default Value, Suggest Value, Key).
+    * Rows 4 and 5: Schema Version and IWA Version
+    * Row 6: Column headings for schema field attributes (Key, Description, Type, Required Field, Visibility, Parameter, Allow Multiple Answers, Updatable Field, Private Field, Default Value, Suggest Value, Test Value, IWA Property, Repeatable Links, Advisory Text, Read-only Default).
 
     <figure><img src="../../../../.gitbook/assets/image (4) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
 *   **Define Each Field with Clear Attributes**\
     For every schema field, specify:
 
     * Required (Yes/No)
-    * Field Type (String, Number, Date, Enum, Boolean, Image, Auto-Calculate, Help Text, etc.)
+    * Type (String, Number, Date, Enum, Boolean, Image, Auto-Calculate, Help Text, etc.)
     * Parameter or reference to enums/calculations if applicable
     * Visibility setting (TRUE/FALSE/Hidden) to control when fields appear
     * User-facing question (label text)
@@ -46,5 +47,6 @@ Detailed best practices for Excel-first design in building Hedera Guardian schem
   Mark critical fields as required to enforce data capture. Choose proper data types for automatic Guardian validation (numbers, dates, boolean, urls). Use patterns or formulas as needed for more complex rules.
 * **Field Key Management Post-Import**\
   After importing, rename default field keys in Guardian UI to meaningful, calculation-friendly names. This dramatically improves maintainability of formula/code logic referencing schema fields.
+  Field keys must not contain spaces or reserved characters. Do not use a dot (`.`), because Guardian reserves it as a path separator, or a colon (`:`), because JSON-LD reserves it. Guardian will reject schema field keys that contain these characters.
 * **Collaborate Closely with Domain Experts**\
   Excel-first enables domain experts (e.g., carbon scientists) to review, comment, and iterate schema designs before committing to implementation.

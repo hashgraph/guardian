@@ -6,7 +6,6 @@ import { DatetimePicker } from './datetime-picker/datetime-picker.component';
 import { HederaExplorer } from './hedera-explorer/hedera-explorer.component';
 import { SelectMenuButton } from './select-menu/select-menu.component';
 import { AsyncProgressComponent } from './async-progress/async-progress.component';
-import { SwitchButton } from './switch-button/switch-button.component';
 import { FileDragNDropComponent } from './file-drag-n-drop/file-drag-n-drop.component';
 import { IconPreviewDialog } from './icon-preview-dialog/icon-preview-dialog.component';
 import { TokenConfigurationComponent } from './token-configuration/token-configuration.component';
@@ -23,6 +22,8 @@ import { DataInputDialogComponent } from './data-input-dialog/data-input-dialog.
 import { CompareBtnComponent } from './compare-btn/compare-btn.component';
 import { CompareViewerComponent } from './compare-viewer/compare-viewer.component';
 import { AlertComponent } from './alert/alert.component';
+import { ConditionIfEditorComponent } from './condition-if-editor/condition-if-editor.component';
+import { SchemaPathInputComponent } from './schema-path-input/schema-path-input.component';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -44,6 +45,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MathLiveComponent } from './mathlive/mathlive.component';
 import { MenuButton } from './menu-button/menu-button.component';
 import { CheckboxButton } from './checkbox-button/checkbox-button.component';
+import { CopyButtonComponent } from './copy-button/copy-button.component';
 import { IPFSLinkComponent } from './ipfs-link/ipfs-link.component';
 import { TableDialogComponent } from './table-dialog/table-dialog.component';
 import { AgGridModule } from 'ag-grid-angular';
@@ -60,11 +62,12 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 @NgModule({
     declarations: [
+        ConditionIfEditorComponent,
+        SchemaPathInputComponent,
         DatetimePicker,
         HederaExplorer,
         SelectMenuButton,
         AsyncProgressComponent,
-        SwitchButton,
         FileDragNDropComponent,
         IconPreviewDialog,
         TokenConfigurationComponent,
@@ -90,6 +93,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
         MenuButton,
         CheckboxButton,
         IPFSLinkComponent,
+        CopyButtonComponent,
         TableDialogComponent,
         PolicyComments,
         TextInputAutocompleteDirective,
@@ -128,10 +132,11 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
         { provide: DialogService, useClass: GuardianDialogService }
     ],
     exports: [
+        ConditionIfEditorComponent,
+        SchemaPathInputComponent,
         DatetimePicker,
         HederaExplorer,
         SelectMenuButton,
-        SwitchButton,
         AsyncProgressComponent,
         FileDragNDropComponent,
         IconPreviewDialog,
@@ -158,6 +163,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
         MenuButton,
         CheckboxButton,
         IPFSLinkComponent,
+        CopyButtonComponent,
         TableDialogComponent,
         PolicyComments,
         TextInputAutocompleteDirective,

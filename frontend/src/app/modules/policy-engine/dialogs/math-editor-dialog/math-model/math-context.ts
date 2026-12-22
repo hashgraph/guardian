@@ -1,11 +1,22 @@
 import { MathFormula } from './math-formula';
 import { FieldLink } from './field-link';
-import { getValueByPath, convertValue, createComputeEngine, getDocumentValueByPath, parseValue } from './utils';
+import { getValueByPath, convertValue, createComputeEngine, getDocumentValueByPath, parseValue, EVALUATE_OPTIONS, evaluateNumeric } from './utils';
 import { MathItemType } from './math-item.type';
 import { IContext } from './math.interface';
 import { DocumentMap } from './document-map';
 import { ComputeEngine } from '@cortex-js/compute-engine';
-import { buildTableHelper } from '@guardian/interfaces';
+import {
+    buildTableHelper,
+    getTableFormulaNumbers,
+    getTableFormulaScalar,
+    getTableFormulaValueByPath,
+    ITableFormulaColumn,
+    getTableFormulaEntryLeaves,
+    ITableFormulaEntry,
+    ITableFormulaEntryColumn,
+    pickTableFormulaEntryLeaves,
+    resolveTableFormulaEntries
+} from '@guardian/interfaces';
 
 type BoxedExpression = ReturnType<ComputeEngine['box']>;
 
@@ -36,15 +47,21 @@ export function getString(expr: any): string | null {
     if (!expr) { return null; }
     if (typeof expr.string === 'string') { return expr.string; }
     if (typeof expr.value === 'string') { return expr.value; }
-    if (typeof expr.value === 'number') { return String(expr.value); }
+    const num = getNumberLiteral(expr);
+    if (num !== null) { return String(num); }
     if (typeof expr.symbol === 'string') { return expr.symbol; }
     return null;
 }
 
-export function getNumber(expr: any): number {
-    if (!expr) { return 0; }
+function getNumberLiteral(expr: any): number | null {
+    if (!expr) { return null; }
     if (typeof expr.value === 'number') { return expr.value; }
-    return 0;
+    if (expr.isNumberLiteral && typeof expr.re === 'number') { return expr.re; }
+    return null;
+}
+
+export function getNumber(expr: any): number {
+    return getNumberLiteral(expr) ?? 0;
 }
 
 function lookupExtremum(
@@ -78,10 +95,119 @@ function lookupExtremum(
     // Returns 0 on no-match (not NaN):
     // NaN * 0 = NaN which would corrupt downstream calculations
     if (bestVal === null) { return ce.number(0); }
-    return typeof bestVal.value === 'number' ? ce.number(bestVal.value) : ce.number(0);
+    return ce.number(getNumber(bestVal));
 }
 
-export function registerCEFunctions(ce: ComputeEngine): void {
+function boxedScalar(value: unknown, ce: ComputeEngine): BoxedExpression {
+    const scalar = getTableFormulaScalar(value);
+    return typeof scalar === 'number' ? ce.number(scalar) : ce.string(scalar);
+}
+
+const TABLE_LOOKUP_FUNCTIONS = ['LookupTwo', 'LookupMin', 'LookupMax', 'EqualString'];
+
+function isTableAtFormula(expression: any, tableColumns: Map<string, ITableFormulaColumn>): boolean {
+    return Array.isArray(expression) && expression[0] === 'TableAt' &&
+        typeof expression[1] === 'string' && tableColumns.has(expression[1]);
+}
+
+function rewriteTableFormula(
+    expression: any,
+    tableColumns: Map<string, ITableFormulaColumn>,
+    getNumericAlias: (name: string) => string,
+    getLookupAlias: (name: string) => string,
+    inLookup: boolean = false
+): { expression: any; changed: boolean } {
+    if (inLookup && typeof expression === 'string' && tableColumns.has(expression)) {
+        return { expression: getLookupAlias(expression), changed: true };
+    }
+    if (!Array.isArray(expression)) {
+        return { expression, changed: false };
+    }
+    const operator = expression[0];
+    const operands = expression.slice(1).map((operand, index) =>
+        rewriteTableFormula(
+            operand,
+            tableColumns,
+            getNumericAlias,
+            getLookupAlias,
+            inLookup || TABLE_LOOKUP_FUNCTIONS.includes(operator) ||
+                (operator === 'Lookup' && (index === 2 || isTableAtFormula(operand, tableColumns)))
+        )
+    );
+    if (operator === 'Sum' && expression.length === 2 &&
+        typeof expression[1] === 'string' && tableColumns.has(expression[1])) {
+        return {
+            expression: ['Sum', getNumericAlias(expression[1])],
+            changed: true
+        };
+    }
+    if (operator === 'At' &&
+        typeof expression[1] === 'string' && tableColumns.has(expression[1])) {
+        return {
+            expression: [
+                'At',
+                inLookup ? getLookupAlias(expression[1]) : getNumericAlias(expression[1]),
+                ...operands.slice(1).map((operand) => operand.expression)
+            ],
+            changed: true
+        };
+    }
+    if (operator === 'TableAt' &&
+        typeof expression[1] === 'string' && tableColumns.has(expression[1])) {
+        return {
+            expression: [
+                inLookup ? 'TableFormulaAtLookup' : 'TableAt',
+                `'${expression[1]}'`,
+                ...operands.slice(1).map((operand) => operand.expression)
+            ],
+            changed: true
+        };
+    }
+    if (operator === 'Lookup' && [expression[1], expression[2]].some((operand) =>
+        (typeof operand === 'string' && tableColumns.has(operand)) || isTableAtFormula(operand, tableColumns)
+    )) {
+        return {
+            expression: [
+                'TableFormulaLookup',
+                ...operands.map((operand) => operand.expression)
+            ],
+            changed: true
+        };
+    }
+    if (operands.some((operand) => operand.changed)) {
+        return {
+            expression: [operator, ...operands.map((operand) => operand.expression)],
+            changed: true
+        };
+    }
+    return { expression, changed: false };
+}
+
+export function registerCEFunctions(
+    ce: ComputeEngine,
+    tableColumns: Map<string, ITableFormulaEntryColumn> = new Map(),
+    onNonnumericTableCells?: (name: string, leaves: ITableFormulaEntry[]) => void
+): void {
+    const directTableName = (expression: BoxedExpression): string | null => {
+        const name = (expression as any)?.symbol;
+        return typeof name === 'string' && tableColumns.has(name) ? name : null;
+    };
+    const tableList = (name: string): BoxedExpression => {
+        const values = tableColumns.get(name)?.values || [];
+        return ce.box(['List', ...values.map((value) => boxedScalar(value, ce))]);
+    };
+    const tableAt = (
+        ops: ReadonlyArray<BoxedExpression>
+    ): { name: string; leaves: ITableFormulaEntry[]; values: unknown[] } | null => {
+        const name = getString(ops[0]);
+        const column = name === null ? undefined : tableColumns.get(name);
+        if (name === null || !column) {
+            return null;
+        }
+        const indices = ops.slice(1).map((operand) => getNumberLiteral(operand) ?? Number.NaN);
+        const leaves = pickTableFormulaEntryLeaves(column.entries, indices);
+        return leaves ? { name, leaves, values: leaves.flatMap((leaf) => leaf.values) } : null;
+    };
     ce.declare('Lookup', {
         signature: '(value: list, keys: list, id: any) -> number',
         evaluate: (ops: ReadonlyArray<any>) => {
@@ -99,7 +225,7 @@ export function registerCEFunctions(ce: ComputeEngine): void {
                 const k = getString(kList[n]);
                 if (k === idVal) {
                     const v = vList[n];
-                    return ce.number(typeof v?.value === 'number' ? v.value : 0);
+                    return ce.number(getNumber(v));
                 }
             }
 
@@ -108,6 +234,57 @@ export function registerCEFunctions(ce: ComputeEngine): void {
             return ce.number(0);
         }
     });
+
+    if (tableColumns.size > 0) {
+        ce.declare('TableFormulaLookup', {
+            signature: '(value: any, keys: any, id: any) -> unknown',
+            lazy: true,
+            evaluate: (ops: ReadonlyArray<BoxedExpression>) => {
+                const valueName = directTableName(ops[0]);
+                const keyName = directTableName(ops[1]);
+                const values = valueName ? tableList(valueName) : ops[0].evaluate(EVALUATE_OPTIONS);
+                const keys = keyName ? tableList(keyName) : ops[1].evaluate(EVALUATE_OPTIONS);
+                const id = ops[2].evaluate(EVALUATE_OPTIONS);
+                const valueList = getList(values);
+                const keyList = getList(keys);
+                if (valueList.length !== keyList.length) { return ce.number(0); }
+                const idValue = getString(id);
+                for (let n = 0; n < keyList.length; n++) {
+                    if (getString(keyList[n]) === idValue) {
+                        if (valueName) {
+                            return boxedScalar(tableColumns.get(valueName)?.values[n], ce);
+                        }
+                        if (ops[0].operator === 'TableFormulaAtLookup') {
+                            return valueList[n];
+                        }
+                        const value = valueList[n];
+                        return ce.number(getNumber(value));
+                    }
+                }
+                return ce.number(0);
+            }
+        });
+        ce.declare('TableAt', {
+            signature: '(value: any, index: any+) -> unknown',
+            evaluate: (ops: ReadonlyArray<BoxedExpression>) => {
+                const picked = tableAt(ops);
+                if (!picked) { return ce.number(Number.NaN); }
+                const converted = getTableFormulaNumbers(picked.values);
+                if (converted.replacements > 0) {
+                    onNonnumericTableCells?.(picked.name, picked.leaves);
+                }
+                return ce.box(['List', ...converted.values.map((value) => ce.number(value))]);
+            }
+        });
+        ce.declare('TableFormulaAtLookup', {
+            signature: '(value: any, index: any+) -> unknown',
+            evaluate: (ops: ReadonlyArray<BoxedExpression>) => {
+                const picked = tableAt(ops);
+                if (!picked) { return ce.number(Number.NaN); }
+                return ce.box(['List', ...picked.values.map((value) => boxedScalar(value, ce))]);
+            }
+        });
+    }
 
     ce.declare('LookupTwo', {
         signature: '(value: list, keys1: list, id1: any, keys2: list, id2: any) -> number',
@@ -133,7 +310,7 @@ export function registerCEFunctions(ce: ComputeEngine): void {
                 if (getString(k1List[n]) !== id1Val) { continue; }
                 if (getString(k2List[n]) !== id2Val) { continue; }
                 const v = vList[n];
-                return ce.number(typeof v?.value === 'number' ? v.value : 0);
+                return ce.number(getNumber(v));
             }
 
             // Returns 0 on no-match (not NaN):
@@ -172,6 +349,13 @@ export class MathContext {
     private scope: any = {};
     private document: any | null = null;
     private relationships: any[] = [];
+    private readonly tableColumns: Map<string, ITableFormulaEntryColumn> = new Map();
+    private readonly tableColumnSources: Map<string, string> = new Map();
+    private readonly numericTableAliases: Map<string, string> = new Map();
+    private readonly lookupTableAliases: Map<string, string> = new Map();
+    private readonly tableWarnings: Map<string, string> = new Map();
+    private readonly tableWarningLeaves: Map<string, { used: Set<number>; replacements: number }> = new Map();
+    private readonly tableLeafPositions: Map<string, Map<ITableFormulaEntry, number>> = new Map();
 
     constructor(list: (MathFormula | FieldLink)[]) {
         this.list = list;
@@ -185,15 +369,33 @@ export class MathContext {
 
     public setDocument(documents: DocumentMap): IContext {
         this.valid = true;
+        this.tableColumns.clear();
+        this.tableColumnSources.clear();
         try {
             for (const item of this.list) {
                 if (item.type === MathItemType.LINK) {
                     const document = documents.getDocument(item.schema);
-                    item.value = getDocumentValueByPath(document, item.path);
+                    const keys = item.path.split('.');
+                    let column: ITableFormulaEntryColumn | null = null;
+                    for (let index = 1; index < keys.length; index++) {
+                        const tableValue = getTableFormulaValueByPath(document, keys.slice(0, index).join('.'));
+                        const columnKey = keys.slice(index).join('.');
+                        column = resolveTableFormulaEntries(tableValue, columnKey);
+                        if (column) {
+                            this.tableColumns.set(item.name, column);
+                            this.tableColumnSources.set(item.name, `${item.schema || ''}\u0000${item.path}`);
+                            item.value = column.values;
+                            break;
+                        }
+                    }
+                    if (!column) {
+                        item.value = getDocumentValueByPath(document, item.path);
+                    }
                 }
             }
         } catch (error) {
             this.valid = false;
+            throw error;
         }
         this.document = documents.getCurrent();
         this.relationships = documents.getRelationships();
@@ -223,6 +425,10 @@ export class MathContext {
             user: null,
             result: null
         }
+    }
+
+    public getWarnings(): string[] {
+        return Array.from(this.tableWarnings.values());
     }
 
     public getComponents() {
@@ -277,11 +483,74 @@ export class MathContext {
         this.formulas = {};
         this.scope = {};
         this.getField = this.__get.bind(doc);
+        this.numericTableAliases.clear();
+        this.lookupTableAliases.clear();
+        this.tableWarnings.clear();
+        this.tableWarningLeaves.clear();
+        this.tableLeafPositions.clear();
         try {
             const ce = createComputeEngine();
 
-            // Custom functions
-            registerCEFunctions(ce);
+            const warnNonnumericCells = (name: string, leaves?: ITableFormulaEntry[]): void => {
+                const column = this.tableColumns.get(name);
+                if (!column) {
+                    return;
+                }
+                const positions = this.tableLeafPositions.get(name) ||
+                    new Map(getTableFormulaEntryLeaves(column.entries).map((leaf, index) => [leaf, index]));
+                this.tableLeafPositions.set(name, positions);
+                const key = this.tableColumnSources.get(name) || `${column.key}\u0000${column.name}`;
+                const state = this.tableWarningLeaves.get(key) || { used: new Set<number>(), replacements: 0 };
+                this.tableWarningLeaves.set(key, state);
+                for (const leaf of leaves || positions.keys()) {
+                    const index = positions.get(leaf);
+                    if (index === undefined || state.used.has(index)) {
+                        continue;
+                    }
+                    state.used.add(index);
+                    state.replacements += getTableFormulaNumbers(leaf.values).replacements;
+                }
+                const replacements = state.replacements;
+                if (replacements > 0) {
+                    this.tableWarnings.set(
+                        key,
+                        `Table column "${column.name}" replaced ${replacements} nonnumeric cells with 0.`
+                    );
+                }
+            };
+            registerCEFunctions(ce, this.tableColumns, warnNonnumericCells);
+            const getNumericAlias = (name: string): string => {
+                const cached = this.numericTableAliases.get(name);
+                if (cached) { return cached; }
+                const alias = `__table_formula_numeric_${this.numericTableAliases.size}`;
+                const column = this.tableColumns.get(name);
+                const converted = getTableFormulaNumbers(column?.values || []);
+                this.numericTableAliases.set(name, alias);
+                ce.assign(alias, ce.box(['List', ...converted.values] as any));
+                if (converted.replacements > 0) {
+                    warnNonnumericCells(name);
+                }
+                return alias;
+            };
+            const getLookupAlias = (name: string): string => {
+                const cached = this.lookupTableAliases.get(name);
+                if (cached) { return cached; }
+                const alias = `__table_formula_lookup_${this.lookupTableAliases.size}`;
+                const values = this.tableColumns.get(name)?.values || [];
+                this.lookupTableAliases.set(name, alias);
+                ce.assign(alias, ce.box(['List', ...values.map((value) => boxedScalar(value, ce))]));
+                return alias;
+            };
+            const parseFormula = (latex: string): BoxedExpression => {
+                //Table references are rewritten on the raw form and canonicalized afterwards
+                const rewritten = rewriteTableFormula(
+                    ce.parse(latex, { form: 'raw' }).json,
+                    this.tableColumns,
+                    getNumericAlias,
+                    getLookupAlias
+                );
+                return rewritten.changed ? ce.box(rewritten.expression as any) : ce.parse(latex);
+            };
 
             const systemFunctions = MathFormula.createSystemFunctions();
             for (const systemFunction of systemFunctions) {
@@ -329,7 +598,7 @@ export class MathContext {
                 if (item.type === MathItemType.VARIABLE) {
                     const latex = item.getLatex();
                     if (latex) {
-                        const result = ce.parse(latex).evaluate();
+                        const result = evaluateNumeric(parseFormula(latex));
                         item.value = parseValue(result);
                         this.variables[item.functionName] = item.value;
                         this.scope[item.functionName] = item.value;
@@ -346,7 +615,7 @@ export class MathContext {
                 if (item.type === MathItemType.FUNCTION) {
                     const latex = item.getLatex();
                     if (latex) {
-                        ce.assign(item.functionName, ce.parse(latex));
+                        ce.assign(item.functionName, parseFormula(latex));
                         this.formulas[item.functionName] = this.__evaluate.bind({
                             ce,
                             name: item.functionName,
@@ -392,35 +661,14 @@ export class MathContext {
                     return value;
                 }
             }
-            const __parseValue = (value: any): any => {
-                if (value && value.type) {
-                    if (value.type.kind === 'list') {
-                        const iter = value.each();
-                        const values = [];
-                        if (iter) {
-                            let next = iter.next();
-                            while (next && !next.done) {
-                                const itemValue = __parseValue(next.value);
-                                values.push(itemValue);
-                                next = iter.next();
-                            }
-                            return values;
-                        } else {
-                            return [];
-                        }
-                    }
-                    return value.value;
-                }
-                return value;
-            }
             for (let i = 0; i < arg.length; i++) {
                 const pName = `evaluateFunctionParameter${i}`;
                 context.ce.assign(pName, __getValue(arg[i]));
                 list[i] = `\\operatorname{${pName}}`;
             }
             const latex = `\\operatorname{${context.name}}(${list.join(',')})`;
-            const result = context.ce.parse(latex).evaluate();
-            return __parseValue(result);
+            const result = evaluateNumeric(context.ce.parse(latex));
+            return parseValue(result);
         } catch (error) {
             console.log(error);
             return NaN;

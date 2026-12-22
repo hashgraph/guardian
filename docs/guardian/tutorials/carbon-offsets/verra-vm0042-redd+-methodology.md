@@ -8,7 +8,7 @@ description: Policy developed by Envision Blockchain
 * [Workflow Description](verra-vm0042-redd+-methodology.md#workflow-description)
 * [Policy Guide](verra-vm0042-redd+-methodology.md#policy-guide)
 
-**For more Verra VM0042 V1.0 Methodology policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verra%20Redd/VM0042)
+**For more Verra VM0042 V1.0 Methodology policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verified%20Carbon%20Standard%20%28VCS%29/VM0042)
 
 ## **Policy Description**:
 

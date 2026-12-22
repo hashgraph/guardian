@@ -3,9 +3,9 @@ import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 import { randomInt } from '../../../support/random';
 
-context('Create Policy by Wizard', { tags: ['wizard', 'firstPool', 'all', 'all-no-mgs'] }, () => {
+context('Create Policy by Wizard', { tags: ['wizard', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
+    const SRUsername = Cypress.expose('SRUser');
     // policyTag is unique in the DB, so a hardcoded one makes every run after the first fail with a
     // duplicate key error
     const runId = randomInt(999999);

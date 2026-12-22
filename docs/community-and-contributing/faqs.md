@@ -19,13 +19,17 @@ To get started you can choose from one of the following options depending upon y
 
 You can use the policy editor or APIs to create a policy workflow. Some examples can be found in [Methodology Digitalization](https://app.gitbook.com/s/bKnJV8vV7zUxRwKIsJKg/methodology-digitalization "mention") and [creating-a-policy-through-policy-configurator](../guardian/tutorials/creating-a-policy-through-policy-configurator/ "mention")here and there is a quick start guide to help you publish your first policy.
 
+**3. What license does Guardian use?**
+
+Guardian is available under the [Apache License 2.0](https://github.com/hashgraph/guardian/blob/main/LICENSE).
+
 **5. Where can I get notified of updates, trainings, and workshops?**
 
 [Subscribe to the community calendar](https://lu.ma/guardian).
 
 **6. Where can I see the most recent changes made to the Guardian?**
 
-Learn more about past releases here, [https://github.com/hashgraph/guardian/releases](https://github.com/hashgraph/guardian/releases).&#x20;
+Learn more about past releases here, [https://github.com/hashgraph/guardian/releases](https://github.com/hashgraph/guardian/releases).
 
 **7. How do I request a policy or an issue to be worked on?**
 
@@ -39,11 +43,13 @@ iREC Policy 2 is the up-to-date version of iREC Policy
 
 You can visit : http://localhost:3000/mrv-sender/
 
+This URL is available only when Guardian runs in demo mode with Docker (`docker-compose.yml` or `docker-compose-build.yml`): the quickstart and production Docker Compose files do not start the MRV sender. See [Summary of URLs and Ports](../developer-tools-and-resources/dev-environments-and-faqs/installation.md).
+
 **10. How can I access the API docs?**
 
 On the docs site, checkout the [API Reference / guardian](https://app.gitbook.com/o/-LuC734MpqlgwA6zyhAO/s/qHzrfhYRf3qLjeOsZTmp/ "mention")
 
-When running via docker, navigate to [https://localhost/api/v1/api-docs](https://localhost/api/v1/api-docs).&#x20;
+When running via docker, navigate to [http://localhost:3000/api-docs/v1/](http://localhost:3000/api-docs/v1/). This URL is available in demo mode (`docker-compose.yml`, `docker-compose-build.yml`) and with the quickstart Docker Compose files, not with the production ones (`docker-compose-production.yml`, `docker-compose-production-build.yml`).
 
 **11. Why do I get the error INSUFFICENT\_TX\_FEE?**
 
@@ -103,12 +109,12 @@ You will have a JSON similar to that one:
 		"1649942496.010211000"
 	],
 	"cid": "bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya",
-	"url": "https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya"
+	"url": "ipfs://bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya"
 }
 ```
 
-Take the `url` attribute value and paste it to a browser:\
-[https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya](https://ipfs.io/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya)\
+Take the `cid` attribute value and open it through your own IPFS node:\
+`http://localhost:8080/ipfs/bafkreia5i3brumci35s733q4gua363ihxrisr6nziaf7h7hgxhyanh6vya`\
 You’ll have a VP of this token.
 
 ```
@@ -138,13 +144,13 @@ You’ll have a VP of this token.
           "field2": {
             "type": "706bb8da-7f39-4518-85c3-b4b23a6ef28a",
             "@context": [
-              "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+              "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
             ]
           },
           "field3": {
             "type": "64c171a2-ac60-4972-b796-8596381c65a8",
             "@context": [
-              "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+              "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
             ]
           },
           "field6": "2022-04-07",
@@ -155,7 +161,7 @@ You’ll have a VP of this token.
           "ref": "did:hedera:testnet:8jjgRqbr2YRYccxMrvhupyu543izSe8N1J6UHbgWkhiA;hedera:testnet:tid=0.0.34204397",
           "policyId": "62581e42a7303b7ff96a8012",
           "@context": [
-            "https://ipfs.io/ipfs/bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
+            "ipfs://bafkreidcyabsha6frnfqie7bpa5o3yrb6cllglsxd4krjksvreg35ygluy"
           ],
           "id": "6a730bc5-19e2-427d-b132-b9b49359ea20",
           "type": "143e109a-a089-48a1-8a7b-534bfaf79c4d&1.0.0"
@@ -185,7 +191,7 @@ You’ll have a VP of this token.
           "tokenId": "0.0.34194898",
           "amount": "1",
           "@context": [
-            "https://ipfs.io/ipfs/bafkreiaamzhmh3l5pn5nneib5yifb3gjwlotf6fr6vb65j7tfi4tefxcza"
+            "ipfs://bafkreiaamzhmh3l5pn5nneib5yifb3gjwlotf6fr6vb65j7tfi4tefxcza"
           ],
           "type": "MintToken&1.0.0"
         }

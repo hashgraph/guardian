@@ -4,6 +4,7 @@ import { ArtifactService } from 'src/app/services/artifact.service';
 import { CsvService } from 'src/app/services/csv.service';
 import { GzipService } from 'src/app/services/gzip.service';
 import { IndexedDbRegistryService } from 'src/app/services/indexed-db-registry.service';
+import { DocumentMap } from './document-map';
 
 export const TABLE_TEST_MAX_ROWS = 10000;
 export const TABLE_TEST_MAX_CELLS = 50000;
@@ -104,13 +105,36 @@ async function loadRows(
     table: any,
     deps: ITableHydrationDeps,
     field: string,
-    options?: ITableHydrationOptions
+    options?: ITableHydrationOptions,
+    inList: boolean = false
 ): Promise<any> {
     const csvText = await readCsvText(table, deps, field);
-    const declaredKeys = isDeclared(table) ? table.columnKeys : undefined;
-    const parsed = deps.csvService.parseCsvToTable(csvText, ',', declaredKeys);
+    const declaredKeys: string[] | undefined = isDeclared(table) ? table.columnKeys : undefined;
+    const parsed = deps.csvService.parseCsvToTable(csvText, ',');
+    const sourceKeys = parsed.columnKeys;
+    const sourceRows = declaredKeys ? parsed.rows.slice(1) : parsed.rows;
+    parsed.rows = sourceRows
+        .map((row: Record<string, string>) => {
+            const record: Record<string, string> = {};
+            for (const key of Object.keys(row)) {
+                record[key] = String(row[key] ?? '').trim();
+            }
+            return record;
+        })
+        .filter((row: Record<string, string>) => Object.values(row).some((value) => value !== ''));
 
-    if (parsed.rows.length > TABLE_TEST_MAX_ROWS) {
+    if (declaredKeys) {
+        parsed.columnKeys = declaredKeys;
+        parsed.rows = parsed.rows.map((row: Record<string, string>) => {
+            const record: Record<string, string> = {};
+            for (let index = 0; index < declaredKeys.length; index += 1) {
+                record[declaredKeys[index]] = row[sourceKeys[index]] ?? '';
+            }
+            return record;
+        });
+    }
+
+    if (!inList && parsed.rows.length > TABLE_TEST_MAX_ROWS) {
         throw new Error(
             `Field "${field}": table has ${parsed.rows.length} rows; `
             + `testing is limited to ${TABLE_TEST_MAX_ROWS}`
@@ -140,7 +164,8 @@ async function loadRows(
 export async function hydrateDocumentTables(
     document: any,
     deps: ITableHydrationDeps,
-    options?: ITableHydrationOptions
+    options?: ITableHydrationOptions,
+    field?: string
 ): Promise<void> {
     if (!document || typeof document !== 'object') {
         return;
@@ -150,24 +175,28 @@ export async function hydrateDocumentTables(
 
     for (const key of keys) {
         const value = (document as any)[key];
-
-        if (Array.isArray(value)) {
-            for (const item of value) {
-                await hydrateDocumentTables(item, deps, options);
-            }
-            continue;
-        }
-
+        const name = Array.isArray(document) && field ? field : key;
         const table = parseTableValue(value);
 
         if (table) {
-            const loaded = needsRows(table) ? await loadRows(table, deps, key, options) : table;
+            const loaded = needsRows(table) ? await loadRows(table, deps, name, options, Array.isArray(document)) : table;
             (document as any)[key] = isDeclared(loaded) ? loaded : reKeyLegacyTable(loaded);
             continue;
         }
 
         if (value && typeof value === 'object') {
-            await hydrateDocumentTables(value, deps, options);
+            await hydrateDocumentTables(value, deps, options, name);
         }
+    }
+}
+
+export async function hydrateDocumentMapTables(
+    documents: DocumentMap,
+    deps: ITableHydrationDeps,
+    options?: ITableHydrationOptions
+): Promise<void> {
+    await hydrateDocumentTables(documents.getCurrent(), deps, options);
+    for (const relationship of documents.getRelationships()) {
+        await hydrateDocumentTables(relationship.document, deps, options);
     }
 }

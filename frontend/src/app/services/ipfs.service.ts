@@ -1,7 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from './api';
+import { ipfsCid, ipfsDryRunId, ipfsFileType } from '../utils/ipfs-file';
+import { SILENT_HTTP_ERRORS } from '../constants/http-context-tokens';
 
 /**
  * Services for working from user profile.
@@ -9,8 +11,6 @@ import { API_BASE_URL } from './api';
 @Injectable()
 export class IPFSService {
     private readonly url: string = `${API_BASE_URL}/ipfs`;
-    private readonly cidPattern: RegExp =
-        /Qm[1-9A-HJ-NP-Za-km-z]{44,}|b[A-Za-z2-7]{58,}|B[A-Z2-7]{58,}|z[1-9A-HJ-NP-Za-km-z]{48,}|F[0-9A-F]{50,}/;
     constructor(private http: HttpClient) { }
 
     public addFile(file: any): Observable<any> {
@@ -37,16 +37,38 @@ export class IPFSService {
         });
     }
 
-    public getFile(cid: string): Observable<ArrayBuffer> {
+    public getFile(cid: string, silent = false): Observable<ArrayBuffer> {
         return this.http.get(`${this.url}/file/${cid}`, {
             responseType: 'arraybuffer',
+            context: new HttpContext().set(SILENT_HTTP_ERRORS, silent),
         });
     }
 
-    public getFileFromDryRunStorage(cid: string): Observable<ArrayBuffer> {
+    public getFileBlob(cid: string): Observable<Blob> {
+        if (!cid) {
+            return throwError(() => new Error('File not found'));
+        }
+        return this.getFile(cid, true).pipe(map(this.toFileBlob));
+    }
+
+    public getFileFromDryRunStorage(cid: string, silent = false): Observable<ArrayBuffer> {
         return this.http.get(`${this.url}/file/${cid}/dry-run`, {
             responseType: 'arraybuffer',
+            context: new HttpContext().set(SILENT_HTTP_ERRORS, silent),
         });
+    }
+
+    public getDryRunFile(value: string): Observable<Blob> {
+        const id = ipfsDryRunId(value);
+        if (!id) {
+            return throwError(() => new Error('File not found'));
+        }
+        return this.getFileFromDryRunStorage(encodeURIComponent(id), true)
+            .pipe(map(this.toFileBlob));
+    }
+
+    private toFileBlob(bytes: ArrayBuffer): Blob {
+        return new Blob([bytes], { type: ipfsFileType(bytes) });
     }
 
     public getJsonFile(cid: string): Observable<any> {
@@ -55,8 +77,7 @@ export class IPFSService {
 
     public getImageByLink(link: string): Promise<string> {
         return new Promise((resolve, reject) => {
-            const cidMatches = link.match(this.cidPattern);
-            this.getFile((cidMatches && cidMatches[0]) || '').subscribe(
+            this.getFile(ipfsCid(link)).subscribe(
                 (res) => {
                     resolve(
                         `data:image/jpg;base64,${btoa(
@@ -89,10 +110,16 @@ export class IPFSService {
         });
     }
 
+    public getImageWithDryRunFallback(link: string, dryRun: boolean): Promise<string> {
+        if (!dryRun) {
+            return this.getImageByLink(link);
+        }
+        return this.getImageFromDryRunStorage(link).catch(() => this.getImageByLink(link));
+    }
+
     public getJsonFileByLink(link: string): Promise<any> {
         return new Promise((resolve, reject) => {
-            let cidMatches = link.match(this.cidPattern);
-            this.getJsonFile((cidMatches && cidMatches[0]) || '')
+            this.getJsonFile(ipfsCid(link))
                 .subscribe(
                     (res) => {
                         resolve(res);
@@ -103,8 +130,7 @@ export class IPFSService {
     }
 
     public loadJsonFileByLink(link: string): Observable<any> {
-        let cidMatches = link.match(this.cidPattern);
-        return this.getJsonFile((cidMatches && cidMatches[0]) || '')
+        return this.getJsonFile(ipfsCid(link))
     }
 
     public deleteCid(cid: string): Observable<void> {

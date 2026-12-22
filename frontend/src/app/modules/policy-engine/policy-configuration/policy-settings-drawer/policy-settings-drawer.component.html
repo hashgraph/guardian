@@ -20,7 +20,13 @@
         }
       </div>
       <div class="psd-content">
-        @if (isPolicy && policy && visible) {
+        @if (isPolicy && policy && visible && section === 'DataSources') {
+          <policy-data-sources
+            [policy]="policy"
+            [readonly]="readonly"
+            (changed)="saveRequested.emit()"></policy-data-sources>
+        }
+        @if (isPolicy && policy && visible && section !== 'DataSources') {
           <policy-properties
             [policy]="policy"
             [readonly]="readonly"

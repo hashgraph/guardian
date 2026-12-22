@@ -4,14 +4,6 @@
 # NOTE: This rule is overriden by the more specific rules below. This is the catch-all rule for all files not covered by the more specific rules below.
 *                                               @hashgraph/guardian-committers @hashgraph/guardian-maintainers
 
-############################
-#####  Project Files  ######
-############################
-
-*/src/**                                         @hashgraph/guardian-committers @hashgraph/guardian-maintainers
-*/tests/**                                       @hashgraph/guardian-committers @hashgraph/guardian-maintainers
-
-
 #########################
 #####  Core Files  ######
 #########################
@@ -23,13 +15,13 @@
 /.github/workflows/                             @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/guardian-committers
 
 # NodeJS project files
-package.json                                    @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/developer-advocates @hashgraph/guardian-committers
-package-lock.json                               @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/developer-advocates @hashgraph/guardian-committers
-jest.config.mjs                                 @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/developer-advocates @hashgraph/guardian-committers
+package.json                                    @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/guardian-committers
+package-lock.json                               @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/guardian-committers
+jest.config.mjs                                 @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/guardian-committers
 
 # Codacy Tool Configurations
-/config/                                        @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/developer-advocates
-.remarkrc                                       @hashgraph/platform-ci @hashgraph/platform-ci-committers @hashgraph/developer-advocates
+/config/                                        @hashgraph/platform-ci @hashgraph/platform-ci-committers
+.remarkrc                                       @hashgraph/platform-ci @hashgraph/platform-ci-committers
 
 # Semantic Release Configuration
 .releaserc                                      @hashgraph/platform-ci @hashgraph/platform-ci-committers

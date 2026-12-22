@@ -3,7 +3,7 @@ import { makeBlock, makeUser, restoreHarness } from './_block-exec-harness.mjs';
 import { MathBlock } from '../../../dist/policy-engine/blocks/math-block.js';
 import { DocumentMap } from '../../../dist/policy-engine/helpers/math-model/index.js';
 import { PolicyUtils } from '../../../dist/policy-engine/helpers/utils.js';
-import { DatabaseServer } from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 
 const declaredTable = () => JSON.stringify({
     type: 'table',
@@ -62,7 +62,7 @@ describe('@unit mathBlock table hydration', () => {
         let captured = null;
         block.createWorker = async (workerData) => {
             captured = workerData;
-            return { done: true };
+            return { result: { done: true }, warnings: [] };
         };
 
         return { block, map, worker: () => captured };
@@ -148,7 +148,7 @@ describe('@unit mathBlock table hydration', () => {
         let captured = null;
         block.createWorker = async (workerData) => {
             captured = workerData;
-            return { done: true };
+            return { result: { done: true }, warnings: [] };
         };
 
         await block.calculate(refWith(), map, makeUser());

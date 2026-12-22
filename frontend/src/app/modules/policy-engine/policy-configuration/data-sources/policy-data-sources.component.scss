@@ -1,0 +1,241 @@
+$border: var(--guardian-border-color, #E1E7EF);
+$muted: var(--color-grey-5, #848FA9);
+$primary: var(--guardian-primary-color, #4169E2);
+
+:host {
+    display: block;
+    font-family: var(--guardian-font-family, Inter, sans-serif);
+    font-weight: 400;
+    color: var(--guardian-font-color, #23252E);
+}
+
+.mono {
+    font-family: var(--font-mono, monospace);
+}
+
+.muted {
+    color: $muted;
+}
+
+.ds-section-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px;
+    border-bottom: 1px solid $border;
+
+    .ds-lead {
+        flex: 1 1 0;
+        min-width: 0;
+        font-size: 12.5px;
+        color: #566174;
+    }
+}
+
+.ds-bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    border-radius: 7px;
+    background: transparent;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #566174;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--guardian-sunken-background, #EFF3F7);
+        color: var(--guardian-font-color, #23252E);
+    }
+
+    &:disabled,
+    &.is-disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+}
+
+.ds-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 10px 8px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, $primary 30%, transparent);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    background: #F0F3FC;
+    color: var(--guardian-font-color, #23252E);
+
+    .pi {
+        margin-top: 3px;
+        font-size: 12px;
+    }
+
+    &--bad {
+        border-color: color-mix(in srgb, #FF432A 30%, transparent);
+        background: #FFEAEA;
+        color: #D42A12;
+    }
+}
+
+.ds-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 8px 10px;
+    border-top: 1px solid $border;
+
+    .ds-chevron {
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        cursor: pointer;
+        color: $muted;
+
+        .pi {
+            font-size: 11px;
+        }
+    }
+
+    .ds-name {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+
+    .ds-tools {
+        margin-left: auto;
+    }
+}
+
+.ds-tools {
+    display: flex;
+    gap: 2px;
+}
+
+.ds-icon {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $muted;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--guardian-grey-background, #F2F4F8);
+        color: inherit;
+    }
+
+    &--danger:hover {
+        color: var(--guardian-danger-color, #e53935);
+    }
+}
+
+.ds-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    align-items: start;
+    gap: 10px;
+    padding: 6px 8px 6px 30px;
+    font-size: 13.5px;
+
+    &:last-of-type {
+        padding-bottom: 12px;
+    }
+
+    .ds-key {
+        color: #8A8F9C;
+    }
+
+    .ds-val {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        word-break: break-word;
+    }
+
+    .ds-val.mono,
+    .ds-val .mono {
+        font-size: 12.5px;
+    }
+}
+
+.chip {
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--guardian-sunken-background, #EFF3F7);
+    font-size: 11.5px;
+    color: #566174;
+
+    &--filter {
+        background: #E1E7FA;
+        color: $primary;
+        font-weight: 400;
+    }
+}
+
+.ds-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px;
+    border-top: 1px solid $border;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $primary;
+    cursor: pointer;
+}
+
+.ds-empty {
+    padding: 24px;
+    text-align: center;
+    color: $muted;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--guardian-grey-background, #EFF3F7);
+
+    &--dot::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    &--ok {
+        color: #1b7f3a;
+        background: #e3f6e8;
+    }
+
+    &--wait {
+        color: #9a6200;
+        background: #fff1d6;
+    }
+
+    &--bad {
+        color: #b3261e;
+        background: #fdeceb;
+    }
+}

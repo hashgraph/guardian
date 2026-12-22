@@ -4,7 +4,7 @@
 
 The GHGP Framework is a layered architecture where tools and modules feed into the main policy framework:
 
-```
+```text
   ┌─────────────────────────────────┐
   │     Organizational Profile      │
   ├─────────────────────────────────┤
@@ -35,7 +35,7 @@ The tools fall into four categories:
 ## Published Tools
 
 | Tool Name | Description | IPFS Timestamp |
-|-----------|-------------|----------------|
+| ----------- | ------------- | ---------------- |
 | Scope 1: Stationary Combustion (Basic) | This tool calculates scope 1 emissions from stationary combustion based on quantities of fuel consumed or fuel spend. | 1772210533.900636000 |
 | Activity data tool (meter data) | Captures fuel consumption from meter readings, calculating usage as the difference between start and end readings. | 1772209946.573268000 |
 | Activity data tool (fuel invoice data) | Captures fuel consumption data from utility invoices, including relevant account, billing, and activity information. | 1772209962.643965000 |

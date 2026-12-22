@@ -82,7 +82,6 @@ export class AwsSecretManager implements SecretManagerBase {
           VersionStage: 'AWSCURRENT',
         })
       );
-      console.log('>>> GetSecretValueCommand', response);
       return JSON.parse(response.SecretString);
     } catch (ex) {
       if (ex.name === 'ResourceNotFoundException') {

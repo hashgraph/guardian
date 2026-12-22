@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { DocumentGenerator } from '../dist/helpers/generate-document.js';
+import { validateGeoJsonValue } from '../dist/helpers/geo-file/geojson-validator.js';
 
 const geoField = (extra = {}) => ({ name: 'geo', type: '#GeoJSON', isRef: true, ...extra });
 
@@ -18,7 +19,7 @@ describe('DocumentGenerator GeoJSON generation', () => {
         const value = DocumentGenerator.generateField(geoField({ availableOptions: ['Polygon'] }), ['ctx'], null, {});
         assert.equal(value.features[0].geometry.type, 'Polygon');
         assert.equal(Array.isArray(value.features[0].geometry.coordinates[0]), true);
-        assert.equal(value.features[0].geometry.coordinates[0].length, 4);
+        assert.equal(value.features[0].geometry.coordinates[0].length, 5);
     });
 
     it('generates LineString coordinates as an array of positions', () => {
@@ -43,8 +44,19 @@ describe('DocumentGenerator GeoJSON generation', () => {
     it('generates MultiPolygon coordinates', () => {
         const value = DocumentGenerator.generateField(geoField({ availableOptions: ['MultiPolygon'] }), ['ctx'], null, {});
         assert.equal(value.features[0].geometry.type, 'MultiPolygon');
-        assert.equal(value.features[0].geometry.coordinates[0][0].length, 4);
+        assert.equal(value.features[0].geometry.coordinates[0][0].length, 5);
     });
+
+    for (const type of ['Polygon', 'MultiPolygon']) {
+        it(`generates a closed ring that passes the GeoJSON validation for ${type}`, () => {
+            const value = DocumentGenerator.generateField(geoField({ availableOptions: [type] }), ['ctx'], null, {});
+            const coordinates = value.features[0].geometry.coordinates;
+            const ring = type === 'Polygon' ? coordinates[0] : coordinates[0][0];
+            assert.deepEqual(ring[0], ring[ring.length - 1]);
+            const result = validateGeoJsonValue(value);
+            assert.equal(result.valid, true, JSON.stringify(result));
+        });
+    }
 
     it('falls back to Point coordinates for an unknown geometry type', () => {
         const value = DocumentGenerator.generateField(geoField({ availableOptions: ['Hexagon'] }), ['ctx'], null, {});

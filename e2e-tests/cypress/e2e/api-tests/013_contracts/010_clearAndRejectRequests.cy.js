@@ -3,8 +3,8 @@ import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
 import * as Contracts from '../../../support/api/contracts';
 
-context('Contracts', { tags: ['contracts', 'firstPool', 'all', 'all-no-mgs'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Contracts', { tags: ['contracts', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
     const contractNameR = 'FirstAPIContractR';
     const contractNameW = 'FirstAPIContractW';
 

@@ -178,12 +178,12 @@ Note: Please use the appropriate Private Key and Public Key as shown in the abov
 
 ## 4. Setup IPFS
 
-Now, we have three options to setup IPFS node : 1. Local node 2. IPFS Filebase Bucket. 3. Custom IPFS
+By default Guardian uses a local IPFS node for uploads and reads. Docker Compose already starts this node as the `ipfs-node` service, and the configuration files already point to it, so with Docker Compose no extra IPFS setup is needed. Filebase (4.2) and a custom provider (4.3) are optional alternatives.
 
-### 4.1 Setting up IPFS Local node:
+### 4.1 Setting up IPFS Local node (default):
 
-* 4.1.1 We need to install and configure any IPFS node. [example](https://github.com/yeasy/docker-ipfs)
-* 4.1.2 For setup IPFS local node you need to set variables in the same file `./configs/.env.develop.guardian.system`
+* 4.1.1 With Docker Compose, the `ipfs-node` service is the local node and nothing needs to be installed. Without Docker Compose, install and configure any IPFS node. [example](https://github.com/yeasy/docker-ipfs)
+* 4.1.2 The local node is configured by these variables in the file `./configs/.env.<environment>.guardian.system`. The defaults below already point to `ipfs-node`.
 
 ```
 IPFS_NODE_ADDRESS="..." # Default IPFS_NODE_ADDRESS="http://ipfs-node:5001"
@@ -198,18 +198,20 @@ Note:
 2. Default IPFS\_PUBLIC\_GATEWAY="[http://ipfs-node:8080/ipfs/${cid}](http://ipfs-node:8080/ipfs/$%7Bcid%7D%22)"
 {% endhint %}
 
-### 4.2 Setting up IPFS Filebase Bucket:
+### 4.2 Setting up IPFS Filebase Bucket (optional):
 
-To configure the Filebase IPFS provider, set the following variables in the file `./configs/.env.<environment>.guardian.system`**:**
+To upload to Filebase instead of the local node, set the following variables in the file `./configs/.env.<environment>.guardian.system`**:**
 
 ```
-IPFS_STORAGE_API_KEY="Generated Firebase Bucket Token"
+IPFS_STORAGE_API_KEY="Generated Filebase Bucket Token"
 IPFS_PROVIDER="filebase"
 ```
 
 Create a new "bucket" on Filebase since we utilize the **IPFS Pinning Service API Endpoint** service. The **token** generated for a bucket corresponds to the **IPFS\_STORAGE\_API\_KEY** environment variable within the guardian's configuration.
 
 For detailed setup instructions, refer to the official [https://docs.filebase.com/api-documentation/ipfs-pinning-service-api](https://docs.filebase.com/api-documentation/ipfs-pinning-service-api).
+
+With Filebase, Guardian reads files through `IPFS_PUBLIC_GATEWAY`, by default the local node (`http://ipfs-node:8080/ipfs/{cid}`). The node finds Filebase content through the IPFS network, which can take some time for a new upload. If you run without your own IPFS node, turn on the Helia reader, or set `IPFS_PUBLIC_GATEWAY` to a gateway you control. See [Enable the Helia reader](ipfs-reading/enable-helia-reader.md).
 
 ### **4.3 Implement and test a custom IPFS provider:**
 
@@ -248,6 +250,16 @@ docker-compose up -d --build
 
 About docker-compose: from the end of June 2023 Compose V1 won’t be supported anymore and will be removed from all Docker Desktop versions. Make sure you use Docker Compose V2 (comes with Docker Desktop > 3.6.0) as at https://docs.docker.com/compose/install/
 {% endhint %}
+
+### 6.1 Running behind a TLS-intercepting proxy
+
+If your machine reaches the internet through a proxy that intercepts TLS (for example Zscaler), the `ipfs-node` container does not trust the proxy's certificate. The `docker-compose.ca-certificates.yml` override mounts the file named by the `CA_CERTIFICATES` variable over the container's default certificate store (`/etc/ssl/certs/ca-certificates.crt`). The file replaces the whole store, so it must be a complete bundle: the public root certificates plus the proxy's CA certificate.
+
+The override cannot run on its own: add it with a second `-f` to the compose file you start, and set `CA_CERTIFICATES` (it is mandatory). For example, with the quickstart configuration:
+
+```
+CA_CERTIFICATES=~/zscaler-combined-ca.pem docker compose -f docker-compose-quickstart.yml -f docker-compose.ca-certificates.yml up -d --pull always
+```
 
 ## 7. Browse the local browser
 

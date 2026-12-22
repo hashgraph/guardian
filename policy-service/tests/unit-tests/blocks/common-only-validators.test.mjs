@@ -11,6 +11,7 @@ import { ReportItemBlock } from '../../../dist/policy-engine/block-validators/bl
 class FakeValidator {
     constructor() { this.errors = []; }
     addError(msg) { this.errors.push(msg); }
+    isRootChild() { return true; }
     async getArtifact() { return {}; }
     getErrorMessage(err) { return err?.message ?? String(err); }
 }

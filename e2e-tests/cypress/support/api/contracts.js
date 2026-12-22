@@ -1,5 +1,9 @@
 import { METHOD, STATUS_CODE } from './api-const';
 import API from '../ApiUrls';
+import { TIMEOUTS, POLL_INTERVAL } from '../CustomHelpers/timeouts';
+import { pollUntil } from '../checkingMethods';
+
+export { pollUntil };
 
 /**
  * Helpers shared by the `013_contracts` specs.
@@ -10,8 +14,10 @@ import API from '../ApiUrls';
  *   therefore carries a unique `cacheBust` parameter, so a listing taken before a
  *   mutation is never replayed after it.
  * - contract events reach Guardian through a synchronization task that polls the Hedera
- *   mirror node once a minute, so a request raised on-chain surfaces in the API tens of
- *   seconds later, and how long exactly depends on where in that minute the call landed.
+ *   mirror node (every five seconds in the e2e environment, which sets
+ *   `RETIRE_CONTRACT_SYNC_MASK` and `WIPE_CONTRACT_SYNC_MASK`; once a minute by default), so a
+ *   request raised on-chain surfaces in the API some seconds later, depending on where in the
+ *   cycle the call landed.
  *   Everything that waits for one polls until it appears and fails loudly on timeout,
  *   rather than sleeping for a fixed span that is either too short or wasted.
  */
@@ -31,7 +37,7 @@ export const listContracts = (authorization, type, qs = {}) =>
         url: API.ApiServer + API.ListOfContracts,
         headers: { authorization },
         qs: { type, cacheBust: nextCacheBust(), ...qs },
-        timeout: 180000,
+        timeout: TIMEOUTS.backend,
     });
 
 //The listing is ordered by `createDate` descending (see `GET_CONTRACTS` in
@@ -56,40 +62,6 @@ export const getContractByContractId = (authorization, type, contractId) =>
         return cy.wrap(contract, { log: false });
     });
 
-/**
- * Polls `request` until `predicate(response)` returns a truthy value, then yields it.
- *
- * Throws when `timeout` elapses, quoting the last response: a poll that gives up quietly
- * turns a missing event into a confusing `undefined` several lines further down, and costs
- * the full timeout on every run.
- */
-export const pollUntil = ({
-    request,
-    predicate,
-    description,
-    timeout = 180000,
-    interval = 5000,
-}) => {
-    const deadline = Date.now() + timeout;
-
-    const attempt = () => cy.request({ failOnStatusCode: false, ...request }).then((response) => {
-        const match = predicate(response);
-        if (match) {
-            return cy.wrap(match, { log: false });
-        }
-        if (Date.now() >= deadline) {
-            throw new Error(
-                `Timed out after ${timeout} ms waiting for ${description}. ` +
-                `Last response: ${response.status} ${JSON.stringify(response.body)}`
-            );
-        }
-        // eslint-disable-next-line cypress/no-unnecessary-waiting -- back off between polls
-        return cy.wait(interval, { log: false }).then(attempt);
-    });
-
-    return attempt();
-};
-
 const wipeRequestsRequest = (authorization, contractId) => ({
     method: METHOD.GET,
     url: API.ApiServer + API.WipeRequests,
@@ -103,7 +75,7 @@ const wipeRequestsRequest = (authorization, contractId) => ({
  * Pass `token` when more than one request can be outstanding on the contract, so the wait
  * ends on the request this step raised rather than on one left by an earlier step.
  */
-export const waitForWipeRequest = (authorization, contractId, { token, timeout = 180000 } = {}) =>
+export const waitForWipeRequest = (authorization, contractId, { token, timeout = TIMEOUTS.longOperation } = {}) =>
     pollUntil({
         request: wipeRequestsRequest(authorization, contractId),
         predicate: (response) => response.status === STATUS_CODE.OK &&
@@ -117,15 +89,14 @@ export const waitForWipeRequest = (authorization, contractId, { token, timeout =
  * Asserts that no wipe request shows up on `contractId` for the whole of `window`.
  *
  * Absence cannot be observed the instant a pool is set: the request would be raised on-chain
- * and only surface on the next run of the once-a-minute synchronization task. The window has
- * to span at least one full sync cycle for the assertion to mean anything, and the listing is
+ * and only surface on the next run of the synchronization task. The window has to span at
+ * least one full sync cycle for the assertion to mean anything (it spans three in the e2e
+ * environment), and the listing is
  * re-read throughout it rather than only at the end, so a request that appears and is removed
  * again is still caught.
  */
-export const expectNoWipeRequest = (authorization, contractId, { token, window: waitWindow = 90000, interval = 5000 } = {}) => {
-    const deadline = Date.now() + waitWindow;
-
-    const attempt = () => cy.request(wipeRequestsRequest(authorization, contractId)).then((response) => {
+export const expectNoWipeRequest = (authorization, contractId, { token, window: waitWindow = 15000 } = {}) => {
+    const attempt = (deadline) => cy.request(wipeRequestsRequest(authorization, contractId)).then((response) => {
         expect(response.status).to.eql(STATUS_CODE.OK);
         const unexpected = (response.body ?? []).filter((request) => !token || request.token === token);
         expect(
@@ -135,17 +106,16 @@ export const expectNoWipeRequest = (authorization, contractId, { token, window: 
         if (Date.now() >= deadline) {
             return cy.wrap(response.body, { log: false });
         }
-        // eslint-disable-next-line cypress/no-unnecessary-waiting -- the window has to outlast one sync cycle
-        return cy.wait(interval, { log: false }).then(attempt);
+        return cy.wait(POLL_INTERVAL, { log: false }).then(() => attempt(deadline));
     });
 
-    return attempt();
+    return cy.then(() => attempt(Date.now() + waitWindow));
 };
 
 /**
  * Waits for the retire request a user raises against a pool, and yields it.
  */
-export const waitForRetireRequest = (authorization, contractId, { timeout = 180000 } = {}) =>
+export const waitForRetireRequest = (authorization, contractId, { timeout = TIMEOUTS.longOperation } = {}) =>
     pollUntil({
         request: {
             method: METHOD.GET,
@@ -165,7 +135,7 @@ export const waitForRetireRequest = (authorization, contractId, { timeout = 1800
  * A pool is only listed to a plain user once the retire contract holds the wiper role on
  * every token of the pool, which happens when the wipe request is approved.
  */
-export const waitForRetirePool = (authorization, { contractId, tokenId, timeout = 180000 } = {}) =>
+export const waitForRetirePool = (authorization, { contractId, tokenId, timeout = TIMEOUTS.longOperation } = {}) =>
     pollUntil({
         request: {
             method: METHOD.GET,
@@ -183,7 +153,7 @@ export const waitForRetirePool = (authorization, { contractId, tokenId, timeout 
 /**
  * Waits until the token balance of `hederaAccountId` reaches `expected`, and yields it.
  */
-export const waitForTokenBalance = (authorization, { tokenId, expected, timeout = 600000 } = {}) =>
+export const waitForTokenBalance = (authorization, { tokenId, expected, timeout = TIMEOUTS.longOperation } = {}) =>
     pollUntil({
         request: {
             method: METHOD.GET,
@@ -225,7 +195,7 @@ export const createWipeBoundToken = (authorization, { tokenName, tokenSymbol, wi
             wipeContractId,
             tokenId: null,
         },
-        timeout: 180000,
+        timeout: TIMEOUTS.backend,
     }).then((response) => {
         expect(response.status).to.eql(STATUS_CODE.SUCCESS);
         //The response is the registry's whole token list, and earlier runs leave tokens of the same
@@ -258,33 +228,21 @@ export const findWipeBoundToken = (authorization, wipeContractId) =>
     });
 
 /**
- * Sets a single-token pool on a retire contract.
- *
- * Guardian records the pool by reading the token back from the Hedera mirror node, and the mirror
- * node needs a few seconds to index a token that was just created: called too early the endpoint
- * answers 500, with a 404 from the mirror node behind it. The call is therefore repeated until it
- * is accepted, which is also what a client would have to do.
- *
- * Repeating it is safe - the on-chain call is idempotent, a second `requestWiper` for a token that
- * already has a request outstanding reverts inside the retire contract's `try/catch` - but it does
- * cost gas, hence the interval well above the poll default.
+ * Sets a single-token pool on a retire contract and expects it to be accepted at once.
  */
-export const setRetirePool = (authorization, { contractId, tokenId, count = 1, immediately = false, timeout = 120000 }) =>
-    pollUntil({
-        interval: 10000,
-        request: {
-            method: METHOD.POST,
-            url: `${API.ApiServer}${API.RetireContract}${contractId}/${API.PoolContract}`,
-            headers: { authorization },
-            body: {
-                tokens: [{ token: tokenId, count }],
-                immediately,
-            },
-            timeout: 180000,
+export const setRetirePool = (authorization, { contractId, tokenId, count = 1, immediately = false }) =>
+    cy.request({
+        method: METHOD.POST,
+        url: `${API.ApiServer}${API.RetireContract}${contractId}/${API.PoolContract}`,
+        headers: { authorization },
+        body: {
+            tokens: [{ token: tokenId, count }],
+            immediately,
         },
-        predicate: (response) => response.status === STATUS_CODE.OK,
-        description: `token ${tokenId} to be accepted into a pool of contract ${contractId}`,
-        timeout,
+        timeout: TIMEOUTS.backend,
+        failOnStatusCode: false,
+    }).then((response) => {
+        expect(response.status, `setting a pool on contract ${contractId}: ${JSON.stringify(response.body)}`).to.eql(STATUS_CODE.OK);
     });
 
 export const getWipeRequests = (authorization, qs = {}) =>

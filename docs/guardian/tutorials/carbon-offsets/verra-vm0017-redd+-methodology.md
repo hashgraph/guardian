@@ -8,7 +8,7 @@ description: Policy developed by Envision Blockchain
 * [Workflow Description](verra-vm0017-redd+-methodology.md#workflow-description)
 * [Policy Guide](verra-vm0017-redd+-methodology.md#policy-guide)
 
-**For more Verra Redd+ VM0017 policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verra%20Redd/VM0017)
+**For more Verra Redd+ VM0017 policy information, please visit the Envision Blockchain-contributed open-source Guardian policy page** [**here**](https://github.com/hashgraph/guardian/tree/main/Methodology%20Library/Verra/Verified%20Carbon%20Standard%20%28VCS%29/VM0017)
 
 ## **Policy Description**:
 

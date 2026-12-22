@@ -4,19 +4,24 @@ const modulesPage = new ModulesPage();
 import { HomePage } from '../../pages/homePage';
 const homePage = new HomePage();
 
-context('Workflow Module Deletion', { tags: ['ui'] }, () => {
+const login = (username) => {
+    cy.viewport(1920, 1080);
+    homePage.visit();
+    homePage.login(username);
+    modulesPage.openModulesTab();
+};
 
-    const SRUsername = Cypress.env('SRUser');
+context('Workflow Module Deletion', { tags: ['ui', 'ui-all', 'all'] }, () => {
+
+    const SRUsername = Cypress.expose('SRUser');
     const moduleNameFileImported = 'ComparedModuleFile';
 
     beforeEach(() => {
-        cy.viewport(1920, 1080);
-        homePage.visit();
-        homePage.login(SRUsername);
-        modulesPage.openModulesTab();
+        login(SRUsername);
     })
 
     it('module deletion', () => {
-        modulesPage.deleteModule(moduleNameFileImported);
+        modulesPage.importNewModuleFile('comparedModuleFile.module', moduleNameFileImported)
+            .then((name) => modulesPage.deleteModule(name));
     });
 });

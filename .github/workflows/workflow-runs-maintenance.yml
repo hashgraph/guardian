@@ -1,12 +1,10 @@
-name: Workflow Runs Maintenance
-
 # Deletes cancelled/skipped Actions runs and runs older than 20 weeks, to keep the
 # Actions history and artifact storage manageable.
-
+name: Workflow Runs Maintenance
 on:
-  workflow_dispatch:
   schedule:
     - cron: "0 */6 * * *"  # Runs every 6 hours, at the top of the hour (UTC).
+  workflow_dispatch:
 
 concurrency:
   group: run-cleanup
@@ -17,10 +15,15 @@ permissions:
 
 jobs:
   cleanup:
-    runs-on: guardian-linux-medium
+    runs-on: hg-guard-lin-md
     timeout-minutes: 60
 
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

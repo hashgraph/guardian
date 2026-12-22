@@ -11,8 +11,8 @@ import * as Authorization from '../../../support/authorization';
  *   POST /policies/:id/grids/:gridId/records/:recordId/actions/:actionId
  *
  */
-context('Policy Grid Actions API', { tags: ['policies', 'gridActions', 'all', 'all-no-mgs'] }, () => {
-    const SRUsername = Cypress.env('SRUser');
+context('Policy Grid Actions API', { tags: ['policies', 'gridActions', 'api-all', 'all', 'all-no-mgs'] }, () => {
+    const SRUsername = Cypress.expose('SRUser');
 
     let policyId;
     const nonExistentId = '000000000000000000000000';

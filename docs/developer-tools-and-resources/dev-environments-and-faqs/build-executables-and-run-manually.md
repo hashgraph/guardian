@@ -1,6 +1,6 @@
 # How to build executables and run manually?
 
-If you want to manually build every component with debug information, then build and run the services and packages in the following sequence: Interfaces, Logger Helper, Message Broker, Logger Service, Auth Service, IPFS, Guardian Service, UI Service, and lastly, the MRV Sender Service. See below for commands.
+If you want to manually build every component with debug information, then build and run the packages and services in the following sequence: Interfaces, Common, Hedera, Logger Service, Auth Service, Policy Service, Worker Service, Queue Service, Notification Service, Guardian Service, API Gateway, MRV Sender, AI Service, and lastly the Frontend. See below for commands.
 
 ### Prerequisites for Manual Installation
 
@@ -8,6 +8,7 @@ If you want to manually build every component with debug information, then build
 * [NodeJS](https://nodejs.org/)
 * [Yarn](https://yarnpkg.com/getting-started/install)
 * [Nats](https://nats.io/)
+* [Valkey](https://valkey.io)
 
 #### Build and start each component
 
@@ -75,7 +76,13 @@ yarn
 yarn workspace @guardian/common run build
 ```
 
-5. Build and start _**logger-service**_ service
+5. Build _**@guardian/hedera**_ package
+
+```
+yarn workspace @guardian/hedera run build
+```
+
+6. Build and start _**logger-service**_ service
 
 To build the service:
 
@@ -91,7 +98,7 @@ To start the service:
 yarn workspace logger-service start
 ```
 
-6. Build and start _**auth-service**_ service
+7. Build and start _**auth-service**_ service
 
 To build the service:
 
@@ -123,7 +130,7 @@ PASSWORD\_COMPLEXITY sets the password complexity level. Available values: easy,
 Default value is medium
 {% endhint %}
 
-7. Build and start _**policy-service**_ service
+8. Build and start _**policy-service**_ service
 
 To build the service:
 
@@ -139,7 +146,7 @@ To start the service:
 yarn workspace policy-service start
 ```
 
-8. Build and start _**worker-service**_ service To build the service:
+9. Build and start _**worker-service**_ service To build the service:
 
 ```
 yarn workspace worker-service run build
@@ -153,7 +160,23 @@ To start the service:
 yarn workspace worker-service start
 ```
 
-9. Build and start **notification**_**-service**_ service
+10. Build and start _**queue-service**_ service
+
+To build the service:
+
+```
+yarn workspace queue-service run build
+```
+
+Configure the service as previously described. Do not need special variables configuration.
+
+To start the service:
+
+```
+yarn workspace queue-service start
+```
+
+11. Build and start **notification**_**-service**_ service
 
 To build the service:
 
@@ -169,9 +192,9 @@ Npm:
 npm --workspace=notification-service run build
 ```
 
-Configure the service as previously described. Update **OPERATOR\_ID** and **OPERATOR\_KEY** values in `./guardian-service/configs/.env.worker` file as in the example above.
+Configure the service as previously described. Do not need special variables configuration.
 
-To start the service (found on [http://localhost:3002](http://localhost:3002/)):
+To start the service:
 
 Yarn:
 
@@ -185,7 +208,7 @@ Npm:
 npm --workspace=notification-service start
 ```
 
-10. Build and start _**guardian-service**_ service
+12. Build and start _**guardian-service**_ service
 
 To build the service:
 
@@ -193,15 +216,15 @@ To build the service:
 yarn workspace guardian-service run build
 ```
 
-Configure the service as previously described. Update **OPERATOR\_ID** and **OPERATOR\_KEY** values in `./guardian-service/configs/.env.worker` file as in the example above.
+Configure the service as previously described. Update **OPERATOR\_ID** and **OPERATOR\_KEY** values in `./guardian-service/configs/.env.guardian.<GUARDIAN_ENV>` file as in the example above.
 
-To start the service (found on [http://localhost:3002](https://localhost:3002)):
+To start the service:
 
 ```
  yarn workspace guardian-service start
 ```
 
-11. Build and start _**api-gateway**_ service
+13. Build and start _**api-gateway**_ service
 
 To build the service:
 
@@ -211,13 +234,13 @@ yarn workspace api-gateway run build
 
 Configure the service as previously described. Do not need special variables configuration.
 
-To start the service (found on [http://localhost:3002](https://localhost:3002)):
+To start the service (found on [http://localhost:3002](http://localhost:3002)):
 
 ```
 yarn workspace api-gateway start
 ```
 
-12. From the **mrv-sender** folder
+14. From the **mrv-sender** folder
 
 To build the service:
 
@@ -234,7 +257,7 @@ To start the service (found on [http://localhost:3005](http://localhost:3005)):
 npm start
 ```
 
-13. **From the ai-service folder**
+15. **From the ai-service folder**
 
 To build the service:
 
@@ -264,7 +287,7 @@ Npm:
 npm --workspace=ai-service start
 ```
 
-14. From the **frontend** folder
+16. From the **frontend** folder
 
 To build the service:
 
@@ -279,4 +302,4 @@ To start the service (found on [http://localhost:4200](http://localhost:4200))
 npm start
 ```
 
-Browse to [http://localhost:3000](http://localhost:3000) and complete the setup. To get more info, please check: [Launching Guardian](launching-guardian.md)
+Browse to [http://localhost:4200](http://localhost:4200) and complete the setup. To get more info, please check: [Launching Guardian](launching-guardian.md)

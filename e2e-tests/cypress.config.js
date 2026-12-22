@@ -1,79 +1,25 @@
 const { defineConfig } = require('cypress');
 const { verifyDownloadTasks } = require('cy-verify-downloads');
+const { snapshotHbarBalances } = require('./cypress/tasks/hbarBalances');
+const { createSuiteChangeStopper, policyServiceLogDir } = require('./cypress/tasks/policyProcesses');
 
 const MIN_SR_USER_HBAR_BALANCE = 10;
 
-// Every env key that names a Guardian account the suite logs in as. The HBAR a run costs is
-// spread over all of them - the registry pays for contract deploys and policy publishing, the
-// second registry for imports, the registrants for their own transactions - so a report built
-// on the registry alone understates the bill.
-const ACCOUNT_ENV_KEYS = [
-    'SRUser', 'SR2User', 'User', 'User2', 'Installer', 'Installer2',
-    'PPUser', 'VVBUser', 'MainSRUser', 'MainUser', 'DepSRUser', 'DepUser',
-];
-
-function resolveApiServer(config) {
-    return config.env.apiServer
-        ? (config.env.apiServer.endsWith('/') ? config.env.apiServer : `${config.env.apiServer}/`)
-        : `http://localhost:${config.env.portApi}/`;
-}
-
-// Reads one account's HBAR balance through the API, in Hbar.
-// Throws with a short reason so callers can report the account as unreadable rather than as zero.
-async function readHbarBalance(apiServer, username, password) {
-    const loginResponse = await fetch(`${apiServer}accounts/login/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-    });
-    if (!loginResponse.ok) {
-        throw new Error(`login failed with status ${loginResponse.status}`);
-    }
-    const { refreshToken } = await loginResponse.json();
-
-    const tokenResponse = await fetch(`${apiServer}accounts/access-token/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-    });
-    if (!tokenResponse.ok) {
-        throw new Error(`access-token request failed with status ${tokenResponse.status}`);
-    }
-    const { accessToken } = await tokenResponse.json();
-
-    const balanceResponse = await fetch(`${apiServer}accounts/balance`, {
-        headers: { authorization: `Bearer ${accessToken}` },
-    });
-    if (!balanceResponse.ok) {
-        throw new Error(`balance request failed with status ${balanceResponse.status}`);
-    }
-    const { balance } = await balanceResponse.json();
-    const hbarBalance = parseFloat(balance);
-    if (Number.isNaN(hbarBalance)) {
-        throw new Error(`could not parse the balance "${balance}"`);
-    }
-    return hbarBalance;
-}
-
-// Snapshots the balance of every configured account, keyed by username.
-// Accounts that cannot be read - not registered on this instance, no Hedera account yet - are
-// left out rather than recorded as zero, so they do not show up as a spend of their own balance.
-async function snapshotHbarBalances(config) {
-    const apiServer = resolveApiServer(config);
-    const password = config.env.Password;
-    const usernames = [...new Set(ACCOUNT_ENV_KEYS.map((key) => config.env[key]).filter(Boolean))];
-    const balances = new Map();
-
-    await Promise.all(usernames.map(async (username) => {
-        try {
-            balances.set(username, await readHbarBalance(apiServer, username, password));
-        } catch {
-            //An account the run never touches is not worth a warning of its own here; the
-            //report below lists it as unread.
+// The fake registry (scripts/registry-stub.mjs, README "Fake registry") lives as long as the Cypress process.
+// When something already listens on its port (`scripts/local-guardian.sh services-up` started one), that one is used.
+async function startRegistryStub(config) {
+    const { start } = await import('./scripts/registry-stub.mjs');
+    try {
+        const stub = await start(Number(config.expose.registryStubPort), { apiKey: config.expose.registryStubKey });
+        console.log(`[registry stub] listening on ${stub.url}`);
+        return stub;
+    } catch (error) {
+        if (error.code !== 'EADDRINUSE') {
+            throw error;
         }
-    }));
-
-    return balances;
+        console.log(`[registry stub] port ${config.expose.registryStubPort} is taken, assuming a stub is already running`);
+        return null;
+    }
 }
 
 // Balances read before the first spec, so `reportHbarSpend` can subtract from them afterwards.
@@ -85,7 +31,7 @@ let hbarBalancesAtStart = new Map();
 async function checkSrUserHbarBalance(config) {
     hbarBalancesAtStart = await snapshotHbarBalances(config);
 
-    const username = config.env.SRUser;
+    const username = config.expose.SRUser;
     const hbarBalance = hbarBalancesAtStart.get(username);
 
     if (hbarBalance === undefined) {
@@ -137,6 +83,7 @@ async function reportHbarSpend(config) {
 }
 
 module.exports = defineConfig({
+    expose: require('./cypress.expose.json'),
     video: false,
     watchForFileChanges: false,
     defaultCommandTimeout: 10000,
@@ -171,6 +118,9 @@ module.exports = defineConfig({
             'cypress/e2e/api-tests/024_formulas/*.cy.js',
             'cypress/e2e/api-tests/025_policy_labels/*.cy.js',
             'cypress/e2e/api-tests/026_remote_policy/*.cy.js',
+            'cypress/e2e/api-tests/031_external_connections/*.cy.js',
+            'cypress/e2e/api-tests/032_external_data_sources/*.cy.js',
+            'cypress/e2e/dr-test/*.cy.js',
             'cypress/e2e/ui-tests/specs/00_account_creating/*.cy.js',
             'cypress/e2e/ui-tests/specs/00_account_registration/*.cy.js',
             'cypress/e2e/ui-tests/specs/01_administration/*.cy.js',
@@ -189,48 +139,78 @@ module.exports = defineConfig({
         reporterOptions: {
             configFile: 'reporter-config.js',
         },
-        setupNodeEvents(on, config) {
-            // Normalize `grepTags` / `grepFilterSpecs` from CLI / Docker env.
-            if (typeof config.env.grepTags === 'string') {
-                config.env.grepTags = config.env.grepTags
-                    .replace(/,/g, ' ')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-            }
-            if (typeof config.env.grepFilterSpecs === 'string') {
-                config.env.grepFilterSpecs = config.env.grepFilterSpecs.toLowerCase() === 'true';
-            }
-
-            // @cypress/grep v6 reads its options from `config.expose`, not `config.env`.
-            // CI/Docker still pass them via CYPRESS_grepTags/--env, so forward them here.
-            config.expose = {
-                ...config.expose,
-                grep: config.env.grep,
-                grepTags: config.env.grepTags,
-                grepFilterSpecs: config.env.grepFilterSpecs,
-                grepOmitFiltered: config.env.grepOmitFiltered,
-            };
-
+        async setupNodeEvents(on, config) {
             require('@cypress/grep/plugin').plugin(config);
-            //Cypress keeps a single handler per run event, so registering `before:run`/`after:run`
-            //here replaces the ones cypress-mochawesome-reporter's plugin installs: its hooks are
-            //called by hand below instead of loading that plugin, which would only be overwritten.
-            const { beforeRunHook, afterRunHook } = require('cypress-mochawesome-reporter/lib');
-            on('before:run', async (details) => {
-                await beforeRunHook(details);
-                await checkSrUserHbarBalance(config);
-            });
-            on('after:run', async (results) => {
-                await afterRunHook(results);
+            require('cypress-mochawesome-reporter/plugin')(on);
+            const registryStub = await startRegistryStub(config);
+            on('before:run', () => checkSrUserHbarBalance(config));
+            on('after:run', async () => {
                 await reportHbarSpend(config);
+                await registryStub?.stop();
             });
+            if (process.env.STOP_POLICIES_BETWEEN_SUITES === '1') {
+                const natsServer = process.env.STOP_POLICIES_NATS;
+                if (!natsServer) {
+                    throw new Error('STOP_POLICIES_BETWEEN_SUITES=1 needs STOP_POLICIES_NATS (host:port), which scripts/local-guardian.sh sets');
+                }
+                const logDir = policyServiceLogDir(process.env);
+                const beforeSpec = createSuiteChangeStopper(async () => {
+                    const { stopPolicies } = await import('./scripts/stop-policies.mjs');
+                    await stopPolicies(logDir, natsServer);
+                });
+                on('before:spec', (spec) => beforeSpec(spec.relative));
+            }
             on('task', verifyDownloadTasks);
             on('task', {
                 checkFile(partialName) {
                     const fs = require('fs');
-                    const files = fs.readdirSync(config.env.downloadFolder);
+                    const files = fs.readdirSync(config.expose.downloadFolder);
                     const matchingFiles = files.filter(file => file.includes(partialName));
                     return matchingFiles.length > 0;
+                },
+            });
+            on('task', {
+                forgetRegistry(did) {
+                    return require('./cypress/tasks/forgetRegistry').forgetRegistry(config, did);
+                },
+            });
+            on('task', {
+                async createEcdsaAccount() {
+                    const { AccountCreateTransaction, Client, Hbar, PrivateKey } = require('@hiero-ledger/sdk');
+                    const network = config.expose.hederaNet;
+                    let client;
+                    let mirrorUrl;
+                    if (network === 'testnet') {
+                        client = Client.forTestnet();
+                        mirrorUrl = 'https://testnet.mirrornode.hedera.com';
+                    } else if (network === 'localnode') {
+                        const solo = await import('./scripts/solo-network.mjs');
+                        const endpoints = solo.soloClientEndpoints(process.env.INFRA_HOST);
+                        client = Client.forNetwork(endpoints.network);
+                        mirrorUrl = endpoints.mirrorUrl;
+                    } else {
+                        throw new Error(`createEcdsaAccount supports hederaNet testnet and localnode, got "${network}"`);
+                    }
+                    client.setOperator(config.expose.operatorId, PrivateKey.fromString(config.env.operatorKey));
+                    try {
+                        const key = PrivateKey.generateECDSA();
+                        const response = await new AccountCreateTransaction()
+                            .setKeyWithoutAlias(key.publicKey)
+                            .setInitialBalance(new Hbar(50))
+                            .execute(client);
+                        const { accountId } = await response.getReceipt(client);
+                        const id = accountId.toString();
+                        const deadline = Date.now() + 60000;
+                        while (!(await fetch(`${mirrorUrl}/api/v1/accounts/${id}`)).ok) {
+                            if (Date.now() > deadline) {
+                                throw new Error(`The mirror node did not list account ${id} within 60 s`);
+                            }
+                            await new Promise((resolve) => setTimeout(resolve, 1000));
+                        }
+                        return { id, key: key.toStringDer() };
+                    } finally {
+                        client.close();
+                    }
                 },
             });
             on('task', {
@@ -249,45 +229,7 @@ module.exports = defineConfig({
                     return null;
                 },
             });
-            on('task', {
-                // Uploads a fixture to the local Kubo node through its RPC API.
-                // `add` is content-addressed and idempotent: re-adding the same bytes always
-                // yields the same CID and is a no-op when the node already holds the blocks.
-                async ipfsAddFixture(fixtureName) {
-                    const fs = require('fs');
-                    const path = require('path');
-                    const file = path.join(config.fixturesFolder, fixtureName);
-                    // Cypress runs either on the host or inside the runner container, so fall
-                    // back to the docker host alias when `localhost` is not the IPFS node.
-                    const nodes = config.env.ipfsApi
-                        ? [config.env.ipfsApi]
-                        : ['http://localhost:5001', 'http://host.docker.internal:5001'];
-                    const form = new FormData();
-                    form.append('file', new Blob([fs.readFileSync(file)]), fixtureName);
-                    const errors = [];
-                    for (const node of nodes) {
-                        let response;
-                        try {
-                            // cid-version 0 keeps the default UnixFS layout that produces `Qm...` CIDs
-                            response = await fetch(`${node}/api/v0/add?cid-version=0&pin=true`, { method: 'POST', body: form });
-                        } catch (error) {
-                            errors.push(`${node}: ${error.message}`);
-                            continue;
-                        }
-                        const body = await response.text();
-                        if (!response.ok) {
-                            throw new Error(`IPFS add failed on ${node}: ${response.status} ${body}`);
-                        }
-                        // `add` answers with one JSON object per added entry, the file itself being the last one
-                        return JSON.parse(body.trim().split('\n').pop()).Hash;
-                    }
-                    throw new Error(`No reachable IPFS node. Tried:\n${errors.join('\n')}`);
-                },
-            });
             return config;
         },
-        env: {
-            downloadFolder: 'cypress/downloads/'
-        }
     }
 });

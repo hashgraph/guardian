@@ -1,11 +1,12 @@
 import { METHOD, STATUS_CODE } from '../../../support/api/api-const';
 import API from '../../../support/ApiUrls';
 import * as Authorization from '../../../support/authorization';
+import { TIMEOUTS } from '../../../support/CustomHelpers/timeouts';
 
-context('Get allowed users', { tags: ['comments', 'firstPool', 'all', 'all-no-mgs'] }, () => {
+context('Get allowed users', { tags: ['comments', 'firstPool', 'api-all', 'all', 'all-no-mgs'] }, () => {
 
-    const SRUsername = Cypress.env('SRUser');
-    const UserUsername = Cypress.env('User');
+    const SRUsername = Cypress.expose('SRUser');
+    const UserUsername = Cypress.expose('User');
     const allowedUsers = [
         {
             label: 'All',
@@ -49,7 +50,7 @@ context('Get allowed users', { tags: ['comments', 'firstPool', 'all', 'all-no-mg
                 headers: {
                     authorization,
                 },
-                timeout: 180000
+                timeout: TIMEOUTS.backend
             }).then((response) => {
                 expect(response.status).to.eq(STATUS_CODE.OK);
                 //The iRec 3 flow imports its policy from a fixture, and the import suffixes the

@@ -1,0 +1,72 @@
+<div class="ds-section-bar">
+  <span class="ds-lead">External endpoints this policy reads from. Blocks pick one of these.</span>
+  <label class="ds-bar-btn" [class.is-disabled]="readonly" title="Import data sources from a file">
+    <i class="pi pi-upload"></i> Import
+    <input type="file" accept="application/json,.json" hidden [disabled]="readonly" (change)="onImportFile($event)"/>
+  </label>
+  <button type="button" class="ds-bar-btn" [disabled]="!list.length" (click)="onExportAll()"><i class="pi pi-download"></i> Export all</button>
+</div>
+
+@if (error) {
+  <div class="ds-notice ds-notice--bad">{{ error }}</div>
+}
+@if (message) {
+  <div class="ds-notice"><i class="pi pi-check"></i><span>@for (part of messageParts; track $index) { @if (part.file) { <span class="mono">{{ part.text }}</span> } @else { {{ part.text }} } }</span></div>
+}
+
+@for (ds of list; track ds.id) {
+  <div class="ds-group">
+    <div class="ds-group-head">
+      <span class="ds-chevron" (click)="toggle(ds)"><i class="pi" [class.pi-chevron-down]="!isCollapsed(ds)" [class.pi-chevron-right]="isCollapsed(ds)"></i></span>
+      <span class="ds-name" (click)="toggle(ds)">{{ ds.name }}</span>
+      <span class="ds-tools">
+        <button type="button" class="ds-icon" [title]="readonly ? 'View' : 'Edit'" (click)="onEdit(ds)"><i class="pi" [class.pi-pencil]="!readonly" [class.pi-eye]="readonly"></i></button>
+        <button type="button" class="ds-icon" title="Export" (click)="onExport(ds)"><i class="pi pi-download"></i></button>
+        @if (!readonly) {
+          <button type="button" class="ds-icon ds-icon--danger" title="Delete" (click)="onDelete(ds)"><i class="pi pi-trash"></i></button>
+        }
+      </span>
+    </div>
+    @if (!isCollapsed(ds)) {
+      <div class="ds-row">
+        <span class="ds-key">Connection</span>
+        <span class="ds-val">
+          <span class="mono">{{ ds.connection || '–' }}</span>
+          @switch (connectionState(ds)) {
+            @case ('ready') { <span class="pill pill--ok pill--dot">Connected</span> }
+            @case ('nokey') { <span class="pill pill--wait pill--dot">Key not set</span> }
+            @case ('missing') { <span class="pill pill--bad pill--dot">Not set up on this instance</span> }
+          }
+        </span>
+      </div>
+      <div class="ds-row"><span class="ds-key">Request</span><span class="ds-val mono">{{ ds.method }} {{ ds.path }}</span></div>
+      <div class="ds-row">
+        <span class="ds-key">Fixed parameters</span>
+        <span class="ds-val">
+          @for (item of fixed(ds); track item) { <span class="chip mono">{{ item }}</span> } @empty { <span class="muted">–</span> }
+        </span>
+      </div>
+      <div class="ds-row">
+        <span class="ds-key">Filters</span>
+        <span class="ds-val">
+          @for (item of filters(ds); track item.name) {
+            <span class="chip chip--filter" [title]="item.hover">{{ item.name }}@if (item.count !== null) { · {{ item.count }} options }</span>
+          } @empty { <span class="muted">–</span> }
+        </span>
+      </div>
+      <div class="ds-row"><span class="ds-key">Fields</span><span class="ds-val">{{ fields(ds) }}</span></div>
+      <div class="ds-row">
+        <span class="ds-key">Used by</span>
+        <span class="ds-val">
+          @for (tag of used(ds); track tag) { <span class="chip mono">{{ tag }}</span> } @empty { <span class="muted">Not used yet</span> }
+        </span>
+      </div>
+    }
+  </div>
+}
+
+@if (!readonly) {
+  <div class="ds-add" (click)="onAdd()"><i class="pi pi-plus"></i> <span>Add data source</span></div>
+} @else if (!list.length) {
+  <div class="ds-empty">This policy has no data sources.</div>
+}

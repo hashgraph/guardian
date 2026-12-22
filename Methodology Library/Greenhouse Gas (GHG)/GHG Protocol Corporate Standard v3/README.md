@@ -1,6 +1,7 @@
 # 🌱 GHGP Corporate Standard Guardian Policy (Version 3.0)
 
 ## Table of Contents
+
 * [Introduction](#introduction)
 * [Need and Use for the GHGP Corporate Standard Policy](#need-and-use-for-the-ghgp-corporate-standard-policy)
 * [Demo Video](#demo-video)
@@ -8,17 +9,17 @@
 * [Policy Guide](#policy-guide)
 * [Available Roles](#available-roles)
 * [Important Documents & Schemas](#important-documents--schemas)
-    * [Main Framework Schemas](#main-framework-schemas)
-    * [Source Calculation Tools](#source-calculation-tools)
-    * [Secondary Data Tools](#secondary-data-tools)
-    * [Activity Data Tools](#activity-data-tools)
-    * [Supplemental Reporting Tools](#supplemental-reporting-tools)
+  * [Main Framework Schemas](#main-framework-schemas)
+  * [Source Calculation Tools](#source-calculation-tools)
+  * [Secondary Data Tools](#secondary-data-tools)
+  * [Activity Data Tools](#activity-data-tools)
+  * [Supplemental Reporting Tools](#supplemental-reporting-tools)
 * [Token (Carbon Emission)](#token-carbon-emission)
 * [Step by Step](#step-by-step)
-    * [Organizational Representative Flow](#organizational-representative-flow)
-    * [Summary of the Organizational Representative Flow](#summary-of-the-organizational-representative-flow)
-    * [Assurance Provider Flow](#assurance-provider-flow)
-    * [Summary of the Assurance Provider Flow](#summary-of-the-assurance-provider-flow)
+  * [Organizational Representative Flow](#organizational-representative-flow)
+  * [Summary of the Organizational Representative Flow](#summary-of-the-organizational-representative-flow)
+  * [Assurance Provider Flow](#assurance-provider-flow)
+  * [Summary of the Assurance Provider Flow](#summary-of-the-assurance-provider-flow)
 * [Cross-Schema Dependencies & Technical Input Requirements](#cross-schema-dependencies--technical-input-requirements)
 * [Futureproofing (Automated GHG Inventories)](#futureproofing-automated-ghg-inventories)
 * [TODO](#todo)
@@ -101,7 +102,6 @@ Key responsibilities include:
 
 > _Optional Status_: In alignment with the current GHGP Corporate Standard, third-party assurance is an optional component of this policy.
 
-
 ## Important Documents & Schemas
 
 The GHGP (as of this writing) is equipped with the following Main Framework and tool schemas, with the intention of growing the library of tools over time.
@@ -136,6 +136,7 @@ Within these tools, the user selects secondary data tools that reference GWPs an
 * EPA eGRID Subregion Emission Rates: Supplies US-specific grid emission rates based on subregions to account for localized electricity generation profiles.
 
 * Green-e® Residual Mix Emission Rates: Market-based electricity factors for US/Canada.
+
 > 💡 Note: These factors are proprietary and cannot be redistributed. Users must manually input these rates into the system.
 
 * IPCC Fifth Assessment Report (AR5): The primary source for Global Warming Potential (GWP) values. These values are embedded directly for consistent CO₂e calculations.
@@ -159,7 +160,6 @@ Within these tools, the user selects secondary data tools that reference GWPs an
 * Constractual instruments
 * ERP Product purchases
 
-
 ### Supplemental Reporting Tools
 
 * Product Carbon Footprint (PCF) PACT v3
@@ -176,6 +176,7 @@ Within these tools, the user selects secondary data tools that reference GWPs an
 To begin working with this policy, you must first import it into your **Administrator** account.
 
 This is a required step that enables the assignment of the two main policy roles as mentioned above:
+
 * Organizational Representative
 * Assurance Provider
 
@@ -186,6 +187,7 @@ For detailed insights on managing methodologies and leveraging the Administrator
 > 💡 Note: The screenshots provided in this documentation were captured using the Dry Run mode. While the data shown is for illustrative purposes, the workflows and interface steps remain identical to the live environment.
 
 ### Organizational Representative Flow
+
 As an Organizational Representative, you are responsible for managing the reporting lifecycle within the Guardian:
 
 * **Establish Identity**: Create your Organization Profile and assign relevant entities.
@@ -197,175 +199,178 @@ Follow the screen-by-step guide below to complete these tasks.
 
 1. Once you log in as an **Organizational Representative**, go to **Create Organization Profile**.
 
-* **Fill out the form**: Enter your details in the empty fields.
-* **Use the dropdowns**: For some sections, just click and pick the right option from the list.
-* **Watch for Red Stars** ($\color{Red}{*}$) : Any field with a red star is required. You can't skip these.
+   * **Fill out the form**: Enter your details in the empty fields.
+   * **Use the dropdowns**: For some sections, just click and pick the right option from the list.
+   * **Watch for Red Stars** ($\color{Red}{*}$) : Any field with a red star is required. You can't skip these.
 
-![5](Screenshots/5.%20OF%20step%201.png)
+   ![5](Screenshots/5.%20OF%20step%201.png)
 
-* **Follow-up Sections**: Some questions are dynamic. For example, if you select "**Yes**" for the question regarding _sources of Scope 1, 2, or 3 emissions that are excluded from your disclosure_, additional fields will appear. Be sure to fill out these new sections as they become visible.
+   * **Follow-up Sections**: Some questions are dynamic. For example, if you select "**Yes**" for the question regarding _sources of Scope 1, 2, or 3 emissions that are excluded from your disclosure_, additional fields will appear. Be sure to fill out these new sections as they become visible.
 
-![6](Screenshots/6.%20OF%20step%201.png)
+   ![6](Screenshots/6.%20OF%20step%201.png)
 
-* **Adding Multiple Entries**: In sections that allow more than one answer (like **Unique Identifiers**), you can add different types by clicking the button below the section. For example, click <kbd> <br> + Add Unique identifier(s) <br> </kbd> to create a new rows for each identifier you need to list.
+   * **Adding Multiple Entries**: In sections that allow more than one answer (like **Unique Identifiers**), you can add different types by clicking the button below the section. For example, click <kbd> <br> + Add Unique identifier(s) <br> </kbd> to create a new rows for each identifier you need to list.
 
-![7](Screenshots/7.%20OF%20step%201.png)
+   ![7](Screenshots/7.%20OF%20step%201.png)
 
 2. Walkthrough of the Organization Profile
 
-Once your **Organization Profile** is saved and validated, you will land on the main Profile window. While you will see several Action Buttons, you must follow a specific order to ensure your data flows correctly.
+   Once your **Organization Profile** is saved and validated, you will land on the main Profile window. While you will see several Action Buttons, you must follow a specific order to ensure your data flows correctly.
 
-**Important**: Create Entities First
+   **Important**: Create Entities First
 
->Before you can generate a Primary GHGP Report, you must first set up your Entities, Facility and/or assets and Source Calculation Tools.
->> 👀  Why? The final GHGP Report automatically pulls data from different Tools.
+   >Before you can generate a Primary GHGP Report, you must first set up your Entities, Facility and/or assets and Source Calculation Tools.
+   >> 👀  Why? The final GHGP Report automatically pulls data from different Tools.
 
-**Available Action Buttons**\
-Once you are ready, use these buttons to manage your workflow:
+   **Available Action Buttons**\
+   Once you are ready, use these buttons to manage your workflow:
 
-<kbd> <br> Create Entity <br> </kbd> (Start Here)
+   <kbd> <br> Create Entity <br> </kbd> (Start Here)
 
-<kbd> <br> Add PCF <br> </kbd> (Product Carbon Footprint)
+   <kbd> <br> Add PCF <br> </kbd> (Product Carbon Footprint)
 
-<kbd> <br> Create Primary GHGP Report <br> </kbd>
+   <kbd> <br> Create Primary GHGP Report <br> </kbd>
 
-<kbd> <br> Create Target <br> </kbd>
+   <kbd> <br> Create Target <br> </kbd>
 
-<kbd> <br> View Document <br> </kbd>
+   <kbd> <br> View Document <br> </kbd>
 
->For every document generated within the policy, you can find the <kbd> <br> View Document <br> </kbd> button. This allows you to inspect both the manually provided data and the automatic calculations performed by the system.
+   >For every document generated within the policy, you can find the <kbd> <br> View Document <br> </kbd> button. This allows you to inspect both the manually provided data and the automatic calculations performed by the system.
 
-💁‍♀️ **Pro-Tip**: If you don't see all the buttons listed above, please **scroll to the right** using the scrollbar at the bottom of the table to reveal all available actions.
+   💁‍♀️ **Pro-Tip**: If you don't see all the buttons listed above, please **scroll to the right** using the scrollbar at the bottom of the table to reveal all available actions.
 
-![8](Screenshots/8.%20OF%20step%201.png)
+   ![8](Screenshots/8.%20OF%20step%201.png)
 
-![9](Screenshots/9.%20OF%20step%201.png)
+   ![9](Screenshots/9.%20OF%20step%201.png)
 
 3. Create an Entity
 
-Now, you will create an **Entity Profile** for each part of your organization that needs to be included in your report (such as subsidiaries, business units, or branches, etc.).
+   Now, you will create an **Entity Profile** for each part of your organization that needs to be included in your report (such as subsidiaries, business units, or branches, etc.).
 
-🟩 _You can create as many entities as needed to accurately represent your organization's footprint._
+   🟩 _You can create as many entities as needed to accurately represent your organization's footprint._
 
-* **Best Practice**: aligning your GHG inventory structure with your company's financial reporting structure. This makes it much easier to track and audit your data later.
-* **Filling the Form**: Enter all required details for the specific entity you are setting up.
-* **Finalize**: Once you have provided all the information, click the <kbd> <br> Validate & Create <br> </kbd> button to save the profile.
+   * **Best Practice**: aligning your GHG inventory structure with your company's financial reporting structure. This makes it much easier to track and audit your data later.
+   * **Filling the Form**: Enter all required details for the specific entity you are setting up.
+   * **Finalize**: Once you have provided all the information, click the <kbd> <br> Validate & Create <br> </kbd> button to save the profile.
 
-![10](Screenshots/10.%20OF%20step%203.png)
+   ![10](Screenshots/10.%20OF%20step%203.png)
 
 4. Assigning Facilities and Assets
 
-Once your entities are created, you need to link them to their physical locations or equipment.
+   Once your entities are created, you need to link them to their physical locations or equipment.
 
-* **Navigate**: Go to the **Organization Entity** section.
-* **Assigning Details**: Start assigning **Facilities or Assets** to the correct entity using <kbd> <br> Create Facility or Asset <br> </kbd>  button.
+   * **Navigate**: Go to the **Organization Entity** section.
+   * **Assigning Details**: Start assigning **Facilities or Assets** to the correct entity using <kbd> <br> Create Facility or Asset <br> </kbd>  button.
 
-![11](Screenshots/11.%20OF%20step%204.png)
+   ![11](Screenshots/11.%20OF%20step%204.png)
 
-![12](Screenshots/12.%20OF%20step%204.png)
+   ![12](Screenshots/12.%20OF%20step%204.png)
 
 5. Setting Targets
 
-This section is used to input established Greenhouse Gas (GHG) reduction goals into the system.
-It is generally best practice to set targets in alignment with the _Science Based Targets initiative (SBTi)_.
+   This section is used to input established Greenhouse Gas (GHG) reduction goals into the system.
+   It is generally best practice to set targets in alignment with the _Science Based Targets initiative (SBTi)_.
 
+   * **Action**: Click the <kbd> <br> Create Target <br> </kbd>  button located on the **Organization Profile** screen.
+   * **Target Coverage**: While targets are managed from the organization profile, you can define the specific coverage by selecting:
+     * Entities: Manually type the specific entity or multiple entities included in the target.
+     * Scope: Specify which emission scopes apply.
+     * Greenhouse Gases: Select the specific gases covered by the goal.
+   ![13](Screenshots/13.%20OF%20step%205.png)
+   ![14](Screenshots/14.%20OF%20step%205.png)
+   ![15](Screenshots/15.%20OF%20step%205.png)
 
-- **Action**: Click the <kbd> <br> Create Target <br> </kbd>  button located on the **Organization Profile** screen.
-- **Target Coverage**: While targets are managed from the organization profile, you can define the specific coverage by selecting:
-  - Entities: Manually type the specific entity or multiple entities included in the target.
-  - Scope: Specify which emission scopes apply.
-  - Greenhouse Gases: Select the specific gases covered by the goal.
-![13](Screenshots/13.%20OF%20step%205.png)
-![14](Screenshots/14.%20OF%20step%205.png)
-![15](Screenshots/15.%20OF%20step%205.png)
+6. Defining GHG Sources
 
-6.  Defining GHG Sources
+   For every **Facility** and **Asset** created, you must identify and add its specific GHG sources.
 
-For every **Facility** and **Asset** created, you must identify and add its specific GHG sources.
-* **Action**: Select the Facility or Asset and input all required data for each applicable GHG source using <kbd> <br> Add GHG Source <br> </kbd>  button.
+   * **Action**: Select the Facility or Asset and input all required data for each applicable GHG source using <kbd> <br> Add GHG Source <br> </kbd>  button.
 
-![16](Screenshots/16.%20OF%20step%206.png)
-![17](Screenshots/17.%20OF%20step%206.png)
+   ![16](Screenshots/16.%20OF%20step%206.png)
+   ![17](Screenshots/17.%20OF%20step%206.png)
 
-GHG Sources can also be **attributed to products and services** when applicable to support PCF calculations and scope 3 accounting.
+   GHG Sources can also be **attributed to products and services** when applicable to support PCF calculations and scope 3 accounting.
 
-![18](Screenshots/18.%20OF%20step%206.png)
+   ![18](Screenshots/18.%20OF%20step%206.png)
 
-> ⚠️ Note: Ensure that all relevant Secondary Data Tools (such as the EPA Emission Factors Hub or IPCC GWP values) are selected and added to the source profile.
->> These tools provide the necessary calculation methodologies and emission factors for the source.
+   > ⚠️ Note: Ensure that all relevant Secondary Data Tools (such as the EPA Emission Factors Hub or IPCC GWP values) are selected and added to the source profile.
+   >> These tools provide the necessary calculation methodologies and emission factors for the source.
 
-![19](Screenshots/19.%20OF%20step%206.png)
-![20](Screenshots/20.%20OF%20step%206.png)
-![21](Screenshots/21.%20OF%20step%206.png)
-![22](Screenshots/22.%20OF%20step%206.png)
-![23](Screenshots/23.%20OF%20step%206.png)
-![24](Screenshots/24.%20OF%20step%206.png)
+   ![19](Screenshots/19.%20OF%20step%206.png)
+   ![20](Screenshots/20.%20OF%20step%206.png)
+   ![21](Screenshots/21.%20OF%20step%206.png)
+   ![22](Screenshots/22.%20OF%20step%206.png)
+   ![23](Screenshots/23.%20OF%20step%206.png)
+   ![24](Screenshots/24.%20OF%20step%206.png)
 
 7. Inputting Activity Data
 
-For each **GHG Source** identified in the previous step, you must provide the specific **activity data** (e.g., electricity consumption in kWh for a facility).
+   For each **GHG Source** identified in the previous step, you must provide the specific **activity data** (e.g., electricity consumption in kWh for a facility).
 
-**Data Submission Methods**:\
-Activity data (MRV data) can be added in two ways:\
-	- _Manual Entry_: Information is input directly into the system by the organization.\
-	- _Automated Sourcing_: Data is pulled automatically via APIs or from verified monitoring devices (such as IoT-enabled meters) assigned to the source.
+   **Data Submission Methods**:\
+   Activity data (MRV data) can be added in two ways:\
+    * _Manual Entry_: Information is input directly into the system by the organization.\
+    * _Automated Sourcing_: Data is pulled automatically via APIs or from verified monitoring devices (such as IoT-enabled meters) assigned to the source.
 
-![25](Screenshots/25.%20OF%20step%207.png)
-![26](Screenshots/26.%20OF%20step%207.png)
-![27](Screenshots/27.%20OF%20step%207.png)
-![28](Screenshots/28.%20OF%20step%207.png)
+   ![25](Screenshots/25.%20OF%20step%207.png)
+   ![26](Screenshots/26.%20OF%20step%207.png)
+   ![27](Screenshots/27.%20OF%20step%207.png)
+   ![28](Screenshots/28.%20OF%20step%207.png)
 
-**Market-Based Instruments**: During this process, you may allocate contractual instruments such as **Renewable Energy Certificates (RECs)** to the applicable GHG sources.
+   **Market-Based Instruments**: During this process, you may allocate contractual instruments such as **Renewable Energy Certificates (RECs)** to the applicable GHG sources.
 
-![29](Screenshots/29.%20OF%20step%207.png)
-![30](Screenshots/30.%20OF%20step%207.png)
-![31](Screenshots/31.%20OF%20step%207.png)
+   ![29](Screenshots/29.%20OF%20step%207.png)
+   ![30](Screenshots/30.%20OF%20step%207.png)
+   ![31](Screenshots/31.%20OF%20step%207.png)
 
 8. Generating the Primary GHGP Report
 
-Once all monitoring and activity data for the reporting period has been entered, you can generate a **Primary GHGP Report**.
-- **Action**: Navigate back to the **Organization Profile** section.
-- **Generate Report**: Click the <kbd> <br> Create Primary GHGP Report <br> </kbd> button.
-- **Automatic Population**: The system will automatically pull your previously entered data to populate the key reporting metrics.
-- **Viewing Reports**: Once generated, the finalized documents can be accessed and viewed under the **Primary Reports** section.
+   Once all monitoring and activity data for the reporting period has been entered, you can generate a **Primary GHGP Report**.
 
-![32](Screenshots/32.%20OF%20step%208.png)
-![33](Screenshots/33.%20OF%20step%208.png)
-![34](Screenshots/34.%20OF%20step%208.png)
+   * **Action**: Navigate back to the **Organization Profile** section.
+   * **Generate Report**: Click the <kbd> <br> Create Primary GHGP Report <br> </kbd> button.
+   * **Automatic Population**: The system will automatically pull your previously entered data to populate the key reporting metrics.
+   * **Viewing Reports**: Once generated, the finalized documents can be accessed and viewed under the **Primary Reports** section.
+
+   ![32](Screenshots/32.%20OF%20step%208.png)
+   ![33](Screenshots/33.%20OF%20step%208.png)
+   ![34](Screenshots/34.%20OF%20step%208.png)
 
 9. Assigning an Assurance Provider
 
-After the Primary GHGP Report has been validated and created, you can initiate the third-party verification process.
-- **Assigning a Provider**: You may select and assign an **Assurance Provider** to review your report.
-- **Verification Workflow**: This action triggers the verification process, which is handled through a separate flow for the Assurance Provider (described in the next section).
+   After the Primary GHGP Report has been validated and created, you can initiate the third-party verification process.
 
-> 💡 Note: This step is currently optional.
+   * **Assigning a Provider**: You may select and assign an **Assurance Provider** to review your report.
+   * **Verification Workflow**: This action triggers the verification process, which is handled through a separate flow for the Assurance Provider (described in the next section).
 
-![35](Screenshots/35.%20OF%20step%209.png)
-![36](Screenshots/36.%20OF%20step%209.png)
+   > 💡 Note: This step is currently optional.
+
+   ![35](Screenshots/35.%20OF%20step%209.png)
+   ![36](Screenshots/36.%20OF%20step%209.png)
 
 10. Assurance Review and Outcomes
 
-Once the assurance has been requested, the **Assurance Provider** will review the Primary GHGP Report.
-The report will result in one of three statuses:
-* **Accepted**: The report is verified and finalized.
-* **Rejected**: The report is not approved.
-* **Resubmission Requested**: The provider requires corrections or additional information. You will need to update the data and submit the report again for review.
+    Once the assurance has been requested, the **Assurance Provider** will review the Primary GHGP Report.
+    The report will result in one of three statuses:
 
-![37](Screenshots/37.%20OF%20step%2010.png)
-![38](Screenshots/38%20OF%20step%2010.png)
-![39](Screenshots/39%20OF%20step%2010.png)
+    * **Accepted**: The report is verified and finalized.
+    * **Rejected**: The report is not approved.
+    * **Resubmission Requested**: The provider requires corrections or additional information. You will need to update the data and submit the report again for review.
+
+    ![37](Screenshots/37.%20OF%20step%2010.png)
+    ![38](Screenshots/38%20OF%20step%2010.png)
+    ![39](Screenshots/39%20OF%20step%2010.png)
 
 11. Finalizing Emissions and CETs Generation
 
-Once the organizational emissions have been calculated and the data is finalized, the Organization Representative is responsible for the CET issuance process.
+    Once the organizational emissions have been calculated and the data is finalized, the Organization Representative is responsible for the CET issuance process.
 
-* **Action**: The Organization Representative reviews the calculated data in GHG Primary reprt to continue with the issuance of Carbon Emissions Tokens (CETs).
-* **Result**: Upon approval by the representative, the system formally issues the CETs, documenting the verified emissions within the registry.
+    * **Action**: The Organization Representative reviews the calculated data in GHG Primary reprt to continue with the issuance of Carbon Emissions Tokens (CETs).
+    * **Result**: Upon approval by the representative, the system formally issues the CETs, documenting the verified emissions within the registry.
 
-![40](Screenshots/40%20OF%20step%2011.png)
-![41](Screenshots/41%20OF%20step%2011.png)
-![42](Screenshots/42%20OF%20step%2011%20new.png)
+    ![40](Screenshots/40%20OF%20step%2011.png)
+    ![41](Screenshots/41%20OF%20step%2011.png)
+    ![42](Screenshots/42%20OF%20step%2011%20new.png)
 
 12. If applicable, the organization can create and publish digital PCFs.\
 The PCF is based on all emissions attributed to a specific product/service IDs and made relative to the declared unit.
@@ -373,7 +378,6 @@ The PCF is based on all emissions attributed to a specific product/service IDs a
 ![43](Screenshots/43%20OF%20step%2012.png)
 ![44](Screenshots/44%20OF%20step%2012.png)
 ![45](Screenshots/45%20OF%20step%2012.png)
-
 
 ### Summary of the Organizational Representative Flow
 
@@ -392,45 +396,45 @@ The PCF is based on all emissions attributed to a specific product/service IDs a
 
 1. Assurance Provider Account Registration
 
-When you log into the system for the first time after being assigned, you must establish your professional profile.
+   When you log into the system for the first time after being assigned, you must establish your professional profile.
 
-* **Mandatory Fields**: Complete all fields marked with a red star ($\color{Red}{*}$).
-* **Account Activation**: Once the form is validated, your account is activated. This allows you to view and manage incoming assurance requests.
+   * **Mandatory Fields**: Complete all fields marked with a red star ($\color{Red}{*}$).
+   * **Account Activation**: Once the form is validated, your account is activated. This allows you to view and manage incoming assurance requests.
 
-![46](Screenshots/46%20AP%20step%201.png)
-![47](Screenshots/47%20AP%20step%201.png)
-![48](Screenshots/48%20AP%20step%201.png)
+   ![46](Screenshots/46%20AP%20step%201.png)
+   ![47](Screenshots/47%20AP%20step%201.png)
+   ![48](Screenshots/48%20AP%20step%201.png)
 
 2. Accessing Assigned Reports
 
-When an organization assigns a **Primary Report** to you, it will within the **Organization Reports** section.
+   When an organization assigns a **Primary Report** to you, it will within the **Organization Reports** section.
 
-* **Navigation**: Go to the **Organization Reports** tab to see a list of reports awaiting your review.
-* **Visibility**: You will only see reports where you have been specifically designated as the Assurance Provider.
+   * **Navigation**: Go to the **Organization Reports** tab to see a list of reports awaiting your review.
+   * **Visibility**: You will only see reports where you have been specifically designated as the Assurance Provider.
 
-![49](Screenshots/49%20AP%20step%202.png)
+   ![49](Screenshots/49%20AP%20step%202.png)
 
 3. Review Operations
 
-Within the **Organization Reports** section, you have three primary actions available to process the assigned report. Use these buttons to manage the workflow:
+   Within the **Organization Reports** section, you have three primary actions available to process the assigned report. Use these buttons to manage the workflow:
 
-| Action | Result |
-| :--- | :--- |
-| <kbd> <br> Approve <br> </kbd> | Finalizes the report as verified, compliant, and accurate. |
-| <kbd> <br> Reject <br> </kbd> | Formally declines the report due to significant inaccuracies. |
-| <kbd> <br> Request Resubmission <br> </kbd> | Sends the report back to the Org Representative for specific corrections. |
+   | Action | Result |
+   | :--- | :--- |
+   | <kbd> <br> Approve <br> </kbd> | Finalizes the report as verified, compliant, and accurate. |
+   | <kbd> <br> Reject <br> </kbd> | Formally declines the report due to significant inaccuracies. |
+   | <kbd> <br> Request Resubmission <br> </kbd> | Sends the report back to the Org Representative for specific corrections. |
 
-![50](Screenshots/50%20AP%20step%203.png)
+   ![50](Screenshots/50%20AP%20step%203.png)
 
 4. Statement Reports
 
-After completing your review, approving the GHG report, you must document the formal conclusion of the audit.
+   After completing your review, approving the GHG report, you must document the formal conclusion of the audit.
 
-* **Action**: Use the <kbd> <br> Create Statement Report <br> </kbd> button.
-* **Purpose**: This serves as the official certification of the verification process, detailing the scope and findings of your audit.
+   * **Action**: Use the <kbd> <br> Create Statement Report <br> </kbd> button.
+   * **Purpose**: This serves as the official certification of the verification process, detailing the scope and findings of your audit.
 
-![51](Screenshots/51%20AP%20step%204.png)
-![52](Screenshots/52%20AP%20step%204.png)
+   ![51](Screenshots/51%20AP%20step%204.png)
+   ![52](Screenshots/52%20AP%20step%204.png)
 
 5. Viewing Statements
 
@@ -441,9 +445,7 @@ Transparency is key. All historical audit data is preserved for future reference
 
 > 💡 **Note**: Once a report is "Accepted" and a Statement is issued, the data is locked to maintain the integrity of the verified carbon footprint.
 
-
 ![53](Screenshots/53%20AP%20step%205.png)
-
 
 ### Summary of the Assurance Provider Flow
 
@@ -458,43 +460,48 @@ Transparency is key. All historical audit data is preserved for future reference
 The schemas within this policy are architected as an interconnected network. Specific fields serve as **Calculative Anchors**; the data entered here triggers automated calculations and filters the final output in the Primary GHG Report.
 
 ### 1. Organization Profile Schema
+
 * **Consolidation Approach**
-    * **Logic:** If `Equity Share` is selected, the system will look for the `Equity Share % (Decimal)` field in the Entity Profile.
-    * **Calculation:** All associated activity data will be multiplied by the decimal value provided (e.g., `0.50` for 50%).
+  * **Logic:** If `Equity Share` is selected, the system will look for the `Equity Share % (Decimal)` field in the Entity Profile.
+  * **Calculation:** All associated activity data will be multiplied by the decimal value provided (e.g., `0.50` for 50%).
 * **Scope 2 Performance Calculation Approach**
-    * **Logic:** If `Market-based` is selected, the Primary Report will prioritize market-based totals, and emissions allocated to products will follow market-based logic.
+  * **Logic:** If `Market-based` is selected, the Primary Report will prioritize market-based totals, and emissions allocated to products will follow market-based logic.
 * **Base Year(s) Section**
-    * **Logic:** If a GHG report has not yet been generated for a specific year, the system pulls base year values directly from this profile for comparative analysis.
+  * **Logic:** If a GHG report has not yet been generated for a specific year, the system pulls base year values directly from this profile for comparative analysis.
 
 ### 2. Entity & Facility Schemas
+
 * **Entity Name & Type**
-    * **Requirement:** Required for the `Break down emissions by business entity` toggle in the GHG Report.
+  * **Requirement:** Required for the `Break down emissions by business entity` toggle in the GHG Report.
 * **Equity Share % (Decimal)**
-    * **Technical Requirement:** Must be entered as a decimal (e.g., `1` for 100%). This acts as a multiplier if the Organization Profile is set to Equity Share.
+  * **Technical Requirement:** Must be entered as a decimal (e.g., `1` for 100%). This acts as a multiplier if the Organization Profile is set to Equity Share.
 * **Facility/Asset Name & Category**
-    * **Requirement:** Required for the `Break down emissions by facility or asset` reporting feature.
+  * **Requirement:** Required for the `Break down emissions by facility or asset` reporting feature.
 * **Countries or Areas**
-    * **Requirement:** Populates the `Break down emissions by country or area` section of the final report.
+  * **Requirement:** Populates the `Break down emissions by country or area` section of the final report.
 
 ### 3. GHG Source & Calculation Tools
+
 These fields determine whether data is included in the inventory and which emission factors are applied.
 
 #### Common Logic (Scope 1, 2, & 3)
+
 * **Included in Inventory:** If set to `No`, all assigned activity data for this source is excluded from final totals.
 * **Hierarchical Double Counting Avoidance:** If `Activity data overlapped with parent` is selected, the system omits these values to prevent inflationary errors.
 
 #### Scope 2: Purchased Electricity Specifics
+
 * **EPA eGRID Tool:** You must select a subregion in the `Select Subregion Name` field. Without this, the system cannot fetch the correct emission factor.
 * **Supplier/Product Specific Electricity Data:** If `Yes`, the system requires a selection in the `Secondary Data Tool for Emission Factor` field.
 * **Green-e® Residual Mix:** If selected, you must ensure the `Subregion Name` is selected and the CO2 factor is **manually entered** (proprietary data).
 * **Defra (UK):** Ensure the tool is explicitly added to enable UK-specific grid calculations.
 
 #### Scope 3: Purchased Goods and Services
-* **Referenced Digital PCF:** If selected, you must:
-    1.  Add the `Secondary Data: PACT v3 PCF Database` tool to the source.
-    2.  Input the correct **PCF ID** for the selected products.
-* **User-specified PCF:** If selected, the `User-specified PCF` tool must be added with all custom data fields completed.
 
+* **Referenced Digital PCF:** If selected, you must:
+    1. Add the `Secondary Data: PACT v3 PCF Database` tool to the source.
+    2. Input the correct **PCF ID** for the selected products.
+* **User-specified PCF:** If selected, the `User-specified PCF` tool must be added with all custom data fields completed.
 
 ## Futureproofing (Automated GHG Inventories)
 
@@ -507,104 +514,114 @@ The GHGP policy is designed to be as dynamic as possible to accommodate the dive
 The following tools are planned for future development:
 
 * _**Source calculation tools**_
-- [ ] Korean National Guideline tools for
-  - [ ] Fixed fuel combustion
-  - [ ] Mobile combustion
-  - [ ] Scope 2 (Electricity, heat, and steam)
-  - [ ] Waste disposal
-  - [ ] Biological treatment
-  - [ ] Cement production
+* [ ] Korean National Guideline tools for
+  * [ ] Fixed fuel combustion
+  * [ ] Mobile combustion
+  * [ ] Scope 2 (Electricity, heat, and steam)
+  * [ ] Waste disposal
+  * [ ] Biological treatment
+  * [ ] Cement production
 
-- [ ] EU ETS Stationary Combustion
-- [ ] K-ETS Stationary Combustion
-- [ ] EPA CFR 40 p75 (CEMS)
-- [ ] Scope 3 Business Travel
+* [ ] EU ETS Stationary Combustion
+* [ ] K-ETS Stationary Combustion
+* [ ] EPA CFR 40 p75 (CEMS)
+* [ ] Scope 3 Business Travel
 
 * _**Secondary data tools**_
-- [ ] Utility-specific Emission Factors
-- [ ] Open Footprint (OFP) PCF Database
-- [ ] National Grid Emission Factors
-- [ ] Watershed’s Comprehensive Environmental Data Archive (CEDA)
-- [ ] CCRI MiCA Indicators
-- [ ] National Calorific Values (NCVs)
-- [ ] Extend the secondary data tools to include emission factors from different sources, ensuring coverage for all available reporting years.
-
+* [ ] Utility-specific Emission Factors
+* [ ] Open Footprint (OFP) PCF Database
+* [ ] National Grid Emission Factors
+* [ ] Watershed’s Comprehensive Environmental Data Archive (CEDA)
+* [ ] CCRI MiCA Indicators
+* [ ] National Calorific Values (NCVs)
+* [ ] Extend the secondary data tools to include emission factors from different sources, ensuring coverage for all available reporting years.
 
 * _**Supplemental Reporting Tools**_
-- [ ] CDP
-- [ ] SBTi
-- [ ] CSRD ESRS E1
-- [ ] EU ETS Annual Emissions Reports
-- [ ] K-ETS GHG Emissions Inventory
-- [ ] CarbonNeutral Protocol
-- [ ] PAS 2060
-- [ ] SEC Climate-Related Disclosure Rules
+* [ ] CDP
+* [ ] SBTi
+* [ ] CSRD ESRS E1
+* [ ] EU ETS Annual Emissions Reports
+* [ ] K-ETS GHG Emissions Inventory
+* [ ] CarbonNeutral Protocol
+* [ ] PAS 2060
+* [ ] SEC Climate-Related Disclosure Rules
 
 Where specific use cases may call for calculation approaches, reporting requirements, data sources, etc. that may not be captured by existing tools, guardian community members are encouraged to develop and publish additional tools that support their use case.
 
 ## Technical Development Guide
 
-Developing tools within this policy is a multi-stage process involving conceptual design, schema architecture, and integration into the Hedera Guardian ecosystem. 
+Developing tools within this policy is a multi-stage process involving conceptual design, schema architecture, and integration into the Hedera Guardian ecosystem.
 
 This guide uses **Scope 1: Stationary Combustion** as the primary example to demonstrate how to build a source calculation tool that integrates secondary data and activity data collection.
 
 ### 1. Conceptual Design & Discovery Questions
+
 Before building the schema, define the parameters that drive the tool's logic. For a Scope 1 tool, the following fields are required:
 
 * **Source Identity:** `Source Name` (String) and `Source ID` (String).
 * **Classification:** `Scope` (Hardcoded: Scope 1) and `Source Category` (Hardcoded: Stationary Combustion).
 * **Methodology Selection:** `Emissions Calculation Methodology` (Enum: "Spend-based" or "Fuel-based").
 * **Inventory Logic:** * `Included in Inventory` (Enum: Yes/No).
-    * **Hierarchical Double Counting Avoidance:** (Enum: "Independent Activity Data" or "Activity Data Overlapped with Parent").
-    * > **Note:** If "Overlapped with Parent" is selected, the tool must include `Parent Name` and `Parent ID` fields. The system uses a technical rule to exclude these values from the final GHG aggregation to prevent data inflation.
+  * **Hierarchical Double Counting Avoidance:** (Enum: "Independent Activity Data" or "Activity Data Overlapped with Parent").
+  * > **Note:** If "Overlapped with Parent" is selected, the tool must include `Parent Name` and `Parent ID` fields. The system uses a technical rule to exclude these values from the final GHG aggregation to prevent data inflation.
 * **Included in Aggregation:** A hidden formula field (Output: Yes/No) that triggers based on the inclusion and double-counting logic above.
 
 ### 2. Building the Secondary Data Tool (Emission Factors)
+
 The source structure must link to a **Secondary Data Tool** for emission factors (e.g., EPA GHG Emission Factors Hub).
 
 **Key Requirements for EPA Scope 1 Tool:**
+
 * **Fuel Type:** (Enum) User selects the specific fuel (e.g., Natural Gas, Diesel).
 * **Factor Mapping:** Formulas must fetch the following based on the Fuel Type:
-    * $CO_2, CH_4,$ and $N_2O$ Factors.
-    * **Specific Unit of Measure (UoM):** Hardcoded based on the dataset.
+  * $CO_2, CH_4,$ and $N_2O$ Factors.
+  * **Specific Unit of Measure (UoM):** Hardcoded based on the dataset.
 * **Global Warming Potentials (GWP):** A secondary tool for GWPs must be added to enable the conversion of $CH_4$ and $N_2O$ into $CO_2e$.
 
 ### 3. Activity Data Collection Tools
+
 Activity tools allow users to input actual consumption. For Stationary Combustion, we utilize three specialized tools:
-1.  **Fuel Utility Invoice (Basic)**
-2.  **Fuel Meter Data (Basic)**
-3.  **Fuel Spend (Basic)**
+
+1. **Fuel Utility Invoice (Basic)**
+2. **Fuel Meter Data (Basic)**
+3. **Fuel Spend (Basic)**
 
 **Common Connection Fields:**
 All activity tools must include hardcoded fields for `Scope` (Scope 1) and `Source Category` (Stationary Combustion) to maintain the relational link.
 
 **Specific Input Requirements (Example: Utility Invoice):**
+
 * **Administrative:** Invoice/Account/Meter numbers, Utility provider, and Billing period (Start/End dates).
 * **Calculation Keys:** `Fuel Quantity` (Required Numeric) and `Fuel Units of Measure` (Required Enum).
 
 ### 4. Automated Calculation & Product Attribution
+
 The final stage converts raw activity data into reportable metric tons.
 
 #### Conversion Logic
+
 The system employs an **EF Unit Conversion Module**. This module uses a multiplier to align the Activity Data Units with the Emission Factor Units.
+
 * **Output Fields:** Individual emissions for $CO_2, CH_4,$ and $N_2O$ (Metric Tons).
 * **Calculated $CO_2e$:** For $CH_4$ and $N_2O$ using GWP values.
 * **Total GHG Emissions:** Metric Tons of $CO_2e$.
 
 #### Product Attribution (The "Anchor" for PCFs)
+
 To support Product Carbon Footprints (PCFs), the tool includes an attribution section:
+
 * **Product Name & ID:** The `Product ID` acts as the primary anchor for later PCF generation.
 * **Allocation Percentage:** (Decimal) Defines how much of the source's total emissions are assigned to a specific product.
 * **Calculated Output:** The system automatically calculates attributed emissions for each gas type based on the allocation percentage.
 
 ### 5. Critical Requirements for Reporting
+
 For the tool to function within a report, the following are strictly required:
 
 * **Dates:** Every activity entry **must** have an end date or date range to be captured by the reporting engine.
 * **Required Values:** Any field involved in a multiplication formula (Quantity, Factors, Allocation) must be marked as **"Required"** in the schema to prevent errors in the final report.
 
-
-[^1]: https://ghgprotocol.org/about-us#:~:text=GHG%20Protocol%20supplies%20the%20world's,reporting%20program%20in%20the%20world.&text=In%202023%2C%2097%25%20of%20disclosing,to%20CDP%20using%20GHG%20Protocol.
-[^2]: https://sciencebasedtargets.org/news/sbti-celebrates-10000-company-validations#:~:text=The%20number%20of%20companies%20with,has%20accelerated%20in%20recent%20years.
-[^3]: https://getgoodlab.com/resources/supply-chain-emissions/#:~:text=Fostering%20Sustainable%20Supply%20Chain%20Emissions,proactive%20around%20supply%20chain%20emissions.
-[^4]: https://www.hbs.edu/bigs/harvard-study-74-percent-sp-500-companies-revise-emissions-data?utm_source=chatgpt.com
+[^1]: <https://ghgprotocol.org/about-us#:~:text=GHG%20Protocol%20supplies%20the%20world's,reporting%20program%20in%20the%20world.&text=In%202023%2C%2097%25%20of%20disclosing,to%20CDP%20using%20GHG%20Protocol>.
+[^2]: <https://sciencebasedtargets.org/news/sbti-celebrates-10000-company-validations#:~:text=The%20number%20of%20companies%20with,has%20accelerated%20in%20recent%20years>.
+[^3]: <https://getgoodlab.com/resources/supply-chain-emissions/#:~:text=Fostering%20Sustainable%20Supply%20Chain%20Emissions,proactive%20around%20supply%20chain%20emissions>.
+[^4]: <https://www.hbs.edu/bigs/harvard-study-74-percent-sp-500-companies-revise-emissions-data?utm_source=chatgpt.com>

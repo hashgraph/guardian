@@ -11,7 +11,7 @@
   },
   {
     "role_name": "guardian_service",
-    "policies": ["wallet","operator","wallet_emptyenv","operator_emptyenv"],
+    "policies": ["wallet","operator","wallet_emptyenv","operator_emptyenv","apikey_connections","apikey_connections_emptyenv"],
     "env_path": [
       "guardian-service"
     ],
@@ -31,7 +31,7 @@
   },
   {
     "role_name": "worker_service",
-    "policies": ["apikey_ipfs","apikey_ipfs_emptyenv"],
+    "policies": ["apikey_ipfs","apikey_ipfs_emptyenv","apikey_connections_readonly","apikey_connections_readonly_emptyenv"],
     "env_path": [
       "worker-service"
     ],

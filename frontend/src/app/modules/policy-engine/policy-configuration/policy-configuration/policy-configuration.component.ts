@@ -1,8 +1,9 @@
+import { libraryBlocks } from '../../services/policy-only-blocks';
 import { CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectorRef, Component, HostListener, Inject, OnInit, ViewChild } from '@angular/core';
 import { CodemirrorComponent } from '@ctrl/ngx-codemirror';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ContractType, IContract, LocationType, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, TagType, Token, UserPermissions } from '@guardian/interfaces';
+import { ContractType, IContract, LocationType, getPolicyDocumentationIssues, isPolicyDocumentationEditable, PolicyAvailability, PolicyCategoryType, PolicyStatus, Schema, SchemaHelper, SchemaReferenceFinding, TagType, Token, UserPermissions } from '@guardian/interfaces';
 import * as yaml from 'js-yaml';
 import { DialogService } from 'primeng/dynamicdialog';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
@@ -55,6 +56,7 @@ import { PolicyApiConfigDialogComponent } from '../../dialogs/policy-api-config-
     selector: 'app-policy-configuration',
     templateUrl: './policy-configuration.component.html',
     styleUrls: [
+        '../../styles/top-toolbar.scss',
         './policy-configuration.component.scss',
         '../../styles/properties.scss'
     ],
@@ -98,6 +100,7 @@ export class PolicyConfigurationComponent implements OnInit {
     public warningsMap: Record<string, true> = {};
     public infosMap: Record<string, true> = {};
     public warningsListMap: Record<string, string[]> = {};
+    public referenceWarnings = new Set<string>();
     public infosListMap: Record<string, string[]> = {};
     public validationLevel: 'error' | 'warning' | 'info' | 'success' | 'ok' = 'ok';
 
@@ -165,6 +168,8 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private _destroy$ = new Subject<void>();
+    private validationRun = 0;
+    private lastValidationRun = 0;
     private indexedDb: IndexedDbRegistryService;
 
     public openToolBlock: PolicyFolder | undefined;
@@ -416,6 +421,7 @@ export class PolicyConfigurationComponent implements OnInit {
     }
 
     private loadData(): void {
+        this.validationRun++;
         this.errors = [];
         this.errorsCount = -1;
         this.errorsMap = {};
@@ -893,6 +899,7 @@ export class PolicyConfigurationComponent implements OnInit {
         if (root.view === 'blocks') {
             const policy = this.jsonToObject(root.value);
             this.rootTemplate.rebuild(policy);
+            this.validationRun++;
             this.errors = [];
             this.errorsCount = -1;
             this.errorsMap = {};
@@ -997,7 +1004,7 @@ export class PolicyConfigurationComponent implements OnInit {
 
     private updateComponents() {
         const all = this.registeredService.getAll();
-        this._allBlocks = all.filter((block: any) => !block?.deprecated);
+        this._allBlocks = libraryBlocks(all, this.rootType).filter((block: any) => !block?.deprecated);
         this.componentsList.favorites = [];
         this.componentsList.uiComponents = [];
         this.componentsList.serverBlocks = [];
@@ -1172,6 +1179,23 @@ export class PolicyConfigurationComponent implements OnInit {
         }
     }
 
+    private addReferenceWarnings(findings: SchemaReferenceFinding[]) {
+        const rootId = this.policyTemplate?.root?.id;
+        if (!rootId || !findings.length) {
+            return;
+        }
+        const messages = findings.map(finding => finding.message);
+        this.referenceWarnings = new Set(messages);
+        this.warningsListMap[rootId] = [...(this.warningsListMap[rootId] || []), ...messages];
+        this.warningsMap = { ...this.warningsMap, [rootId]: true };
+        this.errorsMap = { ...this.errorsMap };
+        this.infosMap = { ...this.infosMap };
+        this.warningsCount = Object.keys(this.warningsMap).length;
+        if (this.validationLevel !== 'error') {
+            this.validationLevel = 'warning';
+        }
+    }
+
     private jsonToObject(json: string): any {
         return JSON.parse(json);
     }
@@ -1334,6 +1358,7 @@ export class PolicyConfigurationComponent implements OnInit {
         this.policyTemplate.setTokens(this.tokens);
         this.policyTemplate.setSchemas(this.schemas);
         this.policyTemplate.setTools(this.tools.items);
+        this.validationRun++;
 
         this.currentView = 'blocks';
         this.errors = [];
@@ -1361,6 +1386,7 @@ export class PolicyConfigurationComponent implements OnInit {
                         this.updatePolicyTemplate(policy);
 
                         this.remapCategories();
+                        this.warnBrokenDocumentation(policy);
                     } else {
                         this.policyTemplate = new PolicyTemplate();
                         this.policyTemplate.setTokens(this.tokens);
@@ -2133,14 +2159,44 @@ export class PolicyConfigurationComponent implements OnInit {
                 blocks: this.policyTemplate.allBlocks,
                 root: this.policyTemplate,
                 entries: this.policyTemplate.policyDocumentation || [],
+                live: this.policyTemplate.status !== PolicyStatus.DRAFT,
+                readonly: !isPolicyDocumentationEditable(this.policy) || !this.user.POLICIES_POLICY_UPDATE,
             },
         })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe((result: any) => {
             if (Array.isArray(result)) {
-                this.policyTemplate.setPolicyDocumentation(result);
-                this.saveState();
+                this.savePolicyDocumentation(result);
             }
         });
+    }
+
+    private savePolicyDocumentation(entries: any[]) {
+        this.loading = true;
+        this.policyEngineService
+            .updatePolicyDocumentation(this.policyId, entries)
+            .pipe(takeUntil(this._destroy$))
+            .subscribe((policy: any) => {
+                // the server generates the urls, take the saved entries
+                this.policyTemplate.setPolicyDocumentation(policy.policyDocumentation);
+                this.saveState();
+                this.loading = false;
+            }, (e) => {
+                console.error(e.error);
+                this.toastService.error(e?.error?.message || 'Failed to save API documentation', 'API documentation');
+                this.loading = false;
+            });
+    }
+
+    private warnBrokenDocumentation(policy: any) {
+        const issues = getPolicyDocumentationIssues(policy?.config, policy?.policyDocumentation);
+        if (issues.length) {
+            this.toastService.warn(
+                `${issues.length} API alias(es) point to blocks that no longer exist or changed. Open API Documentation to fix them.\n` +
+                issues.map((issue) => issue.message).join('\n'),
+                'API documentation',
+                { sticky: true }
+            );
+        }
     }
 
     public saveAsPolicy() {
@@ -2216,17 +2272,67 @@ export class PolicyConfigurationComponent implements OnInit {
             policyTokens: json?.policyTokens,
             categories: json?.categories,
             config: json?.config,
+            policyDocumentation: json?.policyDocumentation,
             ignoreRules
         }
 
+        const policyId = this.policyId;
+        const run = ++this.validationRun;
+        this.lastValidationRun = run;
+        const stale = () => {
+            if (run === this.validationRun) {
+                return false;
+            }
+            if (run === this.lastValidationRun) {
+                this.loading = false;
+            }
+            return true;
+        };
+        let references: SchemaReferenceFinding[] | undefined;
+        let validated: boolean | undefined;
+        const showReferences = () => {
+            if (!references?.length || validated === undefined
+                || run !== this.validationRun || policyId !== this.policyId) {
+                return;
+            }
+            if (validated) {
+                this.addReferenceWarnings(references);
+            } else {
+                this.toastService.warn(references.map(finding => finding.message).join('\n\n'),
+                    'Validate policy', { sticky: true });
+            }
+        };
+
+        this.schemaService.validateReferences({ policyId }).pipe(takeUntil(this._destroy$)).subscribe({
+            next: ({ warnings }) => {
+                references = warnings;
+                showReferences();
+            },
+            error: (error) => {
+                if (error?.status !== 401 && run === this.validationRun && policyId === this.policyId) {
+                    this.toastService.warn('Could not check schema references.', 'Validate policy', { sticky: true });
+                }
+            }
+        });
+
         this.policyEngineService.validate(object).pipe(takeUntil(this._destroy$)).subscribe((data: any) => {
+            if (stale()) {
+                return;
+            }
             const { policy, results } = data;
             const config = policy.config;
             this.policyTemplate.rebuild(config);
             this.setErrors(results, 'policy');
+            validated = true;
+            showReferences();
             this.onSelect({ block: this.openFolder.root, isMultiSelect: false });
             this.loading = false;
         }, (e) => {
+            if (stale()) {
+                return;
+            }
+            validated = false;
+            showReferences();
             this.loading = false;
         });
     }
@@ -2603,7 +2709,10 @@ export class PolicyConfigurationComponent implements OnInit {
             showHeader: false,
             header: 'Publish Tool',
             width: '600px',
-            styleClass: 'guardian-dialog'
+            styleClass: 'guardian-dialog',
+            data: {
+                tool: this.toolTemplate
+            }
         })!;
         dialogRef.onClose.pipe(takeUntil(this._destroy$)).subscribe(async (options) => {
             if (options) {

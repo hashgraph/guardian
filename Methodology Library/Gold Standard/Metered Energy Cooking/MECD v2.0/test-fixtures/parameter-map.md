@@ -10,7 +10,7 @@ IPCC default, or a v2.0-specific addition with a stated default.
 ## Project context
 
 | Field | Value | Source |
-|---|---|---|
+| --- | --- | --- |
 | GS ID | 11817 | Cover D16 |
 | Project name | ATEC Electric Cooking Program in Bangladesh — VPA02 | Cover D15 |
 | Country | Bangladesh | implied |
@@ -27,10 +27,10 @@ IPCC default, or a v2.0-specific addition with a stated default.
 ATEC's verified Method 2 baseline uses 3 fuels:
 
 | Fuel | Prop_i,j | η_b,i,j | EF_CO2 | EF_nonCO2 | NCV | apply_fNRB | fNRB_i,y |
-|---|---:|---:|---:|---:|---:|---|---:|
-| Wood          | 0.80 | 0.10 | 112.0 | 9.46  | 0.0156 | true  | 0.8347 |
-| Natural gas   | 0.11 | 0.50 | 56.1  | 0.293 | 0.0442 | false | 1.0    |
-| LPG           | 0.09 | 0.60 | 63.1  | 0.89  | 0.0473 | false | 1.0    |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Wood | 0.80 | 0.10 | 112.0 | 9.46 | 0.0156 | true | 0.8347 |
+| Natural gas | 0.11 | 0.50 | 56.1 | 0.293 | 0.0442 | false | 1.0 |
+| LPG | 0.09 | 0.60 | 63.1 | 0.89 | 0.0473 | false | 1.0 |
 
 Source rows: BE D14–D16 (mass usage), D19–D21 (EF_CO2), D23–D25 (EF_nonCO2),
 D27 (fNRB), D29–D31 (NCV), D42–D44 (η_b), D46–D48 (Prop).
@@ -41,7 +41,7 @@ EFb_input (PAA Eq. 2 — v1.2 form, no UEF):
 ## Project parameters (electric induction, per device)
 
 | Field | Value | Source |
-|---|---|---|
+| --- | --- | --- |
 | EGp_d_y (electricity per device per year) | 0.3285 MWh/device/yr | PE F13 |
 | EGp_d_y_per_day | 0.9 kWh/day/hh | PE F14 |
 | η_p (project device efficiency) | 0.9235 (fraction) | PE F18 |
@@ -56,11 +56,11 @@ Resulting PE = **0.1494 tCO2e/device/year** (PE F4/F25).
 ## Specific energy consumption (Method 2 / CCT)
 
 | Field | Value | Unit | Source |
-|---|---:|---|---|
+| --- | ---: | --- | --- |
 | SC_b (baseline, weighted) | 0.002402 | TJ/test/person | BE F61 (= weighted sum of per-fuel SC_b_j × Prop) |
-| SC_b_wood   | 2.83 | MJ/test/person | BE F66 |
-| SC_b_NG     | 0.69 | MJ/test/person | BE F67 |
-| SC_b_LPG    | 0.69 | MJ/test/person | BE F68 |
+| SC_b_wood | 2.83 | MJ/test/person | BE F66 |
+| SC_b_NG | 0.69 | MJ/test/person | BE F67 |
+| SC_b_LPG | 0.69 | MJ/test/person | BE F68 |
 | SC_p (project) | 0.000276 | TJ/test/person | BE F62 |
 
 For v2.0 Method 2, the calculator expects per-row `sc_b_j_mean` in the same
@@ -79,6 +79,7 @@ observed in the field (averaged):
 BE = 59958 tCO2e, PE = 9286 tCO2e, LE = 0 (Option 1), ER = 50672 tCO2e.
 
 **Per-stove annual averages (key benchmarks):**
+
 - BE = **0.9648** tCO2e/device/year (ERs C12)
 - PE = **0.1494** tCO2e/device/year (ERs C13)
 - ER = **0.8154** tCO2e/device/year (ERs C14)
@@ -99,7 +100,7 @@ These didn't exist in v1.2; we assign conservative-but-realistic defaults
 documented per parameter:
 
 | Field | Default | Reason |
-|---|---|---|
+| --- | --- | --- |
 | UEF_b,i (upstream EF) | Wood: 1.5, NG: 8, LPG: 6 (all tCO2e/TJ) | Literature defaults; lifecycle inventory medians |
 | UEF_p,j (project upstream) | Grid embedded in EFel; 0 for direct | Already in EFel_y for Bangladesh grid |
 | MPE (meter accuracy %) | 1.5% | Smart-meter typical ANSI C12.20 Class 0.5 |

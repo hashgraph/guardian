@@ -7,6 +7,7 @@
 @import "codemirror/addon/hint/show-hint.css";
 @import "primeicons/primeicons.css";
 @import "mathlive/fonts.css";
+@import "mathlive/static.css";
 
 html,
 body {
@@ -176,6 +177,15 @@ p-table {
 
 .p-tooltip-arrow {
     display: none;
+}
+
+/* Tooltips are attached to <body>, so this has to be global: keeps a short label on one line */
+.p-tooltip.nowrap-tooltip {
+    max-width: none;
+
+    .p-tooltip-text {
+        white-space: nowrap;
+    }
 }
 
 button.mat-raised-button,
@@ -594,6 +604,11 @@ svg-icon.svg-icon-16 {
     height: 16px;
     line-height: 16px;
     font-size: 16px;
+}
+
+svg-icon.svg-icon-16 svg {
+    width: 16px;
+    height: 16px;
 }
 
 svg-icon.svg-icon-32 {

@@ -11,8 +11,9 @@ import {DB_NAME, STORES_NAME} from "../constants";
 @Injectable({ providedIn: 'root' })
 export class TablePersistenceService {
     private draftMode = false;
-    private pendingIpfsCids = new Set<string>();
     private pendingGridFsFiles: { fileId: string; idbKey: string }[] = [];
+    private uploadedByKey = new Map<string, { fileId: string; cid: string | null }>();
+    private storesReady?: Promise<void>;
 
     constructor(
         private artifactService: ArtifactService,
@@ -23,9 +24,121 @@ export class TablePersistenceService {
 
     public async persistTablesInDocument(root: unknown, isDryRun: boolean, policyId: string = '', blockId: string = '', draft: boolean = false): Promise<void> {
         this.draftMode = draft;
-        this.pendingIpfsCids.clear();
         this.pendingGridFsFiles = [];
+        this.uploadedByKey.clear();
         await this.visitNode(root, isDryRun);
+    }
+
+    public async inlineTablesForPreview(root: unknown): Promise<void> {
+        await this.visitPreviewNode(root);
+    }
+
+    private async visitPreviewNode(node: unknown): Promise<void> {
+        if (Array.isArray(node)) {
+            for (let index = 0; index < node.length; index += 1) {
+                const element = node[index];
+                if (typeof element === 'string') {
+                    node[index] = await this.inlineTableString(element);
+                } else {
+                    await this.visitPreviewNode(element);
+                }
+            }
+            return;
+        }
+
+        if (node && typeof node === 'object') {
+            for (const key of Object.keys(node)) {
+                const value = Reflect.get(node, key);
+                if (typeof value === 'string') {
+                    Reflect.set(node, key, await this.inlineTableString(value));
+                } else {
+                    await this.visitPreviewNode(value);
+                }
+            }
+        }
+    }
+
+    private async inlineTableString(input: string): Promise<string> {
+        const parsed = this.tryParseTable(input);
+        const idbKey = parsed?.idbKey?.trim();
+        if (!parsed || !idbKey) {
+            return input;
+        }
+        const csv = await this.readCsvFromIndexedDb(idbKey);
+        if (csv === null) {
+            return input;
+        }
+        const inline: Record<string, unknown> = { type: 'table', fileId: `preview-${idbKey}`, csv };
+        if (Array.isArray(parsed.columnNames) && parsed.columnNames.length) {
+            inline['columnNames'] = parsed.columnNames;
+            if (Array.isArray(parsed.columnKeys) && parsed.columnKeys.length) {
+                inline['columnKeys'] = parsed.columnKeys;
+            }
+        }
+        return JSON.stringify(inline);
+    }
+
+    public async collectTablesForDraftFile(root: unknown): Promise<Record<string, string>> {
+        const tables: Record<string, string> = {};
+        await this.visitTableStrings(root, async (table) => {
+            const idbKey = table.idbKey?.trim();
+            if (!idbKey || Object.prototype.hasOwnProperty.call(tables, idbKey)) {
+                return;
+            }
+            const csv = await this.readCsvFromIndexedDb(idbKey);
+            if (csv !== null) {
+                tables[idbKey] = csv;
+            }
+        });
+        return tables;
+    }
+
+    private async visitTableStrings(node: unknown, visit: (table: ITableField) => Promise<void>): Promise<void> {
+        if (typeof node === 'string') {
+            const table = this.tryParseTable(node);
+            if (table) {
+                await visit(table);
+            }
+            return;
+        }
+        if (node && typeof node === 'object') {
+            for (const value of Object.values(node)) {
+                await this.visitTableStrings(value, visit);
+            }
+        }
+    }
+
+    private async readCsvFromIndexedDb(idbKey: string): Promise<string | null> {
+        const file = await this.readFileFromIndexedDb(idbKey);
+        if (!file) {
+            return null;
+        }
+        return await this.gzip.gunzipToText(file);
+    }
+
+    private async saveCsvToIndexedDb(idbKey: string, csv: string): Promise<boolean> {
+        const file = new File([csv], 'table.csv', { type: 'text/csv;charset=utf-8' });
+        const blob = await this.gzip.gzip(file);
+        return await this.saveToIndexedDb(DB_NAME.TABLES, STORES_NAME.FILES_STORE, {
+            id: idbKey,
+            originalName: file.name,
+            originalSize: file.size,
+            gzSize: blob.size,
+            delimiter: ',',
+            createdAt: Date.now(),
+            blob
+        });
+    }
+
+    private ensureStores(): Promise<void> {
+        if (!this.storesReady) {
+            this.storesReady = this.indexedDb.registerStores(DB_NAME.TABLES, [
+                { name: STORES_NAME.DRAFT_STORE, options: { keyPath: 'id' } },
+                { name: STORES_NAME.FILES_STORE, options: { keyPath: 'id' } },
+                { name: STORES_NAME.FILES_VIEW_STORE, options: { keyPath: 'id' } }
+            ]);
+        }
+        return this.storesReady;
     }
 
     private async copyToDraftStore(idbKey: string): Promise<boolean> {
@@ -92,6 +205,11 @@ export class TablePersistenceService {
             return input;
         }
 
+        const uploaded = idbKey ? this.uploadedByKey.get(idbKey) : undefined;
+        if (uploaded) {
+            return this.buildCompactTableJson(uploaded.fileId, uploaded.cid, parsed.columnKeys, parsed.columnNames);
+        }
+
         let fileFromIndexedDb: File | null = null;
         if (idbKey) {
             fileFromIndexedDb = await this.readFileFromIndexedDb(idbKey);
@@ -100,6 +218,7 @@ export class TablePersistenceService {
         if (fileFromIndexedDb) {
             const fileId = await this.uploadToGridFs(fileFromIndexedDb, idbKey ?? "", existingFileId);
             const cid = await this.uploadToIpfs(fileFromIndexedDb, isDryRun);
+            this.uploadedByKey.set(idbKey ?? "", { fileId, cid });
             await this.deleteFromIndexedDb(idbKey);
             return this.buildCompactTableJson(fileId, cid, parsed.columnKeys, parsed.columnNames);
         }
@@ -188,11 +307,7 @@ export class TablePersistenceService {
         const cid = await firstValueFrom(this.ipfsService.addFileDirect(file));
 
         if (typeof cid === 'string' && cid.trim()) {
-            const normalizedCid = cid.trim();
-
-            this.pendingIpfsCids.add(normalizedCid);
-
-            return normalizedCid;
+            return cid.trim();
         }
 
         return null;
@@ -225,7 +340,19 @@ export class TablePersistenceService {
         return JSON.stringify(compact);
     }
 
-    public async restoreTablesFromDraft(node: unknown): Promise<void> {
+    public async restoreTablesFromDraft(
+        node: unknown,
+        tables: Record<string, string> = {},
+        keyPrefix?: string
+    ): Promise<void> {
+        await this.restoreTablesIn(node, tables, keyPrefix);
+    }
+
+    private async restoreTablesIn(
+        node: unknown,
+        tables: Record<string, string>,
+        keyPrefix: string | undefined
+    ): Promise<void> {
         if (Array.isArray(node)) {
             for (let index = 0; index < node.length; index += 1) {
                 const element = node[index];
@@ -234,10 +361,13 @@ export class TablePersistenceService {
                     const tableField = this.tryParseTable(element);
 
                     if (tableField?.idbKey) {
-                        await this.restoreOneFromDraft(tableField.idbKey);
+                        const idbKey = await this.restoreTableKey(tableField.idbKey, tables, keyPrefix);
+                        if (idbKey !== tableField.idbKey) {
+                            node[index] = JSON.stringify({ ...tableField, idbKey });
+                        }
                     }
                 } else {
-                    await this.restoreTablesFromDraft(element);
+                    await this.restoreTablesIn(element, tables, keyPrefix);
                 }
             }
 
@@ -255,16 +385,34 @@ export class TablePersistenceService {
                     const tableField = this.tryParseTable(objectValue);
 
                     if (tableField?.idbKey) {
-                        await this.restoreOneFromDraft(tableField.idbKey);
+                        const idbKey = await this.restoreTableKey(tableField.idbKey, tables, keyPrefix);
+                        if (idbKey !== tableField.idbKey) {
+                            objectNode[objectKey] = JSON.stringify({ ...tableField, idbKey });
+                        }
                     }
                 } else {
-                    await this.restoreTablesFromDraft(objectValue);
+                    await this.restoreTablesIn(objectValue, tables, keyPrefix);
                 }
             }
         }
     }
 
-    private async restoreOneFromDraft(idbKey: string): Promise<boolean> {
+    private async restoreTableKey(
+        idbKey: string,
+        tables: Record<string, string>,
+        keyPrefix: string | undefined
+    ): Promise<string> {
+        const fileKey = idbKey.trim();
+        if (keyPrefix === undefined || !Object.prototype.hasOwnProperty.call(tables, fileKey)) {
+            await this.restoreOneFromDraft(idbKey, tables);
+            return idbKey;
+        }
+        const freshKey = `${keyPrefix}__${crypto.randomUUID()}`;
+        await this.restoreOneFromDraft(freshKey, { [freshKey]: tables[fileKey] });
+        return freshKey;
+    }
+
+    private async restoreOneFromDraft(idbKey: string, tables: Record<string, string>): Promise<boolean> {
         const normalizedKey = (idbKey || '').trim();
 
         if (!normalizedKey) {
@@ -272,6 +420,12 @@ export class TablePersistenceService {
         }
 
         try {
+            await this.ensureStores();
+
+            if (Object.prototype.hasOwnProperty.call(tables, normalizedKey)) {
+                return await this.saveCsvToIndexedDb(normalizedKey, tables[normalizedKey]);
+            }
+
             const draftRecord: any = await this.indexedDb.get(
                 DB_NAME.TABLES,
                 STORES_NAME.DRAFT_STORE,
@@ -295,15 +449,6 @@ export class TablePersistenceService {
     }
 
     public async rollbackIpfsUploads(): Promise<void> {
-        const cids = Array.from(this.pendingIpfsCids);
-        this.pendingIpfsCids.clear();
-
-        for (const cid of cids) {
-            try {
-                await firstValueFrom(this.ipfsService.deleteCid(cid));
-            } catch {}
-        }
-
         const gridFiles = [...this.pendingGridFsFiles];
         this.pendingGridFsFiles = [];
 

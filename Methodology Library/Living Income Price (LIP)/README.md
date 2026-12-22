@@ -11,7 +11,6 @@ The **Living Income Price (LIP)** methodology—developed by Fairfood and Heifer
 
 Our work is to **digitise that methodology using Guardian**—turning each paper-based step into an on-chain workflow that issues a cryptographically-sealed **Living Income Token (LIT)** only after every submission is verified and every calculation is approved. Because the underlying household data can be sensitive, we roll the policy out in two deliberate phases:
 
-
 **Phase 1 – High-Level Transparency.**  
 Guardian records who submits, who verifies, and when the LI Token is minted, but stores only aggregated or minimal fields on-chain. Stakeholders can already audit the workflow and signatures without seeing private figures.  
 
@@ -24,32 +23,26 @@ In essence, **LIP supplies the data-driven price formula**; **Guardian supplies 
 
 ## **Policy Description**
 
- 
-
 ### **1 Policy / Methodology Description**
-
- 
 
 The LIP Policy digitises the Living Income Price framework (Commodity Living Income Strategy White Paper, Sept 2024\) inside Guardian.
 
 Its purpose is to calculate and immutably prove the minimum price a smallholder must receive to reach a living income.
 
- 
-
 * **Goal** – derive a verifiable price floor (farm-gate, cooperative, FOB) and seal it with cryptographic attestations.  
 * **Key inputs** – farmer surveys (yield, farm size, costs), cooperative ledgers, living-income benchmark (LIB), and local CPI.  
 * **Outputs**  
-     
+
   * Verifiable Credentials (VCs) at every data-collection and calculation step.  
   * **Living Income Token (LIT)** – a HIP-412 NFT whose metadata holds dataset hashes, price floors, Cost-Yield-Efficiency class, and multi-sig approvals.  
-*    
+*
 * **Roles** – Data Collector, Facilitator, Analyst, Standards Regulator, Methodology Owner (each with a Guardian DID and role-specific VC).  
 * **Compliance hooks** – aligns with UNGP Principle 22 on living wage/income, EU CSRD E1-7, and GHG Protocol for beyond-value-chain (BVC) price-premium tracking.  
 * **Schemas & files** – living_income.policy is included; It is Apache-2.0 licensed for audit and extension.
 
-# **Workflow Description** 
+## **Workflow Description**
 
-![][image1]  
+![Workflow][image1]  
 
 The Living Income Price (LIP) workflow is structured to systematically gather, validate, analyse, and securely publish data that informs the minimum viable price ensuring farmers achieve a living income. T
 
@@ -124,25 +117,13 @@ This initial phase ensures a solid foundation:
 * The LIPT’s metadata records dataset hashes, price calculations (farm-gate, cooperative, FOB), CYE classification, and signatures from both Facilitator and Standard Regulator.  
 * This digital token provides immutable, cryptographic proof of the transparent, rigorous, and methodologically robust process.
 
- 
-
- 
-
 ### **Outcome – Trust and Transparency**
 
- 
-
 The final verified and tokenised Living Income Price data is published transparently via Guardian and Trace platforms. It provides:
-
- 
 
 * Farmers and cooperatives credible evidence for fair pricing negotiations.  
 * Brands and traders reliable proof for ESG compliance.  
 * Investors and NGOs validated metrics for targeted poverty alleviation financing.
-
- 
-
- 
 
 Thus, this structured, iterative, and meticulously verified workflow ensures every stakeholder can trust that the living income calculations are accurate, transparent, and genuinely impactful.
 
@@ -156,7 +137,7 @@ Thus, this structured, iterative, and meticulously verified workflow ensures eve
 | 5 | Peer Review | Facilitator → Standards Regulator | Sequential Approval Blocks | Signed Calculation VC | Regulator approval |
 | 6 | Tokenisation | Guardian Core | Mint NFT Block | **LIT** | Auto “Complete” |
 
-## **Roles**
+### **Roles**
 
 | Role | Permissions | Restrictions |
 | :---- | :---- | :---- |
@@ -164,9 +145,10 @@ Thus, this structured, iterative, and meticulously verified workflow ensures eve
 | Verifier (Auditor) | Review and approve or reject data | Cannot alter final calculations Cannot modify policy settings |
 | Analyst / Living Income Expert | Access verified data Run or oversee calculations Generate final results | Typically not allowed to alter raw input data |
 | Policy Administrator | Update the Guardian policy Define new schemas Create or remove roles | Usually does not input or verify data Oversees system integrity |
+
 ---
 
-## 🏁 Prerequisites
+### 🏁 Prerequisites
 
 In order to use this policy in your Guardian instance, **you must first create a Standard Registry**. The Standard Registry acts as the trusted authority for verifying schema integrity, assigning roles, and approving credentials.
 

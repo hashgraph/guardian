@@ -1,10 +1,10 @@
 // Allow overriding full API origins (e.g. Docker Desktop), falling back to the configured port.
 const resolveOrigin = (overrideKey, portKey) => {
-    const override = Cypress.env(overrideKey);
+    const override = Cypress.expose(overrideKey);
     if (override) {
         return override.endsWith('/') ? override : `${override}/`;
     }
-    return `http://localhost:${Cypress.env(portKey)}/`;
+    return `http://localhost:${Cypress.expose(portKey)}/`;
 };
 
 // The same origin the rest of the API urls use: building it separately makes the urls below ignore
@@ -95,6 +95,7 @@ const API = {
     Tools: 'tools/',
     ToolsImportMsg: 'tools/import/message',
     ToolsImportFile: 'tools/import/file',
+    ToolsImportFileMetadata: 'tools/import/file-metadata',
     ToolsAsBlock: 'tools/menu/all',
 
     //TrustChains
@@ -104,6 +105,7 @@ const API = {
     //Settings
     SettingsEnv: 'settings/environment',
     SettingsAbout: 'settings/about',
+    SettingsConnections: 'settings/connections',
 
     //External
     External: 'external',
@@ -122,6 +124,7 @@ const API = {
     PolicisImportMsg: 'policies/import/message/',
     PolicisImportMsgPush: 'policies/push/import/message/',
     PolicisImportFile: 'policies/import/file/',
+    PolicisImportFileMetadata: 'policies/import/file-metadata',
     PolicisImportMsgPreview: 'policies/import/message/preview',
     PolicisImportMsgPreviewPush: 'policies/push/import/message/preview',
     PolicyGroups: 'groups/',
@@ -176,6 +179,8 @@ const API = {
     Savepoint: 'savepoints/',
     SavepointDelete: 'savepoints/delete',
     PolicyDocumentation: (policyId) => `${API.ApiServer}policies/${policyId}/about`,
+    PolicyDocumentationUpdate: (policyId) => `${API.ApiServer}policies/${policyId}/documentation`,
+    DmrvByAlias: (policyId, alias) => `${API.ApiServer}dmrv/${policyId}/${alias}`,
     BlockByTag: (policyId, tag) => `${API.ApiServer}policies/${policyId}/tag/${tag}/blocks`,
 
     //Records

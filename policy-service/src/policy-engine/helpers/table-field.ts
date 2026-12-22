@@ -2,17 +2,10 @@ import { BlockActionError } from '../errors/index.js';
 import { AnyBlockType } from '../policy-engine.interface.js';
 import { PolicyUtils } from '../helpers/utils.js';
 
-import {
-    DatabaseServer,
-    decodeGridFileText,
-    hasDeclaredTableColumns,
-    isPlainObject,
-    isTableValue,
-    isTableWithFileId,
-    parseCsvToTable,
-    parseIfJson
-} from '@guardian/common';
+import { DatabaseServer } from '@guardian/common/database-modules/database-server';
+import { decodeGridFileText, hasDeclaredTableColumns, isPlainObject, isTableValue, isTableWithFileId, parseCsvToTable, parseIfJson } from '@guardian/common/helpers/table-csv';
 import { ITableField } from '@guardian/interfaces';
+import { PreviewScope } from './preview.js';
 
 export {
     decodeGridFileText,
@@ -25,6 +18,36 @@ export {
 };
 
 export type TableFileLoader = (fileId: string) => Promise<string>;
+
+interface SubmittedTableValue {
+    read: () => unknown;
+    write: (value: unknown) => void;
+    submitted: string;
+    hydrated: object;
+}
+
+const submittedTableValues = new WeakMap<object, SubmittedTableValue[]>();
+
+export function withSubmittedTableValues<T>(document: unknown, evaluate: () => T): T {
+    const values = document && typeof document === 'object' ? submittedTableValues.get(document) : undefined;
+    const active = values?.filter(({ read, hydrated }) => read() === hydrated);
+    if (!active?.length) {
+        return evaluate();
+    }
+
+    try {
+        for (const { write, submitted } of active) {
+            write(submitted);
+        }
+        return evaluate();
+    } finally {
+        for (const { read, write, submitted, hydrated } of active) {
+            if (read() === submitted) {
+                write(hydrated);
+            }
+        }
+    }
+}
 
 /**
  * Loads a text file by its identifier.
@@ -64,7 +87,8 @@ function defineHidden<T extends object, K extends string>(
 export async function hydrateTablesInObject(
     root: unknown,
     loadFileText: TableFileLoader,
-    delimiter: string = ','
+    delimiter: string = ',',
+    skipField?: (parent: object, name: string) => boolean
 ): Promise<() => void> {
     if (root === null || root === undefined) {
         return () => {
@@ -73,6 +97,28 @@ export async function hydrateTablesInObject(
     }
 
     const disposers: (() => void)[] = [];
+    const replacements: SubmittedTableValue[] | undefined = skipField ? [] : undefined;
+    const fileTexts = new Map<string, Promise<string>>();
+    const parsedFiles = new Map<string, Promise<ReturnType<typeof parseCsvToTable>>>();
+    const loadOnce = (fileId: string): Promise<string> => {
+        const text = fileTexts.get(fileId) || loadFileText(fileId);
+        fileTexts.set(fileId, text);
+        return text;
+    };
+    const parseOnce = (fileId: string, declaredColumnKeys?: string[]): Promise<ReturnType<typeof parseCsvToTable>> => {
+        const key = JSON.stringify([fileId, declaredColumnKeys ?? null]);
+        const cached = parsedFiles.get(key);
+        if (cached) {
+            return cached.then((shared) => ({
+                columnKeys: [...shared.columnKeys],
+                rows: shared.rows.map((row) => ({ ...row })),
+                rowsTotal: shared.rowsTotal
+            }));
+        }
+        const parsed = loadOnce(fileId).then((csvText) => parseCsvToTable(csvText, delimiter, declaredColumnKeys));
+        parsedFiles.set(key, parsed);
+        return parsed;
+    };
 
     const ensureTableHydrated = async (table: ITableField & { fileId: string }) => {
         const hasColumns = !!(table as any).columnKeys;
@@ -84,8 +130,10 @@ export async function hydrateTablesInObject(
         const hasDeclaredColumns = hasDeclaredTableColumns(table);
         const declaredColumnKeys = hasDeclaredColumns ? table.columnKeys : undefined;
 
-        const csvText = await loadFileText(table.fileId);
-        const parsed = parseCsvToTable(csvText, delimiter, declaredColumnKeys);
+        const previewCsv = PreviewScope.current() ? Reflect.get(table, 'csv') : undefined;
+        const parsed = typeof previewCsv === 'string'
+            ? parseCsvToTable(previewCsv, delimiter, declaredColumnKeys)
+            : await parseOnce(table.fileId, declaredColumnKeys);
 
         if (!hasDeclaredColumns) {
             defineHidden(table, 'columnKeys', parsed.columnKeys);
@@ -102,7 +150,8 @@ export async function hydrateTablesInObject(
 
     const processCandidate = async (
         currentValue: unknown,
-        setValue: (v: unknown) => void
+        setValue: (value: unknown) => void,
+        readValue?: () => unknown
     ): Promise<void> => {
         const parsed = parseIfJson(currentValue);
 
@@ -113,6 +162,9 @@ export async function hydrateTablesInObject(
 
             if (replaced) {
                 setValue(tableObject);
+                if (replacements && readValue && typeof currentValue === 'string') {
+                    replacements.push({ read: readValue, write: setValue, submitted: currentValue, hydrated: tableObject });
+                }
                 disposers.push(() => setValue(currentValue));
             }
 
@@ -132,8 +184,12 @@ export async function hydrateTablesInObject(
         if (Array.isArray(node)) {
             const arrayNode = node as unknown[];
             for (let index = 0; index < arrayNode.length; index++) {
+                if (!Object.hasOwn(arrayNode, index)) {
+                    continue;
+                }
                 const original = arrayNode[index];
-                await processCandidate(original, (v) => { arrayNode[index] = v; });
+                await processCandidate(original, (v) => { arrayNode[index] = v; },
+                    replacements ? () => arrayNode[index] : undefined);
             }
             return;
         }
@@ -146,14 +202,26 @@ export async function hydrateTablesInObject(
         const keys = Object.keys(objectNode);
 
         for (const key of keys) {
+            if (skipField?.(objectNode, key)) {
+                continue;
+            }
             const original = objectNode[key];
-            await processCandidate(original, (v) => { objectNode[key] = v; });
+            await processCandidate(original, (v) => { objectNode[key] = v; },
+                replacements ? () => objectNode[key] : undefined);
         }
     };
 
     await visit(root);
+    fileTexts.clear();
+    parsedFiles.clear();
+    if (replacements?.length && typeof root === 'object') {
+        submittedTableValues.set(root, replacements);
+    }
 
     return () => {
+        if (replacements?.length && typeof root === 'object' && submittedTableValues.get(root) === replacements) {
+            submittedTableValues.delete(root);
+        }
         for (const dispose of disposers) {
             try {
                 dispose();

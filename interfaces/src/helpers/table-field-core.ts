@@ -1,4 +1,42 @@
 import { ITableField } from '../interface/table-field.interface.js';
+import { SchemaField } from '../interface/schema-field.interface.js';
+
+export const TABLE_FORMULA_MAX_ROWS = 10000;
+
+export const TABLE_MAX_BYTES = 10 * 1024 * 1024;
+
+export interface ITableFormulaColumn {
+    key: string;
+    name: string;
+    values: unknown[];
+}
+
+export interface ITableFormulaEntry {
+    values: unknown[];
+}
+
+export type TableFormulaEntries = ITableFormulaEntry | TableFormulaEntries[];
+
+export interface ITableFormulaEntryColumn extends ITableFormulaColumn {
+    entries: TableFormulaEntries;
+}
+
+export interface ITableFormulaNumbers {
+    values: number[];
+    replacements: number;
+}
+
+type TableFormulaPack = Record<string, {
+    rows: any[];
+    columnKeys: string[];
+}>;
+
+/**
+ * Returns the message shown when tables are larger than TABLE_MAX_BYTES.
+ */
+export function getTableTooLargeMessage(bytes: number): string {
+    return `Tables are too large (${(bytes / (1024 * 1024)).toFixed(1)} MB). The limit is ${TABLE_MAX_BYTES / (1024 * 1024)} MB.`;
+}
 
 /**
  * Returns true if the value is a plain object (i.e., created via object literal or Object).
@@ -27,6 +65,211 @@ export function isTableValue(value: unknown): value is ITableField {
     }
 
     return (value as any).type === 'table';
+}
+
+function parseTableFormulaValue(value: unknown): ITableField | null {
+    if (typeof value === 'string') {
+        try {
+            const parsed = JSON.parse(value);
+            return isTableValue(parsed) ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    return isTableValue(value) ? value : null;
+}
+
+function resolveOneTableFormulaColumn(
+    value: unknown,
+    columnKey: string,
+    tablesPack?: TableFormulaPack
+): ITableFormulaColumn | null {
+    const table = parseTableFormulaValue(value);
+    if (!table || !Array.isArray(table.columnKeys) || !Array.isArray(table.columnNames)) {
+        return null;
+    }
+
+    const columnIndex = table.columnKeys.indexOf(columnKey);
+    if (columnIndex < 0 || typeof table.columnNames[columnIndex] !== 'string') {
+        return null;
+    }
+
+    return {
+        key: columnKey,
+        name: table.columnNames[columnIndex],
+        values: buildTableHelper(tablesPack).col(table, columnKey)
+    };
+}
+
+function collectTableFormulaEntries(
+    value: unknown,
+    columnKey: string,
+    tablesPack: TableFormulaPack | undefined,
+    found: ITableFormulaColumn[]
+): TableFormulaEntries {
+    if (Array.isArray(value)) {
+        return value.map((item) => collectTableFormulaEntries(item, columnKey, tablesPack, found));
+    }
+
+    const column = resolveOneTableFormulaColumn(value, columnKey, tablesPack);
+    if (column) {
+        found.push(column);
+    }
+
+    return { values: column ? column.values : [] };
+}
+
+export function getTableFormulaEntryLeaves(entries: TableFormulaEntries): ITableFormulaEntry[] {
+    if (Array.isArray(entries)) {
+        return entries.flatMap((entry) => getTableFormulaEntryLeaves(entry));
+    }
+
+    return [entries];
+}
+
+function readTableFormulaPath(value: unknown, keys: string[], index: number): unknown {
+    if (index >= keys.length) {
+        return value;
+    }
+
+    if (value === null || typeof value !== 'object') {
+        return undefined;
+    }
+
+    const result: unknown = Reflect.get(value, keys[index]);
+    if (Array.isArray(result)) {
+        return result.map((item) => readTableFormulaPath(item, keys, index + 1));
+    }
+
+    return readTableFormulaPath(result, keys, index + 1);
+}
+
+export function getTableFormulaValueByPath(document: unknown, path: string): unknown {
+    return readTableFormulaPath(document, path.split('.'), 0);
+}
+
+export function getTableFormulaSources(value: unknown): unknown[] {
+    if (Array.isArray(value)) {
+        return value.flatMap((item) => getTableFormulaSources(item));
+    }
+
+    return [value];
+}
+
+export function resolveTableFormulaEntries(
+    value: unknown,
+    columnKey: string,
+    tablesPack?: TableFormulaPack,
+    maxRows: number = TABLE_FORMULA_MAX_ROWS
+): ITableFormulaEntryColumn | null {
+    const columns: ITableFormulaColumn[] = [];
+    const entries = collectTableFormulaEntries(value, columnKey, tablesPack, columns);
+
+    if (columns.length === 0) {
+        return null;
+    }
+
+    const result: ITableFormulaEntryColumn = {
+        key: columnKey,
+        name: columns[0].name,
+        values: columns.flatMap((column) => column.values),
+        entries
+    };
+
+    if (result.values.length > maxRows) {
+        throw new Error(
+            `Table column "${result.name}" has ${result.values.length} rows; `
+            + `General formulas are limited to ${maxRows}`
+        );
+    }
+
+    return result;
+}
+
+export function resolveTableFormulaColumn(
+    value: unknown,
+    columnKey: string,
+    tablesPack?: TableFormulaPack,
+    maxRows: number = TABLE_FORMULA_MAX_ROWS
+): ITableFormulaColumn | null {
+    const column = resolveTableFormulaEntries(value, columnKey, tablesPack, maxRows);
+    if (!column) {
+        return null;
+    }
+
+    return {
+        key: column.key,
+        name: column.name,
+        values: column.values
+    };
+}
+
+export function pickTableFormulaEntries(
+    entries: TableFormulaEntries,
+    indices: number[]
+): unknown[] | null {
+    const leaves = pickTableFormulaEntryLeaves(entries, indices);
+    return leaves ? leaves.flatMap((leaf) => leaf.values) : null;
+}
+
+export function pickTableFormulaEntryLeaves(
+    entries: TableFormulaEntries,
+    indices: number[]
+): ITableFormulaEntry[] | null {
+    let node: TableFormulaEntries = Array.isArray(entries) ? entries : [entries];
+
+    for (const index of indices) {
+        if (!Array.isArray(node) || !Number.isInteger(index) || index === 0) {
+            return null;
+        }
+
+        const position = index > 0 ? index - 1 : node.length + index;
+        if (position < 0 || position >= node.length) {
+            return null;
+        }
+
+        node = node[position];
+    }
+
+    return getTableFormulaEntryLeaves(node);
+}
+
+export function getTableFormulaScalar(value: unknown): number | string {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : String(value);
+    }
+
+    if (typeof value !== 'string') {
+        return String(value ?? '');
+    }
+
+    const trimmed = value.trim();
+    const unsigned = trimmed.replace(/^[+-]/, '');
+    if (/^0\d/.test(unsigned)) {
+        return value;
+    }
+
+    if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+        return value;
+    }
+
+    const parsed = Number(trimmed.replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : value;
+}
+
+export function getTableFormulaNumbers(values: unknown[]): ITableFormulaNumbers {
+    let replacements = 0;
+    const numbers = values.map((value) => {
+        const scalar = getTableFormulaScalar(value);
+        if (typeof scalar === 'number') {
+            return scalar;
+        }
+        replacements += 1;
+        return 0;
+    });
+
+    return { values: numbers, replacements };
 }
 
 /**
@@ -177,4 +420,44 @@ export function buildTableHelper(
         col: getColumnValues,
         num: toNumber
     };
+}
+
+export function withoutSchemaTableValues(field: SchemaField, value: unknown): unknown {
+    if (field.customType === 'table') {
+        return undefined;
+    }
+    const fields = field.isRef ? [
+        ...(field.fields || []),
+        ...(field.conditions || []).flatMap((condition) => [...(condition.thenFields || []), ...(condition.elseFields || [])])
+    ] : [];
+    if (!fields.length) {
+        return value;
+    }
+    const clean = (item: unknown): unknown => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            return item;
+        }
+        const result: Record<string, unknown> = { ...item };
+        let changed = false;
+        for (const child of fields) {
+            if (Object.prototype.hasOwnProperty.call(result, child.name)) {
+                const cleaned = withoutSchemaTableValues(child, result[child.name]);
+                if (cleaned === result[child.name]) {
+                    continue;
+                }
+                changed = true;
+                if (cleaned === undefined) {
+                    delete result[child.name];
+                } else {
+                    result[child.name] = cleaned;
+                }
+            }
+        }
+        return changed ? result : item;
+    };
+    if (!Array.isArray(value)) {
+        return clean(value);
+    }
+    const items = value.map(clean);
+    return items.some((item, index) => item !== value[index]) ? items : value;
 }

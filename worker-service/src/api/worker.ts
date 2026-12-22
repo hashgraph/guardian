@@ -1,16 +1,12 @@
-import {
-    MessageBrokerChannel,
-    MessageResponse,
-    MockEntityType,
-    MockService,
-    MockType,
-    MockHelper,
-    NatsService,
-    NotificationHelper,
-    PinoLogger,
-    SecretManager,
-    Users
-} from '@guardian/common';
+import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
+import { MessageResponse } from '@guardian/common/models/message-response';
+import { MockEntityType, MockType } from '@guardian/common/helpers/mock-types';
+import { NatsService } from '@guardian/common/mq/nats-service';
+import { NotificationHelper } from '@guardian/common/notification/notification-helper';
+import { PinoLogger } from '@guardian/common/helpers/pino-logger';
+import { SecretManager } from '@guardian/common/secret-manager/secret-manager';
+import { Users } from '@guardian/common/helpers/users';
+import { MockService, MockHelper } from '@guardian/hedera/mock-service';
 import {
     ContractParamType,
     ExternalMessageEvents,
@@ -34,6 +30,7 @@ import { HederaUtils } from './helpers/utils.js';
 import axios from 'axios';
 import process from 'node:process';
 import {MAX_REDIRECTS} from '../constants/index.js';
+import { executeCredentialedRequest } from './helpers/credentialed-request.js';
 
 /**
  * Sleep helper
@@ -542,6 +539,13 @@ export class Worker extends NatsService {
                 }
 
                 case WorkerTaskType.HTTP_REQUEST: {
+                    if (task.data.payload.credential) {
+                        // request through a connection: the key is read here and never travels in the task
+                        result.data = await executeCredentialedRequest(task.data.payload, {
+                            readSecret: (path) => SecretManager.New().getSecrets(path)
+                        });
+                        break;
+                    }
                     const {
                         method,
                         url,
