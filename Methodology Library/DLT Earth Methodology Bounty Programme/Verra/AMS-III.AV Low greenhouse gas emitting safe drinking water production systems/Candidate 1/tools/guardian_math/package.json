@@ -7,7 +7,7 @@
     "@cortex-js/compute-engine": "0.27.0",
     "mathjs": "15.2.0",
     "@formulajs/formulajs": "4.6.1",
-    "ajv": "8.17.1",
+    "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "typescript": "5.8.3"
   }
