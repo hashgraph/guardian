@@ -211,6 +211,8 @@ function rewriteTableFormula(
     return { expression, changed: false };
 }
 
+let functionCallCounter = 0;
+
 export function registerCEFunctions(
     ce: ComputeEngine,
     tableColumns: Map<string, ITableFormulaEntryColumn> = new Map(),
@@ -689,7 +691,8 @@ export class MathContext {
                 }
             }
             for (let i = 0; i < arg.length; i++) {
-                const pName = `evaluateFunctionParameter${i}`;
+                //A fresh symbol per call: the engine infers a symbol's type from its first value and rejects a later value of another type
+                const pName = `evaluateFunctionParameter${++functionCallCounter}_${i}`;
                 context.ce.assign(pName, __getValue(arg[i]));
                 list[i] = `\\operatorname{${pName}}`;
             }

@@ -5,7 +5,10 @@ import {
     getString,
     getNumber,
     registerCEFunctions,
+    MathContext,
 } from '../../../../dist/policy-engine/helpers/math-model/math-context.js';
+import { MathFormula } from '../../../../dist/policy-engine/helpers/math-model/math-formula.js';
+import { DocumentMap } from '../../../../dist/policy-engine/helpers/math-model/document-map.js';
 
 function makeTestCe() {
     const ce = new ComputeEngine();
@@ -245,5 +248,28 @@ describe('EqualString (CE integration)', function () {
     it('returns 0 when one operand has no string representation', function () {
         // An empty List has no string/value/symbol → getString returns null
         assert.strictEqual(call(ce, 'EqualString', ce.box(['List']), ce.string('a')).re, 0);
+    });
+});
+
+// ─── Function formula calls ───────────────────────────────────────────────────
+describe('MathContext function formulas', function () {
+    function formula(name, body) {
+        const item = new MathFormula(name, body);
+        item.update();
+        return item;
+    }
+
+    it('calls a function formula with arguments of different types', function () {
+        const context = new MathContext([
+            formula('twice(k)', 'k \\cdot 2'),
+            formula('same(y)', 'y')
+        ]);
+
+        context.setDocument(new DocumentMap());
+        const formulas = context.getContext().formulas;
+
+        assert.strictEqual(formulas.twice(3), 6);
+        assert.strictEqual(formulas.same('2024'), '2024');
+        assert.strictEqual(formulas.twice(4), 8);
     });
 });
