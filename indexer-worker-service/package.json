@@ -4,24 +4,18 @@
         "@indexer/common": "workspace:*",
         "@indexer/interfaces": "workspace:*",
         "@mikro-orm/core": "6.6.17",
-        "@mikro-orm/migrations-mongodb": "6.6.17",
         "@mikro-orm/mongodb": "6.6.17",
         "@nestjs/common": "^11.1.24",
         "@nestjs/core": "^11.1.24",
         "@nestjs/microservices": "^11.1.24",
         "axios": "^1.16.1",
-        "axios-retry": "4.5.0",
         "cids": "^1.1.9",
-        "cross-blob": "^2.0.1",
         "dotenv": "^16.6.1",
-        "mongodb": "6.21.0",
-        "multiformats": "^13.4.2",
         "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2"
     },
     "description": "",
     "devDependencies": {
-        "@types/glob": "^8.1.0",
         "@types/node": "24.19.5",
         "chai": "4.5.0",
         "esmock": "^2.6.7",
@@ -52,5 +46,5 @@
     },
     "type": "module",
     "types": "dist/index.d.ts",
-    "version": "3.8.0"
+    "version": "3.8.1"
 }

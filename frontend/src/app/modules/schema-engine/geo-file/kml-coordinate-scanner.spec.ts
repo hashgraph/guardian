@@ -131,12 +131,15 @@ describe('KmlCoordinateScanner allowed types', () => {
         expect(scanner.coordinate).toEqual([1, 2]);
     });
 
-    it('treats a track of more than two points as a LineString and a shorter one as a Point', async () => {
+    it('treats a track of two or more points as a LineString and a single-point one as a Point', async () => {
         const long = wrap('<Placemark><gx:Track><gx:coord>1 2 0</gx:coord><gx:coord>3 4 0</gx:coord><gx:coord>5 6 0</gx:coord></gx:Track></Placemark>');
         const short = wrap('<Placemark><gx:Track><gx:coord>1 2 0</gx:coord><gx:coord>3 4 0</gx:coord></gx:Track></Placemark>');
+        const single = wrap('<Placemark><gx:Track><gx:coord>1 2 0</gx:coord></gx:Track></Placemark>');
 
         expect(await readFirstCoordinate(new Blob([long]), new KmlCoordinateScanner(['Point']))).toBeNull();
         expect(await readFirstCoordinate(new Blob([long]), new KmlCoordinateScanner(['LineString']))).toEqual([1, 2, 0]);
-        expect(await readFirstCoordinate(new Blob([short]), new KmlCoordinateScanner(['Point']))).toEqual([1, 2, 0]);
+        expect(await readFirstCoordinate(new Blob([short]), new KmlCoordinateScanner(['Point']))).toBeNull();
+        expect(await readFirstCoordinate(new Blob([short]), new KmlCoordinateScanner(['LineString']))).toEqual([1, 2, 0]);
+        expect(await readFirstCoordinate(new Blob([single]), new KmlCoordinateScanner(['Point']))).toEqual([1, 2, 0]);
     });
 });
