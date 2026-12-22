@@ -88,7 +88,7 @@ const cases = [
         "text": "<kml xmlns:gx=\"http://www.google.com/kml/ext/2.2\"><Placemark><gx:Track><gx:coord>1 2 0</gx:coord><gx:coord>3 4 0</gx:coord></gx:Track></Placemark></kml>",
         "expected": {
             "features": 1,
-            "vertices": 1
+            "vertices": 2
         }
     },
     {

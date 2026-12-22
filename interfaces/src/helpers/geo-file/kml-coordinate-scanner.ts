@@ -276,7 +276,7 @@ export class KmlCoordinateScanner implements CoordinateScanner {
     private geoJsonType(geometry: GeometryState): string {
         if (geometry.name === 'Point' || geometry.name === 'Polygon') { return geometry.name; }
         if (geometry.name === 'LineString' || geometry.name === 'LinearRing') { return 'LineString'; }
-        return geometry.trackCount > 2 ? 'LineString' : 'Point';
+        return geometry.trackCount >= 2 ? 'LineString' : 'Point';
     }
 
     private allows(type: string): boolean {
