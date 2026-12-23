@@ -41,7 +41,9 @@ export function buildWorkflow(m) {
         uiMetaData: { type: options.type || 'dialog', title, content: options.button || title, dialogContent: title, description: options.description || '', buttonClass: options.row ? 'link' : '', privateFields: [] },
         // A form of a grid row is opened from the row only, so that its document refers to the one of the row.
         ...(options.row ? { defaultActive: false } : {}),
-        schema: S(schema), idType: options.idType || 'UUID', presetFields: [], editType: 'new', stopPropagation: !!target, events: target ? [on(tag, target)] : [],
+        schema: S(schema), idType: options.idType || 'UUID', presetFields: [], editType: options.edit ? 'edit' : 'new', stopPropagation: !!target,
+        // The draft event lets a user save an incomplete form on the server and continue later.
+        events: [...(target ? [on(tag, target)] : []), ...(options.draft ? [on(tag, options.draft, { output: 'DraftEvent' })] : [])],
     });
     const decide = (tag, role, buttons) => block('buttonBlock', tag, role, {
         defaultActive: false, stopPropagation: true,
@@ -52,6 +54,17 @@ export function buildWorkflow(m) {
         defaultActive: false, uiMetaData: {}, expression: script, selectedScriptLanguage: 'javascript', documentSigner: '', idType: 'UUID', stopPropagation: true,
         ...(outputSchema ? { outputSchema: S(outputSchema), unsigned: false, passOriginal: false } : { outputSchema: '', unsigned: false, passOriginal: true }), events: [on(tag, target)],
     }, children);
+    /** Calculates the totals of the methodology with visible formulas; reads and writes a document of the same schema. */
+    const formulas = (tag, role, schema, expression, target) => block('mathBlock', tag, role, {
+        defaultActive: false, uiMetaData: {}, inputSchema: S(schema), outputSchema: S(schema), unsigned: false, expression, stopPropagation: true, events: [on(tag, target)],
+    });
+    /** Drafts stay in the database of Guardian, they are not published. */
+    const saveDraft = (tag, role, type, list, options = []) => save(tag, role, type, 'Draft', [[list]], { dataSource: 'database', options: [{ name: 'status', value: 'Draft' }, ...options] });
+    const drafts = (tag, role, type, title, target) => [
+        saveDraft(`${tag}_save`, role, type, tag),
+        grid(tag, role, [column(title, 'option.status'), column('Last saved', 'updateDate'), action('Continue', `${tag}_form`, `${tag}_source`)], [source(`${tag}_source`, role, type, ['Draft'], { onlyOwnDocuments: true })], { title }),
+        form(`${tag}_form`, role, type.replace('_draft', ''), 'Continue', target, { row: true, edit: true, draft: `${tag}_save`, button: 'Continue' }),
+    ];
     const info = (tag, role, title) => block('informationBlock', tag, role, { uiMetaData: { type: 'text', title, description: title }, stopPropagation: true });
     const assign = (tag, role, target) => block('interfaceActionBlock', tag, role, {
         defaultActive: false, type: 'dropdown', field: 'assignedTo', name: 'document.credentialSubject.0.organizationName', value: 'document.credentialSubject.0.id', stopPropagation: true,
@@ -68,7 +81,8 @@ export function buildWorkflow(m) {
         const byType = (value) => ({ type: 'equal', typeValue: 'value', field: 'type', value });
         return block('reportBlock', tag, role, { stopPropagation: true, uiMetaData: { type: 'blank' } }, [
             item('mint', 'Token issuance', [byVariable('document.id', 'actionId')]),
-            item('result', 'Verified monitoring result', [byVariable('document.id', 'documentId')], [{ name: 'reports', value: 'relationships' }, { name: 'project', value: 'document.credentialSubject.0.ref' }]),
+            item('result', 'Verified monitoring result', [byVariable('document.id', 'documentId')], [{ name: 'calculations', value: 'relationships' }, { name: 'project', value: 'document.credentialSubject.0.projectId' }]),
+            item('calculation', 'Calculation inputs', [byVariable('messageId', 'calculations', 'in'), byType('monitoring_calculation')], [{ name: 'reports', value: 'relationships' }]),
             item('report', 'Monitoring report', [byVariable('messageId', 'reports', 'in'), byType('monitoring_report')]),
             item('project', 'Registered project', [byVariable('document.credentialSubject.0.id', 'project'), byType('project')]),
         ]);
@@ -82,7 +96,14 @@ export function buildWorkflow(m) {
                 block('documentsSourceAddon', `${tag}_source_${i + 1}`, role, {
                     dataType: 'vc-documents', ...own, filters: [{ field: 'type', type: 'equal', value: 'project' }, { field: 'document.credentialSubject.0.programTemplate', type: 'equal', value: program }],
                 })], { title: `${program}: add a program document to a project` })),
-            ...documents.map((d) => form(`${tag}_${d.key}`, role, d.schemaKey, d.title, `${tag}_save`, { row: true, button: 'New' })),
+            ...documents.flatMap((d) => [
+                form(`${tag}_${d.key}`, role, d.schemaKey, d.title, `${tag}_save`, { row: true, button: 'New', draft: `${tag}_${d.key}_draft_save` }),
+                saveDraft(`${tag}_${d.key}_draft_save`, role, `${tag}_draft`, `${tag}_drafts`, [{ name: 'document', value: d.title }]),
+                form(`${tag}_${d.key}_draft`, role, d.schemaKey, d.title, `${tag}_save`, { row: true, edit: true, button: 'Continue', draft: `${tag}_${d.key}_draft_save` }),
+            ]),
+            grid(`${tag}_drafts`, role, [column('Draft', 'option.document'), column('Last saved', 'updateDate'), ...documents.map((d) => action(d.title, `${tag}_${d.key}_draft`, `${tag}_${d.key}_drafts`))], documents.map((d) => block('documentsSourceAddon', `${tag}_${d.key}_drafts`, role, {
+                dataType: 'vc-documents', onlyOwnDocuments: true, filters: [{ field: 'type', type: 'equal', value: `${tag}_draft` }, { field: 'option.document', type: 'equal', value: d.title }],
+            })), { title: 'Drafts' }),
             save(`${tag}_save`, role, `${tag}_document`, 'Submitted', [[`${tag}_grid`]]),
             grid(`${tag}_grid`, role, [column('Submitted', 'createDate'), column('Status', 'option.status'), view()], [source(`${tag}_grid_source`, role, `${tag}_document`, null, { onlyOwnDocuments: true })], { title: 'Submitted program documents' }),
         ];
@@ -108,33 +129,43 @@ export function buildWorkflow(m) {
     const own = { onlyOwnDocuments: true };
     const context = (tag, role) => [ // the documents a monitoring calculation needs besides the report itself
         source(`${tag}_projects`, role, 'project', ['Registered'], own), source(`${tag}_results`, role, 'monitoring_result', ['Waiting for a VVB', 'Waiting for verification', 'Verified', 'Issued'], own),
+        source(`${tag}_reports`, role, 'monitoring_report', null, own), // a corrected report refers to the report that it replaces
     ];
+    const returned = ['Rejected by the VVB', 'Rejected by the registry'];
     const closedProject = ['Validated', 'Registered', 'Rejected by the VVB', 'Rejected by the registry'];
     const closedResult = ['Verified', 'Issued', 'Rejected by the VVB', 'Rejected by the registry'];
 
     const proponent = tabs('pp_main', PP, [
         page('pp_projects_page', PP, 'Projects', [
-            form('pp_project_form', PP, 'project', 'New project', 'pp_project_check'),
+            form('pp_project_form', PP, 'project', 'New project', 'pp_project_check', { draft: 'pp_project_drafts_save' }),
+            form('pp_project_correct', PP, 'project', 'Correct the project', 'pp_project_check', { row: true, edit: true, button: 'Correct' }),
             // The check runs the whole ex-ante calculation and passes the signed document on unchanged:
             // a project that fails an applicability condition or an input check is never stored.
             logic('pp_project_check', PP, m.scripts.projectCheck, null, 'pp_project_save'),
             save('pp_project_save', PP, 'project', 'Waiting for a VVB', ['pp_estimate_calculate', ['pp_projects_grid']]),
-            logic('pp_estimate_calculate', PP, m.scripts.projectCalculate, 'estimate', 'pp_estimate_save'),
+            logic('pp_estimate_calculate', PP, m.scripts.projectCalculate, 'estimate', 'pp_estimate_inputs_save'),
+            save('pp_estimate_inputs_save', PP, 'estimate_calculation', 'Inputs of the formulas', ['pp_estimate_formulas']),
+            formulas('pp_estimate_formulas', PP, 'estimate', m.math.estimate, 'pp_estimate_save'),
             save('pp_estimate_save', PP, 'estimate', 'Calculated', [['pp_estimates_grid']]),
-            grid('pp_projects_grid', PP, [...projectColumns, action('Validation', 'pp_project_assign', 'pp_projects_open'), action('Monitoring', 'pp_report_form', 'pp_projects_registered')], [
+            grid('pp_projects_grid', PP, [...projectColumns, action('Validation', 'pp_project_assign', 'pp_projects_open'), action('Monitoring', 'pp_report_form', 'pp_projects_registered'), action('Correction', 'pp_project_correct', 'pp_projects_returned')], [
+                source('pp_projects_returned', PP, 'project', returned, own),
                 source('pp_projects_open', PP, 'project', ['Waiting for a VVB'], own), source('pp_projects_registered', PP, 'project', ['Registered'], own),
-                source('pp_projects_closed', PP, 'project', ['Waiting for validation', ...closedProject.filter((s) => s !== 'Registered')], own), block('historyAddon', 'pp_projects_history', PP, { defaultActive: false }),
+                source('pp_projects_closed', PP, 'project', ['Waiting for validation', ...closedProject.filter((s) => s !== 'Registered' && !returned.includes(s))], own), block('historyAddon', 'pp_projects_history', PP, { defaultActive: false }),
                 block('dataTransformationAddon', 'project-description', PP, { defaultActive: false, uiMetaData: {}, expression: m.scripts.hubProject, documentSigner: '', idType: '' }),
             ], { title: 'Projects' }),
+            ...drafts('pp_project_drafts', PP, 'project_draft', 'Draft project', 'pp_project_check'),
             assign('pp_project_assign', PP, 'pp_project_assign_save'),
             save('pp_project_assign_save', PP, 'project', 'Waiting for validation', [['pp_projects_grid'], ['vvb_projects_grid']]),
             grid('pp_estimates_grid', PP, [...m.estimateColumns.map((c) => subject(c.title, c.name)), column('Calculated', 'createDate'), view()], [source('pp_estimates_source', PP, 'estimate', null, own)], { title: 'Ex-ante calculations' }),
         ]),
         page('pp_monitoring_page', PP, 'Monitoring', [
-            form('pp_report_form', PP, 'report', 'Monitoring report', 'pp_report_check', { row: true, button: 'New report' }),
+            form('pp_report_form', PP, 'report', 'Monitoring report', 'pp_report_check', { row: true, button: 'New report', draft: 'pp_report_drafts_save' }),
+            form('pp_report_correct', PP, 'report', 'Correct the report', 'pp_report_check', { row: true, edit: true, button: 'Correct' }),
             logic('pp_report_check', PP, m.scripts.reportCheck, null, 'pp_report_save', context('pp_report_check', PP)),
             save('pp_report_save', PP, 'monitoring_report', 'Submitted', ['pp_result_calculate', ['pp_reports_grid']]),
-            logic('pp_result_calculate', PP, m.scripts.reportCalculate, 'result', 'pp_result_save', context('pp_result_calculate', PP)),
+            logic('pp_result_calculate', PP, m.scripts.reportCalculate, 'result', 'pp_result_inputs_save', context('pp_result_calculate', PP)),
+            save('pp_result_inputs_save', PP, 'monitoring_calculation', 'Inputs of the formulas', ['pp_result_formulas']),
+            formulas('pp_result_formulas', PP, 'result', m.math.result, 'pp_result_save'),
             save('pp_result_save', PP, 'monitoring_result', 'Waiting for a VVB', [['pp_results_grid']]),
             grid('pp_results_grid', PP, [...resultColumns, action('Verification', 'pp_result_assign', 'pp_results_open')], [
                 source('pp_results_open', PP, 'monitoring_result', ['Waiting for a VVB'], own), source('pp_results_closed', PP, 'monitoring_result', ['Waiting for verification', ...closedResult], own),
@@ -143,7 +174,8 @@ export function buildWorkflow(m) {
             ], { title: 'Calculated results' }),
             assign('pp_result_assign', PP, 'pp_result_assign_save'),
             save('pp_result_assign_save', PP, 'monitoring_result', 'Waiting for verification', [['pp_results_grid'], ['vvb_results_grid']]),
-            grid('pp_reports_grid', PP, [subject('Period start', 'periodStart'), subject('Period end', 'periodEnd'), column('Submitted', 'createDate'), view()], [source('pp_reports_source', PP, 'monitoring_report', null, own)], { title: 'Submitted monitoring reports' }),
+            grid('pp_reports_grid', PP, [subject('Period start', 'periodStart'), subject('Period end', 'periodEnd'), column('Submitted', 'createDate'), view(), action('Correction', 'pp_report_correct', 'pp_reports_source')], [source('pp_reports_source', PP, 'monitoring_report', null, own)], { title: 'Submitted monitoring reports' }),
+            ...drafts('pp_report_drafts', PP, 'report_draft', 'Draft report', 'pp_report_check'),
         ]),
         ...(m.documents.pp.length ? [page('pp_documents_page', PP, 'Program documents', documentForms('pp_documents', PP, m.documents.pp, own))] : []),
         page('pp_credits_page', PP, 'Credits', [vps('pp_credits_grid', PP, 'pp_trust_chain', true)]),

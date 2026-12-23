@@ -9,7 +9,7 @@ Verra methodologies of the DLT Earth Methodology Bounty Program:
 - [AMS-III.AV Low greenhouse gas emitting safe drinking water production systems](<AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/README.md>)
   - [Candidate 1](<AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/Candidate 1/README.md>)
 - [VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4](<./VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/README.md>)
-  - [Candidate 1](<VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/Candidate 1/README-slice.md>)
+  - [Candidate 1](<VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/Candidate 1/README.md>)
 - [VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0](<VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0/README.md>)
 - [VM0046 Methodology for Reducing Food Loss and Waste v1.0](<VM0046 Methodology for Reducing Food Loss and Waste v1.0/README.md>)
 - [VM0047 Afforestation, Reforestation, and Revegetation v1.1](<VM0047 Afforestation, Reforestation, and Revegetation v1.1/README.md>)

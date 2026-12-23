@@ -56,7 +56,7 @@ test('workflow: unique tags, valid events, and no document that reaches a second
     assert.equal(byTag.size, blocks.length);
     for (const b of blocks) {
         for (const e of b.events || []) { assert.ok(byTag.has(e.source) && byTag.has(e.target), `${b.tag}: ${e.source} -> ${e.target}`); }
-        if (['sendToGuardianBlock', 'customLogicBlock', 'requestVcDocumentBlock', 'switchBlock', 'mintDocumentBlock'].includes(b.blockType) && b.tag !== `${b.tag.split('_')[0]}_register` && !b.tag.endsWith('_register_save')) {
+        if (['sendToGuardianBlock', 'customLogicBlock', 'requestVcDocumentBlock', 'switchBlock', 'mintDocumentBlock', 'mathBlock'].includes(b.blockType) && b.tag !== `${b.tag.split('_')[0]}_register` && !b.tag.endsWith('_register_save')) {
             assert.equal(b.stopPropagation, true, `${b.tag} passes its result to the next sibling`);
         }
     }
@@ -77,9 +77,9 @@ test('workflow: the scripts, schemas and tokens that blocks refer to are in the 
     const iris = new Set(schemas.map((s) => s.iri)); const tokens = [...files.keys()].filter((n) => n.startsWith('tokens/')).map((n) => n.slice(7, -5));
     assert.ok(tokens.length > 0);
     for (const b of blocks) {
-        for (const key of ['schema', 'outputSchema']) { if (b[key]) { assert.ok(iris.has(b[key]), `${b.tag}.${key}`); } }
+        for (const key of ['schema', 'inputSchema', 'outputSchema']) { if (b[key]) { assert.ok(iris.has(b[key]), `${b.tag}.${key}`); } }
         if (b.blockType === 'mintDocumentBlock') { assert.ok(tokens.includes(b.tokenId)); }
-        if (b.expression) { assert.doesNotThrow(() => new Function(b.expression), b.tag); }
+        if (typeof b.expression === 'string') { assert.doesNotThrow(() => new Function(b.expression), b.tag); }
     }
 });
 
@@ -104,7 +104,7 @@ test('the project and its ex-ante calculation agree with their schemas', () => {
     assert.deepEqual(schemaErrors(own('VM0010 project'), project), []);
     assert.deepEqual(runScript(script('pp_project_check'), [subject(project, 'p1')]), subject(project, 'p1'));
     const estimate = runScript(script('pp_estimate_calculate'), [subject(project, 'p1')]);
-    assert.equal(estimate.ref, 'p1');
+    assert.equal(estimate.projectId, 'p1');
     assert.deepEqual(schemaErrors(own('VM0010 ex-ante calculation'), estimate), []);
 });
 
@@ -112,7 +112,7 @@ test('the report and its result agree with their schemas and refer to the projec
     const report = { ...fixture.report(), ref: 'p1' }; const sources = [subject(fixture.project(), 'p1')];
     assert.deepEqual(schemaErrors(own('VM0010 monitoring report'), report), []);
     const result = runScript(script('pp_result_calculate'), [subject(report, 'r1')], sources);
-    assert.equal(result.ref, 'p1');
+    assert.equal(result.projectId, 'p1');
     assert.deepEqual(schemaErrors(own('VM0010 monitoring result'), result), []);
 });
 
@@ -134,4 +134,27 @@ test('Project Hub mappings return the project and the report', () => {
     const result = runScript(script('pp_result_calculate'), [subject({ ...fixture.report(), ref: 'p1' }, 'r1')], [subject(fixture.project(), 'p1')]);
     const [row] = hub('monitoring-report', result);
     assert.equal(row.projectId, 'p1'); assert.ok(Number.isFinite(row.emissionReductions));
+});
+
+test('math blocks: every input and output is a field of the document, and every formula is used', () => {
+    const math = blocks.filter((b) => b.blockType === 'mathBlock'); assert.equal(math.length, 2);
+    for (const b of math) {
+        const document = documentOf(schemas.find((s) => s.iri === b.inputSchema)); assert.equal(b.inputSchema, b.outputSchema);
+        const field = (name) => name.split('.').reduce((node, key) => { const p = node.properties[key]; assert.ok(p, `${b.tag}: ${name}`); const v = p.type === 'array' ? p.items : p; return v.$ref ? document.$defs[v.$ref] : v; }, document);
+        for (const link of [...b.expression.variables, ...b.expression.outputs]) { assert.ok(['number', 'integer'].includes(field(link.field).type), link.field); }
+        const names = new Set(b.expression.formulas.map((f) => f.name)); b.expression.outputs.forEach((o) => assert.ok(names.has(o.name)));
+    }
+});
+
+test('a corrected report is calculated for the project of the report that it replaces', () => {
+    const project = subject(fixture.project(), 'p1'); const first = { ...subject({ ...fixture.report(), ref: 'p1' }, 'r1'), option: { status: 'Submitted' } };
+    const corrected = subject({ ...fixture.report(), ref: 'r1' }, 'r2');
+    assert.equal(runScript(script('pp_result_calculate'), [corrected], [project, first]).projectId, 'p1');
+    assert.throws(() => runScript(script('pp_result_calculate'), [corrected], [project]), /registered project/);
+});
+
+test('drafts: every form that can save a draft has a form to continue it', () => {
+    const saves = new Set(blocks.flatMap((b) => b.events.filter((e) => e.output === 'DraftEvent').map((e) => e.target)));
+    assert.equal(saves.size, 12);
+    for (const tag of saves) { assert.equal(byTag.get(tag).dataSource, 'database'); assert.ok(blocks.some((b) => b.editType === 'edit' && b.events.some((e) => e.output === 'DraftEvent' && e.target === tag)), tag); }
 });

@@ -20,6 +20,7 @@ VM0010 credits projects that protect a forest that would otherwise have been sel
 | Project Proponent | Registers, submits projects and monitoring reports, assigns a VVB, adds the program documents |
 | VVB | Registers, validates or rejects projects, verifies or rejects monitoring results, adds its reports |
 | Standard Registry | Approves the organisations, registers projects, issues the credits |
+
 ## Workflow
 
 ```mermaid
@@ -35,7 +36,17 @@ flowchart LR
 - The policy calculates every credited quantity. The user enters measured data and parameters, never totals or results.
 - A project or report that fails a check is not stored. The reason is in the log of the policy service.
 - The values fixed at validation come from the registered project; a report holds only the monitored parameters.
-- A rejected result issues nothing, and the period can be reported again.
+- A project or result that the VVB or the registry rejects can be corrected: **Correct** opens the form with the values that were submitted. A rejected result issues nothing.
+- **Save as Draft** stores an incomplete form in Guardian. It appears in the list of drafts, where **Continue** opens it again.
+
+## Calculation
+
+1. A script (`customLogicBlock`) reads the validated project and the monitored data, checks them, and resolves the inputs of each species, stratum, parcel and year. Its output is stored as a document of its own, *Inputs of the formulas*.
+2. A `mathBlock` calculates the totals from that document with the formulas of the methodology, so that an auditor can read and follow them in the policy editor: Eqs 38, 40, 41, 45 and 46.
+3. The result is stored, assigned and verified. The trust chain shows the token, the result, the inputs of the formulas, the report and the project.
+
+The steps with a variable number of nested items and with conditions stay in the script, because a formula of the `mathBlock` cannot refuse a document or follow a treatment chain. The tests run every formula against the script and against the independent reference.
+
 ## Important schemas
 
 | Schema | Content |
@@ -57,6 +68,7 @@ The project field *Program* decides which documents the page **Program documents
 | VCS + SD VISta | VCS documents, SD VISta registration and monitoring report | VCS documents | SD VISta schemas of the community contribution in this library |
 
 The library has no SD VISta template for the VVB and no joint VCS v5 and CCB template in Guardian format. The build changes template field keys that contain a dot, because Guardian does not accept them.
+
 ## Step-by-step guide
 
 1. Import `VM0010.policy` (Policies, Import, Import from file) and start a dry run, or publish it.
@@ -65,7 +77,7 @@ The library has no SD VISta template for the VVB and no joint VCS v5 and CCB tem
 
    ![Project form](images/pp-project-form.png)
 
-4. The project appears in the list with its ex-ante calculation. Use **Assign to a VVB** in its row.
+4. The project appears in the list with its ex-ante calculation. Choose the VVB in the column *Validation* of its row.
 
    ![Projects](images/pp-projects.png)
 
@@ -78,7 +90,7 @@ The library has no SD VISta template for the VVB and no joint VCS v5 and CCB tem
 
    ![Monitoring](images/pp-monitoring.png)
 
-8. Assign the result to a VVB. The VVB verifies it under **Verification**.
+8. Choose the VVB in the column *Verification*. The VVB verifies the result under **Verification**.
 9. As the Standard Registry, open **Issuance** and press **Issue**. The policy mints the credits that it calculated.
 
    ![Issuance](images/sr-issuance.png)
@@ -92,6 +104,7 @@ Program documents are added from the row of a project at any time:
 ![Program documents](images/pp-documents.png)
 
 `test/fixture.mjs` has a complete synthetic project and report. Its first period gives 5,372 credits for reductions and 1,070 for removals, the second 3,023 and 1,555.
+
 ## Interpretation of the methodology
 
 The published text leaves some indices and time steps open. The policy uses the readings below; the code marks them with the same number. **A validation body or Verra should confirm them before the policy is used for a real project.**
@@ -123,6 +136,7 @@ The deduction for uncertainty is 0 up to and including 0.15, and the whole U_tot
 - Sample plots and trees are fixed at validation. New plots or a new stratification need a new project document.
 - Some limits, for example 100 litres of fuel per m3, only catch unit and typing errors. They are listed at the top of `src/logic/core.js` and are not values of the methodology.
 - A result is stored as *Issued* before the token is minted. If a mint fails, it must be retried in Guardian.
+
 ## Build and test
 
 Node.js 22 or later, no dependencies. The build is reproducible: the same source gives the same file.
@@ -135,7 +149,8 @@ python3 test/reference/reference.py in.json # independent calculation, input as 
 
 | Path | Content |
 | --- | --- |
-| `src/logic/core.js` | The only calculation library; the project and the report use the same functions |
+| `src/logic/math.mjs` | Formulas of the math blocks |
+| `src/logic/core.js` | Calculation library; the project and the report use the same functions |
 | `src/logic/entries.mjs`, `hub-*.js` | Scripts of the calculation blocks and of the Verra Project Hub mapping (`dataTransformationAddon`) |
 | `src/schemas/definitions.mjs` | All fields of the project, report and results |
 | `src/tools`, `src/templates` | Schema compiler, workflow, package writer and program templates |

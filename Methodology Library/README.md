@@ -201,7 +201,7 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
   - [AMS-III.AV Low greenhouse gas emitting safe drinking water production systems](<DLT Earth Methodology Bounty Programme/Verra/AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/README.md>)
     - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/Candidate 1/README.md>)
   - [VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4](<DLT Earth Methodology Bounty Programme/Verra/VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/README.md>)
-    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/Candidate 1/README-slice.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/Candidate 1/README.md>)
   - [VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0](<DLT Earth Methodology Bounty Programme/Verra/VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0/README.md>)
   - [VM0046 Methodology for Reducing Food Loss and Waste v1.0](<DLT Earth Methodology Bounty Programme/Verra/VM0046 Methodology for Reducing Food Loss and Waste v1.0/README.md>)
   - [VM0047 Afforestation, Reforestation, and Revegetation v1.1](<DLT Earth Methodology Bounty Programme/Verra/VM0047 Afforestation, Reforestation, and Revegetation v1.1/README.md>)

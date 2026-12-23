@@ -131,11 +131,12 @@ const yearResult = schema('year-result', 'Annual estimate', 'Estimate per projec
     number('cumulativeReductions', 'ER_t* (Eq 40)', t), number('cumulativeRemovals', 'CR_t* (Eq 41)', t), number('cumulativeVcuReductions', 'VCU_ER,t* (Eq 46)', t), number('cumulativeVcuRemovals', 'VCU_CR,t* (Eq 45)', t),
 ]);
 const estimate = schema('estimate', 'VM0010 ex-ante calculation', 'Calculated by the policy from the project', [
-    text('projectName', 'Project'), number('baselineTotal', 'Net change in the baseline', t), number('projectTotal', 'Net change in the project', t), number('fuelTotal', 'C_FUEL (Eq 12)', t), number('leakageFactor', 'LF_ME'),
+    text('projectName', 'Project'), text('projectId', 'Project ID'), number('baselineTotal', 'Net change in the baseline', t), number('projectTotal', 'Net change in the project', t), number('fuelTotal', 'C_FUEL (Eq 12)', t), number('leakageFactor', 'LF_ME'),
     number('totalUncertainty', 'U_total (Eq 42)'), number('uncertaintyDeduction', 'Uncertainty deduction'), number('emissionReductions', 'ER (Eq 40)', t), number('removals', 'CR (Eq 41)', t), number('estimatedVcus', 'Estimated VCUs', t),
     many('years', 'Project years', yearResult), many('strata', 'Strata', stratumResult),
 ], { root: true });
 const result = schema('result', 'VM0010 monitoring result', 'Monitored data and the emission reductions and removals the policy calculated from them', [
+    text('projectId', 'Project ID'),
     ...reportFields, integer('projectYearStart', 'Completed project years at the start'), integer('projectYearEnd', 't*, completed project years at the end'),
     number('baselinePeriod', 'Net change in the baseline in the period (Eq 28)', t), number('fuelPeriod', 'C_FUEL in the period (Eq 12)', t), number('growthPeriod', 'Forest growth in the period (Eq 32)', t), number('firePeriod', 'Fire (Eq 33)', t),
     number('otherDisturbancePeriod', 'Other natural disturbance (Eq 35)', t), number('illegalLoggingPeriod', 'Illegal logging (Eqs 36 and 37)', t), number('projectPeriod', 'Net change in the project in the period (Eq 38)', t),
