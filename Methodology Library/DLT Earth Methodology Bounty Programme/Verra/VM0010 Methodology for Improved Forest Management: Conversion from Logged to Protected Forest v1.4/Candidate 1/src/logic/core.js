@@ -23,6 +23,15 @@ const VM0010 = (function () {
     const MAX_BASELINE_YEARS = 10; // longest baseline validity; new registrations from 2027 use 5 years
     const MAX_INVENTORY_YEARS = 10; // section 8.1.1
     const PRA_THRESHOLD = 10;   // section 9.3: share of the interviewed people that triggers field sampling, per cent
+    // Plausibility limits. They are not values of the methodology: they only stop unit and typing errors, and the
+    // validator still has to check every value against its source.
+    const MAX_KL_PER_KWH = 0.001;      // 1 litre per kWh
+    const MAX_KL_PER_M3 = 0.1;         // 100 litres per m3 of timber
+    const MAX_T_PER_KL = 4;            // t CO2e per kl of fuel
+    const MAX_T_PER_KWH = 0.002;       // t CO2e per kWh
+    const MAX_RESIDUAL_DAMAGE = 5;     // the published values of section 9.1 end at 3.10
+    const MAX_EXPANSION = 5;           // BCEF_R / D_j
+    const MAX_ALLOMETRIC_EXPONENT = 3.5; // growth of the biomass of a tree relative to its DBH
     const MIN_SAMPLED = 0.03;   // section 8.2.2.2: at least 3 per cent of the buffer area
     // Section 9.1, wood product fractions (Winjum et al. 1998).
     const WOOD_WASTE = { 'Developed country': 0.19, 'Developing country': 0.24 };
@@ -123,7 +132,7 @@ const VM0010 = (function () {
     function stratumStocks(pd) {
         const species = index(pd.species, 'speciesId', 'species');
         const strata = index(pd.strata, 'stratumId', 'strata');
-        const damage = num(pd.parameters, 'residualDamageFactor', 'F_RSD|BSL', 0);
+        const damage = num(pd.parameters, 'residualDamageFactor', 'F_RSD|BSL', 0, MAX_RESIDUAL_DAMAGE);
         const waste = WOOD_WASTE[pd.parameters.countryType];
         if (waste === undefined) { fail('parameters.countryType is not valid'); }
         const plots = nonEmpty(pd.inventoryPlots, 'inventory plots');
@@ -141,6 +150,7 @@ const VM0010 = (function () {
         });
         return Object.keys(strata).map(function (id) {
             const s = strata[id]; const at = 'stratum ' + id;
+            const share = positive(s, 'merchantableShare', at + ' PMP_i') / 100; let merchantable = 0;
             const r = { stratumId: id, extracted: 0, infrastructure: 0, harvested: 0, extractedCarbon: 0, slash: 0, burnableBiomass: 0 };
             nonEmpty(pd.harvestVolumes.filter(function (v) { return v.stratumId === id; }), at + ' harvest volumes').forEach(function (v) {
                 const j = species[v.speciesId]; const label = at + ', ' + v.speciesId;
@@ -157,11 +167,14 @@ const VM0010 = (function () {
                 const cEx = (vEx + vInf) * positive(j, 'woodDensity', v.speciesId + ' D_j') * cf; // Eq (4)
                 const cRsd = cEx * damage;                                              // Eq (6)
                 const cNot = vNot * bcef * cf;                                          // Eq (7)
+                if (bcef > MAX_EXPANSION * j.woodDensity) { fail(v.speciesId + ' BCEF_R is more than ' + MAX_EXPANSION + ' times the wood density D_j, check the unit'); }
                 if (cHb < cEx) { fail(label + ': BCEF_R must not be lower than the wood density D_j'); }
+                merchantable += available * bcef * cf;
                 r.extracted += vEx; r.infrastructure += vInf; r.harvested += cHb; r.extractedCarbon += cEx; // Eq (8)
                 r.slash += cHb - cEx + cRsd + cNot;                                     // Eq (5)
                 r.burnableBiomass += vEx * bcef;                                        // Eq (34)
             });
+            if (r.extractedCarbon + r.slash > merchantable / share * (1 + 1e-9)) { fail(at + ': the baseline removes or kills more biomass than the stratum has, check F_RSD|BSL and PMP_i'); }
             const products = nonEmpty(s.woodProducts, at + ' wood products');
             index(products, 'productClass', at + ' wood products');
             if (Math.abs(sum(products, function (k) { return num(k, 'share', at + ' ' + k.productClass + ' share', 0, 1); }) - 1) > 1e-6) { fail(at + ': the wood product shares must add up to 1'); }
@@ -204,7 +217,13 @@ const VM0010 = (function () {
                 events.push({ year: year, stratumId: a.stratumId, area: area });
             });
         });
+        const plotted = index(pd.samplePlots, 'plotId', 'permanent sample plots of the project');
+        Object.keys(plotted).forEach(function (id) {
+            if (!Object.prototype.hasOwnProperty.call(strata, plotted[id].stratumId)) { fail('permanent sample plot ' + id + ' refers to ' + plotted[id].stratumId + ', which is not defined'); }
+            index(plotted[id].trees, 'treeId', 'plot ' + id + ' trees');
+        });
         stocks.forEach(function (s) {
+            if (strata[s.stratumId] > 0 && !pd.samplePlots.some(function (p) { return p.stratumId === s.stratumId; })) { fail('stratum ' + s.stratumId + ' has no permanent sample plot'); }
             if (strata[s.stratumId] > num(s.source, 'areaHa', 'stratum ' + s.stratumId + ' area', 0) * (1 + 1e-9)) { fail('the parcels of stratum ' + s.stratumId + ' exceed its area'); }
             s.loggingArea = strata[s.stratumId];
         });
@@ -236,22 +255,23 @@ const VM0010 = (function () {
         const out = { harvest: 0, hauling: 0, transport: 0, processing: 0 };
         const volume = sum(stocks, function (s) { return s.extracted * areaHarvested(events, s.stratumId, t, t); });
         if (volume === 0) { out.total = 0; return out; }
-        if (f.harvesting) { out.harvest = num(f.harvesting, 'fuelKlPerM3', 'FC_HARVEST', 0) * num(f.harvesting, 'fuelEmissionFactor', 'harvesting EF_FUEL', 0) * volume; }
-        if (f.hauling) { out.hauling = num(f.hauling, 'fuelKlPerM3', 'FC_HAULING', 0) * num(f.hauling, 'fuelEmissionFactor', 'hauling EF_FUEL', 0) * volume; }
+        if (f.harvesting) { out.harvest = num(f.harvesting, 'fuelKlPerM3', 'FC_HARVEST', 0, MAX_KL_PER_M3) * num(f.harvesting, 'fuelEmissionFactor', 'harvesting EF_FUEL', 0, MAX_T_PER_KL) * volume; }
+        if (f.hauling) { out.hauling = num(f.hauling, 'fuelKlPerM3', 'FC_HAULING', 0, MAX_KL_PER_M3) * num(f.hauling, 'fuelEmissionFactor', 'hauling EF_FUEL', 0, MAX_T_PER_KL) * volume; }
         if (f.transport) {
             const trips = volume / positive(f.transport, 'truckCapacityM3', 'CAP_TRUCK');
-            out.transport = num(f.transport, 'distanceKm', 'KM_TRANSPORT', 0) * trips * 2 / positive(f.transport, 'vehicleKmPerKl', 'EFF_VEHICLE') * num(f.transport, 'fuelEmissionFactor', 'transport EF_FUEL', 0);
+            out.transport = num(f.transport, 'distanceKm', 'KM_TRANSPORT', 0) * trips * 2 / positive(f.transport, 'vehicleKmPerKl', 'EFF_VEHICLE') * num(f.transport, 'fuelEmissionFactor', 'transport EF_FUEL', 0, MAX_T_PER_KL);
         }
         if (f.processing) {
             const p = f.processing;
             if (p.plantInProjectArea !== true) { fail('emissions of processing count only when the plant is in the project area (section 8.1.4.4)'); }
             const kwh = volume * num(p, 'demandKwhPerM3', 'E_DEMAND', 0);
-            if (p.source === 'Grid') { out.processing = kwh * num(p, 'gridEmissionFactor', 'EF_ELECTRICITY', 0); }
+            if (p.source === 'Grid') { out.processing = kwh * num(p, 'gridEmissionFactor', 'EF_ELECTRICITY', 0, MAX_T_PER_KWH); }
             else if (p.source === 'On-site generator') {
-                const hours = positive(p, 'generatorHours', 'T_GENERATOR');
-                if (hours > 8784) { fail('T_GENERATOR exceeds the hours of a year'); }
-                if (positive(p, 'generatorPowerKw', 'PR_GENERATOR') > kwh / hours * (1 + 1e-6)) { fail('the generator is larger than Eq (20) gives for the electricity demand: ' + kwh / hours + ' kW'); }
-                out.processing = num(p, 'generatorKlPerHour', 'FC_GENERATOR', 0) * hours * num(p, 'fuelEmissionFactor', 'generator EF_FUEL', 0);
+                // Eqs (19) to (21): FC_GENERATOR x T_GENERATOR with PR_GENERATOR = Q_PROCESSING / T_GENERATOR is
+                // Q_PROCESSING x (FC_GENERATOR / PR_GENERATOR), the consumption per kWh read from the chart of the generator.
+                const specific = positive(p, 'generatorKlPerKwh', 'FC_GENERATOR / PR_GENERATOR');
+                if (specific > MAX_KL_PER_KWH) { fail('the generator consumption exceeds 1 litre per kWh, check the unit (kl/kWh)'); }
+                out.processing = kwh * specific * num(p, 'fuelEmissionFactor', 'generator EF_FUEL', 0, MAX_T_PER_KL);
             } else { fail('the electricity source of the processing plant is not valid'); }
         }
         out.total = out.harvest + out.hauling + out.transport + out.processing;
@@ -300,7 +320,10 @@ const VM0010 = (function () {
 
     function disturbanceArea(rows, stratumId, stocks, label) {
         list(rows).forEach(function (r) { if (!stocks.some(function (s) { return s.stratumId === r.stratumId; })) { fail(label + ' refers to ' + r.stratumId + ', which is not defined'); } });
-        return sum(list(rows).filter(function (r) { return r.stratumId === stratumId; }), function (r) { return num(r, 'areaHa', label + ' area', 0); });
+        return sum(list(rows).filter(function (r) { return r.stratumId === stratumId; }), function (r) {
+            if (num(r, 'areaHa', label + ' area', 0) > stocks.filter(function (s) { return s.stratumId === stratumId; })[0].source.areaHa) { fail(label + ': the disturbed area exceeds the area of stratum ' + stratumId); }
+            return r.areaHa;
+        });
     }
 
     /** Eqs (33) and (35), tCO2e over the period. */
@@ -314,7 +337,6 @@ const VM0010 = (function () {
         stocks.forEach(function (s) {
             const burnt = disturbanceArea(d.fires, s.stratumId, stocks, label + ' fire');
             const disturbed = disturbanceArea(d.otherDisturbances, s.stratumId, stocks, label + ' disturbance');
-            if (burnt > s.source.areaHa || disturbed > s.source.areaHa) { fail(label + ': the disturbed area exceeds the area of stratum ' + s.stratumId); }
             if (burnt > 0) {
                 out.fire += burnt * s.burnableBiomass * num(s.source, 'combustionFactor', 'stratum ' + s.stratumId + ' COMF_i', 0, 1)
                     * num(s.source, 'ch4GPerKg', 'stratum ' + s.stratumId + ' G_g,i', 0) * 1e-3 * gwp;
@@ -330,10 +352,13 @@ const VM0010 = (function () {
         if (il.assessment === 'PRA: no potential for illegal logging' || il.assessment === 'Limited sampling: not significant') { return 0; } // Eq (36)
         if (il.assessment !== 'Systematic sampling') { fail('the illegal logging assessment is not valid'); }
         let expanded = 0; let withInfrastructure = 0;
-        nonEmpty(il.strata, 'illegal logging strata').forEach(function (r) {
+        const rows = index(il.strata, 'stratumId', 'illegal logging strata');
+        stocks.forEach(function (s) { if (!rows[s.stratumId]) { fail('the illegal logging survey must state the buffer area of stratum ' + s.stratumId + ', 0 when it has none'); } });
+        il.strata.forEach(function (r) {
             const s = stocks.filter(function (x) { return x.stratumId === r.stratumId; })[0];
             if (!s) { fail('illegal logging refers to ' + r.stratumId + ', which is not defined'); }
-            const buffer = num(r, 'bufferAreaHa', 'A_DIST_IL,i', 0); const sampled = positive(r, 'sampledAreaHa', 'AP_i');
+            const buffer = num(r, 'bufferAreaHa', 'A_DIST_IL,i', 0); if (buffer === 0) { return; }
+            const sampled = positive(r, 'sampledAreaHa', 'AP_i');
             if (sampled > buffer * (1 + 1e-9)) { fail('stratum ' + r.stratumId + ': the sampled area exceeds the buffer area'); }
             if (sampled < buffer * MIN_SAMPLED * (1 - 1e-9)) { fail('stratum ' + r.stratumId + ': at least 3 % of the buffer area must be sampled'); }
             const loss = buffer * num(r, 'removedTCo2e', 'C_DIST_IL,i,t', 0) / sampled;
@@ -365,7 +390,8 @@ const VM0010 = (function () {
         if (isNaN(start) || isNaN(until) || isNaN(inventory)) { fail('the project start date, the inventory date and the end of the validity of the baseline are required'); }
         if (new Date(start).getUTCMonth() === 1 && new Date(start).getUTCDate() === 29) { fail('project years cannot start on 29 February'); }
         if (until <= start || until >= shiftYears(start, MAX_BASELINE_YEARS)) { fail('the baseline must be reassessed at least every ' + MAX_BASELINE_YEARS + ' years'); }
-        if (inventory > start || inventory < shiftYears(start, -MAX_INVENTORY_YEARS)) { fail('the forest inventory must be at most ' + MAX_INVENTORY_YEARS + ' years old at the project start (section 8.1.1)'); }
+        if (inventory > Date.now()) { fail('the inventory date is in the future'); }
+        if (inventory < shiftYears(start, -MAX_INVENTORY_YEARS) && pd.inventoryValidatedBySampling !== true) { fail('a forest inventory older than ' + MAX_INVENTORY_YEARS + ' years must be validated by limited sampling (section 8.1.1)'); }
         const stocks = stratumStocks(pd); const events = harvests(pd, stocks);
         if (Math.abs(sum(stocks, function (s) { return s.source.areaHa; }) - positive(pd, 'projectAreaHa', 'project area')) > 1e-6 * pd.projectAreaHa) { fail('the areas of the strata must add up to the project area'); }
         const years = pd.parameters.creditingYears;
@@ -384,9 +410,23 @@ const VM0010 = (function () {
         const er = discounted(fuel + reductionsBase, (1 - lf) * (1 - deduction));
         const cr = discounted(removalsBase, 1 - deduction);
         const bufferEr = Math.max(0, reductionsBase) * npr; const bufferCr = Math.max(0, removalsBase) * npr;
-        return { reductions: er, removals: cr, bufferReductions: bufferEr, bufferRemovals: bufferCr, vcuReductions: er - bufferEr, vcuRemovals: cr - bufferCr };
+        return { reductions: er, removals: cr, bufferReductions: bufferEr, bufferRemovals: bufferCr, vcuReductions: er - bufferEr, vcuRemovals: cr - bufferCr, reductionsBase: reductionsBase, removalsBase: removalsBase };
     }
     /** AFOLU Non-Permanence Risk Tool v4.2: the rating is at least 12 (section 2.5.2) and a project above 60 fails (2.5.3). */
+    /**
+     * INT-10: buffer credits are added with the rating of each period and never released by a lower rating or by a
+     * loss; their release is a decision of the program. With a constant rating and no loss this is Eqs (43) and (44).
+     */
+    function withBuffer(c, before, npr) {
+        c.bufferReductions = before.bufferReductionsCumulative + Math.max(0, Math.max(0, c.reductionsBase) - Math.max(0, before.reductionsBase)) * npr;
+        c.bufferRemovals = before.bufferRemovalsCumulative + Math.max(0, Math.max(0, c.removalsBase) - Math.max(0, before.removalsBase)) * npr;
+        c.vcuReductions = c.reductions - c.bufferReductions; c.vcuRemovals = c.removals - c.bufferRemovals;
+        return c;
+    }
+    const START = {
+        baselineCumulative: 0, projectCumulative: 0, fuelCumulative: 0, vcuReductionsCumulative: 0, vcuRemovalsCumulative: 0, bufferReductionsCumulative: 0, bufferRemovalsCumulative: 0,
+        reductionsBase: 0, removalsBase: 0, leakageFactor: 0, issuedReductions: 0, issuedRemovals: 0,
+    };
     function risk(source) { return num(source, 'nonPermanenceRiskPct', 'NPR%', MIN_RISK, MAX_RISK) / 100; }
 
     function exAnte(pd) {
@@ -408,19 +448,21 @@ const VM0010 = (function () {
             annual.push({ t: t, baseline: annualBaseline, fuel: annualFuel, project: annualGrowth - losses });
         }
         const u = uncertainty(scenarioUncertainty(e.baselineUncertainty, sizes, 'baseline'), scenarioUncertainty(e.projectUncertainty, projectSizes, 'project'));
+        let last = START;
         const rows = annual.map(function (y) {
             baseline += y.baseline; fuel += y.fuel; project += y.project;
-            const c = credits(fuel, baseline, project, p.leakageFactor, u.deduction, npr);
+            const c = withBuffer(credits(fuel, baseline, project, p.leakageFactor, u.deduction, 0), last, npr);
+            last = { bufferReductionsCumulative: c.bufferReductions, bufferRemovalsCumulative: c.bufferRemovals, reductionsBase: c.reductionsBase, removalsBase: c.removalsBase };
             return {
                 projectYear: y.t, baselineChange: y.baseline, projectChange: y.project, fuelEmissions: y.fuel, cumulativeReductions: c.reductions, cumulativeRemovals: c.removals,
                 cumulativeVcuReductions: c.vcuReductions, cumulativeVcuRemovals: c.vcuRemovals,
             };
         });
-        const last = rows[rows.length - 1];
+        const final = rows[rows.length - 1];
         return {
             years: rows, strata: strataReport(p.stocks), leakageFactor: p.leakageFactor, totalUncertainty: u.total, uncertaintyDeduction: u.deduction,
-            baselineTotal: baseline, projectTotal: project, fuelTotal: fuel, emissionReductions: last.cumulativeReductions, removals: last.cumulativeRemovals,
-            estimatedVcus: Math.max(0, last.cumulativeVcuReductions + last.cumulativeVcuRemovals),
+            baselineTotal: baseline, projectTotal: project, fuelTotal: fuel, emissionReductions: final.cumulativeReductions, removals: final.cumulativeRemovals,
+            estimatedVcus: Math.max(0, final.cumulativeVcuReductions + final.cumulativeVcuRemovals),
         };
     }
     function strataReport(stocks) {
@@ -444,49 +486,56 @@ const VM0010 = (function () {
     function checkIllegalLogging(il, report) {
         if (absent(il)) { fail('the assessment of illegal logging is required (section 8.2.2.2)'); }
         const end = Date.parse(report.periodEnd);
-        const dates = nonEmpty(il.appraisals, 'participatory rural appraisals').map(function (r) {
-            const date = Date.parse(r.praDate);
-            if (isNaN(date) || date > end) { fail('the date of a participatory rural appraisal is missing or after the monitoring period'); }
-            num(r, 'positivePct', 'share of the interviews that report illegal logging', 0, 100);
-            return date;
-        }).sort(function (x, y) { return x - y; });
-        const gap = function (x, y) { return y > shiftYears(x, 2) + 86400000; };
-        if (gap(Date.parse(report.periodStart), dates[0]) || gap(dates[dates.length - 1], end) || dates.some(function (x, n) { return n > 0 && gap(dates[n - 1], x); })) {
-            fail('the participatory rural appraisal must be repeated every 2 years (section 8.2.2.2)');
-        }
+        const repeated = function (rows, key, years, name) {
+            const dates = nonEmpty(rows, name).map(function (r) { return Date.parse(r[key]); }).sort(function (x, y) { return x - y; });
+            if (dates.some(function (d) { return isNaN(d) || d > end; })) { fail('a date of the ' + name + ' is missing or after the monitoring period'); }
+            const gap = function (x, y) { return y > shiftYears(x, years) + 86400000; };
+            if (gap(Date.parse(report.periodStart), dates[0]) || gap(dates[dates.length - 1], end) || dates.some(function (x, n) { return n > 0 && gap(dates[n - 1], x); })) {
+                fail('the ' + name + ' must be repeated every ' + years + ' years (section 8.2.2.2)');
+            }
+        };
+        repeated(il.appraisals, 'praDate', 2, 'participatory rural appraisal');
+        il.appraisals.forEach(function (r) { num(r, 'positivePct', 'share of the interviews that report illegal logging', 0, 100); });
         const potential = il.appraisals.some(function (r) { return r.positivePct >= PRA_THRESHOLD; });
         if (il.assessment === 'PRA: no potential for illegal logging') {
             if (potential) { fail('at least ' + PRA_THRESHOLD + ' % of the interviews report illegal logging: field sampling is required (section 9.3)'); }
             return;
         }
-        const sampled = Date.parse(il.samplingDate);
-        if (isNaN(sampled) || sampled > end || end > shiftYears(sampled, SAMPLING_YEARS)) { fail('the date of the field sampling is required and must be at most ' + SAMPLING_YEARS + ' years before the end of the period'); }
+        repeated(il.samplings, 'samplingDate', SAMPLING_YEARS, 'field sampling');
         if (il.assessment === 'Limited sampling: not significant' && num(il, 'transectSharePct', 'share of the buffer area covered by the transects', 0, 100) < 1) {
             fail('the transects must cover at least 1 % of the buffer area (section 8.2.2.2)');
         }
     }
 
-    /** Permanent sample plots: every tree once, and the same trees with the closing stock of the previous period. */
-    function checkPlots(plots, previous) {
-        const now = index(plots, 'plotId', 'permanent sample plots');
+    /**
+     * Permanent sample plots: the validated project fixes the plots, the trees and their stock at the project start.
+     * Each period starts with the closing stock of the one before, and a tree that died stays dead.
+     */
+    function checkPlots(pd, plots, previous) {
         const trees = function (p) { return index(p.trees, 'treeId', 'plot ' + p.plotId + ' trees'); };
-        plots.forEach(trees);
-        if (!previous) { return; }
-        const before = index((previous.activity || {}).samplePlots, 'plotId', 'permanent sample plots of the previous period');
-        const strataBefore = {};
+        const opening = previous ? (previous.activity || {}).samplePlots : nonEmpty(pd.samplePlots, 'permanent sample plots of the project').map(function (p) {
+            return { plotId: p.plotId, stratumId: p.stratumId, areaHa: p.areaHa, trees: nonEmpty(p.trees, 'plot ' + p.plotId + ' trees').map(function (t) { return { treeId: t.treeId, speciesId: t.speciesId, dbhEndCm: t.dbhCm, biomassEndT: t.biomassT }; }) };
+        });
+        const now = index(plots, 'plotId', 'permanent sample plots'); const before = index(opening, 'plotId', 'permanent sample plots at the start of the period');
+        if (Object.keys(now).length !== Object.keys(before).length) { fail('the permanent sample plots must be those of the validated project'); }
         Object.keys(before).forEach(function (id) {
-            strataBefore[before[id].stratumId] = true;
-            if (!Object.prototype.hasOwnProperty.call(now, id)) { fail('permanent sample plot ' + id + ' of the previous period is missing'); }
+            if (!Object.prototype.hasOwnProperty.call(now, id)) { fail('permanent sample plot ' + id + ' is missing'); }
             if (now[id].stratumId !== before[id].stratumId || now[id].areaHa !== before[id].areaHa) { fail('permanent sample plot ' + id + ' changed its stratum or area'); }
             const a = trees(before[id]); const b = trees(now[id]);
+            if (Object.keys(b).length !== Object.keys(a).length) { fail('plot ' + id + ' must have the same trees as at the start of the period, with 0 for a tree that died'); }
             Object.keys(a).forEach(function (t) {
-                if (!Object.prototype.hasOwnProperty.call(b, t)) { fail('tree ' + t + ' of plot ' + id + ' is missing: enter 0 for a tree that died'); }
-                if (b[t].speciesId !== a[t].speciesId || Math.abs(b[t].biomassStartT - a[t].biomassEndT) > 1e-6 * Math.max(1, a[t].biomassEndT)) { fail('tree ' + t + ' of plot ' + id + ' must start with the biomass at the end of the previous period'); }
+                const at = 'tree ' + t + ' of plot ' + id;
+                if (!Object.prototype.hasOwnProperty.call(b, t) || b[t].speciesId !== a[t].speciesId) { fail(at + ' is missing or changed its species'); }
+                [['biomassStartT', 'biomassEndT', 'biomass'], ['dbhStartCm', 'dbhEndCm', 'DBH']].forEach(function (k) {
+                    const from = num(b[t], k[0], at, 0); const closing = num(a[t], k[1], at, 0); num(b[t], k[1], at, 0);
+                    // A higher opening value only lowers the growth: a small margin allows for rounding.
+                    if (from < closing * (1 - 1e-9) || from > closing * 1.001) { fail(at + ' must start with the ' + k[2] + ' at the end of the previous period: ' + closing); }
+                    if (from === 0 && b[t][k[1]] > 0) { fail(at + ' was dead at the start of the period'); }
+                });
+                if ((b[t].dbhEndCm === 0) !== (b[t].biomassEndT === 0)) { fail(at + ': DBH and biomass must both be 0 when the tree died'); }
+                if (b[t].biomassEndT > b[t].biomassStartT && b[t].dbhEndCm <= b[t].dbhStartCm) { fail(at + ' has more biomass without a larger DBH'); }
+                if (b[t].biomassEndT > b[t].biomassStartT && b[t].biomassEndT / b[t].biomassStartT > Math.pow(b[t].dbhEndCm / b[t].dbhStartCm, MAX_ALLOMETRIC_EXPONENT) * (1 + 1e-9)) { fail(at + ': the biomass increases more than the DBH allows'); }
             });
-            if (Object.keys(b).length !== Object.keys(a).length) { fail('plot ' + id + ' has trees that were not part of the previous period'); }
-        });
-        plots.forEach(function (p) {
-            if (!Object.prototype.hasOwnProperty.call(before, p.plotId) && strataBefore[p.stratumId]) { fail('plot ' + p.plotId + ' is new in a stratum that already has permanent sample plots'); }
         });
     }
 
@@ -514,7 +563,7 @@ const VM0010 = (function () {
         let baselinePeriod = 0; let fuelPeriod = 0; let gain = 0;
         const rate = {};
         const plots = nonEmpty(a.samplePlots, 'permanent sample plots');
-        checkPlots(plots, previous);
+        checkPlots(pd, plots, previous);
         const sizes = { deadWood: 0, woodProducts: 0, regrowth: 0, fossilFuel: 0 };
         p.stocks.forEach(function (s) {
             if (areaHarvested(p.events, s.stratumId, 1, end) > 0) {
@@ -531,7 +580,7 @@ const VM0010 = (function () {
         const d = disturbances(pd, p.stocks, a, 'monitored');
         const illegal = illegalLogging(a.illegalLogging, p.stocks, p.fuelTotal) * length;
         const projectPeriod = gain - (d.fire + d.other + illegal);      // Eq (38), summed over the years of the period
-        const before = previous || { baselineCumulative: 0, projectCumulative: 0, fuelCumulative: 0, vcuReductionsCumulative: 0, vcuRemovalsCumulative: 0, bufferReductionsCumulative: 0, bufferRemovalsCumulative: 0, issuedReductions: 0, issuedRemovals: 0 };
+        const before = previous || START;
         const baseline = before.baselineCumulative + baselinePeriod; const project = before.projectCumulative + projectPeriod; // Eq (39)
         const fuel = before.fuelCumulative + fuelPeriod;
         sizes.fossilFuel = fuelPeriod;
@@ -539,10 +588,9 @@ const VM0010 = (function () {
             scenarioUncertainty(a.baselineUncertainty, sizes, 'baseline'),
             scenarioUncertainty(a.projectUncertainty, { growth: gain, disturbance: d.fire + d.other, illegalLogging: illegal }, 'project')
         );
-        const c = credits(fuel, baseline, project, p.leakageFactor, u.deduction, risk(a));
-        // INT-10: a lower risk rating does not release buffer credits of earlier periods; that is a decision of the program.
-        c.bufferReductions = Math.max(c.bufferReductions, before.bufferReductionsCumulative); c.bufferRemovals = Math.max(c.bufferRemovals, before.bufferRemovalsCumulative);
-        c.vcuReductions = c.reductions - c.bufferReductions; c.vcuRemovals = c.removals - c.bufferRemovals;
+        // INT-11: LF_ME never falls below the value assigned at validation or used before, so past leakage is not reversed.
+        const lf = Math.max(p.leakageFactor, leakageFactor(pd, p.stocks), before.leakageFactor);
+        const c = withBuffer(credits(fuel, baseline, project, lf, u.deduction, 0), before, risk(a));
         // Whole credits up to t* minus all the credits of the earlier periods. The limit applies to the sum of reductions
         // and removals: when one of them falls below what was issued, the other cannot be issued on top of it.
         const entitled = Math.max(0, Math.floor(c.vcuReductions + c.vcuRemovals + 1e-9)); const issued = before.issuedReductions + before.issuedRemovals;
@@ -551,7 +599,7 @@ const VM0010 = (function () {
         const reductions = Math.min(available - removals, Math.max(0, Math.floor(c.vcuReductions + 1e-9) - before.issuedReductions));
         return {
             projectYearStart: begin, projectYearEnd: end, baselinePeriod: baselinePeriod, fuelPeriod: fuelPeriod, growthPeriod: gain, firePeriod: d.fire, otherDisturbancePeriod: d.other,
-            illegalLoggingPeriod: illegal, projectPeriod: projectPeriod, baselineCumulative: baseline, projectCumulative: project, fuelCumulative: fuel, leakageFactor: p.leakageFactor,
+            illegalLoggingPeriod: illegal, projectPeriod: projectPeriod, baselineCumulative: baseline, projectCumulative: project, fuelCumulative: fuel, reductionsBase: c.reductionsBase, removalsBase: c.removalsBase, leakageFactor: lf,
             totalUncertainty: u.total, uncertaintyDeduction: u.deduction, reductionsCumulative: c.reductions, removalsCumulative: c.removals, bufferReductionsCumulative: c.bufferReductions,
             bufferRemovalsCumulative: c.bufferRemovals, vcuReductionsCumulative: c.vcuReductions, vcuRemovalsCumulative: c.vcuRemovals,
             emissionReductions: c.vcuReductions - before.vcuReductionsCumulative, removals: c.vcuRemovals - before.vcuRemovalsCumulative,

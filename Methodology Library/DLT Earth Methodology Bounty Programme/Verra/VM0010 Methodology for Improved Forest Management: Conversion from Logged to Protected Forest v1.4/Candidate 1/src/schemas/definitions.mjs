@@ -33,7 +33,7 @@ const woodProduct = schema('wood-product', 'Wood product class', 'Class k and it
 ]);
 const stratum = schema('stratum', 'Stratum', 'Stratum i', [
     text('stratumId', 'Stratum ID'), text('stratumName', 'Name'), number('areaHa', 'Area', { unit: 'ha' }), number('regrowthTcPerHaYr', 'RGR_i', { unit: 't C/ha/yr' }),
-    number('merchantableShare', 'PMP_i', { unit: '%', ...opt('Merchantable biomass as a proportion of the aboveground tree biomass. Required unless market leakage is excluded') }),
+    number('merchantableShare', 'PMP_i', { unit: '%', help: 'Merchantable biomass as a proportion of the aboveground tree biomass' }),
     number('combustionFactor', 'COMF_i', { help: 'Eq 33' }), number('ch4GPerKg', 'G_g,i for CH4', { unit: 'g/kg d.m.', help: 'Eq 33' }), many('woodProducts', 'Wood products', woodProduct),
 ]);
 const inventoryTree = schema('inventory-tree', 'Inventory tree', 'Merchantable volume of a tree', [text('speciesId', 'Species ID'), number('volumeM3', 'V_l,j,i,sp', { unit: 'm3' })]);
@@ -53,7 +53,7 @@ const transport = schema('log-transport', 'Log transport', 'Eqs 15 to 17', [
 ]);
 const processing = schema('processing', 'Timber processing', 'Eqs 18 to 21. Exclude electricity generated from mill residues', [
     bool('plantInProjectArea', 'The processing plant is in the project area'), choice('source', 'Electricity source', ['Grid', 'On-site generator']), number('demandKwhPerM3', 'E_DEMAND', { unit: 'kWh/m3' }), number('gridEmissionFactor', 'EF_ELECTRICITY', { unit: 't CO2e/kWh', ...opt('Grid') }),
-    number('generatorPowerKw', 'PR_GENERATOR', { unit: 'kW', ...opt('Generator, Eq 20. Used to read FC_GENERATOR from the consumption chart') }), number('generatorKlPerHour', 'FC_GENERATOR', { unit: 'kl/h', ...opt('Generator') }), number('generatorHours', 'T_GENERATOR', { unit: 'h per year of harvest', ...opt('Generator') }),
+    number('generatorKlPerKwh', 'FC_GENERATOR / PR_GENERATOR', { unit: 'kl/kWh', ...opt('Generator: consumption at the load of Eq 20 divided by the power rating, from the chart of the generator') }),
     number('fuelEmissionFactor', 'EF_FUEL', { unit: 't CO2e/kl', ...opt('Generator') }),
 ]);
 const fossilFuel = schema('fossil-fuel', 'Fossil fuel in the baseline', 'Section 8.1.4. Omitting a source is conservative', [
@@ -76,6 +76,8 @@ const projectUncertainty = schema('project-uncertainty', 'Project uncertainty', 
     half('growth', 'Growth'), half('disturbance', 'Fire and other natural disturbance', 'Enter 0 when none occurred'), half('illegalLogging', 'Illegal logging', 'Enter 0 when there is none'),
 ]);
 const growth = schema('expected-growth', 'Expected growth', 'Ex-ante estimate per stratum', [text('stratumId', 'Stratum ID'), number('growthTcPerHaYr', 'Growth of the trees the baseline would harvest', { unit: 't C/ha/yr' })]);
+const initialTree = schema('initial-tree', 'Sample tree at the project start', 'Tree that the baseline would harvest', [text('treeId', 'Tree ID'), text('speciesId', 'Species ID'), number('dbhCm', 'DBH', { unit: 'cm' }), number('biomassT', 'Biomass', { unit: 't d.m.', help: 'f_j(X,Y...) at the project start' })]);
+const initialPlot = schema('initial-plot', 'Permanent sample plot at the project start', 'Section 8.2.1', [text('plotId', 'Plot ID'), text('stratumId', 'Stratum ID'), number('areaHa', 'A_sp', { unit: 'ha' }), many('trees', 'Trees', initialTree)]);
 const exAnte = schema('ex-ante', 'Ex-ante estimates', 'Assumptions for the project scenario', [
     many('growth', 'Expected growth', growth), number('annualDisturbanceTCo2e', 'Expected emissions of natural disturbance and illegal logging', { unit: 't CO2e/yr' }),
     group('baselineUncertainty', 'Baseline uncertainty', baselineUncertainty), group('projectUncertainty', 'Project uncertainty', projectUncertaintyExAnte), number('nonPermanenceRiskPct', 'Non-permanence risk rating', { unit: '%', help: 'At least 12, at most 60' }),
@@ -86,11 +88,11 @@ const project = schema('project', 'VM0010 project', 'Project submitted for valid
     text('projectName', 'Project name'), text('projectDescription', 'Summary'), choice('programTemplate', 'Program', PROGRAMS, { help: 'Decides which program documents apply' }),
     text('country', 'Country'), text('proponentName', 'Project proponent'), text('proponentEmail', 'Contact e-mail'), text('website', 'Website', opt()), date('projectStartDate', 'Project start date'),
     date('baselineValidUntil', 'Baseline valid until', { help: 'Date of the next baseline reassessment. Monitoring reports after this date are not accepted. VCS Version 5: every 5 years for new registrations from 2027' }),
-    date('inventoryDate', 'Date of the forest inventory', { help: 'At most 10 years before the project start (section 8.1.1)' }), number('projectAreaHa', 'Project area', { unit: 'ha', help: 'Equal to the sum of the strata' }),
+    date('inventoryDate', 'Date of the forest inventory', { help: 'At most 10 years before the project start, or validated by limited sampling (section 8.1.1)' }), bool('inventoryValidatedBySampling', 'An older inventory was validated by limited sampling', opt()), number('projectAreaHa', 'Project area', { unit: 'ha', help: 'Equal to the sum of the strata' }),
     text('parameterSources', 'Sources of the parameters', { help: 'Data source of each value and the reason for its selection, following the order of preference of section 9.1' }),
     number('latitude', 'Latitude'), number('longitude', 'Longitude'), text('boundaryReference', 'Project boundary', { help: 'Reference to the geodetic coordinates of the project area, strata and parcels' }),
     group('applicability', 'Applicability and eligibility', applicability), group('baselineScenario', 'Baseline scenario and additionality', baselineScenario), group('parameters', 'General parameters', parameters),
-    many('species', 'Species', species), many('strata', 'Strata', stratum), many('inventoryPlots', 'Forest inventory', inventoryPlot), many('harvestVolumes', 'Harvest volumes', volume), many('parcels', 'Land parcels', parcel),
+    many('species', 'Species', species), many('strata', 'Strata', stratum), many('inventoryPlots', 'Forest inventory', inventoryPlot), many('samplePlots', 'Permanent sample plots at the project start', initialPlot, { help: 'At least one for each stratum of the harvest plan. Monitoring uses the same plots and trees' }), many('harvestVolumes', 'Harvest volumes', volume), many('parcels', 'Land parcels', parcel),
     group('fossilFuel', 'Fossil fuel in the baseline', fossilFuel, opt()), group('marketLeakage', 'Market leakage', marketLeakage), group('activityShifting', 'Activity-shifting leakage', activityShifting), group('exAnte', 'Ex-ante estimates', exAnte),
 ], { root: true });
 
@@ -103,10 +105,11 @@ const illegalStratum = schema('illegal-logging-stratum', 'Sampled buffer', 'Eq 3
     text('stratumId', 'Stratum ID'), number('bufferAreaHa', 'A_DIST_IL,i', { unit: 'ha' }), number('sampledAreaHa', 'AP_i', { unit: 'ha', help: 'At least 3% of the buffer area' }), number('removedTCo2e', 'C_DIST_IL,i,t', { unit: 't CO2e', help: 'Carbon of the trees removed from the sample plots' }),
 ]);
 const appraisal = schema('appraisal', 'Participatory rural appraisal', 'Section 9.3', [date('praDate', 'Date'), number('positivePct', 'Interviews that report illegal logging', { unit: '%', help: 'From 10% field sampling is required' }), text('reference', 'Report')]);
+const sampling = schema('field-sampling', 'Field sampling', 'Section 8.2.2.2, option B', [date('samplingDate', 'Date'), text('reference', 'Report')]);
 const illegalLogging = schema('illegal-logging', 'Illegal logging', 'Section 8.2.2.2', [
     many('appraisals', 'Participatory rural appraisals', appraisal, { help: 'Repeated every 2 years' }), choice('assessment', 'Result', ['PRA: no potential for illegal logging', 'Limited sampling: not significant', 'Systematic sampling']),
-    date('samplingDate', 'Date of the field sampling', opt('Required for limited and systematic sampling')), number('transectSharePct', 'Buffer area covered by the transects', { unit: '%', ...opt('Limited sampling: at least 1') }),
-    text('evidence', 'Evidence'), many('strata', 'Systematic sampling', illegalStratum, opt()),
+    many('samplings', 'Field samplings', sampling, opt('Required for limited and systematic sampling, repeated every 5 years')), number('transectSharePct', 'Buffer area covered by the transects', { unit: '%', ...opt('Limited sampling: at least 1') }),
+    text('evidence', 'Evidence'), many('strata', 'Systematic sampling', illegalStratum, opt('One entry for each stratum, with a buffer area of 0 when it has none')),
 ]);
 const monitoredShare = schema('monitored-share', 'Merchantable biomass share', 'Section 9.3', [text('stratumId', 'Stratum ID'), number('merchantableShare', 'PMP_i', { unit: '%' }), text('source', 'Source')]);
 const activity = schema('activity', 'Monitored data', 'Section 9.2', [
@@ -115,7 +118,7 @@ const activity = schema('activity', 'Monitored data', 'Section 9.2', [
     group('activityShifting', 'Activity-shifting leakage', activityShifting), group('baselineUncertainty', 'Baseline uncertainty', baselineUncertainty), group('projectUncertainty', 'Project uncertainty', projectUncertainty),
     number('nonPermanenceRiskPct', 'Non-permanence risk rating', { unit: '%', help: 'At least 12, at most 60' }), text('riskReport', 'Non-permanence risk report'),
 ]);
-const reportFields = [date('periodStart', 'Monitoring period start'), date('periodEnd', 'Monitoring period end', { help: 'Whole project years' }), group('activity', 'Monitored data', activity)];
+const reportFields = [date('periodStart', 'Monitoring period start'), date('periodEnd', 'Monitoring period end', { help: '1 to 10 whole project years that have ended' }), group('activity', 'Monitored data', activity)];
 const report = schema('report', 'VM0010 monitoring report', 'Data monitored in one period', reportFields, { root: true });
 
 const t = { unit: 't CO2e' }; const c = { unit: 't C/ha' };
@@ -136,7 +139,7 @@ const result = schema('result', 'VM0010 monitoring result', 'Monitored data and 
     ...reportFields, integer('projectYearStart', 'Completed project years at the start'), integer('projectYearEnd', 't*, completed project years at the end'),
     number('baselinePeriod', 'Net change in the baseline in the period (Eq 28)', t), number('fuelPeriod', 'C_FUEL in the period (Eq 12)', t), number('growthPeriod', 'Forest growth in the period (Eq 32)', t), number('firePeriod', 'Fire (Eq 33)', t),
     number('otherDisturbancePeriod', 'Other natural disturbance (Eq 35)', t), number('illegalLoggingPeriod', 'Illegal logging (Eqs 36 and 37)', t), number('projectPeriod', 'Net change in the project in the period (Eq 38)', t),
-    number('baselineCumulative', 'C_NET|BSL to t*', t), number('projectCumulative', 'C_NET|PRJ to t* (Eq 39)', t), number('fuelCumulative', 'C_FUEL to t*', t), number('leakageFactor', 'LF_ME'), number('totalUncertainty', 'U_total (Eq 42)'),
+    number('baselineCumulative', 'C_NET|BSL to t*', t), number('projectCumulative', 'C_NET|PRJ to t* (Eq 39)', t), number('fuelCumulative', 'C_FUEL to t*', t), number('reductionsBase', 'Reductions to t* before leakage and deductions, without fuel', t), number('removalsBase', 'Removals to t* before deductions', t), number('leakageFactor', 'LF_ME'), number('totalUncertainty', 'U_total (Eq 42)'),
     number('uncertaintyDeduction', 'Uncertainty deduction'), number('reductionsCumulative', 'ER_t* (Eq 40)', t), number('removalsCumulative', 'CR_t* (Eq 41)', t), number('bufferReductionsCumulative', 'Bu_ER,t* (Eq 44)', t), number('bufferRemovalsCumulative', 'Bu_CR,t* (Eq 43)', t),
     number('vcuReductionsCumulative', 'VCU_ER,t* (Eq 46)', t), number('vcuRemovalsCumulative', 'VCU_CR,t* (Eq 45)', t), number('emissionReductions', 'Reductions of the period, after the buffer', t), number('removals', 'Removals of the period, after the buffer', t),
     integer('creditsReductions', 'Reduction credits to issue'), integer('creditsRemovals', 'Removal credits to issue'), integer('creditsToIssue', 'Credits to issue'), integer('issuedInExcess', 'Credits issued above the present entitlement', { help: 'Above 0 after a loss: nothing is issued until it is recovered, and the VCS rules for reversals apply' }), integer('issuedReductions', 'Reduction credits since the project start'),

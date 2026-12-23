@@ -1,5 +1,6 @@
 /** Synthetic project with 2 strata, 4 species and 3 parcels. Used by the unit tests, the reference calculation and the native Guardian run. Not real project data. */
 export const expectedMints = 2;
+const dbh = (start, from, to) => Math.round(start * (to / from) ** (1 / 2.5) * 100) / 100;
 export const vvbExtra = { sectoralScopes: '14' };
 const baselineUncertainty = { deadWood: 0.1, woodProducts: 0.12, regrowth: 0.15, fossilFuel: 0.05 };
 export function project() {
@@ -36,11 +37,12 @@ export function project() {
         },
         marketLeakage: { noNewConcessions: false, noVolumeIncrease: false, noIllegalLogging: false, merchantableShareForestType: 28, source: 'Annex 5' },
         activityShifting: { controlsOtherLand: true, documentationProvided: true, shiftingDetected: false, evidence: 'Annex 6' },
-        exAnte: { growth: [{ stratumId: 'S1', growthTcPerHaYr: 0.9 }, { stratumId: 'S2', growthTcPerHaYr: 0.7 }], annualDisturbanceTCo2e: 50, baselineUncertainty, projectUncertainty: { growth: 0.08, disturbance: 0.3 }, nonPermanenceRiskPct: 15 },
+        samplePlots: report().activity.samplePlots.map((p) => ({ plotId: p.plotId, stratumId: p.stratumId, areaHa: p.areaHa, trees: p.trees.map((t) => ({ treeId: t.treeId, speciesId: t.speciesId, dbhCm: t.dbhStartCm, biomassT: t.biomassStartT })) })),
+        exAnte: { growth: [{ stratumId: 'S1', growthTcPerHaYr: 0.9 }, { stratumId: 'S2', growthTcPerHaYr: 0.7 }], annualDisturbanceTCo2e: 50, baselineUncertainty: { ...baselineUncertainty }, projectUncertainty: { growth: 0.08, disturbance: 0.3 }, nonPermanenceRiskPct: 15 },
     };
 }
 export function report() {
-    const plot = (plotId, stratumId, trees) => ({ plotId, stratumId, areaHa: 0.5, trees: trees.map(([speciesId, biomassStartT, biomassEndT], n) => ({ treeId: `${plotId}-${n + 1}`, speciesId, dbhStartCm: 60, dbhEndCm: 61, biomassStartT, biomassEndT })) });
+    const plot = (plotId, stratumId, trees) => ({ plotId, stratumId, areaHa: 0.5, trees: trees.map(([speciesId, biomassStartT, biomassEndT], n) => ({ treeId: `${plotId}-${n + 1}`, speciesId, dbhStartCm: 60, dbhEndCm: dbh(60, biomassStartT, biomassEndT), biomassStartT, biomassEndT })) });
     return {
         periodStart: '2022-01-01', periodEnd: '2023-12-31',
         activity: {
@@ -48,9 +50,9 @@ export function report() {
             merchantableShares: [{ stratumId: 'S1', merchantableShare: 30, source: 'Annex 8' }, { stratumId: 'S2', merchantableShare: 20, source: 'Annex 8' }],
             firesOccurred: true, otherDisturbancesOccurred: true,
             fires: [{ stratumId: 'S1', eventDate: '2023-03-01', areaHa: 12, evidence: 'Annex 1' }], otherDisturbances: [{ stratumId: 'S2', eventDate: '2023-08-01', areaHa: 3, evidence: 'Annex 2' }],
-            illegalLogging: { appraisals: [{ praDate: '2023-06-01', positivePct: 25, reference: 'Annex 3' }], samplingDate: '2023-07-01', assessment: 'Systematic sampling', evidence: 'Annex 3', strata: [{ stratumId: 'S1', bufferAreaHa: 100, sampledAreaHa: 4, removedTCo2e: 10 }] },
+            illegalLogging: { appraisals: [{ praDate: '2023-06-01', positivePct: 25, reference: 'Annex 3' }], samplings: [{ samplingDate: '2023-07-01', reference: 'Annex 3' }], assessment: 'Systematic sampling', evidence: 'Annex 3', strata: [{ stratumId: 'S1', bufferAreaHa: 100, sampledAreaHa: 4, removedTCo2e: 10 }, { stratumId: 'S2', bufferAreaHa: 0, sampledAreaHa: 0, removedTCo2e: 0 }] },
             activityShifting: { controlsOtherLand: true, documentationProvided: true, shiftingDetected: false, evidence: 'Annex 4' },
-            baselineUncertainty, projectUncertainty: { growth: 0.08, disturbance: 0.2, illegalLogging: 0.3 }, nonPermanenceRiskPct: 15, riskReport: 'Annex 5',
+            baselineUncertainty: { ...baselineUncertainty }, projectUncertainty: { growth: 0.08, disturbance: 0.2, illegalLogging: 0.3 }, nonPermanenceRiskPct: 15, riskReport: 'Annex 5',
         },
     };
 }
@@ -58,7 +60,7 @@ export function report() {
 export function secondReport() {
     const r = report(); const a = r.activity;
     r.periodStart = '2024-01-01'; r.periodEnd = '2025-12-31';
-    a.samplePlots.forEach((p) => p.trees.forEach((t) => { t.biomassStartT = t.biomassEndT; t.biomassEndT = Math.round(t.biomassStartT * 1080) / 1000; t.dbhStartCm = 61; t.dbhEndCm = 62; }));
+    a.samplePlots.forEach((p) => p.trees.forEach((t) => { t.biomassStartT = t.biomassEndT; t.biomassEndT = Math.round(t.biomassStartT * 1080) / 1000; t.dbhStartCm = t.dbhEndCm; t.dbhEndCm = dbh(t.dbhStartCm, t.biomassStartT, t.biomassEndT); }));
     a.fires = []; a.otherDisturbances = []; a.firesOccurred = false; a.otherDisturbancesOccurred = false;
     a.illegalLogging = { appraisals: [{ praDate: '2025-06-01', positivePct: 4, reference: 'Annex 3' }], assessment: 'PRA: no potential for illegal logging', evidence: 'Annex 3' };
     return r;
@@ -81,4 +83,7 @@ export const invalidReports = [
     { label: 'interviews that require sampling', message: 'field sampling is required', document: altered(report, (r) => { r.activity.illegalLogging.assessment = 'PRA: no potential for illegal logging'; }) },
     { label: 'less than 3 % of the buffer sampled', message: '3 %', document: altered(report, (r) => { r.activity.illegalLogging.strata[0].sampledAreaHa = 1; }) },
     { label: 'plot listed twice', message: 'listed twice', document: altered(report, (r) => { r.activity.samplePlots[1].plotId = 'M1'; }) },
+    { label: 'opening biomass changed', message: 'must start with the biomass', document: altered(report, (r) => { r.activity.samplePlots[0].trees[0].biomassStartT = 0; }) },
+    { label: 'biomass grows more than DBH', message: 'more than the DBH allows', document: altered(report, (r) => { r.activity.samplePlots[0].trees[0].biomassEndT = 98; }) },
+    { label: 'biomass grows without DBH', message: 'without a larger DBH', document: altered(report, (r) => { r.activity.samplePlots[0].trees[0].dbhEndCm = 60; }) },
 ];

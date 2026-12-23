@@ -73,14 +73,13 @@ export function buildWorkflow(m) {
     };
     /** One list per program, so that a project only offers the documents of its own program. */
     const documentForms = (tag, role, documents, own) => {
-        const programs = [...new Set(documents.map((d) => d.programs.join(',')))];
-        const lists = programs.map((p, i) => ({ tag: `${tag}_projects_${i + 1}`, programs: p }));
+        const programs = [...new Set(documents.flatMap((d) => d.programs))];
         return [
-            grid(`${tag}_projects`, role, [subject('Project', 'projectName'), subject('Program', 'programTemplate'), column('Status', 'option.status'),
-                ...documents.map((d) => action(d.title, `${tag}_${d.key}`, lists.find((l) => l.programs === d.programs.join(',')).tag))],
-                lists.map((l) => block('documentsSourceAddon', l.tag, role, {
-                    dataType: 'vc-documents', ...own, filters: [{ field: 'type', type: 'equal', value: 'project' }, { field: 'document.credentialSubject.0.programTemplate', type: 'in', value: l.programs }],
-                })), { title: 'Add a program document to a project' }),
+            ...programs.map((program, i) => grid(`${tag}_projects_${i + 1}`, role, [subject('Project', 'projectName'), column('Status', 'option.status'),
+                ...documents.filter((d) => d.programs.includes(program)).map((d) => action(d.title, `${tag}_${d.key}`, `${tag}_source_${i + 1}`))], [
+                block('documentsSourceAddon', `${tag}_source_${i + 1}`, role, {
+                    dataType: 'vc-documents', ...own, filters: [{ field: 'type', type: 'equal', value: 'project' }, { field: 'document.credentialSubject.0.programTemplate', type: 'equal', value: program }],
+                })], { title: `${program}: add a program document to a project` })),
             ...documents.map((d) => form(`${tag}_${d.key}`, role, d.schemaKey, d.title, `${tag}_save`, { row: true, button: 'New' })),
             save(`${tag}_save`, role, `${tag}_document`, 'Submitted', [[`${tag}_grid`]]),
             grid(`${tag}_grid`, role, [column('Submitted', 'createDate'), column('Status', 'option.status'), view()], [source(`${tag}_grid_source`, role, `${tag}_document`, null, { onlyOwnDocuments: true })], { title: 'Submitted program documents' }),

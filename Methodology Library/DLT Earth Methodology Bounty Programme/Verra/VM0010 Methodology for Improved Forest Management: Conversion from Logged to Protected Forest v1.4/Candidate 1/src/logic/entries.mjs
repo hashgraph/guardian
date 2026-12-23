@@ -37,6 +37,7 @@ function monitoringContext(report) {
     const report = documents[0].document.credentialSubject[0];
     const context = monitoringContext(report);
     const out = VM0010.exPost(context.project, report, context.previous);
+    out.ref = report.ref;
     out.periodStart = report.periodStart;
     out.periodEnd = report.periodEnd;
     out.activity = report.activity;
