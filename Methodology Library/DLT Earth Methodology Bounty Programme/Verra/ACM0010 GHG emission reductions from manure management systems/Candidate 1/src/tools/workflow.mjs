@@ -34,11 +34,13 @@ export function buildWorkflow(m) {
         title, name: 'document', tooltip: '', type: 'button', action: 'dialog', url: '', dialogContent: 'VC', dialogClass: '', dialogType: 'json', bindBlock: '', content: 'View', uiClass: 'link',
     });
     const action = (title, bindBlock, bindGroup) => ({
-        title, name: '', tooltip: '', type: 'block', action: '', url: '', dialogContent: '', dialogClass: '', dialogType: '', bindBlock, bindGroup, width: '220px',
+        title, name: '', tooltip: '', type: 'block', action: '', url: '', dialogContent: '', dialogClass: '', dialogType: '', bindBlock, bindGroup, width: '130px',
     });
     const grid = (tag, role, fields, children, options = {}) => block('interfaceDocumentsSourceBlock', tag, role, { uiMetaData: { fields, ...(options.title ? { title: options.title } : {}) }, dataType: options.dataType || 'vc-documents', stopPropagation: true }, children);
     const form = (tag, role, schema, title, target, options = {}) => block('requestVcDocumentBlock', tag, role, {
         uiMetaData: { type: options.type || 'dialog', title, content: options.button || title, dialogContent: title, description: options.description || '', buttonClass: options.row ? 'link' : '', privateFields: [] },
+        // A form of a grid row is opened from the row only, so that its document refers to the one of the row.
+        ...(options.row ? { defaultActive: false } : {}),
         schema: S(schema), idType: options.idType || 'UUID', presetFields: [], editType: 'new', stopPropagation: !!target, events: target ? [on(tag, target)] : [],
     });
     const decide = (tag, role, buttons) => block('buttonBlock', tag, role, {
@@ -144,7 +146,8 @@ export function buildWorkflow(m) {
             grid('pp_reports_grid', PP, [subject('Period start', 'periodStart'), subject('Period end', 'periodEnd'), column('Submitted', 'createDate'), view()], [source('pp_reports_source', PP, 'monitoring_report', null, own)], { title: 'Submitted monitoring reports' }),
         ]),
         ...(m.documents.pp.length ? [page('pp_documents_page', PP, 'Program documents', documentForms('pp_documents', PP, m.documents.pp, own))] : []),
-        page('pp_credits_page', PP, 'Credits', [vps('pp_credits_grid', PP, 'pp_trust_chain', true), trustChain('pp_trust_chain', PP)]),
+        page('pp_credits_page', PP, 'Credits', [vps('pp_credits_grid', PP, 'pp_trust_chain', true)]),
+        page('pp_trust_chain_page', PP, 'Trust chain', [trustChain('pp_trust_chain', PP)]),
     ]);
 
     const assigned = { onlyAssignDocuments: true };
@@ -200,7 +203,8 @@ export function buildWorkflow(m) {
         ]),
         ...(m.documents.pp.length || m.documents.vvb.length ? [page('sr_documents_page', SR, 'Program documents', [grid('sr_documents_grid', SR, [column('Submitted by', 'document.issuer'), column('Submitted', 'createDate'), column('Status', 'option.status'), view()], [
             source('sr_documents_pp', SR, 'pp_documents_document', null), source('sr_documents_vvb', SR, 'vvb_documents_document', null)])])] : []),
-        page('sr_credits_page', SR, 'Credits', [vps('sr_credits_grid', SR, 'sr_trust_chain', false), trustChain('sr_trust_chain', SR)]),
+        page('sr_credits_page', SR, 'Credits', [vps('sr_credits_grid', SR, 'sr_trust_chain', false)]),
+        page('sr_trust_chain_page', SR, 'Trust chain', [trustChain('sr_trust_chain', SR)]),
     ]);
 
     const step = (name, tag, level) => ({ name, block: tag, level });
@@ -214,9 +218,9 @@ export function buildWorkflow(m) {
         policyRoles: [PP, VVB],
         policyNavigation: [
             { role: 'NO_ROLE', steps: [step('Choose a role', 'choose_role', 1)] },
-            { role: PP, steps: [step('Registration', 'pp_register', 1), step('Projects', 'pp_projects_page', 1), step('Monitoring', 'pp_monitoring_page', 1), ...(m.documents.pp.length ? [step('Program documents', 'pp_documents_page', 1)] : []), step('Credits', 'pp_credits_page', 1)] },
+            { role: PP, steps: [step('Registration', 'pp_register', 1), step('Projects', 'pp_projects_page', 1), step('Monitoring', 'pp_monitoring_page', 1), ...(m.documents.pp.length ? [step('Program documents', 'pp_documents_page', 1)] : []), step('Credits', 'pp_credits_page', 1), step('Trust chain', 'pp_trust_chain_page', 1)] },
             { role: VVB, steps: [step('Registration', 'vvb_register', 1), step('Validation', 'vvb_projects_page', 1), step('Verification', 'vvb_results_page', 1), ...(m.documents.vvb.length ? [step('Program documents', 'vvb_documents_page', 1)] : [])] },
-            { role: SR, steps: [step('Project proponents', 'sr_pp_page', 1), step('VVBs', 'sr_vvb_page', 1), step('Projects', 'sr_projects_page', 1), step('Issuance', 'sr_results_page', 1), ...(m.documents.pp.length || m.documents.vvb.length ? [step('Program documents', 'sr_documents_page', 1)] : []), step('Credits', 'sr_credits_page', 1)] },
+            { role: SR, steps: [step('Project proponents', 'sr_pp_page', 1), step('VVBs', 'sr_vvb_page', 1), step('Projects', 'sr_projects_page', 1), step('Issuance', 'sr_results_page', 1), ...(m.documents.pp.length || m.documents.vvb.length ? [step('Program documents', 'sr_documents_page', 1)] : []), step('Credits', 'sr_credits_page', 1), step('Trust chain', 'sr_trust_chain_page', 1)] },
         ],
         policyTopics: [{ name: 'Project', description: 'Project', memoObj: 'topic', static: false, type: 'any' }],
         tokens: m.credits.map((c) => ({

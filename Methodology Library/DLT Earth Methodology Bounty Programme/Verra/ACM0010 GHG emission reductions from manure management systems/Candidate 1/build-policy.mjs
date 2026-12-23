@@ -37,7 +37,7 @@ export function build() {
     const workflow = buildWorkflow({
         key: KEY, schemaIri, scripts,
         estimateColumns: [{ title: 'Project', name: 'projectName' }, { title: 'BE_y', name: 'baselineTotal' }, { title: 'PE_y', name: 'projectTotal' }, { title: 'LE_y', name: 'leakageTotal' }, { title: 'ER_y', name: 'emissionReductions' }],
-        resultColumns: [{ title: 'BE_CH4', name: 'baselineCh4' }, { title: 'PE_y', name: 'projectTotal' }, { title: 'LE_y', name: 'leakageTotal' }, { title: 'MD_y', name: 'methaneDestroyed' }, { title: 'ER_y', name: 'emissionReductions' }],
+        resultColumns: [{ title: 'ER_y (t CO2e)', name: 'emissionReductions' }, { title: 'Credits', name: 'creditsToIssue' }],
         credits: [{ key: 'vcu', field: 'creditsToIssue', tokenName: 'ACM0010 Verified Carbon Unit', tokenSymbol: 'VCU' }],
         documents: { pp: programs.filter((t) => t.role === 'pp'), vvb: programs.filter((t) => t.role === 'vvb') },
     });
