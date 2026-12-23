@@ -9,6 +9,29 @@ Other top-level meta files:
 - [policy.schema.json](<policy.schema.json>) - JSON Schema used to validate the manifest
 - [TAG_TAXONOMY.md](<TAG_TAXONOMY.md>) - allowed tags for the manifest
 
+## Best practices
+
+Guidelines for digitizing a Methodology as a Policy.
+
+### Designing the forms
+
+1. **Follow the standard's templates.** Base every form on the standard's official documents, keeping their structure, wording and sections. Add custom fields only where the template allows them, typically for methodology-specific data.
+2. **Use advisory text, not help text.** Give fields advisory text and use help text sparingly, since it creates extra fields and bloats the schema.
+3. **Make main sections collapsible.** This lets the table of contents generate correctly.
+4. **Use tables for data.** Treat each parameter as a table that project developers fill in or upload as a CSV.
+5. **Let answers drive the calculation.** Conditional logic and repeatable links mean project developers only see and calculate what applies to their project.
+6. **Block clear errors with validations.** For example, a form can't be submitted if the end date is earlier than the start date. This is configured at the policy level.
+7. **Preset values where possible.** At the form (schema) level, set a read-only default value. At the policy level, a preset can fill fields that reference other VCs.
+
+### Calculation, workflow and testing
+
+1. **Use math blocks for all methodology calculations.** Combined with the table format, they keep the calculations visible and readable, so auditors can follow how the result is reached.
+2. **Check results against a known reference.** When we test policies we reference a validated workbook's emission reductions.
+3. **Let users resubmit when issues are flagged.** When an admin or VVB raises an issue, the developer should be allowed to correct those items without filling the whole form again.
+4. **Enable Save draft in the policy configuration.** This allows project developers to pause and continue later.
+5. **Display all calculation results in the correct section of the form.** This includes intermediate outputs and the final ERR results.
+6. **Test manually in the UI, always.** Automated and offline checks are not enough. Someone must walk through the forms to review what only the interface shows, such as which fields appear, what is required, and how calculations behave. Start with the simplest project case, then add emission sources one at a time.
+
 ## Climate offsets/removals Policies
 
 1. [African Clean Energy (ACE)](<African Clean Energy (ACE)/README.md>)
@@ -56,7 +79,6 @@ Other top-level meta files:
      - [Tool 30](<Clean Development Mechanism (CDM)/Tools/Tool 30/README.md>)
      - [Tool 32](<Clean Development Mechanism (CDM)/Tools/Tool 32/README.md>)
      - [Tool 33](<Clean Development Mechanism (CDM)/Tools/Tool 33/README.md>)
-   - [Work In Progress](<Clean Development Mechanism (CDM)/Work In Progress/README.md>)
 3. [Climate Action Reserve (CAR)](<Climate Action Reserve (CAR)/README.md>)
    - [US Landfill](<Climate Action Reserve (CAR)/US Landfill/README.md>)
 4. [Dovu](<Dovu/README.md>)
@@ -78,16 +100,23 @@ Other top-level meta files:
    - [GCC - Amana](<Global Carbon Council (GCC)/GCC - Amana/README.md>)
    - [GCCM001](<Global Carbon Council (GCC)/GCCM001/README.md>)
 7. [Gold Standard](<Gold Standard/README.md>)
+   - [Clean Cooking](<Gold Standard/Clean Cooking>)
+     - [Metered Energy Cooking](<Gold Standard/Clean Cooking/Metered Energy Cooking/README.md>)
+       - [MECD v1.2](<Gold Standard/Clean Cooking/Metered Energy Cooking/MECD v1.2/README.md>)
+       - [MECD v2.0](<Gold Standard/Clean Cooking/Metered Energy Cooking/MECD v2.0/README.md>)
+     - [RECH v5.0](<Gold Standard/Clean Cooking/RECH v5.0/README.md>)
+     - [TPDDTEC v3.1 (contributed by Global Carbon Registry)](<Gold Standard/Clean Cooking/TPDDTEC v3.1/README.md>)
+     - [TPDDTEC v4.0](<Gold Standard/Clean Cooking/TPDDTEC v4.0>)
+     - [TPDDTEC v5.0](<Gold Standard/Clean Cooking/TPDDTEC v5.0/README.md>)
    - [Gold Standard Carbon Sequestration](<Gold Standard/Gold Standard Carbon Sequestration/README.md>)
    - [Gold Standard Methodology – Emission Reductions from Safe Drinking Water](<Gold Standard/Gold Standard Methodology – Emission Reductions from Safe Drinking Water/README.md>)
-   - [Gold Standard TPDDTEC v3.1 (contributed by Global Carbon Registry)](<Gold Standard/Gold Standard TPDDTEC v3.1 (contributed by Global Carbon Registry)/README.md>)
+   - [Gold Standard Methodology – Emission Reductions from Safe Drinking Water V2.0](<Gold Standard/Gold Standard Methodology – Emission Reductions from Safe Drinking Water V2.0/README.md>)
    - [GoldStandard AR](<Gold Standard/GoldStandard AR/README.md>)
-   - [Metered Energy Cooking](<Gold Standard/Metered Energy Cooking/README.md>)
-     - [MECD v1.2](<Gold Standard/Metered Energy Cooking/MECD v1.2/README.md>)
-     - [MECD v2.0](<Gold Standard/Metered Energy Cooking/MECD v2.0/README.md>)
    - [Methane Emission Reduction by Adjusted Water Management Practice in Rice Cultivation](<Gold Standard/Methane Emission Reduction by Adjusted Water Management Practice in Rice Cultivation/README.md>)
-   - [Work In Progress](<Gold Standard/Work In Progress/README.md>)
-     - [TPDDTEC v4.0](<Gold Standard/Work In Progress/TPDDTEC v4.0>)
+   - [Tools](<Gold Standard/Tools/readme.md>)
+     - [Tool 05 Downward Adjustment Factor](<Gold Standard/Tools/Tool 05 Downward Adjustment Factor/readme.md>)
+     - [Tool 06 Common Practice Analysis](<Gold Standard/Tools/Tool 06 Common Practice Analysis/readme.md>)
+     - [Tool 07 D-SMART](<Gold Standard/Tools/Tool 07 D-SMART/readme.md>)
 8. [International Renewable Energy Certificate (iREC)](<International Renewable Energy Certificate (iREC)/README.md>)
    - [Policies](<International Renewable Energy Certificate (iREC)/Policies>)
    - [Schema](<International Renewable Energy Certificate (iREC)/Schema>)
@@ -161,15 +190,22 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
   - [Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions](<DLT Earth Methodology Bounty Programme/Gold Standard/Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions/README.md>)
   - [Methodology for Metered & Measured Energy Cooking Devices 2.0](<DLT Earth Methodology Bounty Programme/Gold Standard/Methodology for Metered & Measured Energy Cooking Devices 2.0/README.md>)
   - [Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0](<DLT Earth Methodology Bounty Programme/Gold Standard/Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Gold Standard/Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0/Candidate 1/readme.md>)
+    - [Candidate 2](<DLT Earth Methodology Bounty Programme/Gold Standard/Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0/Candidate 2/README.md>)
 - [Verra](<DLT Earth Methodology Bounty Programme/Verra/README.md>)
   - [ACM0010 GHG emission reductions from manure management systems](<DLT Earth Methodology Bounty Programme/Verra/ACM0010 GHG emission reductions from manure management systems/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/ACM0010 GHG emission reductions from manure management systems/Candidate 1/README.md>)
   - [ACM0014 Treatment of wastewater](<DLT Earth Methodology Bounty Programme/Verra/ACM0014 Treatment of wastewater/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/ACM0014 Treatment of wastewater/Candidate 1>)
   - [AMS-III.AV Low greenhouse gas emitting safe drinking water production systems](<DLT Earth Methodology Bounty Programme/Verra/AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/AMS-III.AV Low greenhouse gas emitting safe drinking water production systems/Candidate 1/README.md>)
   - [VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4](<DLT Earth Methodology Bounty Programme/Verra/VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/VM0010 Methodology for Improved Forest Management: Conversion from Logged to Protected Forest v1.4/Candidate 1/README-slice.md>)
   - [VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0](<DLT Earth Methodology Bounty Programme/Verra/VM0032 Methodology for the Adoption of Sustainable Grasslands through Adjustment of Fire and Grazing v1.0/README.md>)
   - [VM0046 Methodology for Reducing Food Loss and Waste v1.0](<DLT Earth Methodology Bounty Programme/Verra/VM0046 Methodology for Reducing Food Loss and Waste v1.0/README.md>)
   - [VM0047 Afforestation, Reforestation, and Revegetation v1.1](<DLT Earth Methodology Bounty Programme/Verra/VM0047 Afforestation, Reforestation, and Revegetation v1.1/README.md>)
   - [VMR0017 Grid-connected electricity generation from renewable sources (ACM0002 Revision) v1.0](<DLT Earth Methodology Bounty Programme/Verra/VMR0017 Grid-connected electricity generation from renewable sources (ACM0002 Revision) v1.0/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Verra/VMR0017 Grid-connected electricity generation from renewable sources (ACM0002 Revision) v1.0/Candidate 1/Readme.md>)
 
 ## Community Contributions
 
@@ -220,4 +256,4 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
 
 [Tutorials](<Tutorials>)
 
-1. [001-hello-world](<Tutorials/001-hello-world>)
+1. [Hello-World](<Tutorials/Hello-World>)

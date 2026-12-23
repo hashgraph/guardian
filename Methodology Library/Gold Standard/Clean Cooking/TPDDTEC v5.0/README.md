@@ -50,16 +50,16 @@ issued GSVERs.
 **Scope note.** v5.0 covers **unmetered** technologies — improved biomass
 cookstoves, charcoal stoves, thermal practices. Metered devices (electric
 induction, metered biogas, metered LPG) moved out of TPDDTEC and are covered
-by the separate [MECD](../MECD%20v2.0/readme.md) methodology. If a device can
+by the separate [MECD](<../Metered Energy Cooking/MECD v2.0/README.md>) methodology. If a device can
 report its own consumption, it belongs in MECD, not here.
 
 ## What's in this folder
 
-```
+```text
 TPDDTEC v5.0/
 ├── Gold Standard - Technologies and Practices to Displace Decentralized
-│   Thermal Energy Consumption (TPDDTEC) v5.0.0 (3.0).policy  ← import this
-└── readme.md                                                  ← you are here
+│   Thermal Energy Consumption (TPDDTEC) v5.0.0 (1.0.0).policy  ← import this
+└── README.md                                                   ← you are here
 ```
 
 This is an **initial pull request**. Test cURL requests, fixtures and
@@ -137,7 +137,7 @@ period, but each credit far harder to dispute.
 The calculator runs a baseline → activity → leakage subtraction, then layers
 v5.0 conservativeness on top:
 
-```
+```text
   mean baseline consumption (Pb_mean, from B-KPT / MSL / default)
          │
          ▼  90/10 uncertainty rule → use LB90 if precision not met
@@ -391,8 +391,6 @@ register a VVB and a Project Proponent and walk the workflow.
 | Stove stacking | qualitative | monitored fraction, reported annually |
 | Mid-period adoption | full re-validation | **gap-validation pathway** |
 | Paris alignment | n/a | yes — DAF and BAU ceiling are the mechanism |
-
-
 
 ## Scope of this pull request
 

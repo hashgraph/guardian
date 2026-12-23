@@ -16,6 +16,7 @@ Renewable / Fossil), Single Device (Electric), Daily Usage (Electric Stoves),
 MECD Project Device Fuel Row.
 
 **New (6)** - SMEC-specific:
+
 - `SMEC Baseline Emissions GS` - Option A/B selector (B-KPT vs MSL default),
   90/10 precision fields, cap-threshold check, suppressed-demand evidence
   (sec 7; SMEC 7, 11, 12, 13)

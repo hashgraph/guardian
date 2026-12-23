@@ -1,5 +1,5 @@
 ## TYMLEZ Carbon Reduction policy
-The setup for CRU policy is identical with CET policy, please refer to [TYMLEZ Carbon Emissions](CET.MD) except below steps
+The setup for CRU policy is identical with CET policy, please refer to [TYMLEZ Carbon Emissions](CET.md) except below steps
 
 ### Setup project
 - Login as StandardRegistry user
@@ -11,7 +11,7 @@ The setup for CRU policy is identical with CET policy, please refer to [TYMLEZ C
 
 ### Sending MRV
 
-We use the similar method to sending MRV as CET policy [CET.MD#Sending MRV](CET.MD#Sending MRV) please note that the MRV schema are not the same the cru payload will look like below example:
+We use the similar method to sending MRV as CET policy [CET.md#Sending MRV](CET.md#sending-mrv) please note that the MRV schema are not the same the cru payload will look like below example:
 
 ```json
 {
