@@ -62,7 +62,14 @@ check(mrSchema && !mrSchema.document.required.includes('baseline_emission_tech')
 check(mrSchema && mrSchema.document.properties.section_a && mrSchema.document.properties.section_l, 'MR v2.0 sections present');
 
 const pdd = schemas['#4e080c66-054c-41ba-acc3-0f840202c01d'];
-check(pdd && JSON.stringify(pdd.document.properties.project_scale.enum) === JSON.stringify(['Micro Scale']), 'PDD scale limited to micro');
+check(pdd && pdd.document.properties.section_a && pdd.document.properties.section_f && pdd.document.properties.key_information, 'PDD uses collapsible v2.0 sections');
+const pddKey = schemas[pdd && pdd.document.properties.key_information && pdd.document.properties.key_information.$ref];
+check(pddKey && JSON.stringify(pddKey.document.properties.project_scale.enum) === JSON.stringify(['Micro Scale']), 'PDD scale limited to micro');
+const pddF = schemas['#e1010001-4e08-4c66-8a01-00000000000f'];
+check(pddF && pddF.document.properties.f3_environmental_risks && pddF.document.properties.f6_safeguard_monitoring, 'PDD F.3-F.6 present');
+check(erSchema && erSchema.document.properties.baseline_consistency_check, 'consistency check linked on ER');
+check(erSchema && erSchema.document.properties.scenario_pair_table, 'scenario pair CSV table present');
+check(engine && engine.expression.includes('consistencyCheck'), '20% consistency gate present');
 check(find(policy.config, 'validate_pdd_smec'), 'PDD applicability validator present');
 check(find(policy.config, 'check_validation_before_register'), 'registration gated on validation report');
 check(find(policy.config, 'check_mint_eligibility'), 'mint eligibility check present');
@@ -71,6 +78,11 @@ check(find(policy.config, 'revise_project_bnt') && find(policy.config, 'pp_er_fo
 const math = find(policy.config, 'smec_er_formula_audit_math');
 const mathExpr = JSON.parse(math.expression);
 check(Array.isArray(mathExpr.outputs) && mathExpr.outputs.length > 0, 'math block writes outputs');
+check(JSON.stringify(mathExpr).includes('PairN') && JSON.stringify(mathExpr).includes('Length'), 'math block sums scenario-pair rows');
+const baselineSchema = schemas['#bd6cd974-d79f-4394-9412-204f3a01b77b'];
+check(baselineSchema && (baselineSchema.document.allOf || []).length >= 3, 'baseline visibility conditions present');
+const hawSchema = schemas['#c71bc562-9276-43b2-b36e-c09e5d4f6b2d'];
+check(hawSchema && (hawSchema.document.allOf || []).some((node) => node.if && node.if.properties && node.if.properties.he_option), 'Hawthorne Option 2 fields are conditional');
 
 if (failures.length) {
   console.log('LOCAL CHECK: FAIL');

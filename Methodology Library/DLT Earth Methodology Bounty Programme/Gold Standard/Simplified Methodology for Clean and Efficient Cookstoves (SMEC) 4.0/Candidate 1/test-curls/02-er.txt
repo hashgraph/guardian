@@ -13,6 +13,12 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/blocks
             "fuel_type": "wood",
             "hn_b": 4.5
         },
+        "baseline_consistency_check": {
+            "baseline_primary_fuel_share": 0.95,
+            "actual_primary_fuel_share": 0.95,
+            "baseline_hn": 4.5,
+            "actual_hn": 4.5
+        },
         "scenario_pairs": [
             {
                 "pair_id": "p1",

@@ -205,6 +205,45 @@ function usageAdjusted(pair, docRows) {
   };
 }
 
+function tableRows(value) {
+  if (!value) return null;
+  if (Array.isArray(value) && value.length) return value;
+  if (value.rows && Array.isArray(value.rows) && value.rows.length) return value.rows;
+  return null;
+}
+
+function consistencyCheck(doc, baseline, hnB) {
+  var check = doc.baseline_consistency_check || {};
+  var baselineShare = check.baseline_primary_fuel_share != null ? check.baseline_primary_fuel_share : doc.baseline_primary_fuel_share;
+  var actualShare = check.actual_primary_fuel_share != null ? check.actual_primary_fuel_share : doc.actual_primary_fuel_share;
+  var baselineHn = check.baseline_hn != null ? check.baseline_hn : hnB;
+  var actualHn = check.actual_hn != null ? check.actual_hn : doc.actual_hn;
+  if (baselineShare == null || actualShare == null || actualHn == null || actualHn === '') {
+    fail('section 7.3.2 consistency check requires baseline and actual primary fuel share and the actual average household size');
+  }
+  baselineShare = requireFraction(baselineShare, 'baseline_primary_fuel_share');
+  actualShare = requireFraction(actualShare, 'actual_primary_fuel_share');
+  if (!(baselineShare > 0)) fail('baseline_primary_fuel_share must be greater than 0');
+  baselineHn = requirePositive(baselineHn, 'baseline_hn');
+  actualHn = requirePositive(actualHn, 'actual_hn');
+  var fuelDev = actualShare < baselineShare ? (baselineShare - actualShare) / baselineShare : 0;
+  var hnDev = actualHn < baselineHn ? (baselineHn - actualHn) / baselineHn : 0;
+  var deviation = Math.max(fuelDev, hnDev);
+  if (deviation > 0.20) {
+    fail('section 7.3.2.3: consistency deviation exceeds 20%; the baseline is invalid for this cohort and a new B-KPT and survey are required');
+  }
+  return {
+    deviation: deviation,
+    material: deviation > 0,
+    hnUsed: actualHn < hnB ? actualHn : hnB,
+    fuelFactor: actualShare < baselineShare ? actualShare / baselineShare : 1,
+    baselineShare: baselineShare,
+    actualShare: actualShare,
+    baselineHn: baselineHn,
+    actualHn: actualHn
+  };
+}
+
 function pairEmissions(n, u, pFuel, ncv, efCo2, fnrb, efNonco2) {
   return n * u * pFuel * ncv * (efCo2 * fnrb + efNonco2);
 }
@@ -249,6 +288,9 @@ function erYear(doc) {
   }
 
   var period = doc.monitoring_period;
+  if (period && period.from && period.to && String(period.to) < String(period.from)) {
+    fail('monitoring_period.to must not be earlier than monitoring_period.from');
+  }
   var vintageYear = vintageFromPeriod(period);
   var daf = requireFraction(doc.daf, 'daf');
   var baseline = doc.baseline_emissions || {};
@@ -259,6 +301,8 @@ function erYear(doc) {
   var fuel = baseline.fuel_type || doc.fuel_type;
   var option = baseline.baseline_option || doc.baseline_option;
   var hnB = requirePositive(baseline.hn_b, 'hn_b');
+  var consistency = consistencyCheck(doc, baseline, hnB);
+  hnB = consistency.hnUsed;
   var defaults = emissionFactors(fuel, baseline.wccf || doc.wccf);
   var ncvInfo = applyNcv(defaults, doc.ncv != null ? doc.ncv : baseline.ncv, doc.ncv_justification || baseline.ncv_justification);
   var fnrb = requireFraction(doc.fnrb != null ? doc.fnrb : baseline.fnrb, 'fnrb');
@@ -283,7 +327,11 @@ function erYear(doc) {
     }
   }
 
-  var pairs = doc.scenario_pairs;
+  var pairs = tableRows(doc.scenario_pairs) || tableRows(doc.scenario_pair_table);
+  if (!doc.usage_survey_rows || !doc.usage_survey_rows.length) {
+    var usageTable = tableRows(doc.usage_survey_table);
+    if (usageTable) doc.usage_survey_rows = usageTable;
+  }
   if (!pairs || !pairs.length) {
     // Single-pair fallback built from the baseline and project sub-forms.
     pairs = [{
@@ -348,6 +396,13 @@ function erYear(doc) {
     });
   }
 
+  beUnadj = beUnadj * consistency.fuelFactor;
+  beUnc = beUnc * consistency.fuelFactor;
+  for (var r = 0; r < pairResults.length; r++) {
+    pairResults[r].be_unadj_y = pairResults[r].be_unadj_y * consistency.fuelFactor;
+    pairResults[r].be_unc_y = pairResults[r].be_unc_y * consistency.fuelFactor;
+  }
+
   var beAdj = beUnc * (1 - daf);
   var bau = beUnc;
   var beY = Math.min(beAdj, bau);
@@ -405,6 +460,10 @@ function erYear(doc) {
     usage_cap_applied: anyUsageCap,
     usage_lb90_applied: anyUsageLb90,
     scenario_pair_results: pairResults,
+    consistency_deviation: consistency.deviation,
+    consistency_adjustment_applied: consistency.material,
+    consistency_fuel_factor: consistency.fuelFactor,
+    consistency_hn_used: consistency.hnUsed,
     micro_scale_ok: erY <= MICRO_SCALE_LIMIT
   };
 }
@@ -418,6 +477,22 @@ function calc() {
   credentialSubject.pb_adj = out.pb_adj;
   credentialSubject.pa_adj_y = out.pa_adj_y;
   credentialSubject.vintage_year = out.vintage_year;
+  // Math block sums Eq. 1, 4 and 11 from these prepared pair rows.
+  credentialSubject.scenario_pair_results = {
+    rows: (out.scenario_pair_results || []).map(function (row) {
+      return {
+        pair_id: row.pair_id,
+        n_p_y: row.n_p_y,
+        u_p_y: row.u_p_y,
+        pb_mean: row.pb_mean,
+        pb_adj: row.pb_adj,
+        pa_adj_y: row.pa_adj_y,
+        be_unadj_y: row.be_unadj_y,
+        be_unc_y: row.be_unc_y,
+        ae_y: row.ae_y
+      };
+    })
+  };
   done(credentialSubject);
 }
 

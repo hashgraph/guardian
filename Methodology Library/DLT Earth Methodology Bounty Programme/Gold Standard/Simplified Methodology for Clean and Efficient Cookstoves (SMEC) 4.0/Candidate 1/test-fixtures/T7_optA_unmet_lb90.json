@@ -88,5 +88,14 @@
     "crediting_year": 1,
     "leakage_path": "upfront"
   },
-  "emission_reduction": {}
+  "emission_reduction": {},
+  "baseline_primary_fuel_share": 0.95,
+  "actual_primary_fuel_share": 0.95,
+  "actual_hn": 4.5,
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.5,
+    "actual_hn": 4.5
+  }
 }

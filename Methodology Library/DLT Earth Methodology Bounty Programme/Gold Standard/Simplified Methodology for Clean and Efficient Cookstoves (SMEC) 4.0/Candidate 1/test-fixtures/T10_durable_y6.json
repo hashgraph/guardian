@@ -85,5 +85,14 @@
     "crediting_year": 6,
     "leakage_path": "amortize"
   },
-  "emission_reduction": {}
+  "emission_reduction": {},
+  "baseline_primary_fuel_share": 0.95,
+  "actual_primary_fuel_share": 0.95,
+  "actual_hn": 4.5,
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.5,
+    "actual_hn": 4.5
+  }
 }

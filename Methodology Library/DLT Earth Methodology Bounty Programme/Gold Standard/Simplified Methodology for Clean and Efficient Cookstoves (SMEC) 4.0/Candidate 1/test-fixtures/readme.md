@@ -2,8 +2,10 @@
 
 These fixtures start from raw SMEC inputs: baseline option, fuel, HN_b,
 B-KPT mean or MSL inputs, 90/10 flags, usage-survey statistics, P-KPT mean
-or UB90, DAF, lifetime and Hawthorne option. They do not pass pre-adjusted
-`p_fuel` values.
+or UB90, DAF, lifetime, Hawthorne option, and the section 7.3.2 consistency
+fields. They do not pass pre-adjusted `p_fuel` values. Matching consistency
+values leave the expected ER unchanged. A fuel-share or household-size drop
+above 20 percent is rejected.
 
 Expected outputs are produced by `calculation/smec_calc.py` and checked
 against `calculation/pp_er_calcs.js`.

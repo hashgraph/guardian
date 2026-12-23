@@ -189,6 +189,43 @@ def hawthorne(option, year, ptc_m, ptc_kpt):
     raise SmecError("invalid HE option")
 
 
+def table_rows(value):
+    if not value:
+        return None
+    if isinstance(value, list) and value:
+        return value
+    if isinstance(value, dict) and isinstance(value.get("rows"), list) and value["rows"]:
+        return value["rows"]
+    return None
+
+
+def consistency_check(doc, hn_b):
+    check = doc.get("baseline_consistency_check") or {}
+    baseline_share = check.get("baseline_primary_fuel_share", doc.get("baseline_primary_fuel_share"))
+    actual_share = check.get("actual_primary_fuel_share", doc.get("actual_primary_fuel_share"))
+    baseline_hn = check.get("baseline_hn", hn_b)
+    actual_hn = check.get("actual_hn", doc.get("actual_hn"))
+    if baseline_share is None or actual_share is None or actual_hn is None or actual_hn == "":
+        raise SmecError("section 7.3.2 consistency check requires baseline and actual primary fuel share and actual household size")
+    baseline_share = _frac(baseline_share, "baseline_primary_fuel_share")
+    actual_share = _frac(actual_share, "actual_primary_fuel_share")
+    if not baseline_share > 0:
+        raise SmecError("baseline_primary_fuel_share must be greater than 0")
+    baseline_hn = _pos(baseline_hn, "baseline_hn")
+    actual_hn = _pos(actual_hn, "actual_hn")
+    fuel_dev = (baseline_share - actual_share) / baseline_share if actual_share < baseline_share else 0.0
+    hn_dev = (baseline_hn - actual_hn) / baseline_hn if actual_hn < baseline_hn else 0.0
+    deviation = max(fuel_dev, hn_dev)
+    if deviation > 0.20:
+        raise SmecError("section 7.3.2.3: consistency deviation exceeds 20%")
+    return {
+        "deviation": deviation,
+        "material": deviation > 0,
+        "hn_used": actual_hn if actual_hn < hn_b else hn_b,
+        "fuel_factor": actual_share / baseline_share if actual_share < baseline_share else 1.0,
+    }
+
+
 def cohort_mean(cohorts):
     num = den = 0.0
     for c in cohorts:
@@ -201,6 +238,9 @@ def cohort_mean(cohorts):
 def er_year(doc: dict) -> dict:
     if doc.get("er_inputs") and not doc.get("scenario_pairs") and not doc.get("baseline_emissions"):
         raise SmecError("pre-adjusted er_inputs are not accepted")
+    period = doc.get("monitoring_period") or {}
+    if period.get("from") and period.get("to") and str(period["to"]) < str(period["from"]):
+        raise SmecError("monitoring_period.to must not be earlier than monitoring_period.from")
     year = vintage_from_period(doc.get("monitoring_period"))
     daf = _frac(doc.get("daf"), "daf")
     baseline = doc.get("baseline_emissions") or {}
@@ -210,6 +250,8 @@ def er_year(doc: dict) -> dict:
     fuel = baseline.get("fuel_type") or doc.get("fuel_type")
     option = baseline.get("baseline_option") or doc.get("baseline_option")
     hn_b = _pos(baseline.get("hn_b"), "hn_b")
+    consistency = consistency_check(doc, hn_b)
+    hn_b = consistency["hn_used"]
     ncv_def, ef_co2, ef_non = factors(fuel, baseline.get("wccf") or doc.get("wccf"))
     ncv, ncv_source = apply_ncv(ncv_def, doc.get("ncv", baseline.get("ncv")),
                                 doc.get("ncv_justification") or baseline.get("ncv_justification"))
@@ -220,7 +262,12 @@ def er_year(doc: dict) -> dict:
     if adj["threshold_exceeded"] and not str(baseline.get("threshold_justification") or doc.get("threshold_justification") or "").strip():
         raise SmecError("threshold justification required")
 
-    pairs = doc.get("scenario_pairs") or [{
+    if not doc.get("usage_survey_rows"):
+        usage_table = table_rows(doc.get("usage_survey_table"))
+        if usage_table:
+            doc = dict(doc)
+            doc["usage_survey_rows"] = usage_table
+    pairs = table_rows(doc.get("scenario_pairs")) or table_rows(doc.get("scenario_pair_table")) or [{
         "pair_id": "p1",
         "n_p_y": project.get("n_p_y"),
         "usage_monitoring_level": project.get("usage_monitoring_level"),
@@ -261,6 +308,12 @@ def er_year(doc: dict) -> dict:
             "pb_adj": adj["pb_adj"], "pp_mean_y": pp_mean, "pa_adj_y": pa,
             "be_unadj_y": be_u, "be_unc_y": be_c, "ae_y": ae_p,
         })
+
+    be_unadj *= consistency["fuel_factor"]
+    be_unc *= consistency["fuel_factor"]
+    for row in pair_results:
+        row["be_unadj_y"] *= consistency["fuel_factor"]
+        row["be_unc_y"] *= consistency["fuel_factor"]
 
     be_adj = be_unc * (1 - daf)
     bau = be_unc
@@ -315,6 +368,10 @@ def er_year(doc: dict) -> dict:
         "usage_cap_applied": usage_cap,
         "usage_lb90_applied": usage_lb,
         "scenario_pair_results": pair_results,
+        "consistency_deviation": consistency["deviation"],
+        "consistency_adjustment_applied": consistency["material"],
+        "consistency_fuel_factor": consistency["fuel_factor"],
+        "consistency_hn_used": consistency["hn_used"],
         "micro_scale_ok": er <= 10000,
     }
 

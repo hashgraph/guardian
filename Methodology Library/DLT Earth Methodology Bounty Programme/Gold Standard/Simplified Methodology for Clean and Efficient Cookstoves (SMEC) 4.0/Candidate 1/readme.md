@@ -23,7 +23,7 @@ This revision addresses review
 | `calculation/` | Engine, Python reference, and report-assembly scripts extracted from the policy. |
 | `test-fixtures/` | Raw-input fixtures and local runners. |
 | `test-curls/` | API payloads that match the revised schemas. |
-| `guide.md` | Role-by-role workflow. Screenshots and a demo video still require a Guardian dry run. |
+| `guide.md` | Role-by-role workflow. Screenshots and a demo video are included only when a dry run produces them. |
 
 ## Calculation engine
 
@@ -41,8 +41,13 @@ This revision addresses review
   rate at 75% / 90% / uncapped for continuous monitoring.
 - SMEC 8-10 defaults are applied, including the SMEC 15 WCCF choice.
 - Vintage and `HE_default` come from `monitoring_period.to`.
-- The math block `smec_er_formula_audit_math` writes Eq. 5-8, 12, 15 and 16
-  back to the emission-reduction fields.
+- Section 7.3.2 consistency is a calculation gate. A fuel-share or household-size
+  drop above 20 percent is rejected. A smaller drop uses the lower actual
+  household size and scales baseline emissions by the actual fuel share.
+- `pp_er_calcs` prepares one result row per scenario pair. The math block
+  `smec_er_formula_audit_math` sums Eq. 1, 4 and 11 over those rows and writes
+  Eq. 5-8, 12, 15 and 16 back to the emission-reduction fields. Rejection
+  checks stay in custom logic because a math block cannot fail the workflow.
 
 ## Roles and workflow
 
@@ -71,10 +76,10 @@ node test-fixtures/run-fixture.js ./calculation/pp_er_calcs.js ./test-fixtures/T
 node test-fixtures/check-local.js ./SMEC-v4.0.policy
 ```
 
-A hosted Guardian dry run from PDD to mint was **not** performed in this
-revision. Docker was not available in the environment used for the revision,
-and no Guardian instance was running. The fixtures and local engine checks
-above are the evidence that was actually produced.
+Local fixture checks and `check-local.js` are the calculation evidence in this
+folder. A Guardian dry run from PDD to mint is reported in
+`review-7705-response.md`. This README does not claim screenshots or a video
+unless that file records that they were produced.
 
 ## Importing the policy
 
