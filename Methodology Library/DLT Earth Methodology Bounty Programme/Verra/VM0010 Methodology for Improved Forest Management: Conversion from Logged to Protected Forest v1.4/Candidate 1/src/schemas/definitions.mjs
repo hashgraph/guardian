@@ -136,7 +136,7 @@ const estimate = schema('estimate', 'VM0010 ex-ante calculation', 'Calculated by
     many('years', 'Project years', yearResult), many('strata', 'Strata', stratumResult),
 ], { root: true });
 const result = schema('result', 'VM0010 monitoring result', 'Monitored data and the emission reductions and removals the policy calculated from them', [
-    text('projectId', 'Project ID'),
+    text('projectId', 'Project ID'), text('reportId', 'Report ID'),
     ...reportFields, integer('projectYearStart', 'Completed project years at the start'), integer('projectYearEnd', 't*, completed project years at the end'),
     number('baselinePeriod', 'Net change in the baseline in the period (Eq 28)', t), number('fuelPeriod', 'C_FUEL in the period (Eq 12)', t), number('growthPeriod', 'Forest growth in the period (Eq 32)', t), number('firePeriod', 'Fire (Eq 33)', t),
     number('otherDisturbancePeriod', 'Other natural disturbance (Eq 35)', t), number('illegalLoggingPeriod', 'Illegal logging (Eqs 36 and 37)', t), number('projectPeriod', 'Net change in the project in the period (Eq 38)', t),
