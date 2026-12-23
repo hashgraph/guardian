@@ -193,7 +193,7 @@ const estimate = schema('estimate', 'ACM0010 ex-ante calculation', 'Calculated b
     text('projectName', 'Project'), text('projectId', 'Project ID'), ...resultFields, number('emissionReductions', 'ER_y (Eq 33)', t), many('farmResults', 'Farms', farmResult),
 ], { root: true });
 const result = schema('result', 'ACM0010 monitoring result', 'Monitored parameters and the emission reductions the policy calculated from them', [
-    text('projectId', 'Project ID'),
+    text('projectId', 'Project ID'), text('reportId', 'Report ID'),
     ...reportFields, ...resultFields, number('methaneDestroyed', 'MD_y (Eq 35)', t), number('baselineTerm', 'BE_CH4,ex post - PE_y,ex post - LE_y', t), number('methaneDestroyedTerm', 'MD_y - PE_y - LE_y', t),
     number('emissionReductions', 'ER_y,ex post (Eq 34)', t), integer('creditsToIssue', 'Credits to issue', { help: 'ER_y,ex post rounded down, 0 when negative' }), many('farmResults', 'Farms', farmResult),
 ], { root: true });

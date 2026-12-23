@@ -49,6 +49,7 @@ function monitoringContext(report) {
     const project = monitoringContext(report);
     const out = ACM0010.exPost(project, report);
     out.projectId = project.id;
+    out.reportId = report.id;
     out.ref = report.ref;
     out.periodStart = report.periodStart;
     out.periodEnd = report.periodEnd;
@@ -75,7 +76,7 @@ function monitoringContext(report) {
     if (!project) { throw new Error('ACM0010: the result does not belong to a registered project'); }
     const results = all.filter(function (s) { return s.subject.projectId === result.projectId && s.subject.creditsToIssue !== undefined; });
     if (!results.some(function (s) { return s.subject.id === result.id && s.status === 'Verified'; })) { throw new Error('ACM0010: the result has not been verified'); }
-    const report = all.filter(function (s) { return s.subject.id === result.id && s.subject.projectId === undefined && s.subject.activity; })[0];
+    const report = all.filter(function (s) { return s.subject.id === result.reportId && s.subject.projectId === undefined && s.subject.activity; })[0];
     if (!report || !same(report.subject.activity, result.activity) || report.subject.periodStart !== result.periodStart || report.subject.periodEnd !== result.periodEnd) { throw new Error('ACM0010: the result does not agree with the submitted report'); }
     const others = results.filter(function (s) { return s.subject.id !== result.id; });
     if (others.some(function (s) { return s.subject.periodStart <= result.periodEnd && result.periodStart <= s.subject.periodEnd; })) { throw new Error('ACM0010: another result covers the same period'); }

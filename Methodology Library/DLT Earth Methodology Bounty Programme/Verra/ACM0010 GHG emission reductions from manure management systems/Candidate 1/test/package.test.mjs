@@ -183,7 +183,7 @@ test('math blocks: the formulas agree with the script for every recorded case', 
 
 test('issuance: the credits are calculated again and must belong to a verified result, its report and a free period', () => {
     const check = byTag.get('sr_result_check'); const project = { ...subject(fixture.project(), 'p1'), option: { status: 'Registered' } }; const report = { ...subject({ ...fixture.report(), ref: 'p1' }, 'r1'), option: { status: 'Submitted' } };
-    const made = runScript(script('pp_result_calculate'), [report], [project]); const result = (change = {}, status = 'Verified', id = 'r1') => ({ ...subject({ ...made, ...change }, id), option: { status } });
+    const made = runScript(script('pp_result_calculate'), [report], [project]); const result = (change = {}, status = 'Verified', id = 'x1') => ({ ...subject({ ...made, ...change }, id), option: { status } });
     const run = (d, sources) => runScript(check.expression, [d], sources);
     assert.ok(run(result(), [project, report, result()]));
     assert.throws(() => run(result({ creditsToIssue: made.creditsToIssue + 1 }), [project, report, result()]), /new calculation/);
