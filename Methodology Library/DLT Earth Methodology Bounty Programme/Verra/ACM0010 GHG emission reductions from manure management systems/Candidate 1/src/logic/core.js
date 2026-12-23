@@ -361,22 +361,34 @@ const ACM0010 = (function () {
             });
 
             // Eq (2): MCF_j x B_0 x N x VS x MS%_Bl,j, with VS reduced by the preceding stages.
-            const converted = function (systems) { return sum(systems, function (s) {
-                return adjustedMcf(mcfAt(s, temperature, at + ' ' + s.systemName), temperature)
+            const converted = function (systems, celsius) { return sum(systems, function (s) {
+                const t = celsius === undefined ? temperature : celsius;
+                return adjustedMcf(mcfAt(s, t, at + ' ' + s.systemName), t)
                     * num(s, 'manureFraction', at + ' MS%_j', 0, 1) * remaining(s.precedingVsReductions, at + ' R_VS');
             }); };
             const baselineShare = sum(baseline.filter(isFirstStage), function (s) { return s.manureFraction; });
-            if (converted(baseline) > baselineShare) { fail(at + ' baseline systems: more methane than the potential of the manure, check R_VS of the treatment stages'); }
+            // Checked at every temperature of the validated MCF_j values, so that a conflict appears at validation and not in a warm year.
+            const temperatures = [temperature]; baseline.forEach(function (s) { list(s.mcfValues).forEach(function (r) { temperatures.push(r.temperatureC); }); });
+            const highest = Math.max.apply(null, temperatures.map(function (t) { return converted(baseline, t); }));
+            if (highest > baselineShare) { fail(at + ' baseline systems: more methane than the potential of the manure, check R_VS of the treatment stages'); }
             const beCh4 = toCh4 * potentialBl * converted(baseline);
             // Manure that stays in a system of the baseline. Eq (13) has no term for it, as it expects all the manure to
             // be treated: its methane is counted as a project emission so that it never leads to a credit.
-            // The system and its MCF_j are those of the validated baseline.
-            const peUnchanged = toCh4 * potentialPj * converted(project.filter(function (s) { return s.systemType === UNCHANGED; }).map(function (s) {
+            // It passes through the same systems as in the validated baseline, with their factors and all their later stages.
+            const kept = {};
+            project.filter(function (s) { return s.systemType === UNCHANGED; }).forEach(function (s) {
                 const original = baseline.filter(function (x) { return isFirstStage(x) && x.systemName === s.baselineSystem; })[0];
                 if (!original || !isFirstStage(s)) { fail(at + ' ' + s.systemName + ': an unchanged system must receive raw manure and name a first system of the validated baseline (baselineSystem)'); }
-                if (s.manureFraction > original.manureFraction + 1e-9) { fail(at + ' ' + s.systemName + ' receives more manure than ' + original.systemName + ' in the baseline'); }
-                return { systemName: s.systemName, mcfValues: original.mcfValues, manureFraction: s.manureFraction };
-            }));
+                kept[original.systemName] = (kept[original.systemName] || 0) + s.manureFraction;
+                if (kept[original.systemName] > original.manureFraction + 1e-9) { fail(at + ': the unchanged systems receive more manure than ' + original.systemName + ' in the baseline'); }
+            });
+            const firstOf = function (s) { let x = s; while (!isFirstStage(x)) { x = baseline.filter(function (y) { return y.systemName === x.precedingSystem; })[0]; } return x; };
+            const unchanged = baseline.filter(function (s) { return kept[firstOf(s).systemName]; }).map(function (s) {
+                const first = firstOf(s); const copy = {}; Object.keys(s).forEach(function (k) { copy[k] = s[k]; });
+                copy.manureFraction = s.manureFraction * kept[first.systemName] / first.manureFraction; return copy;
+            });
+            const treated = project.filter(function (s) { return s.systemType !== UNCHANGED; });
+            const peUnchanged = toCh4 * potentialPj * converted(unchanged);
             const blN = n2oFromExcretion(baseline, nitrogenBl, p, at); // Eqs (8)-(10)
             const beN2o = toN2o * sum(blN, function (r) { return r.direct + r.indirect; });
 
@@ -402,11 +414,11 @@ const ACM0010 = (function () {
                 }
                 if (measured === 0 && nitrogenPj > 0) { fail(at + ' has animals but no nitrogen in the effluent of the whole year'); }
                 effluentRatio = nitrogenPj > 0 ? measured / nitrogenPj : 0;
-                pjN = project.map(function (s) {
+                pjN = treated.concat(unchanged).map(function (s) {
                     const n = measured * remaining(s.precedingNReductions, at + ' R_N');
                     return { direct: num(s, 'efN2oDirect', at + ' EF_N2O,D,j', 0) * n, indirect: num(p, 'efN2oIndirect', 'EF_N2O,ID', 0) * num(s, 'fGasMs', at + ' F_gasMS,j', 0, 1) * n };
                 });
-            } else { pjN = n2oFromExcretion(project, nitrogenPj, p, at); }
+            } else { pjN = n2oFromExcretion(treated.concat(unchanged), nitrogenPj, p, at); }
             const peN2o = toN2o * sum(pjN, function (r) { return r.direct + r.indirect; });
 
             // Land application, Eqs (23)-(32)
@@ -421,7 +433,7 @@ const ACM0010 = (function () {
                 if (remaining(blLand[c[0]], at + ' baseline land ' + c[2]) > most + 1e-9) { fail(at + ' baseline land application: ' + c[2] + ' is lower than the reductions of the baseline treatment stages'); }
             });
             // The methane of the systems and that of land application come from the same manure.
-            if (converted(baseline) + baselineShare * remaining(blLand.vsReductions, at) > baselineShare * (1 + 1e-9)) {
+            if (highest + baselineShare * remaining(blLand.vsReductions, at) > baselineShare * (1 + 1e-9)) {
                 fail(at + ' baseline land application: together with the baseline systems, more methane than the potential of the manure, check R_VS');
             }
             const leBlN2o = toN2o * landN2o(nitrogenBl * remaining(blLand.nReductions, at + ' baseline land R_N'), p);

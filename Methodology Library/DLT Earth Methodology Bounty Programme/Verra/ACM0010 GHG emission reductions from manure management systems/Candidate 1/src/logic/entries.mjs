@@ -56,4 +56,32 @@ function monitoringContext(report) {
     done(out);
 })();
 `,
+    /**
+     * Before issuance the policy checks again what it checked at submission: another result can have been stored in the
+     * meantime, and a document can reach a block through the API without the screens.
+     */
+    issueCheck: `
+(function () {
+    const result = documents[0].document.credentialSubject[0];
+    const same = function (a, b) {
+        if (a && b && typeof a === 'object' && typeof b === 'object') {
+            const keys = function (o) { return Object.keys(o).filter(function (k) { return ['@context', 'type', 'id', 'policyId', 'ref', 'guardianVersion'].indexOf(k) === -1; }); };
+            const k = keys(a); return k.length === keys(b).length && k.every(function (x) { return same(a[x], b[x]); });
+        }
+        return a === b;
+    };
+    const all = sources.map(function (s) { return { status: (s.option || {}).status, type: s.type, subject: s.document.credentialSubject[0] }; });
+    const project = all.filter(function (s) { return s.subject.id === result.projectId && s.subject.farms; })[0];
+    if (!project) { throw new Error('ACM0010: the result does not belong to a registered project'); }
+    const results = all.filter(function (s) { return s.subject.projectId === result.projectId && s.subject.creditsToIssue !== undefined; });
+    if (!results.some(function (s) { return s.subject.id === result.id && s.status === 'Verified'; })) { throw new Error('ACM0010: the result has not been verified'); }
+    const report = all.filter(function (s) { return s.subject.id === result.id && s.subject.projectId === undefined && s.subject.activity; })[0];
+    if (!report || !same(report.subject.activity, result.activity) || report.subject.periodStart !== result.periodStart || report.subject.periodEnd !== result.periodEnd) { throw new Error('ACM0010: the result does not agree with the submitted report'); }
+    const others = results.filter(function (s) { return s.subject.id !== result.id; });
+    if (others.some(function (s) { return s.subject.periodStart <= result.periodEnd && result.periodStart <= s.subject.periodEnd; })) { throw new Error('ACM0010: another result covers the same period'); }
+    const again = ACM0010.exPost(project.subject, report.subject);
+    if (['creditsToIssue'].some(function (k) { return again[k] !== result[k]; })) { throw new Error('ACM0010: the credits do not agree with a new calculation'); }
+    done(documents[0]);
+})();
+`,
 };

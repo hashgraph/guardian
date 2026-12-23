@@ -153,10 +153,10 @@ export function buildWorkflow(m) {
                 source('pp_projects_closed', PP, 'project', ['Waiting for validation', ...closedProject.filter((s) => s !== 'Registered' && !returned.includes(s))], own), block('historyAddon', 'pp_projects_history', PP, { defaultActive: false }),
                 block('dataTransformationAddon', 'project-description', PP, { defaultActive: false, uiMetaData: {}, expression: m.scripts.hubProject, documentSigner: '', idType: '' }),
             ], { title: 'Projects' }),
-            ...drafts('pp_project_drafts', PP, 'project_draft', 'Draft project', 'pp_project_check'),
             assign('pp_project_assign', PP, 'pp_project_assign_save'),
             save('pp_project_assign_save', PP, 'project', 'Waiting for validation', [['pp_projects_grid'], ['vvb_projects_grid']]),
             grid('pp_estimates_grid', PP, [...m.estimateColumns.map((c) => subject(c.title, c.name)), column('Calculated', 'createDate'), view()], [source('pp_estimates_source', PP, 'estimate', null, own)], { title: 'Ex-ante calculations' }),
+            ...drafts('pp_project_drafts', PP, 'project_draft', 'Draft project', 'pp_project_check'),
         ]),
         page('pp_monitoring_page', PP, 'Monitoring', [
             form('pp_report_form', PP, 'report', 'Monitoring report', 'pp_report_check', { row: true, button: 'New report', draft: 'pp_report_drafts_save' }),
@@ -220,7 +220,8 @@ export function buildWorkflow(m) {
         page('sr_projects_page', SR, 'Projects', [
             grid('sr_projects_grid', SR, [...projectColumns, action('Decision', 'sr_project_decide', 'sr_projects_open')], [
                 source('sr_projects_open', SR, 'project', ['Validated']), source('sr_projects_closed', SR, 'project', ['Waiting for a VVB', 'Waiting for validation', ...closedProject.filter((s) => s !== 'Validated')])]),
-            decide('sr_project_decide', SR, [{ name: 'Register', status: 'Registered', target: 'sr_project_register' }, { name: 'Reject', status: 'Rejected by the registry', target: 'sr_project_reject', reason: true }]),
+            decide('sr_project_decide', SR, [{ name: 'Register', status: 'Registered', target: 'sr_project_check' }, { name: 'Reject', status: 'Rejected by the registry', target: 'sr_project_reject', reason: true }]),
+            logic('sr_project_check', SR, m.scripts.projectCheck, null, 'sr_project_register'),
             save('sr_project_register', SR, 'project', 'Registered', [['sr_projects_grid'], ['pp_projects_grid']]),
             save('sr_project_reject', SR, 'project', 'Rejected by the registry', [['sr_projects_grid'], ['pp_projects_grid']]),
             grid('sr_estimates_grid', SR, [...m.estimateColumns.map((c) => subject(c.title, c.name)), column('Calculated', 'createDate'), view()], [source('sr_estimates_source', SR, 'estimate', null)], { title: 'Ex-ante calculations' }),
@@ -228,7 +229,11 @@ export function buildWorkflow(m) {
         page('sr_results_page', SR, 'Issuance', [
             grid('sr_results_grid', SR, [...resultColumns, action('Decision', 'sr_result_decide', 'sr_results_open')], [
                 source('sr_results_open', SR, 'monitoring_result', ['Verified']), source('sr_results_closed', SR, 'monitoring_result', ['Waiting for a VVB', 'Waiting for verification', ...closedResult.filter((s) => s !== 'Verified')])]),
-            decide('sr_result_decide', SR, [{ name: 'Issue', status: 'Issued', target: 'sr_result_issue' }, { name: 'Reject', status: 'Rejected by the registry', target: 'sr_result_reject', reason: true }]),
+            decide('sr_result_decide', SR, [{ name: 'Issue', status: 'Issued', target: 'sr_result_check' }, { name: 'Reject', status: 'Rejected by the registry', target: 'sr_result_reject', reason: true }]),
+            logic('sr_result_check', SR, m.scripts.issueCheck, null, 'sr_result_issue', [
+                source('sr_result_check_projects', SR, 'project', ['Registered']), source('sr_result_check_reports', SR, 'monitoring_report', null),
+                source('sr_result_check_results', SR, 'monitoring_result', ['Waiting for a VVB', 'Waiting for verification', 'Verified', 'Issued']),
+            ]),
             save('sr_result_issue', SR, 'monitoring_result', 'Issued', [...m.credits.map((c) => `sr_gate_${c.key}`), ['sr_results_grid'], ['pp_results_grid']]),
             save('sr_result_reject', SR, 'monitoring_result', 'Rejected by the registry', [['sr_results_grid'], ['pp_results_grid']]),
             ...mints,

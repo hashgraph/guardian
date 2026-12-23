@@ -86,10 +86,18 @@ def core(project, act):
             n = Np; w = lambda s: s['manureFraction']
         else:                                                                      # Eqs 19-20, no MS%, par. 49 reductions
             n = sum(m['volumeM3'] * m['nitrogenKgPerM3'] for m in a['effluentMonths']); w = lambda s: 1
-        # Manure that stays in a baseline system: not in Eq 13, counted with the validated MCF_j of that system.
-        first = {b['systemName']: b for b in f['baselineSystems']}
-        q['PE_unchanged'] = gc * D * Bp * sum(mcf_j(first[s['baselineSystem']], T) * s['manureFraction'] for s in a['projectSystems'] if s['systemType'] == 'Unchanged baseline system')
-        q['PE_N2O'] = kn * n * sum((s['efN2oDirect'] + p['efN2oIndirect'] * s['fGasMs']) * red(s.get('precedingNReductions')) * w(s) for s in a['projectSystems'])
+        # Manure that stays in a baseline system: not in Eq 13. It passes through all the stages of the validated baseline.
+        by = {b['systemName']: b for b in f['baselineSystems']}
+        def root(b):
+            while b.get('precedingSystem'): b = by[b['precedingSystem']]
+            return b['systemName']
+        kept = {}
+        for s in a['projectSystems']:
+            if s['systemType'] == 'Unchanged baseline system': kept[s['baselineSystem']] = kept.get(s['baselineSystem'], 0) + s['manureFraction']
+        same = [dict(b, manureFraction=b['manureFraction'] * kept[root(b)] / by[root(b)]['manureFraction']) for b in f['baselineSystems'] if root(b) in kept]
+        q['PE_unchanged'] = gc * D * Bp * sum(mcf_j(b, T) * red(b.get('precedingVsReductions')) * b['manureFraction'] for b in same)
+        treated = [s for s in a['projectSystems'] if s['systemType'] != 'Unchanged baseline system']
+        q['PE_N2O'] = kn * n * sum((s['efN2oDirect'] + p['efN2oIndirect'] * s['fGasMs']) * red(s.get('precedingNReductions')) * w(s) for s in treated + same)
         k = p['ef1'] + p['ef5'] * p['fLeach'] + p['ef4'] * p['fGasm']; bl, pl = f['baselineLand'], a['projectLand']
         q['LE_BL_N2O'] = kn * k * red(bl.get('nReductions')) * Nb
         b = pl.get('disposedBatches')

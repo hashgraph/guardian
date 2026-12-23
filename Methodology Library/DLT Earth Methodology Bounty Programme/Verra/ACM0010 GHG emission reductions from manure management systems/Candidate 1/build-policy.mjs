@@ -29,6 +29,7 @@ export function build() {
         projectCalculate: core + entries.projectCalculate,
         reportCheck: core + entries.monitoringContext + entries.reportCheck,
         reportCalculate: core + entries.monitoringContext + entries.reportCalculate,
+        issueCheck: core + entries.issueCheck,
         hubProject: read('hub-project.js'),
         hubReport: read('hub-report.js'),
     };

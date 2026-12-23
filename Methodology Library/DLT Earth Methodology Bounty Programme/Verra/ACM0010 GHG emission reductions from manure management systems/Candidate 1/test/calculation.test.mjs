@@ -82,7 +82,7 @@ test('independent reference: every recorded case agrees within 1e-9', () => {
             })(c.expected[part], actual[part], part);
         }
     }
-    assert.ok(cases.length >= 18 && values > 1000, `${cases.length} cases, ${values} values`);
+    assert.ok(cases.length >= 19 && values > 1000, `${cases.length} cases, ${values} values`);
 });
 
 test('invalid projects and reports are refused with the reason', () => {
@@ -115,6 +115,10 @@ const inflating = {
 };
 for (const [name, [change, message]] of Object.entries(inflating)) { test(`refused: ${name}`, () => assert.throws(() => ACM0010.exAnte(changed(fixture.project, change)), message)); }
 
+test('a conflict between MCF_j and land application appears at validation, not in a warm year', () => {
+    const p = single({ systems: [{ ...system('Lagoon', 0.7, 1), mcfValues: [{ temperatureC: 10, mcf: 0.7 }, { temperatureC: 27, mcf: 0.95 }] }] }); p.farms[0].baselineLand = { nReductions: [0.5], vsReductions: [0.7] };
+    assert.throws(() => ACM0010.exAnte(p), /more methane than the potential/); p.farms[0].baselineLand.vsReductions = [0.95]; assert.ok(ACM0010.exAnte(p).baselineCh4 > 0);
+});
 test('option 2: a month without effluent needs an explanation', () => {
     const p = fixture.project(); p.parameters.n2oOption = 'Option 2: effluent measurements';
     const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -127,6 +131,9 @@ test('an unchanged baseline system gives no credit for the manure it keeps', () 
     farm.projectSystems[0].manureFraction = 0.9; farm.projectSystems[1].manureFraction = 0.9;
     farm.projectSystems.push({ systemName: 'Old lagoon', systemType: 'Unchanged baseline system', baselineSystem: 'Lagoon', manureFraction: 0.1, efN2oDirect: 0.005, fGasMs: 0.2 });
     const r = ACM0010.exAnte(p); near(r.projectUnchanged, r.baselineCh4 * 0.1);
+    const old = farm.projectSystems[2]; farm.projectSystems[0].manureFraction = 0.4; farm.projectSystems[1].manureFraction = 0.4;
+    p.farms[0].baselineSystems = [system('Lagoon', 0.7, 0.8), system('Solid storage', 0.04, 0.2)]; old.baselineSystem = 'Solid storage'; old.manureFraction = 0.2;
+    farm.projectSystems.push({ ...old, systemName: 'Second' }, { ...old, systemName: 'Third' }); assert.throws(() => ACM0010.exAnte(p), /unchanged systems receive more manure/); farm.projectSystems.length = 3; farm.projectSystems[0].manureFraction = 0.8;
     farm.projectSystems[2].baselineSystem = 'Other'; assert.throws(() => ACM0010.exAnte(p), /name a first system of the validated baseline/);
 });
 
