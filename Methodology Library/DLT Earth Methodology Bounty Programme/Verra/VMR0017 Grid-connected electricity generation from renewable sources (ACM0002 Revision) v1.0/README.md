@@ -2,6 +2,8 @@
 
 Official methodology page: <https://verra.org/methodologies/vmr0017-grid-connected-electricity-generation-from-renewable-sources-acm0002-revision-v1-0/>
 
-**Be the first to digitize this methodology and win the associated bounty!**
+Candidates proposed for the bounty:
 
-Check the [DLT Earth Methodologies Bounty Programme](https://www.dltearth.com/bounty-programme) to learn how to do it.
+- [Candidate 1](<Candidate 1/Readme.md>)
+
+The bounty is still open: check the [DLT Earth Methodologies Bounty Programme](https://www.dltearth.com/bounty-programme) to learn how to take part.

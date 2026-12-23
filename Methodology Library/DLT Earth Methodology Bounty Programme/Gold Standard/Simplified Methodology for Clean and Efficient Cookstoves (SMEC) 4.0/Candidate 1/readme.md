@@ -3,7 +3,7 @@
 A Hedera Guardian policy implementing Gold Standard's **Simplified Methodology
 for Clean and Efficient Cookstoves, version 4.0** (GS4GG, PAA M400-07,
 published 05/05/2026). Source PDF:
-https://globalgoals.goldstandard.org/standards/408_V4.0_PAA-M400-07_SMEC.pdf
+<https://globalgoals.goldstandard.org/standards/408_V4.0_PAA-M400-07_SMEC.pdf>
 (71 pp, sha256 d34f0d8fbed12b666922bb3de91579bef6200084d0bd053798e28318f54e6d52).
 
 The policy walks a wood/charcoal cookstove project end-to-end: project listing

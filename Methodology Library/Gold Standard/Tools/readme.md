@@ -4,9 +4,9 @@ Guardian tools for the methodology tools of Gold Standard for the Global Goals (
 
 | Tool | Gold Standard document | Folder | Used by | Hedera timestamp (testnet) |
 |---|---|---|---|---:|
-| Tool 05 | Downward Adjustment Factor Determination V1.0, GS4GG PAA MT400-05, published 22/12/2025 | [Tool 05 Downward Adjustment Factor](Tool%2005%20Downward%20Adjustment%20Factor/) | [RECH v5.0](../RECH%20v5.0/) (table and rules built in) | 1796915948.256324104 |
-| Tool 06 | Common Practice Analysis V1.0, GS4GG PAA MT400-06, published 22/12/2025 | [Tool 06 Common Practice Analysis](Tool%2006%20Common%20Practice%20Analysis/) | [RECH v5.0](../RECH%20v5.0/) (embedded) | 1796915972.449717432 |
-| Tool 07 | Digital Stove Monitoring, Analysis and Reporting Tool (D-SMART) V1.0, GS4GG PAA MT400-07, published 05/05/2026 | [Tool 07 D-SMART](Tool%2007%20D-SMART/) | [RECH v5.0](../RECH%20v5.0/) (embedded) | 1796915997.104326849 |
+| Tool 05 | Downward Adjustment Factor Determination V1.0, GS4GG PAA MT400-05, published 22/12/2025 | [Tool 05 Downward Adjustment Factor](Tool%2005%20Downward%20Adjustment%20Factor/) | [RECH v5.0](<../Clean Cooking/RECH v5.0/README.md>) (table and rules built in) | 1796915948.256324104 |
+| Tool 06 | Common Practice Analysis V1.0, GS4GG PAA MT400-06, published 22/12/2025 | [Tool 06 Common Practice Analysis](Tool%2006%20Common%20Practice%20Analysis/) | [RECH v5.0](<../Clean Cooking/RECH v5.0/README.md>) (embedded) | 1796915972.449717432 |
+| Tool 07 | Digital Stove Monitoring, Analysis and Reporting Tool (D-SMART) V1.0, GS4GG PAA MT400-07, published 05/05/2026 | [Tool 07 D-SMART](Tool%2007%20D-SMART/) | [RECH v5.0](<../Clean Cooking/RECH v5.0/README.md>) (embedded) | 1796915997.104326849 |
 
 Each tool folder holds the `.tool` file to import, its schemas as an Excel workbook, the calculation script in readable form, test cases with their expected results, a `policy.yml` manifest and a readme.
 
