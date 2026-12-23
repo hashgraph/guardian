@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Independent SMEC v4.0 Eq. 1-18 reference, written from the PDF text.
+
+Used to check the Guardian engine and to produce fixture expected values.
+"""
+from __future__ import annotations
+
+MSL = {"wood": 0.50, "charcoal": 0.13}
+CAP = {"wood": {"thr": 0.75, "abs": 1.25}, "charcoal": {"thr": 0.20, "abs": 0.40}}
+NCV_DEFAULT = {"wood": 0.0156, "charcoal": 0.0295}
+EF_CO2 = {
+    "wood": 112.0,
+    "charcoal": {"combustion": 112.0, "wccf_6_1": 355.36, "wccf_4_1": 236.91},
+}
+EF_NONCO2 = {
+    "wood": 9.46,
+    "charcoal": {"combustion": 5.87, "wccf_6_1": 89.68, "wccf_4_1": 61.74},
+}
+USAGE_CAP = {"mandatory": 0.75, "good_practice": 0.90, "best_practice": 1.0}
+
+
+class SmecError(ValueError):
+    pass
+
+
+def _num(v, name):
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        raise SmecError(f"{name} is required and must be a number")
+    if n != n:
+        raise SmecError(f"{name} is required and must be a number")
+    return n
+
+
+def _pos(v, name):
+    n = _num(v, name)
+    if not n > 0:
+        raise SmecError(f"{name} must be greater than 0")
+    return n
+
+
+def _frac(v, name):
+    n = _num(v, name)
+    if n < 0 or n > 1:
+        raise SmecError(f"{name} must be between 0 and 1")
+    return n
+
+
+def _yes(v, name):
+    if v in (True, "yes", "Yes"):
+        return True
+    if v in (False, "no", "No"):
+        return False
+    raise SmecError(f"{name} must be yes or no")
+
+
+def he_default(year: int) -> float:
+    if year <= 2027:
+        return 0.90
+    if year <= 2029:
+        return 0.85
+    return 0.75
+
+
+def vintage_from_period(period) -> int:
+    if not period or not period.get("to"):
+        raise SmecError("monitoring_period.to is required")
+    year = int(str(period["to"])[:4])
+    if year < 2026:
+        raise SmecError("vintage year must be 2026 or later")
+    return year
+
+
+def factors(fuel, wccf):
+    if fuel == "wood":
+        return NCV_DEFAULT["wood"], EF_CO2["wood"], EF_NONCO2["wood"]
+    if fuel != "charcoal":
+        raise SmecError("fuel_type must be wood or charcoal")
+    key = wccf or "combustion"
+    if key not in EF_CO2["charcoal"]:
+        raise SmecError("invalid WCCF choice")
+    return NCV_DEFAULT["charcoal"], EF_CO2["charcoal"][key], EF_NONCO2["charcoal"][key]
+
+
+def apply_ncv(default, entered, justification):
+    if entered in (None, ""):
+        return default, "smec_10_default"
+    ncv = _pos(entered, "ncv")
+    if ncv > default:
+        raise SmecError("NCV override must be more conservative than the SMEC 10 default")
+    if ncv < default and not str(justification or "").strip():
+        raise SmecError("NCV justification required")
+    return ncv, "smec_10_default" if ncv == default else "conservative_override"
+
+
+def baseline_adjusted(option, fuel, hn_b, pb_mean, pb_lb90, precision_met, renewal=None):
+    pb_mean_used = pb_mean
+    if renewal and renewal.get("apply_aif"):
+        pb_mean_used = _pos(renewal.get("pb_adj_previous"), "pb_adj_previous") * 0.95
+    if option in ("option_b_msl", "B"):
+        pb = MSL[fuel] * hn_b
+        return {
+            "pb_mean": pb,
+            "pb_stat": pb,
+            "pb_adj": pb * 0.95,
+            "cap_applied": False,
+            "threshold_exceeded": False,
+        }
+    if option not in ("option_a_bkpt", "A"):
+        raise SmecError("invalid baseline option")
+    pb_stat = pb_mean_used if precision_met else _pos(pb_lb90, "pb_lb90")
+    pcap = CAP[fuel]["abs"] * hn_b
+    thr = pb_stat > CAP[fuel]["thr"] * hn_b
+    return {
+        "pb_mean": pb_mean_used,
+        "pb_stat": pb_stat,
+        "pb_adj": min(pb_stat, pcap),
+        "cap_applied": pb_stat > pcap,
+        "threshold_exceeded": thr,
+    }
+
+
+def usage_from_survey_rows(rows, pair_id):
+    matched = [row for row in rows if row and (not row.get("pair_id") or not pair_id or row.get("pair_id") == pair_id)]
+    if not matched:
+        raise SmecError("usage_survey_rows must include at least one row for the scenario pair")
+    weighted = 0.0
+    weight = 0.0
+    any_cap = False
+    any_lb90 = False
+    for row in matched:
+        level = row.get("usage_monitoring_level")
+        if level not in USAGE_CAP:
+            raise SmecError("invalid usage monitoring level")
+        sample = _num(row.get("cohort_sample_size"), "cohort_sample_size")
+        if sample < 50:
+            raise SmecError("usage sample size must be at least 50")
+        precision = _yes(row.get("precision_90_10_met"), "precision_90_10_met")
+        raw = _frac(row.get("usage_rate_cohort") if precision else row.get("usage_lb90"),
+                    "usage_rate_cohort" if precision else "usage_lb90")
+        claimed = min(raw, USAGE_CAP[level])
+        any_cap = any_cap or raw > USAGE_CAP[level]
+        any_lb90 = any_lb90 or (not precision)
+        weighted += sample * claimed
+        weight += sample
+    return weighted / weight, any_cap, any_lb90
+
+
+def usage_adjusted(pair, doc_rows=None):
+    rows = pair.get("usage_survey_rows") or doc_rows
+    if rows:
+        return usage_from_survey_rows(rows, pair.get("pair_id"))
+    level = pair.get("usage_monitoring_level")
+    if level not in USAGE_CAP:
+        raise SmecError("invalid usage monitoring level")
+    if _num(pair.get("usage_sample_size"), "usage_sample_size") < 50:
+        raise SmecError("usage sample size must be at least 50")
+    precision = _yes(pair.get("usage_precision_90_10_met"), "usage_precision_90_10_met")
+    raw = _frac(pair.get("usage_rate_survey") if precision else pair.get("usage_lb90"),
+                "usage_rate_survey" if precision else "usage_lb90")
+    cap = USAGE_CAP[level]
+    return min(raw, cap), raw > cap, (not precision)
+
+
+def kernel(n, u, p, ncv, ef_co2, fnrb, ef_nonco2):
+    return n * u * p * ncv * (ef_co2 * fnrb + ef_nonco2)
+
+
+def embodied(n, emef, life, year, path):
+    ef = 0.017 if emef in (None, "") else _pos(emef, "emef")
+    upfront = path == "upfront" or life < 5
+    if upfront:
+        return n * ef
+    return n * ef / 5.0 if year <= 5 else 0.0
+
+
+def hawthorne(option, year, ptc_m, ptc_kpt):
+    if option == "option_3_dmrv":
+        return 1.0
+    if option == "option_2_sums":
+        kpt = _pos(ptc_kpt, "ptc_kpt")
+        m = _num(ptc_m, "ptc_m")
+        if m < 0:
+            raise SmecError("ptc_m must be >= 0")
+        return min(1.0, m / kpt)
+    if option in ("option_1_default", None, ""):
+        return he_default(year)
+    raise SmecError("invalid HE option")
+
+
+def cohort_mean(cohorts):
+    num = den = 0.0
+    for c in cohorts:
+        n = _pos(c.get("n_operational"), "n_operational")
+        num += n * _pos(c.get("pp_mean"), "pp_mean")
+        den += n
+    return num / den
+
+
+def er_year(doc: dict) -> dict:
+    if doc.get("er_inputs") and not doc.get("scenario_pairs") and not doc.get("baseline_emissions"):
+        raise SmecError("pre-adjusted er_inputs are not accepted")
+    year = vintage_from_period(doc.get("monitoring_period"))
+    daf = _frac(doc.get("daf"), "daf")
+    baseline = doc.get("baseline_emissions") or {}
+    project = doc.get("project_emissions") or {}
+    haw = doc.get("hawthorne_adjustment") or {}
+    leak = doc.get("leakage") or {}
+    fuel = baseline.get("fuel_type") or doc.get("fuel_type")
+    option = baseline.get("baseline_option") or doc.get("baseline_option")
+    hn_b = _pos(baseline.get("hn_b"), "hn_b")
+    ncv_def, ef_co2, ef_non = factors(fuel, baseline.get("wccf") or doc.get("wccf"))
+    ncv, ncv_source = apply_ncv(ncv_def, doc.get("ncv", baseline.get("ncv")),
+                                doc.get("ncv_justification") or baseline.get("ncv_justification"))
+    fnrb = _frac(doc.get("fnrb", baseline.get("fnrb")), "fnrb")
+    precision_a = True if option in ("option_b_msl", "B") else _yes(baseline.get("precision_90_10_met"), "baseline precision")
+    pb_mean = MSL[fuel] * hn_b if option in ("option_b_msl", "B") else _pos(baseline.get("pb_mean"), "pb_mean")
+    adj = baseline_adjusted(option, fuel, hn_b, pb_mean, baseline.get("pb_lb90"), precision_a, doc.get("renewal"))
+    if adj["threshold_exceeded"] and not str(baseline.get("threshold_justification") or doc.get("threshold_justification") or "").strip():
+        raise SmecError("threshold justification required")
+
+    pairs = doc.get("scenario_pairs") or [{
+        "pair_id": "p1",
+        "n_p_y": project.get("n_p_y"),
+        "usage_monitoring_level": project.get("usage_monitoring_level"),
+        "usage_sample_size": project.get("usage_sample_size"),
+        "usage_rate_survey": project.get("usage_rate_survey", project.get("u_p_y")),
+        "usage_precision_90_10_met": project.get("usage_precision_90_10_met"),
+        "usage_lb90": project.get("usage_lb90"),
+        "pp_mean_y": project.get("pp_mean_y"),
+        "pp_ub90_y": project.get("pp_ub90_y"),
+        "precision_90_10_met": project.get("precision_90_10_met"),
+        "stacking_nonactivity_fuel": project.get("stacking_nonactivity_fuel"),
+        "pkpt_cohorts": project.get("pkpt_cohorts"),
+    }]
+
+    be_unadj = be_unc = ae = 0.0
+    pair_results = []
+    usage_cap = usage_lb = False
+    for i, pair in enumerate(pairs):
+        n = _pos(pair.get("n_p_y"), "n_p_y")
+        u, cap_applied, lb_applied = usage_adjusted(pair, doc.get("usage_survey_rows"))
+        usage_cap = usage_cap or cap_applied
+        usage_lb = usage_lb or lb_applied
+        pp_mean = cohort_mean(pair["pkpt_cohorts"]) if pair.get("pkpt_cohorts") else _pos(pair.get("pp_mean_y"), "pp_mean_y")
+        act_prec = _yes(pair.get("precision_90_10_met"), "activity precision")
+        pa = pp_mean if act_prec else _pos(pair.get("pp_ub90_y"), "pp_ub90_y")
+        stack = pair.get("stacking_nonactivity_fuel")
+        if stack not in (None, ""):
+            pa += _num(stack, "stacking_nonactivity_fuel")
+        be_u = kernel(n, u, adj["pb_mean"], ncv, ef_co2, fnrb, ef_non)
+        be_c = kernel(n, u, adj["pb_adj"], ncv, ef_co2, fnrb, ef_non)
+        ae_p = kernel(n, u, pa, ncv, ef_co2, fnrb, ef_non)
+        be_unadj += be_u
+        be_unc += be_c
+        ae += ae_p
+        pair_results.append({
+            "pair_id": pair.get("pair_id") or f"p{i+1}",
+            "n_p_y": n, "u_p_y": u, "pb_mean": adj["pb_mean"], "pb_stat": adj["pb_stat"],
+            "pb_adj": adj["pb_adj"], "pp_mean_y": pp_mean, "pa_adj_y": pa,
+            "be_unadj_y": be_u, "be_unc_y": be_c, "ae_y": ae_p,
+        })
+
+    be_adj = be_unc * (1 - daf)
+    bau = be_unc
+    be_y = min(be_adj, bau)
+    life = _pos(leak.get("tech_lifetime_yrs", doc.get("tech_lifetime_yrs")), "tech_lifetime_yrs")
+    new_units = _num(leak.get("new_units", doc.get("new_units")), "new_units")
+    if new_units < 0:
+        raise SmecError("new_units must be >= 0")
+    crediting_year = _pos(leak.get("crediting_year", doc.get("crediting_year")), "crediting_year")
+    path = leak.get("leakage_path") or doc.get("leakage_path") or ("upfront" if life < 5 else "amortize")
+    if life < 5 and path != "upfront":
+        raise SmecError("short-lived technologies must use upfront embodied deduction")
+    le_emb = embodied(new_units, leak.get("emef", doc.get("emef")), life, crediting_year, path)
+    if leak.get("true_up_unamortized"):
+        le_emb += _num(leak.get("unamortized_embodied"), "unamortized_embodied")
+    le_market = (be_y - ae) * 0.02
+    le_y = le_emb + le_market
+    he_option = haw.get("he_option") or doc.get("he_option") or "option_1_default"
+    he = hawthorne(he_option, year, haw.get("ptc_m", doc.get("ptc_m")), haw.get("ptc_kpt", doc.get("ptc_kpt")))
+    er = ((be_y - ae) * he) - le_y
+    if er > 10000:
+        raise SmecError("ER_y exceeds 10,000 tCO2e micro-scale limit")
+    return {
+        "vintage_year": year,
+        "pb_mean": adj["pb_mean"],
+        "pb_stat": adj["pb_stat"],
+        "pb_adj": adj["pb_adj"],
+        "pa_adj_y": pair_results[0]["pa_adj_y"] if len(pair_results) == 1 else None,
+        "ncv": ncv,
+        "ncv_source": ncv_source,
+        "ef_co2": ef_co2,
+        "ef_nonco2": ef_non,
+        "fnrb": fnrb,
+        "daf": daf,
+        "be_unadj_y": be_unadj,
+        "be_unc_y": be_unc,
+        "be_adj_y": be_adj,
+        "bau_y": bau,
+        "be_y": be_y,
+        "delta_y": bau - be_y,
+        "ae_y": ae,
+        "le_embodied_y": le_emb,
+        "le_market_y": le_market,
+        "le_y": le_y,
+        "he_ind": he,
+        "he_source": he_option,
+        "er_y": er,
+        "cap_applied": adj["cap_applied"],
+        "daf_applied": daf > 0,
+        "threshold_exceeded": adj["threshold_exceeded"],
+        "threshold_justification_required": adj["threshold_exceeded"],
+        "usage_cap_applied": usage_cap,
+        "usage_lb90_applied": usage_lb,
+        "scenario_pair_results": pair_results,
+        "micro_scale_ok": er <= 10000,
+    }
+
+
+if __name__ == "__main__":
+    import json, sys
+    print(json.dumps(er_year(json.load(open(sys.argv[1]))), indent=2))

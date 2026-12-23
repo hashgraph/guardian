@@ -1,0 +1,90 @@
+{
+  "_provenance": {
+    "description": "T12_pkpt_ub90",
+    "source": "Raw SMEC v4.0 inputs; expected values from calculation/smec_calc.py",
+    "expected_emission_reduction": {
+      "vintage_year": 2026,
+      "pb_mean": 2.25,
+      "pb_stat": 2.25,
+      "pb_adj": 2.1374999999999997,
+      "pa_adj_y": 1.5,
+      "ncv": 0.0156,
+      "ncv_source": "smec_10_default",
+      "ef_co2": 112.0,
+      "ef_nonco2": 9.46,
+      "fnrb": 0.8,
+      "daf": 0.1,
+      "be_unadj_y": 2607.7545,
+      "be_unc_y": 2477.3667749999995,
+      "be_adj_y": 2229.6300974999995,
+      "bau_y": 2477.3667749999995,
+      "be_y": 2229.6300974999995,
+      "delta_y": 247.73667750000004,
+      "ae_y": 1738.5030000000002,
+      "le_embodied_y": 17.0,
+      "le_market_y": 9.822541949999986,
+      "le_y": 26.822541949999987,
+      "he_ind": 0.9,
+      "he_source": "option_1_default",
+      "er_y": 415.19184579999944,
+      "cap_applied": false,
+      "daf_applied": true,
+      "threshold_exceeded": false,
+      "threshold_justification_required": false,
+      "usage_cap_applied": true,
+      "usage_lb90_applied": false,
+      "scenario_pair_results": [
+        {
+          "pair_id": "p1",
+          "n_p_y": 1000.0,
+          "u_p_y": 0.75,
+          "pb_mean": 2.25,
+          "pb_stat": 2.25,
+          "pb_adj": 2.1374999999999997,
+          "pp_mean_y": 1.3,
+          "pa_adj_y": 1.5,
+          "be_unadj_y": 2607.7545,
+          "be_unc_y": 2477.3667749999995,
+          "ae_y": 1738.5030000000002
+        }
+      ],
+      "micro_scale_ok": true
+    }
+  },
+  "gs_project_id": "GS-SMEC-001",
+  "monitoring_period": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "fuel_type": "wood",
+  "daf": 0.1,
+  "fnrb": 0.8,
+  "baseline_emissions": {
+    "baseline_option": "option_b_msl",
+    "fuel_type": "wood",
+    "hn_b": 4.5
+  },
+  "scenario_pairs": [
+    {
+      "pair_id": "p1",
+      "n_p_y": 1000,
+      "usage_monitoring_level": "mandatory",
+      "usage_sample_size": 50,
+      "usage_rate_survey": 0.92,
+      "usage_precision_90_10_met": "yes",
+      "pp_mean_y": 1.3,
+      "precision_90_10_met": "no",
+      "pp_ub90_y": 1.5
+    }
+  ],
+  "hawthorne_adjustment": {
+    "he_option": "option_1_default"
+  },
+  "leakage": {
+    "tech_lifetime_yrs": 3,
+    "new_units": 1000,
+    "crediting_year": 1,
+    "leakage_path": "upfront"
+  },
+  "emission_reduction": {}
+}

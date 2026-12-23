@@ -3,14 +3,55 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/blocks
 --header 'Content-Type: application/json' \
 --data-raw '{
     "document": {
+        "gsid": "GS-SMEC-001",
         "project_title": "SMEC Example Wood Stove Programme (SYNTHETIC FIXTURE)",
+        "first_submission_date": "2026-01-15",
+        "pdd_version": "1.0",
+        "project_developer": "Example Developer",
+        "host_countries": "Example Country",
         "activity_type": "Community Service Activity",
-        "project_scale": "Small Scale",
+        "project_scale": "Micro Scale",
         "methodology_applied": "Simplified Methodology for Clean and Efficient Cookstoves v4.0",
         "product_requirements": "GHG Emissions Reduction & Sequestration",
         "project_cycle": "Regular",
-        "methodology_method": "smec_v4.0",
-        "project_fuel": "wood",
-        "host_countries": "Example Country"
+        "sdg_contributions": [{ "sdg_number": "7 Affordable and Clean Energy", "sdg_name": "Affordable and Clean Energy" }],
+        "a1_purpose_description": "Distribute efficient wood cookstoves.",
+        "a2_location": "Example Country",
+        "a3_technologies": "Efficient wood cookstove",
+        "a4_scale": "Micro scale, below 10,000 tCO2e per year",
+        "b1_methodology_reference": "SMEC v4.0",
+        "b2_applicability": "Primary fuel share above 90 percent; traditional baseline stove.",
+        "project_boundary": [{
+            "pb_source_name": "Baseline wood combustion",
+            "pb_ghg_type": "CO2",
+            "pb_scenario": "Baseline scenario",
+            "pb_included": "Yes"
+        }],
+        "b4_baseline_scenario": "Traditional wood stove",
+        "b51_prior_consideration": "Carbon finance considered before start.",
+        "b52_ongoing_financial": "Not applicable at first issuance.",
+        "sdg_outcomes": [{ "sdg_number": "7 Affordable and Clean Energy" }],
+        "b61_methodological_choices": "Option B MSL baseline.",
+        "b63_ex_ante_estimation": "Ex-ante ER estimated below 10,000 tCO2e.",
+        "b71_monitoring_parameters": [{ "parameter_name": "N_p,y" }],
+        "c11_project_start_date": "2026-01-01",
+        "c12_operational_lifetime": "10 years",
+        "c21_crediting_start_date": "2026-01-01",
+        "c22_crediting_length": "5 years",
+        "project_contact_info": {
+            "org_name": "Example Developer",
+            "org_country": "Example Country",
+            "contact_person": "Example Contact"
+        },
+        "baseline_fuel_taxonomy": [{
+            "fuel_type": "Wood",
+            "fuel_group": "Non-renewable biomass",
+            "is_non_renewable_biomass": true
+        }],
+        "primary_fuel_share": 0.95,
+        "baseline_stove_type": "traditional_stove",
+        "b6_non_permanence": "SMEC 12: No control.",
+        "common_practice_f": 0.10,
+        "b7_ex_ante_er": 620
     }
 }'
