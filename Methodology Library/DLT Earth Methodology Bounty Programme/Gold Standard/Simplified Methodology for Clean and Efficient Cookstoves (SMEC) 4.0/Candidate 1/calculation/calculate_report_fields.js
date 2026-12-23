@@ -13,6 +13,14 @@ function subjectOf(item) {
 function statusOf(item) { return (item && item.option && item.option.status) || ''; }
 function day(value) { return String(value || '').slice(0, 10); }
 
+function deductionChain(results) {
+    var chain = {};
+    ['be_unadj_y', 'be_unc_y', 'be_adj_y', 'bau_y', 'be_y', 'ae_y', 'le_embodied_y', 'le_market_y', 'le_y', 'he_ind', 'er_y', 'pb_stat', 'pb_adj', 'pa_adj_y'].forEach(function (key) {
+        if (results[key] !== undefined && results[key] !== null) chain[key] = results[key];
+    });
+    return chain;
+}
+
 function calc() {
     var cs = subjectOf(documents[0]);
     var period = cs.monitoring_period || {};
@@ -37,7 +45,7 @@ function calc() {
     if (er.project_emissions) report.project_emissions = deepCopy(er.project_emissions);
     else delete report.project_emissions;
     report.emission_reduction = deepCopy(er.emission_reduction);
-    report.section_e = deepCopy(er.emission_reduction);
+    report.section_e = deductionChain(er.emission_reduction);
     report.er_y = er.emission_reduction.er_y;
     report.report_reference = er.gs_project_id + ' ' + day(er.monitoring_period.from) + ' to ' + day(er.monitoring_period.to);
     if (er.usage_survey_rows && er.usage_survey_rows.length) report.usage_survey_rows = deepCopy(er.usage_survey_rows);

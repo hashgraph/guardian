@@ -32,6 +32,14 @@ function surveyRow(cs) {
     return row;
 }
 
+function deductionChain(results) {
+    var chain = {};
+    ['be_unadj_y', 'be_unc_y', 'be_adj_y', 'bau_y', 'be_y', 'ae_y', 'le_embodied_y', 'le_market_y', 'le_y', 'he_ind', 'er_y', 'pb_stat', 'pb_adj', 'pa_adj_y'].forEach(function (key) {
+        if (results[key] !== undefined && results[key] !== null) chain[key] = results[key];
+    });
+    return chain;
+}
+
 function calc() {
     var received = (Array.isArray(documents) ? documents : [documents]).map(subjectOf);
     var projects = [];
@@ -70,7 +78,7 @@ function calc() {
                 d4_sampling_plan: 'KPT and usage-survey sampling as described in the PDD.',
                 d5_reversals: 'SMEC 12: No control.',
                 d6_pers: 'None reported.',
-                section_e: deepCopy(er.emission_reduction),
+                section_e: deductionChain(er.emission_reduction),
                 section_f: 'Safeguards as in the PDD.',
                 section_g: 'Gender as in the PDD.',
                 section_h: 'SD contribution as in the PDD.',
