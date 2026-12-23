@@ -68,7 +68,8 @@ export function compile(namespace, roots) {
             else { value = { type: f.kind === 'text' ? 'string' : f.kind }; }
             if (f.unit) { comment.unit = f.unit; comment.unitSystem = 'postfix'; }
             properties[f.name] = {
-                title: f.title, description: f.help ? `${f.title}. ${f.help}` : f.title, readOnly: !!f.readOnly,
+                title: f.title, // Guardian shows the description of a group as the name of its section.
+                description: f.help && f.kind !== 'group' ? `${f.title}. ${f.help}` : f.title, readOnly: !!f.readOnly,
                 ...(f.array ? { type: 'array', items: value } : value), $comment: JSON.stringify(comment),
             };
             if (!f.optional) { required.push(f.name); }

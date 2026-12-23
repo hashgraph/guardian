@@ -66,7 +66,8 @@ test('workflow: every approval has its own save block for each outcome', () => {
     for (const b of blocks.filter((x) => x.blockType === 'buttonBlock')) {
         for (const button of b.uiMetaData.buttons) {
             const event = b.events.find((e) => e.output === button.tag);
-            const target = byTag.get(event.target);
+            let target = byTag.get(event.target);
+            if (target.blockType === 'customLogicBlock') { target = byTag.get(target.events[0].target); } // checked before it is saved
             assert.equal(target.blockType, 'sendToGuardianBlock');
             assert.equal(target.options?.find((o) => o.name === 'status')?.value, button.value, `${b.tag} ${button.name}`);
         }
@@ -157,4 +158,38 @@ test('drafts: every form that can save a draft has a form to continue it', () =>
     const saves = new Set(blocks.flatMap((b) => b.events.filter((e) => e.output === 'DraftEvent').map((e) => e.target)));
     assert.equal(saves.size, 12);
     for (const tag of saves) { assert.equal(byTag.get(tag).dataSource, 'database'); assert.ok(blocks.some((b) => b.editType === 'edit' && b.events.some((e) => e.output === 'DraftEvent' && e.target === tag)), tag); }
+});
+
+/** Evaluates the LaTeX of the math blocks, limited to the operations that they use. */
+function evaluate(expression, document) {
+    const values = {}; const field = (path) => path.split('.').reduce((v, k) => (Array.isArray(v) ? v.map((x) => x[k]) : v[k]), document);
+    expression.variables.forEach((x) => { values[x.name] = field(x.field); });
+    for (const f of expression.formulas) {
+        const js = f.body.replace(/\\sum_\{n=1\}\^\{\\mathrm\{Length\}\\left\(\\mathrm\{(\w+)\}\\right\)\}\\mathrm\{At\}\\left\(\\mathrm\{\1\},n\\right\)/g, 'values.$1.reduce((a, b) => a + b, 0)')
+            .replace(/\\mathrm\{(Max|Min)\}/g, (_, x) => `Math.${x.toLowerCase()}`).replace(/\\mathrm\{(\w+)\}/g, 'values.$1').replace(/\\left|\\right/g, '').replace(/\\times/g, '*');
+        assert.doesNotMatch(js, /\\/, f.body); values[f.name] = new Function('values', `return ${js};`)(values);
+    }
+    return Object.fromEntries(expression.outputs.map((o) => [o.field, values[o.name]]));
+}
+test('math blocks: the formulas agree with the script for every recorded case', () => {
+    const cases = JSON.parse(fs.readFileSync(path.join(root, 'test/reference/cases.json'), 'utf8')); let values = 0;
+    const compare = (tag, document) => Object.entries(evaluate(byTag.get(tag).expression, document)).forEach(([k, v]) => { values++; assert.ok(Math.abs(v - document[k]) <= 1e-9 * Math.max(1, Math.abs(v)), `${tag} ${k}: ${v} instead of ${document[k]}`); });
+    for (const c of cases) {
+        compare('pp_estimate_formulas', runScript(script('pp_estimate_calculate'), [subject(c.project, 'p1')])); const sources = [subject(c.project, 'p1')];
+        (c.reports || [c.report]).forEach((r, i) => { const result = runScript(script('pp_result_calculate'), [subject({ ...r, ref: 'p1' }, `r${i}`)], sources); compare('pp_result_formulas', result); sources.push({ ...subject(result, `r${i}`), option: { status: 'Issued' } }); });
+    }
+    assert.ok(values > 200, `${values} values`);
+});
+
+test('issuance: the credits are calculated again and must belong to a verified result, its report and a free period', () => {
+    const check = byTag.get('sr_result_check'); const project = { ...subject(fixture.project(), 'p1'), option: { status: 'Registered' } }; const report = { ...subject({ ...fixture.report(), ref: 'p1' }, 'r1'), option: { status: 'Submitted' } };
+    const made = runScript(script('pp_result_calculate'), [report], [project]); const result = (change = {}, status = 'Verified', id = 'r1') => ({ ...subject({ ...made, ...change }, id), option: { status } });
+    const run = (d, sources) => runScript(check.expression, [d], sources);
+    assert.ok(run(result(), [project, report, result()]));
+    assert.throws(() => run(result({ creditsToIssue: made.creditsToIssue + 1 }), [project, report, result()]), /new calculation/);
+    assert.throws(() => run(result(), [project, report, result({}, 'Rejected by the VVB')]), /not been verified/);
+    assert.throws(() => run(result(), [project, report, result(), result({}, 'Verified', 'r2')]), /another result/);
+    const altered = structuredClone(made.activity); altered.nonsense = 1; assert.throws(() => run(result({ activity: altered }), [project, report, result()]), /submitted report/);
+    assert.throws(() => run(result(), [report, result()]), /registered project/);
+    assert.ok(byTag.get('sr_result_decide').events.every((e) => e.target !== 'sr_result_issue'));
 });

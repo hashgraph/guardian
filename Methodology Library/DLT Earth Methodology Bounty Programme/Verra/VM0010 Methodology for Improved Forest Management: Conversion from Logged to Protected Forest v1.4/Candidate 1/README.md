@@ -37,6 +37,7 @@ flowchart LR
 - A project or report that fails a check is not stored. The reason is in the log of the policy service.
 - The values fixed at validation come from the registered project; a report holds only the monitored parameters.
 - A project or result that the VVB or the registry rejects can be corrected: **Correct** opens the form with the values that were submitted. A rejected result issues nothing.
+- Before a project is registered or credits are issued, the policy checks the document again. For an issuance it calculates the credits anew from the submitted report and refuses if they differ, if the result was not verified, or if another result covers the period.
 - **Save as Draft** stores an incomplete form in Guardian. It appears in the list of drafts, where **Continue** opens it again.
 
 ## Calculation
@@ -45,7 +46,7 @@ flowchart LR
 2. A `mathBlock` calculates the totals from that document with the formulas of the methodology, so that an auditor can read and follow them in the policy editor: Eqs 38, 40, 41, 45 and 46.
 3. The result is stored, assigned and verified. The trust chain shows the token, the result, the inputs of the formulas, the report and the project.
 
-The steps with a variable number of nested items and with conditions stay in the script, because a formula of the `mathBlock` cannot refuse a document or follow a treatment chain. The tests run every formula against the script and against the independent reference.
+The steps with a variable number of nested items and with conditions stay in the script, because a formula of the `mathBlock` cannot refuse a document or follow a treatment chain. The tests compare every formula with the script, and the script with the independent reference.
 
 ## Important schemas
 
