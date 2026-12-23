@@ -22,9 +22,9 @@ export function activity() {
         digester: {
             biogasProducedM3: 900000, methaneFraction: 0.6, digesterType: 'Steel, lined concrete or fibreglass digester with gas holder',
             electricity: { option: 'Metered consumption', consumptionMwh: 120, gridEmissionFactor: 0.5, tdLosses: 0.1 },
-            liquidDigestateStorage: 'Two-stage digester', solidDigestateDisposal: 'None', compostingLeakageTCo2e: 0,
+            liquidDigestateStorage: 'Two-stage digester', solidDigestateDisposal: 'None', digestateDestination: 'Aerobic pond, then own fields', compostingLeakageTCo2e: 0,
         },
-        flare: { biogasM3: 100000, methaneFraction: 0.6, efficiencyOption: 'TOOL06 enclosed flare default (90%)' },
+        biogasFlared: true, flare: { biogasM3: 100000, methaneFraction: 0.6, efficiencyOption: 'TOOL06 enclosed flare default (90%)' },
         otherEnergy: { excludesDigester: true, electricity: { option: 'Rated capacity x 8760 h', ratedCapacityMw: 0.005, gridEmissionFactor: 0.5, tdLosses: 0.1 }, fuels: [{ fuelType: 'Diesel', quantity: 1000, co2Coefficient: 0.00268 }] },
         manureTransported: true, transport: [{ route: 'F2 to plant', freightT: 5000, returnDistanceKm: 30, vehicleClass: 'Heavy vehicle' }],
         displacedEnergy: { electricityMwh: 1200, electricityEmissionFactor: 0.5, tdLosses: 0.1, heat: [{ equipment: 'Boiler', heatTj: 2, fuelEmissionFactor: 56.1, baselineEfficiency: 0.9 }] },
@@ -65,7 +65,7 @@ export const invalidProjects = [
     { label: 'temperature of 5 C', message: 'higher than 5 C', document: altered(project, (p) => { p.exAnteActivity.farms[1].annualTemperatureC = 5; }) },
     { label: 'stage without its preceding system', message: 'names no preceding system', document: altered(project, (p) => { delete p.farms[0].baselineSystems[2].precedingSystem; }) },
     { label: 'project manure left out', message: 'must add up to 1', document: altered(project, (p) => { p.exAnteActivity.farms[0].projectSystems[0].manureFraction = 0.5; p.exAnteActivity.farms[0].projectSystems[1].manureFraction = 0.5; }) },
-    { label: 'digester without digester data', message: 'digester data', document: altered(project, (p) => { delete p.exAnteActivity.digester; delete p.exAnteActivity.flare; }) },
+    { label: 'digester without digester data', message: 'digester data', document: altered(project, (p) => { delete p.exAnteActivity.digester; delete p.exAnteActivity.flare; p.exAnteActivity.biogasFlared = false; }) },
     { label: 'digester energy counted twice', message: 'overlap', document: altered(project, (p) => { p.exAnteActivity.otherEnergy.excludesDigester = false; }) },
     { label: 'displaced electricity outside E3 to E5', message: 'E3, E4 or E5', document: altered(project, (p) => { p.baselineScenario.electricityScenario = 'E1'; }) },
 ];

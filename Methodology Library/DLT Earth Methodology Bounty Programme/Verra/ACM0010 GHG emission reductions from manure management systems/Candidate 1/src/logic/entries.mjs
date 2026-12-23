@@ -37,6 +37,7 @@ function monitoringContext(report) {
 (function () {
     const report = documents[0].document.credentialSubject[0];
     const out = ACM0010.exPost(monitoringContext(report), report);
+    out.ref = report.ref;
     out.periodStart = report.periodStart;
     out.periodEnd = report.periodEnd;
     out.activity = report.activity;

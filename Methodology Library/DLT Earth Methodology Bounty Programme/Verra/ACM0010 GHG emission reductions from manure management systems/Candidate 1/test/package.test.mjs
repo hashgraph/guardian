@@ -1,0 +1,137 @@
+/** Package, schemas, JSON-LD terms and workflow graph of the policy file. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { build } from '../build-policy.mjs';
+import * as fixture from './fixture.mjs';
+import { documentOf, readPackage, root, runScript, schemaErrors } from './helpers.mjs';
+
+const files = readPackage();
+const policy = JSON.parse(files.get('policy.json'));
+const schemas = [...files].filter(([n]) => n.startsWith('schemas/')).map(([, s]) => JSON.parse(s));
+const own = (name) => documentOf(schemas.find((s) => s.name === name));
+const blocks = []; (function walk(b, parent) { blocks.push(b); b.parent = parent; (b.children || []).forEach((c) => walk(c, b)); })(policy.config, null);
+const byTag = new Map(blocks.map((b) => [b.tag, b]));
+const script = (tag) => byTag.get(tag).expression;
+const nodes = (document) => [document, ...Object.values(document.$defs || {})];
+
+test('the build is reproducible and matches the policy in the repository', () => {
+    const first = build().buffer;
+    assert.ok(first.equals(build().buffer));
+    assert.ok(first.equals(fs.readFileSync(path.join(root, 'ACM0010.policy'))), 'run node build-policy.mjs');
+});
+
+test('every schema is complete: unique IDs, no missing sub-schema, no inline object', () => {
+    assert.equal(new Set(schemas.map((s) => s.iri)).size, schemas.length);
+    const known = new Set([...schemas.map((s) => s.iri), '#GeoJSON']);
+    for (const s of schemas) {
+        const d = documentOf(s);
+        for (const node of nodes(d)) {
+            for (const [key, p] of Object.entries(node.properties || {})) {
+                const value = p.type === 'array' ? p.items : p;
+                assert.ok(!(value.type === 'object' && !value.$ref), `${s.name}.${key} is an inline object`);
+                if (value.$ref) { assert.ok(known.has(value.$ref) && d.$defs[value.$ref], `${s.name}.${key} refers to ${value.$ref}`); }
+            }
+            (node.required || []).forEach((k) => assert.ok(node.properties[k], `${s.name} requires ${k}`));
+        }
+    }
+});
+
+test('JSON-LD: every field has a term, and no field uses a reserved name or character', () => {
+    for (const s of schemas) {
+        for (const node of nodes(documentOf(s))) {
+            for (const [key, p] of Object.entries(node.properties || {})) {
+                if (['@context', 'type', 'id'].includes(key)) { continue; }
+                assert.ok(!/[.:]/.test(key), `${s.name}.${key} has a reserved character`);
+                const comment = JSON.parse(p.$comment || '{}');
+                assert.ok(comment['@id'], `${s.name}.${key} has no JSON-LD term`);
+                assert.ok(!comment.term || comment.term === key, `${s.name}.${key} has the term ${comment.term}`);
+            }
+        }
+    }
+});
+
+test('workflow: unique tags, valid events, and no document that reaches a second block by accident', () => {
+    assert.equal(byTag.size, blocks.length);
+    for (const b of blocks) {
+        for (const e of b.events || []) { assert.ok(byTag.has(e.source) && byTag.has(e.target), `${b.tag}: ${e.source} -> ${e.target}`); }
+        if (['sendToGuardianBlock', 'customLogicBlock', 'requestVcDocumentBlock', 'switchBlock', 'mintDocumentBlock'].includes(b.blockType) && b.tag !== `${b.tag.split('_')[0]}_register` && !b.tag.endsWith('_register_save')) {
+            assert.equal(b.stopPropagation, true, `${b.tag} passes its result to the next sibling`);
+        }
+    }
+});
+
+test('workflow: every approval has its own save block for each outcome', () => {
+    for (const b of blocks.filter((x) => x.blockType === 'buttonBlock')) {
+        for (const button of b.uiMetaData.buttons) {
+            const event = b.events.find((e) => e.output === button.tag);
+            const target = byTag.get(event.target);
+            assert.equal(target.blockType, 'sendToGuardianBlock');
+            assert.equal(target.options?.find((o) => o.name === 'status')?.value, button.value, `${b.tag} ${button.name}`);
+        }
+    }
+});
+
+test('workflow: the scripts, schemas and tokens that blocks refer to are in the package', () => {
+    const iris = new Set(schemas.map((s) => s.iri)); const tokens = [...files.keys()].filter((n) => n.startsWith('tokens/')).map((n) => n.slice(7, -5));
+    assert.ok(tokens.length > 0);
+    for (const b of blocks) {
+        for (const key of ['schema', 'outputSchema']) { if (b[key]) { assert.ok(iris.has(b[key]), `${b.tag}.${key}`); } }
+        if (b.blockType === 'mintDocumentBlock') { assert.ok(tokens.includes(b.tokenId)); }
+        if (b.expression) { assert.doesNotThrow(() => new Function(b.expression), b.tag); }
+    }
+});
+
+test('program templates: a project of each program has a description and a monitoring report, and the VVB its reports', () => {
+    const { programs } = build();
+    for (const program of ['VCS', 'VCS + CCB', 'VCS + SD VISta']) {
+        const keys = programs.filter((t) => t.programs.includes(program));
+        assert.ok(keys.filter((t) => t.role === 'pp').length >= 2, program); assert.ok(keys.filter((t) => t.role === 'vvb').length >= 2, program);
+        keys.forEach((t) => assert.ok(blocks.some((b) => b.schema === t.iri), t.title));
+    }
+});
+
+test('the package has no credentials, local paths or template identifiers', () => {
+    for (const [name, content] of files) {
+        assert.doesNotMatch(content, /BEGIN [A-Z ]*PRIVATE ACM0010|302e0201|C:\\\\Users|\/home\/|templateFieldId/, name);
+    }
+});
+
+const subject = (s, id) => ({ document: { credentialSubject: [{ ...s, id }] } });
+test('the project and its ex-ante calculation agree with their schemas', () => {
+    const project = fixture.project();
+    assert.deepEqual(schemaErrors(own('ACM0010 project'), project), []);
+    assert.deepEqual(runScript(script('pp_project_check'), [subject(project, 'p1')]), subject(project, 'p1'));
+    const estimate = runScript(script('pp_estimate_calculate'), [subject(project, 'p1')]);
+    assert.equal(estimate.ref, 'p1');
+    assert.deepEqual(schemaErrors(own('ACM0010 ex-ante calculation'), estimate), []);
+});
+
+test('the report and its result agree with their schemas and refer to the project', () => {
+    const report = { ...fixture.report(), ref: 'p1' }; const sources = [subject(fixture.project(), 'p1')];
+    assert.deepEqual(schemaErrors(own('ACM0010 monitoring report'), report), []);
+    const result = runScript(script('pp_result_calculate'), [subject(report, 'r1')], sources);
+    assert.equal(result.ref, 'p1');
+    assert.deepEqual(schemaErrors(own('ACM0010 monitoring result'), result), []);
+});
+
+test('a report without a registered project, or for a period that was already reported, is refused', () => {
+    const report = { ...fixture.report(), ref: 'p1' }; const project = subject(fixture.project(), 'p1');
+    assert.throws(() => runScript(script('pp_report_check'), [subject(report, 'r1')], []), /registered project/);
+    const result = runScript(script('pp_result_calculate'), [subject(report, 'r1')], [project]);
+    for (const status of ['Waiting for a VVB', 'Issued']) {
+        assert.throws(() => runScript(script('pp_report_check'), [subject(report, 'r2')], [project, { ...subject(result, 'x'), option: { status } }]), /ACM0010:/);
+    }
+});
+
+test('Project Hub mappings return the project and the report', () => {
+    const hub = (tag, s) => runScript(byTag.get(tag).expression, [{ ...subject(s, 'x1'), option: { status: 'Registered' } }]);
+    for (const programTemplate of ['VCS', 'VCS + CCB', 'VCS + SD VISta']) {
+        const [row] = hub('project-description', { ...fixture.project(), programTemplate });
+        assert.ok(row.vcs); assert.equal(!!row.ccb, programTemplate === 'VCS + CCB'); assert.equal(!!row.sdVista, programTemplate === 'VCS + SD VISta'); assert.ok(row.locations.length);
+    }
+    const result = runScript(script('pp_result_calculate'), [subject({ ...fixture.report(), ref: 'p1' }, 'r1')], [subject(fixture.project(), 'p1')]);
+    const [row] = hub('monitoring-report', result);
+    assert.equal(row.projectId, 'p1'); assert.ok(Number.isFinite(row.emissionReductions));
+});

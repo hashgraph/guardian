@@ -39,7 +39,7 @@ const baselineSystem = schema('baseline-system', 'Baseline manure management sys
     text('systemName', 'System j'),
     choice('systemType', 'Type', ['Uncovered anaerobic lagoon', 'Other']),
     text('precedingSystem', 'Preceding system', opt(precedingHelp)),
-    many('mcfValues', 'MCF_j from IPCC table 10.17', mcfValue, { help: 'Fixed at validation, one value for each temperature that can occur. The policy selects the value for the monitored temperature and applies the interpolation and the 0.94 conservativeness factor of data table 13.' }),
+    many('mcfValues', 'MCF_j from IPCC table 10.17', mcfValue, { help: 'Fixed at validation, one value for each temperature that can occur, starting with 10 C. The policy selects the value for the monitored temperature and applies the interpolation and the 0.94 conservativeness factor of data table 13.' }),
     number('manureFraction', 'MS%_Bl,j', frac('Share of all the manure of the farm that enters this system')),
     numbers('precedingVsReductions', 'R_VS,n of the preceding stages', opt(reductionsHelp)),
     numbers('precedingNReductions', 'R_N,n of the preceding stages', opt(reductionsHelp)),
@@ -48,13 +48,14 @@ const baselineSystem = schema('baseline-system', 'Baseline manure management sys
 ]);
 const projectSystem = schema('project-system', 'Project manure management system', 'System j of the project', [
     text('systemName', 'System j'),
-    choice('systemType', 'Type', ['Anaerobic digester', 'Aerobic', 'Digestate storage'], { help: 'The methane of digestate storage is calculated with TOOL14, its N2O with Eqs 17 and 18' }),
+    choice('systemType', 'Type', ['Anaerobic digester', 'Aerobic', 'Digestate storage', 'Digestate storage, not anaerobic', 'Unchanged baseline system'], { help: 'The methane of digestate storage is calculated with TOOL14, its N2O with Eqs 17 and 18. Use Unchanged baseline system for manure that the project does not treat' }),
     text('precedingSystem', 'Preceding system', opt(precedingHelp)),
     number('manureFraction', 'MS%_j', frac('Share of all the manure of the farm that enters this system. The first stages add up to 1.')),
     numbers('precedingVsReductions', 'R_VS,n of the preceding stages', opt(reductionsHelp)),
     numbers('precedingNReductions', 'R_N,n of the preceding stages', opt(reductionsHelp)),
     number('efN2oDirect', 'EF_N2O,D,j', { unit: 'kg N2O-N/kg N' }),
     number('fGasMs', 'F_gasMS,j', frac('2019 Refinement, table 10.22')),
+    many('mcfValues', 'MCF_j from IPCC table 10.17', mcfValue, opt('Only for an unchanged baseline system')),
     number('aerobicVsFraction', 'F_Aer', opt('Aerobic systems: fraction of the volatile solids sent to aerobic treatment')),
     number('sludgeMcf', 'MCF_sl from IPCC table 10.17', opt('Aerobic systems: sludge pits, 0 when no sludge is stored. The policy applies the temperature interpolation and the 0.94 factor of data table 20.')),
 ]);
@@ -102,6 +103,7 @@ const digesterSchema = schema('digester', 'Anaerobic digester', 'TOOL14 v03.0. T
     group('electricity', 'Electricity of the digester', electricity, { help: 'Enter 0 when there is none' }), many('fuels', 'Fossil fuels of the digester', fuel, opt()),
     choice('liquidDigestateStorage', 'Anaerobic storage of liquid digestate', ['None', 'Covered anaerobic lagoon', 'UASB, anaerobic filter or fluidized bed', 'Conventional digester', 'Two-stage digester']),
     choice('solidDigestateDisposal', 'Solid digestate disposed under anaerobic conditions', ['None', 'Two-phase digester', 'All other technologies']),
+    text('digestateDestination', 'Destination of the digestate', { help: 'Storage, treatment and final use of the liquid and solid digestate. The verifier compares it with the two answers above' }),
     number('compostingLeakageTCo2e', 'Leakage of digestate composting (TOOL13)', { unit: 't CO2e/yr', help: 'Enter 0 when the digestate is not composted' }),
 ]);
 const flareSchema = schema('flare', 'Flare', 'Section 5.4.5 and TOOL06', [
@@ -128,7 +130,7 @@ const biogas = schema('biogas-destroyed', 'Biogas flared or combusted', 'Eq 35',
 ]);
 const activityFields = (farm) => [
     number('operationalDays', 'nd_y, days the treatment plant was operational', { unit: 'days' }),
-    many('farms', 'Farms', farm), group('digester', 'Anaerobic digester', digesterSchema, opt('Required when a project system is an anaerobic digester')), group('flare', 'Flare', flareSchema, opt()),
+    many('farms', 'Farms', farm), group('digester', 'Anaerobic digester', digesterSchema, opt('Required when a project system is an anaerobic digester')), bool('biogasFlared', 'Biogas is flared'), group('flare', 'Flare', flareSchema, opt('Required when biogas is flared')),
     group('otherEnergy', 'Other energy', otherEnergy), bool('manureTransported', 'Manure or residues are transported by road', { help: 'For example to a centralized plant' }), many('transport', 'Road transportation', freight, opt()), group('displacedEnergy', 'Displaced energy', displacedEnergy, opt()),
 ];
 const estimateActivity = schema('activity-estimate', 'Estimated activity data', 'Ex-ante estimate for a typical year', activityFields(farmEstimate));
@@ -177,12 +179,13 @@ const livestockResult = schema('livestock-result', 'Livestock result', 'Resolved
     number('nexBaselineKg', 'NEX_LT,y, baseline', { unit: 'kg N/animal/yr' }), number('nexProjectKg', 'NEX_LT,y, project', { unit: 'kg N/animal/yr' }),
 ]);
 const farmResult = schema('farm-result', 'Farm result', 'Emissions per farm', [
-    text('farmId', 'Farm ID'), number('baselineCh4', 'BE_CH4,y', t), number('baselineN2o', 'BE_N2O,y', t), number('projectAerobic', 'PE_Aer,y', t), number('projectN2o', 'PE_N2O,y', t), many('livestockResults', 'Livestock', livestockResult),
+    text('farmId', 'Farm ID'), number('baselineCh4', 'BE_CH4,y', t), number('baselineN2o', 'BE_N2O,y', t), number('projectAerobic', 'PE_Aer,y', t), number('projectN2o', 'PE_N2O,y', t),
+    number('landNitrogenShare', 'Nitrogen applied to land / nitrogen excreted in the project'), number('effluentNitrogenShare', 'Nitrogen measured in the effluent / nitrogen excreted in the project', opt('Option 2 for project N2O')), many('livestockResults', 'Livestock', livestockResult),
 ]);
 const resultFields = [
     number('baselineCh4', 'BE_CH4,y (Eq 2)', t), number('baselineN2o', 'BE_N2O,y (Eq 8)', t), number('baselineElectricity', 'BE_EC,y', t), number('baselineHeat', 'BE_HG,y (Eq 12)', t), number('baselineTotal', 'BE_y (Eq 1)', t),
     number('projectDigester', 'PE_AD,y (TOOL14)', t), number('projectAerobic', 'PE_Aer,y (Eq 14)', t), number('projectSludge', 'PE_Sl,y (Eq 15), included in PE_Aer,y', t), number('projectN2o', 'PE_N2O,y (Eq 16)', t),
-    number('projectEnergy', 'PE_EC/FC,y (Eq 21)', t), number('projectFlare', 'PE_flare,y', t), number('projectTransport', 'PE_TR,y (TOOL12)', t), number('projectTotal', 'PE_y (Eq 13)', t),
+    number('projectEnergy', 'PE_EC/FC,y (Eq 21)', t), number('projectFlare', 'PE_flare,y', t), number('projectTransport', 'PE_TR,y (TOOL12)', t), number('projectUnchanged', 'Methane of manure left in baseline systems', t), number('projectTotal', 'PE_y (Eq 13)', t),
     number('leakageN2oBaseline', 'LE_BL,N2O,y (Eq 23)', t), number('leakageN2oProject', 'LE_PJ,N2O,y (Eq 27)', t), number('leakageCh4Baseline', 'LE_BL,CH4,y (Eq 31)', t), number('leakageCh4Project', 'LE_PJ,CH4,y (Eq 32)', t),
     number('leakageDigester', 'LE_AD,y (TOOL14)', t), number('leakageTotal', 'LE_y (Eq 22)', t),
 ];

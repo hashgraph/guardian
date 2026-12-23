@@ -15,6 +15,8 @@ const ACM0010 = (function () {
     const GWP = { gwpCh4: 28, gwpN2o: 265 }; // VCS Standard v5.0, section 3.14.4: AR5, for reductions from 2021 onwards
     const MAX_CREDITING_YEARS = 10; // longest period that the VCS Program has accepted without a new baseline assessment
     const LAGOON = 'Uncovered anaerobic lagoon';
+    const STORAGE = ['Digestate storage', 'Digestate storage, not anaerobic'];
+    const UNCHANGED = 'Unchanged baseline system';
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const HOURS = 8760;         // Eq (21): EC = CP x 8760 when consumption is not metered
 
@@ -102,6 +104,7 @@ const ACM0010 = (function () {
             if (n && r.mcf < rows[n - 1].mcf) { fail(at + ' MCF_j must not decrease when the temperature rises'); }
             if (r.temperatureC <= Math.max(10, temperature)) { found = r.mcf; }
         });
+        if (rows[0].temperatureC !== 10) { fail(at + ' needs the MCF_j for 10 C, so that a cooler year can be reported'); }
         if (found === undefined) { fail(at + ' has no MCF_j for ' + temperature + ' C'); }
         return found;
     }
@@ -168,8 +171,9 @@ const ACM0010 = (function () {
         return nonEmpty(farm.livestock, 'farm ' + farm.farmId + ' livestock').map(function (lt) {
             const at = 'farm ' + farm.farmId + ', ' + lt.livestockType + ':';
             if (!lt.livestockType) { fail('farm ' + farm.farmId + ': livestockType is required'); }
-            if (Object.prototype.hasOwnProperty.call(seen, lt.livestockType)) { fail(at + ' the livestock type is listed twice'); }
-            seen[lt.livestockType] = true;
+            const key = String(lt.livestockType).trim().toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(seen, key)) { fail(at + ' the livestock type is listed twice'); }
+            seen[key] = true;
             const low = positive(lt, 'weightLowerKg', at + ' average weight, lower 95 % bound');
             const high = positive(lt, 'weightUpperKg', at + ' average weight, upper 95 % bound');
             if (low > high) { fail(at + ' weightLowerKg must not exceed weightUpperKg'); }
@@ -280,7 +284,7 @@ const ACM0010 = (function () {
         if (absent(f)) { return 0; }
         const eff = f.efficiencyOption === 'Measured' ? num(f, 'measuredEfficiency', 'measured flare efficiency', 0, 1)
             : pick(FLARE_EFFICIENCY, f.efficiencyOption, 'flare efficiency option');
-        return gwpCh4 * D_CH4 * num(f, 'biogasM3', 'flared biogas', 0) * num(f, 'methaneFraction', 'flared methane fraction', 0, 1) * (1 - eff);
+        return gwpCh4 * D_CH4 * num(f, 'biogasM3', 'flared biogas', 0) * Math.min(1, positive(f, 'methaneFraction', 'flared methane fraction')) * (1 - eff);
     }
 
     function checkApplicability(pd) {
@@ -343,21 +347,30 @@ const ACM0010 = (function () {
             const nitrogenPj = sum(livestock, function (l) { return l.nexProject * l.animals; });
             const baseline = manureShares(fixed.baselineSystems, at + ' baseline systems', false);
             const project = manureShares(active.projectSystems, at + ' project systems', true);
+            const before = function (s) { return project.filter(function (x) { return !isFirstStage(s) && x.systemName === s.precedingSystem; })[0]; };
             project.forEach(function (s) {
-                if (s.systemType === 'Digestate storage') { // its methane is the digestate storage term of TOOL14
-                    const from = project.filter(function (x) { return x.systemName === s.precedingSystem; })[0];
-                    if (!from || ['Anaerobic digester', 'Digestate storage'].indexOf(from.systemType) === -1) { fail(at + ' ' + s.systemName + ' must follow an anaerobic digester'); }
-                    if (!activity.digester || (activity.digester.liquidDigestateStorage === 'None' && activity.digester.solidDigestateDisposal === 'None')) { fail(at + ' ' + s.systemName + ': the digester needs the TOOL14 type of the digestate storage'); }
+                if (STORAGE.indexOf(s.systemType) !== -1) { // its methane is the digestate storage term of TOOL14
+                    let from = before(s);
+                    while (from && from.systemType !== 'Anaerobic digester') { from = before(from); }
+                    if (!from) { fail(at + ' ' + s.systemName + ' must follow an anaerobic digester'); }
+                    if (s.systemType === STORAGE[0] && (!activity.digester || (activity.digester.liquidDigestateStorage === 'None' && activity.digester.solidDigestateDisposal === 'None'))) { fail(at + ' ' + s.systemName + ': the digester needs the TOOL14 type of the digestate storage'); }
                 } else if (s.systemType === 'Anaerobic digester') {
                     if (absent(activity.digester)) { fail(at + ' has an anaerobic digester: the digester data of TOOL14 are required'); }
-                } else if (s.systemType !== 'Aerobic') { fail(at + ' ' + s.systemName + ': the system type is not valid'); }
+                } else if (s.systemType === 'Aerobic') { positive(s, 'aerobicVsFraction', at + ' F_Aer');
+                } else if (s.systemType !== UNCHANGED) { fail(at + ' ' + s.systemName + ': the system type is not valid'); }
             });
 
             // Eq (2): MCF_j x B_0 x N x VS x MS%_Bl,j, with VS reduced by the preceding stages.
-            const beCh4 = toCh4 * potentialBl * sum(baseline, function (s) {
+            const converted = function (systems) { return sum(systems, function (s) {
                 return adjustedMcf(mcfAt(s, temperature, at + ' ' + s.systemName), temperature)
-                    * num(s, 'manureFraction', at + ' MS%_Bl,j', 0, 1) * remaining(s.precedingVsReductions, at + ' R_VS');
-            });
+                    * num(s, 'manureFraction', at + ' MS%_j', 0, 1) * remaining(s.precedingVsReductions, at + ' R_VS');
+            }); };
+            const baselineShare = sum(baseline.filter(isFirstStage), function (s) { return s.manureFraction; });
+            if (converted(baseline) > baselineShare) { fail(at + ' baseline systems: more methane than the potential of the manure, check R_VS of the treatment stages'); }
+            const beCh4 = toCh4 * potentialBl * converted(baseline);
+            // Manure that stays in a system of the baseline. Eq (13) has no term for it, as it expects all the manure to
+            // be treated: its methane is counted as a project emission so that it never leads to a credit.
+            const peUnchanged = toCh4 * potentialPj * converted(project.filter(function (s) { return s.systemType === UNCHANGED; }));
             const blN = n2oFromExcretion(baseline, nitrogenBl, p, at); // Eqs (8)-(10)
             const beN2o = toN2o * sum(blN, function (r) { return r.direct + r.indirect; });
 
@@ -371,15 +384,15 @@ const ACM0010 = (function () {
             });
 
             // Eqs (16)-(20)
-            let pjN;
+            let pjN; let effluentRatio;
             if (optionTwo) {
                 const measured = sum(nonEmpty(active.effluentMonths, at + ' monthly effluent data (option 2)'), function (m) {
-                    return num(m, 'volumeM3', at + ' Q_EM,m', 0) * num(m, 'nitrogenKgPerM3', at + ' [N]_EM,m', 0);
+                    return positive(m, 'volumeM3', at + ' Q_EM,m') * positive(m, 'nitrogenKgPerM3', at + ' [N]_EM,m');
                 });
                 if (active.effluentMonths.length !== 12 || MONTHS.some(function (m) { return !active.effluentMonths.some(function (x) { return x.month === m; }); })) {
                     fail(at + ' option 2 needs the effluent data of each of the 12 months');
                 }
-                if (measured === 0) { fail(at + ' the effluent of option 2 must contain nitrogen'); }
+                effluentRatio = measured / nitrogenPj;
                 pjN = project.map(function (s) {
                     const n = measured * remaining(s.precedingNReductions, at + ' R_N');
                     return { direct: num(s, 'efN2oDirect', at + ' EF_N2O,D,j', 0) * n, indirect: num(p, 'efN2oIndirect', 'EF_N2O,ID', 0) * num(s, 'fGasMs', at + ' F_gasMS,j', 0, 1) * n };
@@ -391,6 +404,12 @@ const ACM0010 = (function () {
             const blLand = fixed.baselineLand || {}; const pjLand = active.projectLand || {};
             [[blLand, 'baseline'], [pjLand, 'project']].forEach(function (c) {
                 nonEmpty(c[0].nReductions, at + ' ' + c[1] + ' land application R_N'); nonEmpty(c[0].vsReductions, at + ' ' + c[1] + ' land application R_VS');
+            });
+            // Manure applied to land has passed all the stages, so no more can be left than after the preceding stages of the last system.
+            const last = baseline.filter(function (s) { return !baseline.some(function (x) { return x.precedingSystem === s.systemName; }); });
+            [['vsReductions', 'precedingVsReductions', 'R_VS'], ['nReductions', 'precedingNReductions', 'R_N']].forEach(function (c) {
+                const most = sum(last, function (s) { return s.manureFraction * remaining(s[c[1]], at); }) / sum(last, function (s) { return s.manureFraction; });
+                if (remaining(blLand[c[0]], at + ' baseline land ' + c[2]) > most + 1e-9) { fail(at + ' baseline land application: ' + c[2] + ' is lower than the reductions of the baseline treatment stages'); }
             });
             if (remaining(blLand.vsReductions, at + ' baseline land R_VS') === 1) { fail(at + ' baseline land application: R_VS of the treatment must be greater than 0'); }
             const leBlN2o = toN2o * landN2o(nitrogenBl * remaining(blLand.nReductions, at + ' baseline land R_N'), p);
@@ -405,7 +424,8 @@ const ACM0010 = (function () {
             const lePjCh4 = toCh4 * MCF_D * remaining(pjLand.vsReductions, at + ' project land R_VS') * potentialPj
                 * sum(project.filter(isFirstStage), function (s) { return s.manureFraction; });
             return {
-                farmId: fixed.farmId, livestock: livestock, beCh4: beCh4, beN2o: beN2o, peAer: peAer + peSludge, peSludge: peSludge, peN2o: peN2o,
+                farmId: fixed.farmId, livestock: livestock, beCh4: beCh4, beN2o: beN2o, peAer: peAer + peSludge, peSludge: peSludge, peN2o: peN2o, peUnchanged: peUnchanged,
+                landNitrogenShare: nitrogenPj > 0 ? landNitrogen / nitrogenPj : 0, effluentNitrogenShare: effluentRatio,
                 leBlN2o: leBlN2o, lePjN2o: lePjN2o, leBlCh4: leBlCh4, lePjCh4: lePjCh4,
             };
         });
@@ -434,6 +454,8 @@ const ACM0010 = (function () {
             fail('PE_EC,y counts only consumption not related to the digester (section 5.4.4): confirm excludesDigester or remove the overlap');
         }
         const peEnergy = electricity(other.electricity, 'other project') + fuels(other.fuels, 'other project');
+        if (typeof activity.biogasFlared !== 'boolean') { fail('biogasFlared is required: state whether biogas is flared'); }
+        if (activity.biogasFlared === absent(activity.flare)) { fail('the flare data do not agree with the answer to biogasFlared (section 5.4.5)'); }
         const peFlare = flare(activity.flare, gwpCh4);
         if (!absent(activity.flare) && (!ad.present || activity.flare.biogasM3 > activity.digester.biogasProducedM3)) { fail('the biogas sent to the flare exceeds the biogas produced in the digester'); }
         if (typeof activity.manureTransported !== 'boolean') { fail('manureTransported is required: state whether manure or residues are transported by road'); }
@@ -444,8 +466,8 @@ const ACM0010 = (function () {
 
         const be = { ch4: total('beCh4'), n2o: total('beN2o'), electricity: beElectricity, heat: beHeat };
         be.total = be.ch4 + be.n2o + be.electricity + be.heat; // Eq (1)
-        const pe = { digester: ad.project, aerobic: total('peAer'), sludge: total('peSludge'), n2o: total('peN2o'), energy: peEnergy, flare: peFlare, transport: peTransport };
-        pe.total = pe.digester + pe.aerobic + pe.n2o + pe.energy + pe.flare + pe.transport; // Eq (13)
+        const pe = { digester: ad.project, aerobic: total('peAer'), sludge: total('peSludge'), n2o: total('peN2o'), energy: peEnergy, flare: peFlare, transport: peTransport, unchanged: total('peUnchanged') };
+        pe.total = pe.digester + pe.aerobic + pe.n2o + pe.energy + pe.flare + pe.transport + pe.unchanged; // Eq (13)
         // Eq (22). "Net leakage are only considered if they are positive": N2O and CH4 are limited to zero
         // separately, so that a decrease of one gas never offsets an increase of the other. This is the
         // conservative reading; LE_y is never lower than with the sum of both limited to zero.
@@ -466,16 +488,18 @@ const ACM0010 = (function () {
         return {
             baselineCh4: r.be.ch4, baselineN2o: r.be.n2o, baselineElectricity: r.be.electricity, baselineHeat: r.be.heat, baselineTotal: r.be.total,
             projectDigester: r.pe.digester, projectAerobic: r.pe.aerobic, projectSludge: r.pe.sludge, projectN2o: r.pe.n2o, projectEnergy: r.pe.energy,
-            projectFlare: r.pe.flare, projectTransport: r.pe.transport, projectTotal: r.pe.total,
+            projectFlare: r.pe.flare, projectTransport: r.pe.transport, projectUnchanged: r.pe.unchanged, projectTotal: r.pe.total,
             leakageN2oBaseline: r.le.n2oBaseline, leakageN2oProject: r.le.n2oProject, leakageCh4Baseline: r.le.ch4Baseline,
             leakageCh4Project: r.le.ch4Project, leakageDigester: r.le.digester, leakageTotal: r.le.total,
             farmResults: r.farms.map(function (f) {
-                return {
-                    farmId: f.farmId, baselineCh4: f.beCh4, baselineN2o: f.beN2o, projectAerobic: f.peAer, projectN2o: f.peN2o,
+                const out = {
+                    farmId: f.farmId, landNitrogenShare: f.landNitrogenShare, baselineCh4: f.beCh4, baselineN2o: f.beN2o, projectAerobic: f.peAer, projectN2o: f.peN2o,
                     livestockResults: f.livestock.map(function (l) {
                         return { livestockType: l.livestockType, animals: l.animals, vsBaselineKg: l.vsBaseline, vsProjectKg: l.vsProject, nexBaselineKg: l.nexBaseline, nexProjectKg: l.nexProject };
                     }),
                 };
+                if (f.effluentNitrogenShare !== undefined) { out.effluentNitrogenShare = f.effluentNitrogenShare; }
+                return out;
             }),
         };
     }
@@ -504,7 +528,8 @@ const ACM0010 = (function () {
     function exPost(pd, mr, today) {
         const activity = mr.activity || {};
         const length = days(mr.periodStart, mr.periodEnd);
-        if (Date.parse(mr.periodEnd) > (today === undefined ? Date.now() : Date.parse(today))) { fail('the monitoring period has not ended yet'); }
+        if (Date.parse(mr.periodStart) < Date.parse('2021-01-01')) { fail('the GWP values of this policy apply to reductions from 2021 onwards'); }
+        if (Date.parse(mr.periodEnd) + 86400000 > (today === undefined ? Date.now() : Date.parse(today))) { fail('the monitoring period has not ended yet'); }
         if (activity.operationalDays > length) { fail('nd_y exceeds the ' + length + ' days of the monitoring period'); }
         const start = Date.parse(pd.creditingPeriodStart); const end = Date.parse(pd.creditingPeriodEnd);
         if (Date.parse(mr.periodStart) < start || Date.parse(mr.periodEnd) > end) { fail('the monitoring period is outside the crediting period'); }
@@ -517,7 +542,7 @@ const ACM0010 = (function () {
         const md = methaneDestroyed(activity.biogasDestroyed, r.gwpCh4);
         // Mass balance: no more methane can be destroyed than the digester produced.
         const burnt = activity.biogasDestroyed;
-        if (md > r.methaneProducedT * r.gwpCh4 * (1 + 1e-9)) { fail('the methane flared or combusted exceeds the methane produced in the digester'); }
+        if (md > r.methaneProducedT * r.gwpCh4 * (1 + 1e-9)) { fail('the methane flared or combusted exceeds the methane produced in the digester: enter the lower of the two measurements for BG_burnt,y'); }
         if (!absent(activity.flare) && activity.flare.biogasM3 > burnt.burntM3) { fail('the biogas sent to the flare exceeds all the biogas flared or combusted'); }
         const out = report(r);
         out.methaneDestroyed = md;
