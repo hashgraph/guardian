@@ -50,6 +50,10 @@ These rules need an author's decision and are reported by the check:
 - MD041: files that do not start with a top-level heading.
 - MD059: links whose text is not descriptive (e.g. "here").
 
+## Reviewing the READMEs with an agent
+
+[review-prompt.md](<review-prompt.md>) is a prompt for a coding agent that checks the README indexes and links of the Methodology Library (including the DLT Earth bounty candidates), runs the linter and reports what is left. Start a session in the repository root and ask the agent to follow it.
+
 ## Tests
 
 ```bash
