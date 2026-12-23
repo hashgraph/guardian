@@ -1,0 +1,60 @@
+{
+  "name": "VM0010 Section 8.2.2 Non-fire Disturbance (Eq 35)",
+  "description": "Slice-scoped output of logic/calculate-nonfire-disturbance-822.js. Carries Equation (35) DC_DIST,t|PRJ only, in tCO2e, from explicitly verified baseline stock inputs. Upstream stock derivation remains HOLD B07.",
+  "entity": "VC",
+  "system": false,
+  "sourceVersion": "1.0.0",
+  "document": {
+    "$id": "#nonfire-disturbance-822",
+    "title": "VM0010 Section 8.2.2 Non-fire Disturbance (Eq 35)",
+    "type": "object",
+    "required": ["@context", "type", "credentialSubject"],
+    "properties": {
+      "@context": { "type": "array", "items": { "type": "string" }, "readOnly": true },
+      "type": { "type": "array", "items": { "type": "string" }, "readOnly": true },
+      "credentialSubject": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#nonfire-disturbance-822-subject" },
+        "description": "Field credentialSubject (see VM0010 equation/schema definition)."
+      }
+    },
+    "defs": {
+      "nonfire-disturbance-822-subject": {
+        "type": "object",
+        "required": ["ref", "year", "rows", "totalDCDistTPrjTCo2e"],
+        "properties": {
+          "ref": { "type": "string", "title": "Project ID", "description": "Field ref (see VM0010 equation/schema definition)." },
+          "year": { "type": "integer", "title": "Monitoring Year", "description": "Monitoring period/year value." },
+          "rows": {
+            "type": "array",
+            "title": "Per Stratum Results",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["stratum", "areaDistHa", "baselineStocksTCo2eHa", "dcDistTPrj"],
+              "properties": {
+                "stratum": { "type": "integer", "title": "i (Stratum)", "minimum": 1, "description": "Stratum identifier/index (positive integer; arbitrary finite count)." },
+                "areaDistHa": { "type": "number", "title": "A_dist,i,t (ha)", "description": "Input. Delineated disturbance area for the stratum.", "minimum": 0 },
+                "baselineStocksTCo2eHa": {
+                  "type": "array",
+                  "title": "C_AB,i,j|BSL verified baseline stocks (tC/ha)",
+                  "minItems": 1,
+                  "items": { "type": "number", "minimum": 0 },
+                  "description": "Input. Explicitly verified baseline stocks; no alias to other equations (HOLD B07)."
+                },
+                "dcDistTPrj": { "type": "number", "title": "DC_DIST,t|PRJ stratum term (tCO2e) - Equation 35", "description": "Non-fire disturbance emissions for the stratum." }
+              }
+            },
+            "description": "Field rows (see VM0010 equation/schema definition)."
+          },
+          "totalDCDistTPrjTCo2e": {
+            "type": "number",
+            "title": "Sum of DC_DIST,t|PRJ across rows (tCO2e)",
+            "description": "Carbon/emissions value (units per schema/equation)."
+          }
+        }
+      }
+    }
+  }
+}
