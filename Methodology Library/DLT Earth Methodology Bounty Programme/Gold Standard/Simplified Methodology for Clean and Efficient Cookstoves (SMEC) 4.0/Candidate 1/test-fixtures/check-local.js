@@ -1,6 +1,7 @@
 // Local schema and workflow checks for the rebuilt SMEC policy.
 // Usage: node check-local.js ../SMEC-v4.0.policy
 const fs = require('fs');
+const path = require('path');
 const { execSync } = require('child_process');
 
 const policyPath = process.argv[2];
@@ -83,6 +84,84 @@ const baselineSchema = schemas['#bd6cd974-d79f-4394-9412-204f3a01b77b'];
 check(baselineSchema && (baselineSchema.document.allOf || []).length >= 3, 'baseline visibility conditions present');
 const hawSchema = schemas['#c71bc562-9276-43b2-b36e-c09e5d4f6b2d'];
 check(hawSchema && (hawSchema.document.allOf || []).some((node) => node.if && node.if.properties && node.if.properties.he_option), 'Hawthorne Option 2 fields are conditional');
+
+// ---------- structure checks added after the dry run ----------
+const SYSTEM = ['@context', 'type', 'id', 'policyId', 'ref', 'guardianVersion'];
+const blocks = [];
+(function walk(b) { blocks.push(b); (b.children || []).forEach(walk); })(policy.config);
+const tags = new Set(blocks.map((b) => b.tag));
+const policyText = JSON.stringify(policy);
+const props = (iri) => (schemas[iri] && schemas[iri].document.properties) || {};
+
+for (const [iri, s] of Object.entries(schemas)) {
+  const usedBySchema = Object.entries(schemas).some(([other, o]) => other !== iri && JSON.stringify(o.document.properties).includes(iri));
+  check(usedBySchema || policyText.includes(iri), `schema "${s.name}" is not referenced`);
+  const own = Object.entries(s.document.properties).filter(([k]) => !SYSTEM.includes(k));
+  const order = own.map(([, v]) => JSON.parse(v.$comment || '{}').orderPosition);
+  check(new Set(order).size === order.length, `schema "${s.name}" has duplicate field positions`);
+  for (const r of s.document.required || []) {
+    check(s.document.properties[r], `schema "${s.name}" requires the undefined field ${r}`);
+    const v = s.document.properties[r];
+    check(SYSTEM.includes(r) || !v || !v.readOnly, `schema "${s.name}" requires ${r}, which no form can fill`);
+  }
+}
+for (const word of ['california', 'mecd', 'de_minimis', 'transition_mode', 'gap_rule', 'Daily MRV']) {
+  const hit = Object.values(schemas).find((s) => JSON.stringify(s).toLowerCase().includes(word.toLowerCase()));
+  check(!hit && !policyText.toLowerCase().includes(word.toLowerCase()), `leftover "${word}"${hit ? ` in ${hit.name}` : ''}`);
+}
+
+for (const b of blocks) {
+  for (const e of b.events || []) check(tags.has(e.target), `${b.tag} sends an event to the missing block ${e.target}`);
+  if (b.blockType !== 'requestVcDocumentBlock') continue;
+  const targets = (b.events || []).filter((e) => e.output === 'RunEvent').map((e) => e.target);
+  if (b.stopPropagation) check(targets.length > 0, `${b.tag} submits to no block`);
+  for (const f of b.presetFields || []) {
+    let iri = b.schema;
+    let field = null;
+    for (const key of f.name.split('.')) {
+      field = props(iri)[key];
+      iri = field && field.$ref;
+    }
+    check(field, `${b.tag} presets the unknown field ${f.name}`);
+    check(!field || !field.readOnly, `${b.tag} presets ${f.name}, a hidden read-only field`);
+  }
+}
+for (const step of policy.policyNavigation.flatMap((n) => n.steps)) {
+  check(step.block === 'Choose Role' || tags.has(step.block), `menu entry "${step.name}" opens the missing block ${step.block}`);
+}
+for (const tag of ['vb_iap_review', 'vb_notification_review', 'vb_hawthorne_review']) {
+  check(policy.policyNavigation.some((n) => n.steps.some((s) => s.block === tag)), `${tag} is not in the menu`);
+}
+
+function runEngine(change) {
+  const { _provenance, _years, ...subject } = JSON.parse(fs.readFileSync(path.join(__dirname, 'T2_durable_amort_y1.json'), 'utf8'));
+  change(subject);
+  let out = null;
+  try {
+    new Function('documents', 'sources', 'done', 'debug', 'module', engine.expression)(
+      [{ document: { credentialSubject: [subject] } }], [], (r) => { out = r; }, () => {}, { exports: {} });
+  } catch (e) {
+    return { error: e.message };
+  }
+  return { result: out.emission_reduction, subject: out };
+}
+const accepted = runEngine(() => {});
+check(accepted.result, `engine accepts T2 (${accepted.error})`);
+const results = props('#338098f8-2e76-47a8-93e1-38d230971d2f');
+for (const k of Object.keys(accepted.result || {})) check(results[k], `engine writes ${k}, which Emission Reductions GS does not define`);
+const refusals = {
+  'short-lived technology with the yearly deduction': (d) => { d.leakage.tech_lifetime_yrs = 3; },
+  'true-up on the upfront deduction': (d) => { Object.assign(d.leakage, { leakage_path: 'upfront', true_up_unamortized: true, unamortized_embodied: 1 }); },
+  'true-up larger than what is left': (d) => { Object.assign(d.leakage, { true_up_unamortized: true, unamortized_embodied: 1e6 }); },
+  'missing technical lifetime': (d) => { delete d.leakage.tech_lifetime_yrs; },
+  'usage sample below 50 households': (d) => { d.scenario_pairs[0].usage_sample_size = 49; },
+  'DAF above 1': (d) => { d.daf = 1.2; },
+  'Hawthorne Option 2 with PTC_KPT = 0': (d) => { d.hawthorne_adjustment = { he_option: 'option_2_sums', ptc_m: 1, ptc_kpt: 0 }; },
+  'consistency deviation above 20%': (d) => { d.baseline_consistency_check.actual_primary_fuel_share = 0.7; },
+  'pre-adjusted er_inputs': (d) => { delete d.scenario_pairs; delete d.baseline_emissions; d.er_inputs = { p_fuel: 1 }; },
+  'more than 10,000 tCO2e per year': (d) => { d.scenario_pairs[0].n_p_y = 100000; },
+};
+for (const [name, change] of Object.entries(refusals)) check(runEngine(change).error, `engine refuses: ${name}`);
 
 if (failures.length) {
   console.log('LOCAL CHECK: FAIL');
