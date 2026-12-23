@@ -190,7 +190,7 @@ Do these by reading and by `ls`/`grep`, and fix what is wrong.
 
 - Each section (Climate offsets/removals, Emission, Work In Progress, Modules, DLT Earth Bounty, Community Contributions, Tutorials) matches the folders on disk: nothing listed that no longer exists, nothing on disk that is missing, names and nesting identical to the folder structure.
 - The list of meta files at the top matches the files that exist at the top level of the library (`MANIFEST_SPEC.md`, `policy.schema.json`, `TAG_TAXONOMY.md`, `.markdownlint-rules.jsonc`, any new one).
-- The "Best practices" section is present. If `best-practices.pdf` is in the folder, compare it with the PDF (read the pages) and report differences.
+- The "Best practices" section is present.
 
 **Section and standard-body READMEs** (`Gold Standard`, `Verra`, `Clean Development Mechanism (CDM)`, `Dovu`, `Climate Action Reserve (CAR)`, `Work In Progress`, `Community Contributions`, ...)
 

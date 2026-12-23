@@ -4,6 +4,7 @@ This folder contains one sub folder per standard body or contributor, each holdi
 
 Other top-level meta files:
 
+- [.markdownlint-cli2.jsonc](<.markdownlint-cli2.jsonc>) - Markdown lint check configuration, also picked up by editor integrations; it extends the rules file below
 - [.markdownlint-rules.jsonc](<.markdownlint-rules.jsonc>) - Markdown lint rules; the script that checks and fixes the Markdown files is described in [utils/methodology-library](<../utils/methodology-library/README.md>)
 - [MANIFEST_SPEC.md](<MANIFEST_SPEC.md>) - specification of the `policy.yml` manifest that accompanies a policy
 - [policy.schema.json](<policy.schema.json>) - JSON Schema used to validate the manifest
@@ -11,7 +12,9 @@ Other top-level meta files:
 
 ## Best practices
 
-Guidelines for digitizing a Methodology as a Policy.
+Guidelines for digitizing a Methodology as a Policy are summarized below.
+
+Please also check the official documentation for [Methodology Digitalization Best Practices](https://guardian.hedera.com/methodology-digitalization/methodology-digitalization-best-practices) and the [Methodology Digitalization Handbook](https://guardian.hedera.com/methodology-digitalization/methodology-digitization-handbook).
 
 ### Designing the forms
 

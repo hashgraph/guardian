@@ -1,6 +1,6 @@
 # Simplified Methodology for Clean and Efficient Cookstoves (SMEC) 4.0
 
-Official methodology page: <https://www.goldstandard.org/consultations/paa-smec>
+Official methodology page: <https://globalgoals.goldstandard.org/408_paa-m400-07_simplified-methodology-clean-efficient-cookstoves/>
 
 Candidates proposed for the bounty:
 
