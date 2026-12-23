@@ -24,7 +24,7 @@ export function activity() {
             electricity: { option: 'Metered consumption', consumptionMwh: 120, gridEmissionFactor: 0.5, tdLosses: 0.1 },
             liquidDigestateStorage: 'Two-stage digester', solidDigestateDisposal: 'None', digestateDestination: 'Aerobic pond, then own fields', compostingLeakageTCo2e: 0,
         },
-        biogasFlared: true, flare: { biogasM3: 100000, methaneFraction: 0.6, efficiencyOption: 'TOOL06 enclosed flare default (90%)' },
+        biogasFlared: true, flare: { biogasM3: 100000, efficiencyOption: 'TOOL06 enclosed flare default (90%)' },
         otherEnergy: { excludesDigester: true, electricity: { option: 'Rated capacity x 8760 h', ratedCapacityMw: 0.005, gridEmissionFactor: 0.5, tdLosses: 0.1 }, fuels: [{ fuelType: 'Diesel', quantity: 1000, co2Coefficient: 0.00268 }] },
         manureTransported: true, transport: [{ route: 'F2 to plant', freightT: 5000, returnDistanceKm: 30, vehicleClass: 'Heavy vehicle' }],
         displacedEnergy: { electricityMwh: 1200, electricityEmissionFactor: 0.5, tdLosses: 0.1, heat: [{ equipment: 'Boiler', heatTj: 2, fuelEmissionFactor: 56.1, baselineEfficiency: 0.9 }] },

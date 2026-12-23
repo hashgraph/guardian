@@ -7,6 +7,7 @@ adopted CDM-EB126-A01 text) and the input field descriptions, before the author 
 It was then adapted to a changed input format (MCF_j by temperature, precedingSystem, digestate storage) from a
 written description of those rules, before the changed core.js was opened. The author had read the earlier core.js
 by then. TOOL05/06/12/14 default factors were supplied to the author, not looked up in the tools.
+The term PE_unchanged was added last, with the formula and the expected values of the author's separate calculation.
 It calculates only: it does not validate the input. Points where the text is open are marked CHOICE.
 """
 import json, sys, os
@@ -65,7 +66,7 @@ def first_stage_share(systems):
 def core(project, act):
     p = project['parameters']; gc, gn = p['gwpCh4'], p['gwpN2o']; nd = act['operationalDays']
     kn = gn * CF / 1000; fixed = {f['farmId']: f for f in project['farms']}
-    r = dict.fromkeys('BE_CH4 BE_N2O PE_Aer PE_Sl PE_N2O LE_BL_N2O LE_PJ_N2O LE_BL_CH4 LE_PJ_CH4'.split(), 0.0)
+    r = dict.fromkeys('BE_CH4 BE_N2O PE_Aer PE_Sl PE_unchanged PE_N2O LE_BL_N2O LE_PJ_N2O LE_BL_CH4 LE_PJ_CH4'.split(), 0.0)
     r['farms'] = []
     for a in act['farms']:
         f = fixed[a['farmId']]; T = a['annualTemperatureC']
@@ -85,6 +86,9 @@ def core(project, act):
             n = Np; w = lambda s: s['manureFraction']
         else:                                                                      # Eqs 19-20, no MS%, par. 49 reductions
             n = sum(m['volumeM3'] * m['nitrogenKgPerM3'] for m in a['effluentMonths']); w = lambda s: 1
+        # Manure that stays in a baseline system: not in Eq 13, counted with the validated MCF_j of that system.
+        first = {b['systemName']: b for b in f['baselineSystems']}
+        q['PE_unchanged'] = gc * D * Bp * sum(mcf_j(first[s['baselineSystem']], T) * s['manureFraction'] for s in a['projectSystems'] if s['systemType'] == 'Unchanged baseline system')
         q['PE_N2O'] = kn * n * sum((s['efN2oDirect'] + p['efN2oIndirect'] * s['fGasMs']) * red(s.get('precedingNReductions')) * w(s) for s in a['projectSystems'])
         k = p['ef1'] + p['ef5'] * p['fLeach'] + p['ef4'] * p['fGasm']; bl, pl = f['baselineLand'], a['projectLand']
         q['LE_BL_N2O'] = kn * k * red(bl.get('nReductions')) * Nb
@@ -107,11 +111,11 @@ def core(project, act):
     if fl:
         o = fl['efficiencyOption']
         e = 1 if o.startswith('100%') else .9 if 'enclosed' in o else .5 if 'open' in o else fl['measuredEfficiency']
-        r['PE_flare'] = fl['biogasM3'] * fl['methaneFraction'] * D * gc * (1 - e)
+        r['PE_flare'] = fl['biogasM3'] * (act.get('biogasDestroyed') or act['digester'])['methaneFraction'] * D * gc * (1 - e)
     oe = act.get('otherEnergy') or {}
     r['PE_EC_FC'] = elec(oe.get('electricity')) + fuels(oe.get('fuels'))
     r['PE_TR'] = sum(t['freightT'] * t['returnDistanceKm'] * (245 if t['vehicleClass'].startswith('Light') else 129) * 1e-6 for t in act.get('transport') or [])
-    r['PE'] = r['PE_AD'] + r['PE_Aer'] + r['PE_N2O'] + r['PE_EC_FC'] + r['PE_flare'] + r['PE_TR']
+    r['PE'] = r['PE_AD'] + r['PE_Aer'] + r['PE_N2O'] + r['PE_EC_FC'] + r['PE_flare'] + r['PE_TR'] + r['PE_unchanged']
     r['LE'] = max(0, r['LE_PJ_N2O'] - r['LE_BL_N2O']) + max(0, r['LE_PJ_CH4'] - r['LE_BL_CH4']) + r['LE_AD']
     return r
 

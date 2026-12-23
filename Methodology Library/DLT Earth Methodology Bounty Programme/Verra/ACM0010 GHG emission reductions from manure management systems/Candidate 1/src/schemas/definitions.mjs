@@ -55,7 +55,7 @@ const projectSystem = schema('project-system', 'Project manure management system
     numbers('precedingNReductions', 'R_N,n of the preceding stages', opt(reductionsHelp)),
     number('efN2oDirect', 'EF_N2O,D,j', { unit: 'kg N2O-N/kg N' }),
     number('fGasMs', 'F_gasMS,j', frac('2019 Refinement, table 10.22')),
-    many('mcfValues', 'MCF_j from IPCC table 10.17', mcfValue, opt('Only for an unchanged baseline system')),
+    text('baselineSystem', 'Baseline system that is unchanged', opt('Only for an unchanged baseline system: its name in the validated baseline. The policy uses the MCF_j of that system')),
     number('aerobicVsFraction', 'F_Aer', opt('Aerobic systems: fraction of the volatile solids sent to aerobic treatment')),
     number('sludgeMcf', 'MCF_sl from IPCC table 10.17', opt('Aerobic systems: sludge pits, 0 when no sludge is stored. The policy applies the temperature interpolation and the 0.94 factor of data table 20.')),
 ]);
@@ -76,7 +76,7 @@ const inspection = schema('inspection', 'On-site inspection', 'Inspection of the
     bool('carriedOut', 'Inspection carried out in this period'), date('inspectionDate', 'Date'), text('inspector', 'Inspector'), text('findings', 'Findings'),
 ]);
 const effluentMonth = schema('effluent-month', 'Monthly effluent', 'Option 2 for project N2O (Eqs 19 and 20)', [
-    choice('month', 'Month', ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']), number('volumeM3', 'Q_EM,m', { unit: 'm3' }), number('nitrogenKgPerM3', '[N]_EM,m', { unit: 'kg N/m3' }),
+    choice('month', 'Month', ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']), number('volumeM3', 'Q_EM,m', { unit: 'm3' }), number('nitrogenKgPerM3', '[N]_EM,m', { unit: 'kg N/m3' }), text('explanation', 'Explanation', opt('Required for a month without nitrogen in the effluent')),
 ]);
 const farmActivityFields = [
     text('farmId', 'Farm ID', { help: 'Same ID as in the list of farms' }),
@@ -107,7 +107,7 @@ const digesterSchema = schema('digester', 'Anaerobic digester', 'TOOL14 v03.0. T
     number('compostingLeakageTCo2e', 'Leakage of digestate composting (TOOL13)', { unit: 't CO2e/yr', help: 'Enter 0 when the digestate is not composted' }),
 ]);
 const flareSchema = schema('flare', 'Flare', 'Section 5.4.5 and TOOL06', [
-    number('biogasM3', 'Biogas sent to the flare', { unit: 'm3/yr' }), number('methaneFraction', 'Methane content', frac('')),
+    number('biogasM3', 'Biogas sent to the flare', { unit: 'm3/yr', help: 'The methane content is w_CH4,y of the biogas destroyed, or that of the digester ex ante' }),
     choice('efficiencyOption', 'Destruction efficiency', ['100% within the project boundary (section 5.4.5)', 'TOOL06 enclosed flare default (90%)', 'TOOL06 open flare default (50%)', 'Measured']),
     number('measuredEfficiency', 'Measured efficiency', opt('Fraction between 0 and 1')),
 ]);

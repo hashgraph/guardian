@@ -202,7 +202,7 @@ const ACM0010 = (function () {
             if (blank(s.systemName)) { fail(label + ': systemName is required'); }
             if (Object.prototype.hasOwnProperty.call(byName, s.systemName)) { fail(label + ': ' + s.systemName + ' is listed twice'); }
             byName[s.systemName] = s;
-            num(s, 'manureFraction', label + ' ' + s.systemName + ' MS%', 0, 1);
+            if (positive(s, 'manureFraction', label + ' ' + s.systemName + ' MS%') > 1) { fail(label + ' ' + s.systemName + ' MS% must be <= 1'); }
             remaining(s.precedingVsReductions, label + ' ' + s.systemName + ' R_VS'); remaining(s.precedingNReductions, label + ' ' + s.systemName + ' R_N');
         });
         systems.forEach(function (s) {
@@ -280,11 +280,11 @@ const ACM0010 = (function () {
     }
 
     /** TOOL06 / section 5.4.5: only the methane that is not destroyed is emitted. */
-    function flare(f, gwpCh4) {
+    function flare(f, methaneFraction, gwpCh4) {
         if (absent(f)) { return 0; }
         const eff = f.efficiencyOption === 'Measured' ? num(f, 'measuredEfficiency', 'measured flare efficiency', 0, 1)
             : pick(FLARE_EFFICIENCY, f.efficiencyOption, 'flare efficiency option');
-        return gwpCh4 * D_CH4 * num(f, 'biogasM3', 'flared biogas', 0) * Math.min(1, positive(f, 'methaneFraction', 'flared methane fraction')) * (1 - eff);
+        return gwpCh4 * D_CH4 * num(f, 'biogasM3', 'flared biogas', 0) * methaneFraction * (1 - eff);
     }
 
     function checkApplicability(pd) {
@@ -370,7 +370,13 @@ const ACM0010 = (function () {
             const beCh4 = toCh4 * potentialBl * converted(baseline);
             // Manure that stays in a system of the baseline. Eq (13) has no term for it, as it expects all the manure to
             // be treated: its methane is counted as a project emission so that it never leads to a credit.
-            const peUnchanged = toCh4 * potentialPj * converted(project.filter(function (s) { return s.systemType === UNCHANGED; }));
+            // The system and its MCF_j are those of the validated baseline.
+            const peUnchanged = toCh4 * potentialPj * converted(project.filter(function (s) { return s.systemType === UNCHANGED; }).map(function (s) {
+                const original = baseline.filter(function (x) { return isFirstStage(x) && x.systemName === s.baselineSystem; })[0];
+                if (!original || !isFirstStage(s)) { fail(at + ' ' + s.systemName + ': an unchanged system must receive raw manure and name a first system of the validated baseline (baselineSystem)'); }
+                if (s.manureFraction > original.manureFraction + 1e-9) { fail(at + ' ' + s.systemName + ' receives more manure than ' + original.systemName + ' in the baseline'); }
+                return { systemName: s.systemName, mcfValues: original.mcfValues, manureFraction: s.manureFraction };
+            }));
             const blN = n2oFromExcretion(baseline, nitrogenBl, p, at); // Eqs (8)-(10)
             const beN2o = toN2o * sum(blN, function (r) { return r.direct + r.indirect; });
 
@@ -387,12 +393,15 @@ const ACM0010 = (function () {
             let pjN; let effluentRatio;
             if (optionTwo) {
                 const measured = sum(nonEmpty(active.effluentMonths, at + ' monthly effluent data (option 2)'), function (m) {
-                    return positive(m, 'volumeM3', at + ' Q_EM,m') * positive(m, 'nitrogenKgPerM3', at + ' [N]_EM,m');
+                    const kg = num(m, 'volumeM3', at + ' Q_EM,m', 0) * num(m, 'nitrogenKgPerM3', at + ' [N]_EM,m', 0);
+                    if (kg === 0 && blank(m.explanation)) { fail(at + ' ' + m.month + ': explain why there was no nitrogen in the effluent'); }
+                    return kg;
                 });
                 if (active.effluentMonths.length !== 12 || MONTHS.some(function (m) { return !active.effluentMonths.some(function (x) { return x.month === m; }); })) {
                     fail(at + ' option 2 needs the effluent data of each of the 12 months');
                 }
-                effluentRatio = measured / nitrogenPj;
+                if (measured === 0 && nitrogenPj > 0) { fail(at + ' has animals but no nitrogen in the effluent of the whole year'); }
+                effluentRatio = nitrogenPj > 0 ? measured / nitrogenPj : 0;
                 pjN = project.map(function (s) {
                     const n = measured * remaining(s.precedingNReductions, at + ' R_N');
                     return { direct: num(s, 'efN2oDirect', at + ' EF_N2O,D,j', 0) * n, indirect: num(p, 'efN2oIndirect', 'EF_N2O,ID', 0) * num(s, 'fGasMs', at + ' F_gasMS,j', 0, 1) * n };
@@ -411,7 +420,10 @@ const ACM0010 = (function () {
                 const most = sum(last, function (s) { return s.manureFraction * remaining(s[c[1]], at); }) / sum(last, function (s) { return s.manureFraction; });
                 if (remaining(blLand[c[0]], at + ' baseline land ' + c[2]) > most + 1e-9) { fail(at + ' baseline land application: ' + c[2] + ' is lower than the reductions of the baseline treatment stages'); }
             });
-            if (remaining(blLand.vsReductions, at + ' baseline land R_VS') === 1) { fail(at + ' baseline land application: R_VS of the treatment must be greater than 0'); }
+            // The methane of the systems and that of land application come from the same manure.
+            if (converted(baseline) + baselineShare * remaining(blLand.vsReductions, at) > baselineShare * (1 + 1e-9)) {
+                fail(at + ' baseline land application: together with the baseline systems, more methane than the potential of the manure, check R_VS');
+            }
             const leBlN2o = toN2o * landN2o(nitrogenBl * remaining(blLand.nReductions, at + ' baseline land R_N'), p);
             const batches = list(pjLand.disposedBatches);
             if (batches.length && pjLand.allBatchesListed !== true) { fail(at + ' measured batches can be used only when every batch of the period is listed (section 5.5.2)'); }
@@ -456,8 +468,8 @@ const ACM0010 = (function () {
         const peEnergy = electricity(other.electricity, 'other project') + fuels(other.fuels, 'other project');
         if (typeof activity.biogasFlared !== 'boolean') { fail('biogasFlared is required: state whether biogas is flared'); }
         if (activity.biogasFlared === absent(activity.flare)) { fail('the flare data do not agree with the answer to biogasFlared (section 5.4.5)'); }
-        const peFlare = flare(activity.flare, gwpCh4);
         if (!absent(activity.flare) && (!ad.present || activity.flare.biogasM3 > activity.digester.biogasProducedM3)) { fail('the biogas sent to the flare exceeds the biogas produced in the digester'); }
+        const peFlare = flare(activity.flare, absent(activity.flare) ? 0 : num(activity.biogasDestroyed || activity.digester, 'methaneFraction', 'methane content of the biogas', 0, 1), gwpCh4);
         if (typeof activity.manureTransported !== 'boolean') { fail('manureTransported is required: state whether manure or residues are transported by road'); }
         if (activity.manureTransported !== (list(activity.transport).length > 0)) { fail('the road transportation data do not agree with the answer to manureTransported (TOOL12)'); }
         const peTransport = sum(list(activity.transport), function (t) { // TOOL12

@@ -32,7 +32,7 @@ flowchart LR
   F --> G[VVB: verification] --> H[Registry: issuance] --> I[Token and trust chain]
 ```
 
-- The policy calculates every credited quantity. The user enters measured data and parameters, never totals or results.
+- The policy calculates every credited quantity. The user enters measured data and parameters, never the results of the methodology. The one exception is the leakage of composting the digestate, which comes from TOOL13 and is entered in t CO2e.
 - A project or report that fails a check is not stored. The reason is in the log of the policy service.
 - The values fixed at validation come from the registered project; a report holds only the monitored parameters.
 - A rejected result issues nothing, and the period can be reported again.
@@ -97,8 +97,8 @@ Program documents are added from the row of a project at any time:
 | VS_LT,y | Per animal in every equation; N_LT is applied once |
 | Average weight | Lower limit of the 95% confidence interval for the baseline, upper limit for the project (data tables 29 and 42) |
 | MCF_j | The project holds the values of IPCC table 10.17 per temperature, starting with 10 C. The policy uses the value of the highest temperature that does not exceed the monitored one, interpolates between 5 and 10 C and applies 0.94 |
-| Treatment stages | Each later stage names the system before it and carries its reductions. It cannot treat more manure than that system, and a farm cannot emit more methane than the potential of its manure |
-| Project manure | The first stages must add up to 100%. Manure that stays in an old system is entered as *Unchanged baseline system*, and its methane is counted as a project emission |
+| Treatment stages | Each later stage names the system before it and carries its reductions. It cannot treat more manure than that system, and the baseline systems and land application of a farm together cannot emit more methane than the potential of its manure |
+| Project manure | The first stages must add up to 100%. Manure that stays in an old system is entered as *Unchanged baseline system*. The entry names the baseline system it was, and its methane is counted as a project emission with the validated MCF_j |
 | Net leakage (Eq 22) | N2O and CH4 are limited to zero separately, so that a decrease of one never offsets an increase of the other. This is the conservative reading |
 | Eqs 31 and 32 | MS%_j is added over the first stages only, so that staged manure is not counted twice |
 | Digester electricity | Counted in PE_AD,y only; an overlap with the other project energy is refused |

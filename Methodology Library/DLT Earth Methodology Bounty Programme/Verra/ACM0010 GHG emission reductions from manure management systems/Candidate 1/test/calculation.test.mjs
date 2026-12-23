@@ -53,7 +53,7 @@ test('review 14: solid digestate gives a storage leakage of 980 t for 100 t of C
     near(ACM0010.exAnte(p).leakageDigester, 980);
 });
 test('review 15: only the methane that the flare does not destroy is an emission', () => {
-    const flare = (over) => ACM0010.exAnte(changed(fixture.project, (p) => { Object.assign(p.exAnteActivity.flare, { biogasM3: 200000, methaneFraction: 0.5 }, over); })).projectFlare;
+    const flare = (over) => ACM0010.exAnte(changed(fixture.project, (p) => { p.exAnteActivity.digester.methaneFraction = 0.5; Object.assign(p.exAnteActivity.flare, { biogasM3: 200000 }, over); })).projectFlare;
     near(flare({ efficiencyOption: '100% within the project boundary (section 5.4.5)' }), 0); near(flare({ efficiencyOption: 'Measured', measuredEfficiency: 0.9 }), 187.6); near(flare({ efficiencyOption: 'Measured', measuredEfficiency: 0 }), 1876);
 });
 test('review 16: displaced energy, sludge and several farms are counted', () => {
@@ -82,7 +82,7 @@ test('independent reference: every recorded case agrees within 1e-9', () => {
             })(c.expected[part], actual[part], part);
         }
     }
-    assert.ok(cases.length >= 17 && values > 1000, `${cases.length} cases, ${values} values`);
+    assert.ok(cases.length >= 18 && values > 1000, `${cases.length} cases, ${values} values`);
 });
 
 test('invalid projects and reports are refused with the reason', () => {
@@ -98,6 +98,8 @@ const inflating = {
     'baseline manure above 100 %': [(p) => { p.farms[0].baselineSystems[1].manureFraction = 0.5; }, /more than 1/],
     'no baseline land reductions': [(p) => { p.farms[0].baselineLand = {}; }, /baseline land application/],
     'baseline land reductions below those of the treatment': [(p) => { p.farms[0].baselineLand.vsReductions = [1e-6]; }, /lower than the reductions/],
+    'baseline land reductions below those of a single lagoon': [(p) => { p.farms[0].baselineSystems = [system('Lagoon', 0.7, 1)]; p.farms[0].baselineLand = { nReductions: [0], vsReductions: [1e-6] }; }, /more methane than the potential/],
+    'a system without manure': [(p) => { p.farms[0].baselineSystems[1].manureFraction = 0; }, /MS%/],
     'no electricity of the digester': [(p) => { delete p.exAnteActivity.digester.electricity; }, /electricity consumption of the digester/],
     'no other energy': [(p) => { delete p.exAnteActivity.otherEnergy; }, /other energy use/],
     'aerobic system without aerobic treatment': [(p) => { p.exAnteActivity.farms[0].projectSystems[1].aerobicVsFraction = 0; }, /F_Aer/],
@@ -113,11 +115,19 @@ const inflating = {
 };
 for (const [name, [change, message]] of Object.entries(inflating)) { test(`refused: ${name}`, () => assert.throws(() => ACM0010.exAnte(changed(fixture.project, change)), message)); }
 
+test('option 2: a month without effluent needs an explanation', () => {
+    const p = fixture.project(); p.parameters.n2oOption = 'Option 2: effluent measurements';
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    p.exAnteActivity.farms.forEach((f) => { f.effluentMonths = months.map((month) => ({ month, volumeM3: 100, nitrogenKgPerM3: 2 })); });
+    const august = p.exAnteActivity.farms[0].effluentMonths[7]; august.volumeM3 = 0;
+    assert.throws(() => ACM0010.exAnte(p), /August: explain/); august.explanation = 'Plant closed'; assert.ok(ACM0010.exAnte(p).projectN2o > 0);
+});
 test('an unchanged baseline system gives no credit for the manure it keeps', () => {
     const p = single({ systems: [system('Lagoon', 0.7, 1)] }); const farm = p.exAnteActivity.farms[0];
     farm.projectSystems[0].manureFraction = 0.9; farm.projectSystems[1].manureFraction = 0.9;
-    farm.projectSystems.push({ systemName: 'Old lagoon', systemType: 'Unchanged baseline system', mcfValues: [{ temperatureC: 10, mcf: 0.7 }], manureFraction: 0.1, efN2oDirect: 0.005, fGasMs: 0.2 });
+    farm.projectSystems.push({ systemName: 'Old lagoon', systemType: 'Unchanged baseline system', baselineSystem: 'Lagoon', manureFraction: 0.1, efN2oDirect: 0.005, fGasMs: 0.2 });
     const r = ACM0010.exAnte(p); near(r.projectUnchanged, r.baselineCh4 * 0.1);
+    farm.projectSystems[2].baselineSystem = 'Other'; assert.throws(() => ACM0010.exAnte(p), /name a first system of the validated baseline/);
 });
 
 test('property: random valid projects', () => {
