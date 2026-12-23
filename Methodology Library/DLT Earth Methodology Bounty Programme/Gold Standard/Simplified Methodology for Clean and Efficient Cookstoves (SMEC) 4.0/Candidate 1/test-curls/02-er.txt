@@ -34,7 +34,7 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/blocks
         "hawthorne_adjustment": { "he_option": "option_1_default" },
         "leakage": {
             "tech_lifetime_yrs": 3,
-            "new_units": 1000,
+            "embodied_units_y": 1000,
             "crediting_year": 1,
             "leakage_path": "upfront"
         }

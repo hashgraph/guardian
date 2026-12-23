@@ -81,7 +81,7 @@
   },
   "leakage": {
     "tech_lifetime_yrs": 7,
-    "new_units": 1000,
+    "embodied_units_y": 1000,
     "crediting_year": 1,
     "leakage_path": "amortize"
   },

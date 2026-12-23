@@ -1,85 +1,93 @@
 /**
- * SMEC v4.0 monitoring-report assembly.
- * Uses only the approved ER of the same project. Writes a schema-conformant MR.
+ * SMEC v4.0 automatic monitoring report.
+ * Starts from usage-survey rows received through the external API and writes one
+ * schema-conformant report for each registry-approved ER the rows belong to.
+ * A period that already has a report which is not rejected is skipped.
  */
 function deepCopy(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
-
-function getVcDocument(source) {
-    if (!source) return null;
-    if (source.credentialSubject) return source;
-    if (source.document && source.document.credentialSubject) return source.document;
-    if (source.document && source.document.document && source.document.document.credentialSubject)
-        return source.document.document;
-    return null;
+function subjectOf(item) {
+    var doc = item && item.document ? item.document : item;
+    var cs = doc && doc.credentialSubject;
+    if (Array.isArray(cs)) cs = cs[0];
+    return cs || {};
 }
-function getCredentialSubject(source) {
-    var doc = getVcDocument(source);
-    if (!doc || !doc.credentialSubject) return null;
-    return Array.isArray(doc.credentialSubject) ? doc.credentialSubject[0] || null : doc.credentialSubject;
+function statusOf(item) { return (item && item.option && item.option.status) || ''; }
+function day(value) { return String(value || '').slice(0, 10); }
+function ofType(type) {
+    return (sources || []).filter(function (item) { return item && item.type === type; });
 }
-function statusOf(source) {
-    return (source && (source.option && source.option.status || source.status)) || '';
+function inPeriod(row, period) {
+    var date = day(row.survey_date);
+    return !date || (date >= day(period.from) && date <= day(period.to));
 }
-function schemaNameOf(source) {
-    var doc = getVcDocument(source) || source || {};
-    var t = doc.type || (source && source.type) || '';
-    if (Array.isArray(t)) t = t.join(' ');
-    return String(t);
+function samePeriod(a, b) {
+    return day((a || {}).from) === day((b || {}).from) && day((a || {}).to) === day((b || {}).to);
+}
+function surveyRow(cs) {
+    var row = deepCopy(cs);
+    delete row.id;
+    delete row.ref;
+    delete row.policyId;
+    delete row.guardianVersion;
+    return row;
 }
 
 function calc() {
-    var reportDoc = documents[0] && documents[0].document ? documents[0].document : documents[0];
-    if (!reportDoc || !reportDoc.credentialSubject) { done([]); return; }
-    var cs = Array.isArray(reportDoc.credentialSubject) ? reportDoc.credentialSubject[0] : reportDoc.credentialSubject;
-    var projectId = cs.gs_project_id;
-    var period = cs.monitoring_period || {};
+    var received = (Array.isArray(documents) ? documents : [documents]).map(subjectOf);
+    var projects = [];
+    received.forEach(function (row) {
+        if (!row.gs_project_id) throw new Error('Usage survey row is missing gs_project_id');
+        if (projects.indexOf(row.gs_project_id) < 0) projects.push(row.gs_project_id);
+    });
 
-    var erCs = null, pddCs = null;
-    for (var i = 0; i < (sources || []).length; i++) {
-        var s = sources[i];
-        var scs = getCredentialSubject(s);
-        if (!scs) continue;
-        var name = schemaNameOf(s);
-        var sameProject = !projectId || scs.gs_project_id === projectId || scs.gsid === projectId;
-        if ((name.indexOf('Emission Reduction Document') >= 0 || scs.emission_reduction) && sameProject) {
-            if (statusOf(s) && statusOf(s) !== 'Approved' && statusOf(s) !== 'Registry approved') continue;
-            erCs = scs;
-        } else if ((name.indexOf('GS PDD') >= 0 || name.indexOf('PDD') >= 0) && sameProject) {
-            pddCs = scs;
-        }
-    }
-    if (!erCs || !erCs.emission_reduction) {
-        throw new Error('No approved emission-reduction document found for this project');
-    }
+    var approved = ofType('pp_emission_reductions').filter(function (item) { return statusOf(item) === 'Registry approved'; }).map(subjectOf);
+    var pdds = ofType('pp_project_description').map(subjectOf);
+    var surveys = ofType('daily_mrv_report').map(subjectOf);
+    var reports = ofType('pp_monitoring_report').filter(function (item) { return statusOf(item).indexOf('rejected') < 0; }).map(subjectOf);
 
-    var mr = {
-        gs_project_id: projectId || (pddCs && pddCs.gsid) || erCs.gs_project_id,
-        monitoring_period: deepCopy(period.from ? period : erCs.monitoring_period),
-        key_project_information: (pddCs && pddCs.project_title) || '',
-        section_a: (pddCs && (pddCs.a1_purpose_description || pddCs.project_title)) || 'See PDD.',
-        section_b: 'Implementation follows the registered PDD.',
-        section_c: 'Annual usage survey and biennial P-KPT.',
-        d1_ex_ante_parameters: 'SMEC 1-15 as recorded in the PDD.',
-        d2_monitored_parameters: 'SMEC 16-23 as recorded for this period.',
-        d3_comparison: 'Monitored values compared with the PDD.',
-        d4_sampling_plan: 'KPT and usage-survey sampling as described in the PDD.',
-        d5_reversals: 'SMEC 12: No control.',
-        d6_pers: 'None reported.',
-        section_e: deepCopy(erCs.emission_reduction),
-        section_f: 'Safeguards as in the PDD.',
-        section_g: 'Gender as in the PDD.',
-        section_h: 'SD contribution as in the PDD.',
-        section_i: 'Stakeholder inputs as in the PDD.',
-        section_j: 'Benefit sharing as in the PDD.',
-        section_k: 'Co-benefits as in the PDD.',
-        section_l: 'No double issuance claimed for this period.',
-        baseline_emissions: deepCopy(erCs.baseline_emissions),
-        project_emissions: deepCopy(erCs.project_emissions),
-        emission_reduction: deepCopy(erCs.emission_reduction),
-        er_y: erCs.emission_reduction.er_y,
-        usage_survey_rows: deepCopy(erCs.usage_survey_rows || cs.usage_survey_rows || [])
-    };
-    done([mr]);
+    var result = [];
+    projects.forEach(function (projectId) {
+        var pdd = pdds.filter(function (item) { return item.gsid === projectId; })[0];
+        if (!pdd) throw new Error('No registered PDD found for project ' + projectId);
+        approved.forEach(function (er) {
+            if (er.gs_project_id !== projectId || !er.emission_reduction) return;
+            var period = er.monitoring_period || {};
+            if (!received.some(function (row) { return row.gs_project_id === projectId && inPeriod(row, period); })) return;
+            if (reports.some(function (item) { return item.gs_project_id === projectId && samePeriod(item.monitoring_period, period); })) return;
+            var rows = surveys.filter(function (row) { return row.gs_project_id === projectId && inPeriod(row, period); }).map(surveyRow);
+            var sectionA = pdd.section_a || {};
+            var mr = {
+                gs_project_id: projectId,
+                report_reference: projectId + ' ' + day(period.from) + ' to ' + day(period.to),
+                monitoring_period: deepCopy(period),
+                key_project_information: pdd.project_title || '',
+                section_a: sectionA.a1_purpose_description || pdd.project_title || 'See PDD.',
+                section_b: 'Implementation follows the registered PDD.',
+                section_c: 'Annual usage survey and biennial P-KPT.',
+                d1_ex_ante_parameters: 'SMEC 1-15 as recorded in the PDD.',
+                d2_monitored_parameters: 'SMEC 16-23 as recorded for this period.',
+                d3_comparison: 'Monitored values compared with the PDD.',
+                d4_sampling_plan: 'KPT and usage-survey sampling as described in the PDD.',
+                d5_reversals: 'SMEC 12: No control.',
+                d6_pers: 'None reported.',
+                section_e: deepCopy(er.emission_reduction),
+                section_f: 'Safeguards as in the PDD.',
+                section_g: 'Gender as in the PDD.',
+                section_h: 'SD contribution as in the PDD.',
+                section_i: 'Stakeholder inputs as in the PDD.',
+                section_j: 'Benefit sharing as in the PDD.',
+                section_k: 'Co-benefits as in the PDD.',
+                section_l: 'No double issuance claimed for this period.',
+                baseline_emissions: deepCopy(er.baseline_emissions),
+                emission_reduction: deepCopy(er.emission_reduction),
+                er_y: er.emission_reduction.er_y,
+                usage_survey_rows: rows
+            };
+            if (er.project_emissions) mr.project_emissions = deepCopy(er.project_emissions);
+            result.push(mr);
+        });
+    });
+    done(result.length ? result : null);
 }
 
 calc();

@@ -22,8 +22,9 @@ var EF_NONCO2 = {
 };
 var OPTB_DISCOUNT = 0.95;
 var EMEF_DEFAULT = 0.017;
+var AMORTISATION_YRS = 5;
+var TRUE_UP_TOLERANCE = 0.005;
 var MARKET_LEAKAGE = 0.02;
-var CREDITING_PERIOD_YRS = 5;
 var USAGE_CAP = { mandatory: 0.75, good_practice: 0.90, best_practice: 1.0 };
 var MICRO_SCALE_LIMIT = 10000;
 var AIF = 0.05;
@@ -248,11 +249,32 @@ function pairEmissions(n, u, pFuel, ncv, efCo2, fnrb, efNonco2) {
   return n * u * pFuel * ncv * (efCo2 * fnrb + efNonco2);
 }
 
-function embodiedLeakage(nDisseminated, emef, techLifetimeYrs, creditingYear, leakagePath) {
+// Eq. 13 / Eq. 14 and the 9.2.3.2 true-up.
+// upfront:  units first monitored this year, each deducted once in full.
+// amortize: every unit with fewer than five yearly deductions so far, EM_EF / 5 each, so a unit
+//           disseminated in any year is deducted in full after five years and not again.
+// remaining: tCO2e still undeducted after this year's instalment, due when verification stops.
+function embodiedLeakage(units, emef, leakagePath, creditingYear, trueUp, remaining) {
   var ef = (emef === undefined || emef === null || emef === '') ? EMEF_DEFAULT : requirePositive(emef, 'emef');
-  var upfront = leakagePath === 'upfront' || techLifetimeYrs < CREDITING_PERIOD_YRS;
-  if (upfront) return nDisseminated * ef;
-  return creditingYear <= CREDITING_PERIOD_YRS ? nDisseminated * ef / CREDITING_PERIOD_YRS : 0;
+  var years = leakagePath === 'upfront' ? 1 : AMORTISATION_YRS;
+  var hasRemaining = remaining !== undefined && remaining !== null && remaining !== '';
+  var due = 0;
+  if (trueUp) {
+    if (leakagePath === 'upfront') fail('true-up applies only to the yearly deduction (Eq. 14): upfront units are already deducted in full');
+    due = requireNum(remaining, 'unamortized_embodied');
+    var most = units * ef * (years - 1) / years;
+    var least = units * ef * Math.max(0, years - creditingYear) / years;
+    if (due > most + TRUE_UP_TOLERANCE || due < least - TRUE_UP_TOLERANCE) {
+      fail('unamortized_embodied must be the amount left after this year\'s instalment, between ' + round4(least) + ' and ' + round4(most) + ' tCO2e for the units entered');
+    }
+  } else if (hasRemaining && requireNum(remaining, 'unamortized_embodied') !== 0) {
+    fail('unamortized_embodied is only deducted at the final issuance: set true_up_unamortized or clear the amount');
+  }
+  return { emef: ef, years: years, trueUp: due, total: units * ef / years + due };
+}
+
+function round4(x) {
+  return Math.round(x * 10000) / 10000;
 }
 
 function hawthorneIndex(heOption, vintageYear, ptcM, ptcKPT) {
@@ -408,16 +430,14 @@ function erYear(doc) {
   var beY = Math.min(beAdj, bau);
   var deltaY = bau - beY;
   var techLife = requirePositive(leakage.tech_lifetime_yrs != null ? leakage.tech_lifetime_yrs : doc.tech_lifetime_yrs, 'tech_lifetime_yrs');
-  var newUnits = requireNum(leakage.new_units != null ? leakage.new_units : doc.new_units, 'new_units');
-  if (newUnits < 0) fail('new_units must be >= 0');
+  var embodiedUnits = requireNum(leakage.embodied_units_y, 'embodied_units_y');
+  if (embodiedUnits < 0 || embodiedUnits % 1 !== 0) fail('embodied_units_y must be a whole number of units, 0 or more');
   var creditingYear = requirePositive(leakage.crediting_year != null ? leakage.crediting_year : doc.crediting_year, 'crediting_year');
   var leakagePath = leakage.leakage_path || doc.leakage_path || (techLife < 5 ? 'upfront' : 'amortize');
   if (leakagePath !== 'upfront' && leakagePath !== 'amortize') fail('leakage_path must be upfront or amortize');
   if (techLife < 5 && leakagePath !== 'upfront') fail('short-lived technologies (technical life < 5 years) must use the upfront embodied deduction (Eq. 13)');
-  var leEmb = embodiedLeakage(newUnits, leakage.emef != null ? leakage.emef : doc.emef, techLife, creditingYear, leakagePath);
-  if (leakage.true_up_unamortized) {
-    leEmb += requireNum(leakage.unamortized_embodied, 'unamortized_embodied');
-  }
+  var embodied = embodiedLeakage(embodiedUnits, leakage.emef != null ? leakage.emef : doc.emef, leakagePath, creditingYear, leakage.true_up_unamortized === true, leakage.unamortized_embodied);
+  var leEmb = embodied.total;
   var leMarket = (beY - aeY) * MARKET_LEAKAGE;
   var leY = leEmb + leMarket;
   var heOption = hawthorne.he_option || doc.he_option || 'option_1_default';
@@ -447,6 +467,10 @@ function erYear(doc) {
     be_y: beY,
     delta_y: deltaY,
     ae_y: aeY,
+    embodied_units_y: embodiedUnits,
+    emef_applied: embodied.emef,
+    embodied_deduction_years: embodied.years,
+    true_up_y: embodied.trueUp,
     le_embodied_y: leEmb,
     le_market_y: leMarket,
     le_y: leY,
@@ -472,13 +496,19 @@ function calc() {
   var credentialSubject = documents[0].document.credentialSubject;
   if (Array.isArray(credentialSubject)) credentialSubject = credentialSubject[0];
   var out = erYear(credentialSubject);
-  credentialSubject.emission_reduction = Object.assign({}, credentialSubject.emission_reduction || {}, out);
+  var stored = {};
+  Object.keys(out).forEach(function (key) {
+    if (key !== 'scenario_pair_results' && out[key] !== null && out[key] !== undefined) stored[key] = out[key];
+  });
+  credentialSubject.emission_reduction = stored;
   credentialSubject.pb_stat = out.pb_stat;
   credentialSubject.pb_adj = out.pb_adj;
-  credentialSubject.pa_adj_y = out.pa_adj_y;
+  if (out.pa_adj_y === null) delete credentialSubject.pa_adj_y;
+  else credentialSubject.pa_adj_y = out.pa_adj_y;
   credentialSubject.vintage_year = out.vintage_year;
   // Math block sums Eq. 1, 4 and 11 from these prepared pair rows.
   credentialSubject.scenario_pair_results = {
+    type: 'table',
     rows: (out.scenario_pair_results || []).map(function (row) {
       return {
         pair_id: row.pair_id,

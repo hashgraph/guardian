@@ -5,6 +5,10 @@ Used to check the Guardian engine and to produce fixture expected values.
 """
 from __future__ import annotations
 
+import copy
+import json
+import sys
+
 MSL = {"wood": 0.50, "charcoal": 0.13}
 CAP = {"wood": {"thr": 0.75, "abs": 1.25}, "charcoal": {"thr": 0.20, "abs": 0.40}}
 NCV_DEFAULT = {"wood": 0.0156, "charcoal": 0.0295}
@@ -167,12 +171,28 @@ def kernel(n, u, p, ncv, ef_co2, fnrb, ef_nonco2):
     return n * u * p * ncv * (ef_co2 * fnrb + ef_nonco2)
 
 
-def embodied(n, emef, life, year, path):
+def embodied(units, emef, path, year, true_up, remaining):
+    """Eq. 13 / 14 and the 9.2.3.2 true-up.
+
+    upfront:  `units` are the units in their first monitoring period; each is deducted once.
+    amortize: `units` are all units with fewer than five earlier yearly deductions, whatever
+    year they were disseminated; each is deducted EM_EF / 5 for five years, then no more.
+    `remaining` is what is still undeducted after this year's instalment, due at final issuance.
+    """
     ef = 0.017 if emef in (None, "") else _pos(emef, "emef")
-    upfront = path == "upfront" or life < 5
-    if upfront:
-        return n * ef
-    return n * ef / 5.0 if year <= 5 else 0.0
+    years = 1 if path == "upfront" else 5
+    due = 0.0
+    if true_up:
+        if path == "upfront":
+            raise SmecError("true-up applies only to the yearly deduction (Eq. 14)")
+        due = _num(remaining, "unamortized_embodied")
+        most = units * ef * 4 / 5
+        least = units * ef * max(0, 5 - year) / 5
+        if not least - 0.005 <= due <= most + 0.005:
+            raise SmecError(f"unamortized_embodied must be between {least:.4f} and {most:.4f}")
+    elif remaining not in (None, "") and _num(remaining, "unamortized_embodied") != 0:
+        raise SmecError("unamortized_embodied is only deducted at the final issuance")
+    return ef, years, due, units * ef / years + due
 
 
 def hawthorne(option, year, ptc_m, ptc_kpt):
@@ -319,16 +339,16 @@ def er_year(doc: dict) -> dict:
     bau = be_unc
     be_y = min(be_adj, bau)
     life = _pos(leak.get("tech_lifetime_yrs", doc.get("tech_lifetime_yrs")), "tech_lifetime_yrs")
-    new_units = _num(leak.get("new_units", doc.get("new_units")), "new_units")
-    if new_units < 0:
-        raise SmecError("new_units must be >= 0")
+    units = _num(leak.get("embodied_units_y"), "embodied_units_y")
+    if units < 0 or units % 1:
+        raise SmecError("embodied_units_y must be a whole number of units, 0 or more")
     crediting_year = _pos(leak.get("crediting_year", doc.get("crediting_year")), "crediting_year")
     path = leak.get("leakage_path") or doc.get("leakage_path") or ("upfront" if life < 5 else "amortize")
     if life < 5 and path != "upfront":
         raise SmecError("short-lived technologies must use upfront embodied deduction")
-    le_emb = embodied(new_units, leak.get("emef", doc.get("emef")), life, crediting_year, path)
-    if leak.get("true_up_unamortized"):
-        le_emb += _num(leak.get("unamortized_embodied"), "unamortized_embodied")
+    emef, emb_years, true_up, le_emb = embodied(
+        units, leak.get("emef", doc.get("emef")), path, crediting_year,
+        leak.get("true_up_unamortized") is True, leak.get("unamortized_embodied"))
     le_market = (be_y - ae) * 0.02
     le_y = le_emb + le_market
     he_option = haw.get("he_option") or doc.get("he_option") or "option_1_default"
@@ -355,6 +375,10 @@ def er_year(doc: dict) -> dict:
         "be_y": be_y,
         "delta_y": bau - be_y,
         "ae_y": ae,
+        "embodied_units_y": units,
+        "emef_applied": emef,
+        "embodied_deduction_years": emb_years,
+        "true_up_y": true_up,
         "le_embodied_y": le_emb,
         "le_market_y": le_market,
         "le_y": le_y,
@@ -376,6 +400,21 @@ def er_year(doc: dict) -> dict:
     }
 
 
+def run_fixture(doc: dict):
+    """One result, or one per monitoring year when the fixture has `_years` (T16, T17)."""
+    doc = {k: v for k, v in doc.items() if k != "_provenance"}
+    years = doc.pop("_years", None)
+    if not years:
+        return er_year(doc)
+    results = []
+    for y in years:
+        d = copy.deepcopy(doc)
+        d["monitoring_period"] = y["monitoring_period"]
+        d["scenario_pairs"][0]["n_p_y"] = y["n_p_y"]
+        d["leakage"].update(y["leakage"])
+        results.append(er_year(d))
+    return results
+
+
 if __name__ == "__main__":
-    import json, sys
-    print(json.dumps(er_year(json.load(open(sys.argv[1]))), indent=2))
+    print(json.dumps(run_fixture(json.load(open(sys.argv[1]))), indent=2))

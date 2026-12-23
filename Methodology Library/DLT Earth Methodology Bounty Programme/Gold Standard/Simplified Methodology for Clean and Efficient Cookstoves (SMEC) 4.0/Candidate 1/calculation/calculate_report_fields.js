@@ -1,29 +1,46 @@
 /**
  * SMEC v4.0 monitoring-report projection.
- * Copies computed ER fields into the MR v2.0 section E shape.
+ * Takes every calculated value from the registry-approved ER document of the
+ * same project and monitoring period, so the reported ER_y cannot be typed in.
  */
 function deepCopy(obj) { return obj == null ? obj : JSON.parse(JSON.stringify(obj)); }
-function copyIfPresent(source, target, key) {
-    if (source && source[key] !== undefined && source[key] !== null) target[key] = source[key];
+function subjectOf(item) {
+    var doc = item && item.document ? item.document : item;
+    var cs = doc && doc.credentialSubject;
+    if (Array.isArray(cs)) cs = cs[0];
+    return cs || {};
 }
+function statusOf(item) { return (item && item.option && item.option.status) || ''; }
+function day(value) { return String(value || '').slice(0, 10); }
 
 function calc() {
-    var document = documents[0].document;
-    var cs = document.credentialSubject;
-    if (Array.isArray(cs)) cs = cs[0];
-
-    var report = deepCopy(cs) || {};
-    report.gs_project_id = cs.gs_project_id;
-    if (cs.monitoring_period) report.monitoring_period = deepCopy(cs.monitoring_period);
-    if (cs.baseline_emissions) report.baseline_emissions = deepCopy(cs.baseline_emissions);
-    if (cs.project_emissions) report.project_emissions = deepCopy(cs.project_emissions);
-    if (cs.emission_reduction) {
-        report.emission_reduction = deepCopy(cs.emission_reduction);
-        report.section_e = deepCopy(cs.emission_reduction);
-        report.er_y = cs.emission_reduction.er_y;
+    var cs = subjectOf(documents[0]);
+    var period = cs.monitoring_period || {};
+    var er = null;
+    for (var i = 0; i < (sources || []).length; i++) {
+        var candidate = subjectOf(sources[i]);
+        var approvedPeriod = candidate.monitoring_period || {};
+        if (statusOf(sources[i]) === 'Registry approved'
+            && candidate.gs_project_id === cs.gs_project_id
+            && day(approvedPeriod.from) === day(period.from)
+            && day(approvedPeriod.to) === day(period.to)) {
+            er = candidate;
+        }
     }
-    if (!report.section_a) report.section_a = cs.section_a || 'See PDD.';
-    if (!report.d2_monitored_parameters) report.d2_monitored_parameters = cs.d2_monitored_parameters || 'SMEC 16-23 monitored parameters are attached to this report.';
+    if (!er || !er.emission_reduction) {
+        throw new Error('No registry-approved emission-reduction document matches this project and monitoring period');
+    }
+
+    var report = deepCopy(cs);
+    report.monitoring_period = deepCopy(er.monitoring_period);
+    report.baseline_emissions = deepCopy(er.baseline_emissions);
+    if (er.project_emissions) report.project_emissions = deepCopy(er.project_emissions);
+    else delete report.project_emissions;
+    report.emission_reduction = deepCopy(er.emission_reduction);
+    report.section_e = deepCopy(er.emission_reduction);
+    report.er_y = er.emission_reduction.er_y;
+    report.report_reference = er.gs_project_id + ' ' + day(er.monitoring_period.from) + ' to ' + day(er.monitoring_period.to);
+    if (er.usage_survey_rows && er.usage_survey_rows.length) report.usage_survey_rows = deepCopy(er.usage_survey_rows);
     done(report);
 }
 
