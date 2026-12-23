@@ -1,0 +1,495 @@
+{
+  "key_information": {
+    "document_type": "PDD (stand-alone activity)",
+    "activity_title": "Urban charcoal stoves, Ghana, third crediting period - TEST DATA built from public documents of a real project (names changed)",
+    "gs_id": "TEST-R4",
+    "pdd_version": "1.0",
+    "pdd_date": "2024-08-01",
+    "activity_developer": "Developer D (name changed)",
+    "host_country": "Ghana",
+    "host_country_ssa_or_ldc": "Yes",
+    "activity_summary": "Local manufacture and sale of improved charcoal stoves to households and commercial cooks, mainly in urban Ghana.",
+    "activity_scale": "Large scale (> 180 GWhth per year energy savings)",
+    "activity_start_date": "2007-11-01",
+    "design_certification_submission_date": "2021-06-01",
+    "crediting_period_number": 3,
+    "crediting_period_start": "2022-06-17",
+    "crediting_period_end": "2027-06-16",
+    "activity_boundary": "Ghana; charcoal produced in the transition and savannah zones."
+  },
+  "applicability": {
+    "technology_tested_to_standard": "Yes",
+    "no_individual_participants": "Yes",
+    "double_counting_measures_in_place": "Yes",
+    "overlap_with_safe_water_supply": "No",
+    "overlap_with_jurisdictional_redd": "No",
+    "iap_not_worsened": "Yes",
+    "gs4gg_requirements_met": "Yes",
+    "regulatory_compliance": "Yes",
+    "monitoring_data_access_established": "Yes",
+    "baseline_displacement_mechanism": "The improved stove replaces the traditional coal pot; the kitchen test weighs all charcoal used by the household.",
+    "distribution_method": "Sale through retailers at market price.",
+    "unique_identification_system": "ASSUMPTION: sales records of manufacturers and retailers with serial numbers.",
+    "ownership_assertions_reference": "ASSUMPTION: carbon rights waiver at the point of sale",
+    "end_user_notification_system": "ASSUMPTION: notice on the stove label and the sales receipt.",
+    "overlap_assessment_summary": "ASSUMPTION: review of Gold Standard, Verra and CDM registries for charcoal stove activities in Ghana.",
+    "iap_evidence": "Independent laboratory water boiling test: improved stove 30.00%, traditional coal pot 23.30%.",
+    "regulatory_framework_summary": "ASSUMPTION: no regulation requires improved charcoal stoves in Ghana."
+  },
+  "additionality": {
+    "additionality_approach": "Activity-specific assessment",
+    "positive_list_location": "Other (not eligible for the positive list)",
+    "regulatory_surplus_demonstrated": "Yes",
+    "regulatory_surplus_evidence": "ASSUMPTION: no law or mandate requires improved charcoal stoves.",
+    "not_on_host_country_negative_list": "Yes",
+    "article6_compliance_route": "Confirmation of no exclusion (formal declaration by the activity developer)",
+    "lock_in_basis": "Conditional exemption - decentralized thermal technology with technical lifetime of 10 years or less (6.4.3.2)",
+    "lock_in_aligned_with_host_strategy": "Yes",
+    "lock_in_evidence": "Technical life of 3 years (PDD).",
+    "financial_analysis_type": "Combined investment and barrier analysis",
+    "investment_analysis_passed": "Yes",
+    "investment_analysis_summary": "ASSUMPTION for testing: no investment analysis is public.",
+    "barrier_analysis_passed": "Yes",
+    "barrier_analysis_summary": "ASSUMPTION for testing: the higher price of the improved stove against the coal pot and the lack of working capital of the manufacturers, as argued at registration.",
+    "common_practice": {
+      "analysis_basis": "Stepwise analysis by the activity developer (Section 6)",
+      "technology_description": "Improved biomass cookstoves that meet the minimum efficiency requirement (Attribute Matrix of RECH Table 7).",
+      "applicable_geographical_area": "Urban Ghana",
+      "aga_scope": "Sub-national area (7.2.2.a)",
+      "assessment_approach": "Stock-based approach (cumulative installed base at a point in time)",
+      "indicator_type": "Count-based (number of units)",
+      "indicator_metric": "households",
+      "target_market_definition": "Households that cook with solid biomass in the Applicable Geographical Area.",
+      "attribute_matrix": [
+        {
+          "attribute": "Primary energy source",
+          "description": "Biomass (wood, charcoal or agricultural residues)",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Application",
+          "description": "Primary device for cooking or heating",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Efficiency requirement",
+          "description": "Meets the minimum thermal efficiency requirement",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Exclusion of carbon finance",
+          "description": "Not distributed, subsidized or maintained through a carbon market mechanism",
+          "required_for_similarity": "Yes"
+        },
+        {
+          "attribute": "Specific technology design",
+          "description": "Rocket stove, gasifier, heat retention cooker",
+          "required_for_similarity": "No"
+        }
+      ],
+      "p_all": 3500000,
+      "p_sim": 300000,
+      "carbon_finance_excluded": "Yes",
+      "data_year": 2019,
+      "data_source": "ASSUMPTION for testing: order of magnitude only; not a project value.",
+      "aga_justification": "ASSUMPTION for testing: the urban charcoal market differs from rural fuelwood use (RECH 6.7.2.c)."
+    }
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Small domestic stove",
+      "baseline": {
+        "baseline_scenario_name": "Small domestic stove: traditional coal pot",
+        "baseline_description": "Traditional metal coal pot burning charcoal.",
+        "end_user_type": "Household",
+        "baseline_option": "Renewal fallback - Carry-forward of previous P_b,adj with Autonomous Improvement Factor (Section 17.3.5.2)",
+        "household_size": 3.6,
+        "household_size_source": "ASSUMPTION: Ghana 2021 census average household size; persons served per commercial stove",
+        "fnrb": 0.99,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "threshold_justification": "ASSUMPTION for testing: national charcoal consumption surveys would have to support consumption above the threshold.",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 2.896,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)",
+            "households_using_pct": 100
+          }
+        ]
+      },
+      "activity": {
+        "activity_scenario_name": "Ceramic-lined charcoal stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Locally manufactured ceramic-lined charcoal stove.",
+        "efficiency_class": "Charcoal cookstove (minimum 30%)",
+        "thermal_efficiency_pct": 30,
+        "efficiency_test_reference": "Published independent laboratory water boiling test (2017)",
+        "useful_energy_output_kw": 2,
+        "technical_lifetime_years": 3,
+        "technical_lifetime_evidence": "PDD assumption for the ex-ante projection",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 1.763,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)"
+          }
+        ]
+      },
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "forecast": [
+        {
+          "year": 2022,
+          "technology_days": 10157400,
+          "usage_rate": 0.8333,
+          "units_disseminated": 9276
+        },
+        {
+          "year": 2023,
+          "technology_days": 18724500,
+          "usage_rate": 0.8333,
+          "units_disseminated": 17100
+        },
+        {
+          "year": 2024,
+          "technology_days": 18775800,
+          "usage_rate": 0.8333,
+          "units_disseminated": 17147
+        },
+        {
+          "year": 2025,
+          "technology_days": 18724500,
+          "usage_rate": 0.8333,
+          "units_disseminated": 17100
+        },
+        {
+          "year": 2026,
+          "technology_days": 18724500,
+          "usage_rate": 0.8333,
+          "units_disseminated": 17100
+        },
+        {
+          "year": 2027,
+          "technology_days": 8567100,
+          "usage_rate": 0.8333,
+          "units_disseminated": 7824
+        }
+      ]
+    },
+    {
+      "pair_name": "Medium domestic stove",
+      "baseline": {
+        "baseline_scenario_name": "Medium domestic stove: traditional coal pot",
+        "baseline_description": "Traditional metal coal pot burning charcoal.",
+        "end_user_type": "Household",
+        "baseline_option": "Renewal fallback - Carry-forward of previous P_b,adj with Autonomous Improvement Factor (Section 17.3.5.2)",
+        "household_size": 3.6,
+        "household_size_source": "ASSUMPTION: Ghana 2021 census average household size; persons served per commercial stove",
+        "fnrb": 0.99,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "threshold_justification": "ASSUMPTION for testing: national charcoal consumption surveys would have to support consumption above the threshold.",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 3.25,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)",
+            "households_using_pct": 100
+          }
+        ]
+      },
+      "activity": {
+        "activity_scenario_name": "Ceramic-lined charcoal stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Locally manufactured ceramic-lined charcoal stove.",
+        "efficiency_class": "Charcoal cookstove (minimum 30%)",
+        "thermal_efficiency_pct": 30,
+        "efficiency_test_reference": "Published independent laboratory water boiling test (2017)",
+        "useful_energy_output_kw": 2,
+        "technical_lifetime_years": 3,
+        "technical_lifetime_evidence": "PDD assumption for the ex-ante projection",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 1.926,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)"
+          }
+        ]
+      },
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "forecast": [
+        {
+          "year": 2022,
+          "technology_days": 76669956,
+          "usage_rate": 0.8458,
+          "units_disseminated": 70018
+        },
+        {
+          "year": 2023,
+          "technology_days": 141336030,
+          "usage_rate": 0.8458,
+          "units_disseminated": 129074
+        },
+        {
+          "year": 2024,
+          "technology_days": 141723252,
+          "usage_rate": 0.8458,
+          "units_disseminated": 129428
+        },
+        {
+          "year": 2025,
+          "technology_days": 141336030,
+          "usage_rate": 0.8458,
+          "units_disseminated": 129074
+        },
+        {
+          "year": 2026,
+          "technology_days": 141336030,
+          "usage_rate": 0.8458,
+          "units_disseminated": 129074
+        },
+        {
+          "year": 2027,
+          "technology_days": 64666074,
+          "usage_rate": 0.8458,
+          "units_disseminated": 59056
+        }
+      ]
+    },
+    {
+      "pair_name": "Commercial stove",
+      "baseline": {
+        "baseline_scenario_name": "Commercial stove: traditional coal pot",
+        "baseline_description": "Traditional metal coal pot burning charcoal.",
+        "end_user_type": "Commercial",
+        "baseline_option": "Renewal fallback - Carry-forward of previous P_b,adj with Autonomous Improvement Factor (Section 17.3.5.2)",
+        "household_size": 25,
+        "household_size_source": "ASSUMPTION: Ghana 2021 census average household size; persons served per commercial stove",
+        "fnrb": 0.99,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "threshold_justification": "ASSUMPTION for testing: national charcoal consumption surveys would have to support consumption above the threshold.",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 7.42,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)",
+            "households_using_pct": 100
+          }
+        ]
+      },
+      "activity": {
+        "activity_scenario_name": "Ceramic-lined charcoal stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Locally manufactured ceramic-lined charcoal stove.",
+        "efficiency_class": "Charcoal cookstove (minimum 30%)",
+        "thermal_efficiency_pct": 30,
+        "efficiency_test_reference": "Published independent laboratory water boiling test (2017)",
+        "useful_energy_output_kw": 2,
+        "technical_lifetime_years": 3,
+        "technical_lifetime_evidence": "PDD assumption for the ex-ante projection",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 5.384,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)"
+          }
+        ]
+      },
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "forecast": [
+        {
+          "year": 2022,
+          "technology_days": 7061274,
+          "usage_rate": 0.8288,
+          "units_disseminated": 6449
+        },
+        {
+          "year": 2023,
+          "technology_days": 13016995,
+          "usage_rate": 0.8288,
+          "units_disseminated": 11888
+        },
+        {
+          "year": 2024,
+          "technology_days": 13052658,
+          "usage_rate": 0.8288,
+          "units_disseminated": 11920
+        },
+        {
+          "year": 2025,
+          "technology_days": 13016995,
+          "usage_rate": 0.8288,
+          "units_disseminated": 11888
+        },
+        {
+          "year": 2026,
+          "technology_days": 13016995,
+          "usage_rate": 0.8288,
+          "units_disseminated": 11888
+        },
+        {
+          "year": 2027,
+          "technology_days": 5955721,
+          "usage_rate": 0.8288,
+          "units_disseminated": 5439
+        }
+      ]
+    },
+    {
+      "pair_name": "Large commercial stove",
+      "baseline": {
+        "baseline_scenario_name": "Large commercial stove: traditional coal pot",
+        "baseline_description": "Traditional metal coal pot burning charcoal.",
+        "end_user_type": "Commercial",
+        "baseline_option": "Renewal fallback - Carry-forward of previous P_b,adj with Autonomous Improvement Factor (Section 17.3.5.2)",
+        "household_size": 60,
+        "household_size_source": "ASSUMPTION: Ghana 2021 census average household size; persons served per commercial stove",
+        "fnrb": 0.99,
+        "fnrb_source": "Activity-specific assessment following the selected tool",
+        "fnrb_update_frequency": "Fixed ex-ante for the crediting period",
+        "threshold_justification": "ASSUMPTION for testing: national charcoal consumption surveys would have to support consumption above the threshold.",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 17.86,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)",
+            "households_using_pct": 100
+          }
+        ]
+      },
+      "activity": {
+        "activity_scenario_name": "Ceramic-lined charcoal stove",
+        "technology_type": "Improved biomass cookstove",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Locally manufactured ceramic-lined charcoal stove.",
+        "efficiency_class": "Charcoal cookstove (minimum 30%)",
+        "thermal_efficiency_pct": 30,
+        "efficiency_test_reference": "Published independent laboratory water boiling test (2017)",
+        "useful_energy_output_kw": 2,
+        "technical_lifetime_years": 3,
+        "technical_lifetime_evidence": "PDD assumption for the ex-ante projection",
+        "replacement_measures_documented": "Yes",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Charcoal",
+            "fuel_type": "Charcoal",
+            "parameter_source": "Methodology default (ICS 8 to ICS 13)",
+            "p_mean_kg_day": 12.197,
+            "charcoal_ef_basis": "Combustion only (112 tCO2/TJ; 5.87 tCO2e/TJ)"
+          }
+        ]
+      },
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total useful energy (fuel x NCV x thermal efficiency of the device)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "forecast": [
+        {
+          "year": 2022,
+          "technology_days": 740124,
+          "usage_rate": 0.7978,
+          "units_disseminated": 676
+        },
+        {
+          "year": 2023,
+          "technology_days": 1364370,
+          "usage_rate": 0.7978,
+          "units_disseminated": 1246
+        },
+        {
+          "year": 2024,
+          "technology_days": 1368108,
+          "usage_rate": 0.7978,
+          "units_disseminated": 1250
+        },
+        {
+          "year": 2025,
+          "technology_days": 1364370,
+          "usage_rate": 0.7978,
+          "units_disseminated": 1246
+        },
+        {
+          "year": 2026,
+          "technology_days": 1364370,
+          "usage_rate": 0.7978,
+          "units_disseminated": 1246
+        },
+        {
+          "year": 2027,
+          "technology_days": 624246,
+          "usage_rate": 0.7978,
+          "units_disseminated": 570
+        }
+      ]
+    }
+  ],
+  "annual_parameters": [
+    {
+      "year": 2022
+    },
+    {
+      "year": 2023
+    },
+    {
+      "year": 2024
+    },
+    {
+      "year": 2025
+    },
+    {
+      "year": 2026
+    },
+    {
+      "year": 2027
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 1 - Default adjustment by vintage phase (Table 9)",
+    "market_leakage_option": "Option 2 - Conservative default (2% of BE - AE)"
+  },
+  "monitoring_and_other": {
+    "monitoring_plan": "ASSUMPTION: sales database, annual usage surveys by age cohort and a Project KPT every two years.",
+    "sampling_plan": "ASSUMPTION: random sampling from the sales database by cluster; 90/10 precision.",
+    "kpt_protocol": "Paired kitchen test of 2008 (128 kitchens); later campaigns are not public",
+    "seasonality_and_space_heating": "No evidence of space heating (PDD).",
+    "qa_qc_procedures": "ASSUMPTION: enumerator training, scale checks with certified weights, double data entry and outlier review.",
+    "renewal_baseline_reassessed": "Yes",
+    "renewal_fnrb_updated": "Yes",
+    "renewal_regulatory_analysis_updated": "Yes",
+    "renewal_ongoing_financial_need": "Yes"
+  }
+}

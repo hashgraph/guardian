@@ -1,0 +1,17 @@
+{
+  "host_country": "Kenya",
+  "activity_type": "Removal activity (Eq. 4)",
+  "floor_sector": "Removals: Land Use and Forestry (LUF)",
+  "methodology_directs_otherwise": "No",
+  "determination": "Default value - Table 3, application period 2026 to 2030",
+  "years": [
+    {
+      "year": 2027,
+      "baseline_before_daf_t": 9600
+    },
+    {
+      "year": 2029,
+      "baseline_before_daf_t": 12850.4
+    }
+  ]
+}

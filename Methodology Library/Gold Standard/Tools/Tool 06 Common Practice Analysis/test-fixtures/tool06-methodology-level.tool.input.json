@@ -1,0 +1,13 @@
+{
+  "analysis_basis": "Methodology-level analysis applies (Section 5.3)",
+  "technology_description": "SYNTHETIC: electric pressure cookers.",
+  "applicable_geographical_area": "Host country",
+  "aga_scope": "Host country (default)",
+  "assessment_approach": "Stock-based approach (cumulative installed base at a point in time)",
+  "assessment_date": "2028-02-10",
+  "methodology_analysis_reference": "SYNTHETIC: Annex 3 of the applied methodology",
+  "methodology_publication_date": "2026-05-05",
+  "methodology_f": 0.031,
+  "methodology_f_max": 0.1,
+  "activity_within_methodology_scope": "Yes"
+}

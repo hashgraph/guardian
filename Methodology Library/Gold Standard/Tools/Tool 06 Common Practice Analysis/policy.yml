@@ -1,0 +1,34 @@
+id: gold-standard-tool-06-common-practice
+name: Gold Standard Methodology Tool 06 - Common Practice Analysis
+version: "1.0.0"
+description: >
+  Guardian tool for the Gold Standard Methodology Tool 06 "Common Practice
+  Analysis" V1.0 (GS4GG PAA MT400-06). It calculates the market penetration of
+  similar activities in the applicable geographical area and compares it with
+  the common practice threshold of the methodology or of the tool, for the
+  demonstration of additionality in RECH V5.0 and other Gold Standard
+  methodologies.
+policy_type: toolkit
+status: candidate
+license: Apache-2.0
+category: carbon-credits
+authors:
+  - name: Climate Solutions
+    type: organization
+tags:
+  - gold-standard
+  - additionality
+  - mrv
+standard_body: Gold Standard
+methodology_id: GS4GG PAA MT400-06
+methodology_version: "1.0"
+token_standard: none
+registry_status: none
+sdg_alignment: [13]
+sector: other
+guardian_version_min: "3.8.0"
+hedera_timestamp: "1796915972.449717432"
+resources:
+  - type: tool
+    label: "GS4GG Methodology Tool 06 - Common Practice Analysis V1.0, published 22/12/2025"
+    url: "https://globalgoals.goldstandard.org/"

@@ -1,0 +1,444 @@
+{
+  "report_information": {
+    "activity_title": "Coal space-heating stoves, Mongolia - TEST DATA built from public documents of a real project (names changed)",
+    "gs_id": "TEST-R2",
+    "monitoring_report_version": "1.0",
+    "monitoring_period_start": "2020-04-06",
+    "monitoring_period_end": "2022-04-05",
+    "host_country": "Mongolia",
+    "host_country_ssa_or_ldc": "No",
+    "activity_scale": "Large scale (> 180 GWhth per year energy savings)",
+    "crediting_period_number": 2
+  },
+  "vintages": [
+    {
+      "year": 2020
+    },
+    {
+      "year": 2021
+    },
+    {
+      "year": 2022
+    }
+  ],
+  "adjustment_options": {
+    "hawthorne_option": "Option 1 - Default adjustment by vintage phase (Table 9)",
+    "market_leakage_option": "Option 1 - Negligible leakage (de minimis, both conditions demonstrated)",
+    "market_leakage_condition_1": "Yes",
+    "market_leakage_condition_2": "Yes"
+  },
+  "scenario_pairs": [
+    {
+      "pair_name": "Ger - district A",
+      "baseline": {
+        "baseline_scenario_name": "Gers, district A: traditional coal heating stove",
+        "baseline_description": "Traditional coal space-heating stove burning refined coal briquettes; wood only as starter fuel (not counted).",
+        "end_user_type": "Household",
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 4,
+        "household_size_source": "ASSUMPTION within the range given in the design document",
+        "threshold_justification": "ASSUMPTION for testing: space heating in the capital (about eight months of heating, winter means below -20 C) needs several times the energy of cooking; national coal statistics would have to substantiate the level.",
+        "space_heating_cap_exemption": "Yes",
+        "space_heating_cap_justification": "ASSUMPTION for testing: the stoves heat the dwelling and are not used for cooking; heating degree days of the capital and national household coal statistics would have to substantiate the measured consumption.",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted.",
+            "stove_efficiency_pct": 22
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 38.775705959\nHH-002; 3; 33.675255013\nHH-003; 3; 21.929239553\nHH-004; 4; 35.091751751\nHH-005; 4; 102.326919378\nHH-006; 3; 56.492802258\nHH-007; 4; 47.292201618\nHH-008; 4; 56.136984855\nHH-009; 3; 30.597991900\nHH-010; 4; 62.228623433\nHH-011; 4; 55.315453890\nHH-012; 4; 40.263667300\nHH-013; 4; 37.961029284\nHH-014; 4; 31.841873251\nHH-015; 3; 56.567556036\nHH-016; 3; 32.821875600\nHH-017; 3; 40.767147472\nHH-018; 4; 54.760779914\nHH-019; 3; 48.021528174\nHH-020; 4; 104.959430851\nHH-021; 3; 28.600363197\nHH-022; 4; 37.506662210\nHH-023; 3; 42.998140312\nHH-024; 4; 30.970191893\nHH-025; 3; 53.014418267\nHH-026; 4; 38.024882479\nHH-027; 3; 28.111085743\nHH-028; 3; 39.774453624\nHH-029; 4; 64.875095166\nHH-030; 4; 35.297161830\nHH-031; 4; 41.075297950\nHH-032; 4; 37.561587752\nHH-033; 3; 33.332284649\nHH-034; 3; 44.928896532\nHH-035; 4; 65.387960875\nHH-036; 3; 36.441085655\nHH-037; 3; 58.984463772\nHH-038; 4; 64.927819889\nHH-039; 3; 27.739987933\nHH-040; 3; 35.466463135\nHH-041; 3; 51.029994998\nHH-042; 3; 65.466458387\nHH-043; 4; 73.909654752\nHH-044; 4; 25.432957393\nHH-045; 3; 69.634031400\nHH-046; 3; 41.889853607\nHH-047; 4; 48.867765871\nHH-048; 4; 30.523147567\nHH-049; 4; 47.610064895\nHH-050; 3; 32.369144454\nHH-051; 3; 30.519201474\nHH-052; 4; 39.605059766\nHH-053; 3; 32.002296780\nHH-054; 3; 30.415360725\nHH-055; 3; 30.277322830\nHH-056; 3; 50.530383399\nHH-057; 4; 43.885800884\nHH-058; 4; 41.511446270\nHH-059; 4; 56.879381681\nHH-060; 4; 60.007340757\nHH-061; 3; 49.449520751\nHH-062; 3; 34.318726451\nHH-063; 4; 43.217023762\nHH-064; 4; 60.567469786\nHH-065; 4; 52.247978878\nHH-066; 3; 47.515187238\nHH-067; 4; 77.401959828\nHH-068; 4; 64.654338631\nHH-069; 3; 44.771034590\nHH-070; 3; 29.609601723\nHH-071; 4; 39.993276545\nHH-072; 3; 41.126739240\nHH-073; 3; 60.066716787\nHH-074; 3; 54.109069577\nHH-075; 4; 68.659569126\nHH-076; 3; 22.581692299\nHH-077; 4; 62.283154225\nHH-078; 3; 67.343249306\nHH-079; 4; 99.209339310\nHH-080; 4; 67.859231565\nHH-081; 3; 60.823869608\nHH-082; 3; 78.742037450\nHH-083; 3; 23.583915596\nHH-084; 3; 37.569667332\nHH-085; 3; 53.635057393\nHH-086; 4; 79.711740212\nHH-087; 4; 35.115732484\nHH-088; 3; 51.673489167\nHH-089; 3; 42.426884819\nHH-090; 4; 90.063378261\nHH-091; 4; 79.605163924\nHH-092; 3; 35.086196362\nHH-093; 4; 57.902695076\nHH-094; 3; 28.263921274\nHH-095; 4; 43.785840215\nHH-096; 3; 43.216831463\nHH-097; 4; 53.613158791\nHH-098; 4; 62.641224299\nHH-099; 3; 25.365451482\nHH-100; 3; 42.853420583\nHH-101; 4; 39.873862614\nHH-102; 4; 55.239287381\nHH-103; 4; 100.521270582\nHH-104; 3; 52.999999564\nHH-105; 4; 35.391113889"
+      },
+      "activity": {
+        "activity_scenario_name": "Efficient coal heating stoves (four models)",
+        "technology_type": "Oven, dryer or space heater (non-solar)",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Four models of efficient coal heating stoves, 70% to 75.8% efficiency (manufacturer), 2.9 to 6.6 kW.",
+        "efficiency_class": "Not applicable (no minimum thermal efficiency threshold for this technology)",
+        "thermal_efficiency_pct": 72,
+        "useful_energy_output_kw": 4.7,
+        "technical_lifetime_years": 15,
+        "technical_lifetime_evidence": "Manufacturer specification (design document)",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted."
+          }
+        ],
+        "kpt_household_records": "HH-001; winter; 4; 12.941367664\nHH-002; autumn and spring; 3; 9.869526118\nHH-003; autumn and spring; 3; 16.522578537\nHH-004; winter; 4; 26.153129670\nHH-005; autumn and spring; 4; 10.915583881\nHH-006; autumn and spring; 4; 24.473754774\nHH-007; winter; 4; 23.863658796\nHH-008; autumn and spring; 4; 16.863269436\nHH-009; autumn and spring; 4; 36.625851763\nHH-010; winter; 4; 27.022074037\nHH-011; autumn and spring; 3; 5.457882046\nHH-012; autumn and spring; 3; 21.841296647\nHH-013; winter; 3; 18.458360691\nHH-014; autumn and spring; 4; 11.520238866\nHH-015; autumn and spring; 4; 15.351682441\nHH-016; winter; 4; 13.213100243\nHH-017; autumn and spring; 3; 10.677970410\nHH-018; autumn and spring; 3; 7.037185757\nHH-019; winter; 4; 27.079320945\nHH-020; autumn and spring; 3; 13.164913795\nHH-021; autumn and spring; 4; 34.763525130\nHH-022; winter; 3; 21.389628178\nHH-023; autumn and spring; 4; 23.549766800\nHH-024; autumn and spring; 4; 14.245272995\nHH-025; winter; 3; 20.258874663\nHH-026; autumn and spring; 4; 20.098024680\nHH-027; autumn and spring; 3; 10.135678591\nHH-028; winter; 4; 22.565925738\nHH-029; autumn and spring; 3; 24.634055037\nHH-030; autumn and spring; 3; 14.554762781\nHH-031; winter; 3; 13.532974946\nHH-032; autumn and spring; 4; 21.274061261\nHH-033; autumn and spring; 3; 8.990832400\nHH-034; winter; 3; 20.857103179\nHH-035; autumn and spring; 3; 11.146922281\nHH-036; autumn and spring; 3; 10.139594952\nHH-037; winter; 3; 39.617355723\nHH-038; autumn and spring; 3; 18.058599006\nHH-039; autumn and spring; 3; 17.300637388\nHH-040; winter; 4; 26.375748882\nHH-041; autumn and spring; 4; 7.348462929\nHH-042; autumn and spring; 3; 15.115290653\nHH-043; winter; 3; 11.916441485\nHH-044; autumn and spring; 3; 10.238915035\nHH-045; autumn and spring; 3; 8.203530093\nHH-046; winter; 3; 23.267280337\nHH-047; autumn and spring; 4; 16.508751800\nHH-048; autumn and spring; 4; 19.088222544\nHH-049; winter; 3; 14.235839105\nHH-050; autumn and spring; 3; 19.667128155\nHH-051; autumn and spring; 3; 21.447402088\nHH-052; winter; 4; 13.866459765\nHH-053; autumn and spring; 4; 10.672035923\nHH-054; autumn and spring; 3; 11.008398992\nHH-055; winter; 3; 23.633871904\nHH-056; autumn and spring; 3; 8.058312144\nHH-057; autumn and spring; 4; 20.121810230\nHH-058; winter; 4; 27.813071140\nHH-059; autumn and spring; 3; 15.002402227\nHH-060; autumn and spring; 4; 17.404398929\nHH-061; winter; 3; 16.995775789\nHH-062; autumn and spring; 3; 19.321149793\nHH-063; autumn and spring; 4; 32.325771105\nHH-064; winter; 4; 30.568329797\nHH-065; autumn and spring; 3; 17.644522110\nHH-066; autumn and spring; 4; 20.539719392\nHH-067; winter; 4; 38.017128241\nHH-068; autumn and spring; 3; 8.692556571\nHH-069; autumn and spring; 3; 19.463204467\nHH-070; winter; 3; 13.307023119\nHH-071; autumn and spring; 3; 10.608320062\nHH-072; autumn and spring; 4; 14.203042377\nHH-073; winter; 4; 27.629247543\nHH-074; autumn and spring; 4; 49.980058198\nHH-075; autumn and spring; 4; 25.099217413\nHH-076; winter; 3; 12.899143507\nHH-077; autumn and spring; 3; 12.171845953\nHH-078; autumn and spring; 3; 16.580679897\nHH-079; winter; 3; 29.997308961\nHH-080; autumn and spring; 3; 25.557975926\nHH-081; autumn and spring; 4; 14.739097976\nHH-082; winter; 3; 20.245365033\nHH-083; autumn and spring; 4; 11.129695090\nHH-084; autumn and spring; 3; 20.969243820\nHH-085; winter; 3; 12.436337810\nHH-086; autumn and spring; 4; 21.535047935\nHH-087; autumn and spring; 4; 16.362662316\nHH-088; winter; 3; 39.154187766\nHH-089; autumn and spring; 3; 16.868993343\nHH-090; autumn and spring; 4; 13.882559069",
+        "kpt_seasons": "autumn and spring; 121\nwinter; 119"
+      },
+      "p_kpt_date": "2021-10-15",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total emissions (fuel x NCV x emission factor)",
+      "days_of_use_per_year": 240,
+      "days_of_use_justification": "Heating season from September to April; the project counts 240 days per stove and year and no day outside the heating season (monitoring report).",
+      "technology_days_source": "Direct - total technology-days from the activity database",
+      "monitoring_years": [
+        {
+          "year": 2020,
+          "technology_days_direct": 554712,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2021,
+          "technology_days_direct": 913200,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2022,
+          "technology_days_direct": 358488,
+          "units_disseminated": 0
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Sold 2011-2013 (age 7 to 9 years)",
+          "vintage_year": 2020,
+          "units_operational": 3805,
+          "sample_size": 100,
+          "usage_rate": 0.78
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 8 to 10 years)",
+          "vintage_year": 2021,
+          "units_operational": 3805,
+          "sample_size": 100,
+          "usage_rate": 0.7649
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 9 to 11 years)",
+          "vintage_year": 2022,
+          "units_operational": 3805,
+          "sample_size": 100,
+          "usage_rate": 0.75
+        }
+      ],
+      "stove_stacking_summary": "No household reported stove stacking in the usage surveys; the traditional stove is collected and dismantled at exchange.",
+      "observed_household_size": 4
+    },
+    {
+      "pair_name": "Ger - other districts",
+      "baseline": {
+        "baseline_scenario_name": "Gers, other districts: traditional coal heating stove",
+        "baseline_description": "Traditional coal space-heating stove burning refined coal briquettes; wood only as starter fuel (not counted).",
+        "end_user_type": "Household",
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 4,
+        "household_size_source": "ASSUMPTION within the range given in the design document",
+        "threshold_justification": "ASSUMPTION for testing: space heating in the capital (about eight months of heating, winter means below -20 C) needs several times the energy of cooking; national coal statistics would have to substantiate the level.",
+        "space_heating_cap_exemption": "Yes",
+        "space_heating_cap_justification": "ASSUMPTION for testing: the stoves heat the dwelling and are not used for cooking; heating degree days of the capital and national household coal statistics would have to substantiate the measured consumption.",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted.",
+            "stove_efficiency_pct": 22
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 91.807690690\nHH-002; 3; 21.689713868\nHH-003; 3; 35.818131287\nHH-004; 4; 52.707241541\nHH-005; 3; 60.086820234\nHH-006; 3; 58.540218445\nHH-007; 4; 71.193573810\nHH-008; 4; 72.293298954\nHH-009; 3; 42.401074822\nHH-010; 4; 58.768231062\nHH-011; 3; 45.162934914\nHH-012; 3; 31.101503099\nHH-013; 3; 35.296782020\nHH-014; 4; 65.807481507\nHH-015; 3; 18.925426300\nHH-016; 4; 59.235695102\nHH-017; 3; 28.437380192\nHH-018; 3; 19.466951956\nHH-019; 4; 50.264795467\nHH-020; 3; 35.607335452\nHH-021; 3; 27.891932449\nHH-022; 3; 35.838768793\nHH-023; 3; 28.126009286\nHH-024; 3; 40.176314641\nHH-025; 3; 40.316815591\nHH-026; 4; 32.716444012\nHH-027; 4; 81.548969088\nHH-028; 3; 22.742439382\nHH-029; 4; 35.880703842\nHH-030; 4; 64.250209202\nHH-031; 3; 45.651236461\nHH-032; 3; 28.777197825\nHH-033; 3; 25.407895817\nHH-034; 4; 27.476283860\nHH-035; 3; 31.663505586\nHH-036; 3; 42.922764811\nHH-037; 4; 36.501425414\nHH-038; 3; 30.060094301\nHH-039; 4; 46.181227172\nHH-040; 4; 64.856874317\nHH-041; 3; 42.802084830\nHH-042; 3; 59.055298193\nHH-043; 3; 39.873009125\nHH-044; 3; 44.285378522\nHH-045; 4; 54.645074456\nHH-046; 4; 45.361875104\nHH-047; 4; 63.048565047\nHH-048; 3; 44.912312926\nHH-049; 4; 47.051277145\nHH-050; 4; 39.083424673\nHH-051; 3; 44.880944447\nHH-052; 3; 39.132509615\nHH-053; 4; 38.496258360\nHH-054; 4; 32.866004175\nHH-055; 3; 34.086534333\nHH-056; 4; 64.543169839\nHH-057; 4; 51.675774003\nHH-058; 4; 79.252843073\nHH-059; 3; 55.299017809\nHH-060; 3; 85.977204067\nHH-061; 3; 44.269679148\nHH-062; 4; 40.310020458\nHH-063; 4; 49.369886041\nHH-064; 3; 25.666449035\nHH-065; 4; 42.823645410\nHH-066; 4; 101.862366486\nHH-067; 3; 33.704980332\nHH-068; 3; 35.337896619\nHH-069; 4; 44.179234097\nHH-070; 3; 62.182245720\nHH-071; 3; 84.919688440\nHH-072; 3; 24.923804304\nHH-073; 4; 56.138935340\nHH-074; 4; 30.937779293\nHH-075; 4; 47.287390050\nHH-076; 4; 52.029475215\nHH-077; 4; 35.940462011\nHH-078; 3; 41.378633951\nHH-079; 4; 57.273598355\nHH-080; 4; 36.751166116\nHH-081; 4; 30.977647897\nHH-082; 4; 38.912337734\nHH-083; 3; 36.182173923\nHH-084; 3; 50.220261860\nHH-085; 4; 32.834579200\nHH-086; 3; 41.016004871\nHH-087; 3; 26.366953035\nHH-088; 3; 39.083385286\nHH-089; 3; 36.832391161\nHH-090; 4; 34.450766947\nHH-091; 4; 38.268982067\nHH-092; 3; 26.753361165\nHH-093; 4; 68.835474211\nHH-094; 3; 36.877469740\nHH-095; 3; 17.138616952\nHH-096; 3; 33.483975701\nHH-097; 4; 74.865666088\nHH-098; 4; 48.345756361\nHH-099; 4; 58.749461848\nHH-100; 3; 32.115798446\nHH-101; 3; 49.595265954\nHH-102; 3; 51.650763883\nHH-103; 4; 49.889316933\nHH-104; 3; 54.702583593\nHH-105; 3; 45.319996515\nHH-106; 4; 54.699746214"
+      },
+      "activity": {
+        "activity_scenario_name": "Efficient coal heating stoves (four models)",
+        "technology_type": "Oven, dryer or space heater (non-solar)",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Four models of efficient coal heating stoves, 70% to 75.8% efficiency (manufacturer), 2.9 to 6.6 kW.",
+        "efficiency_class": "Not applicable (no minimum thermal efficiency threshold for this technology)",
+        "thermal_efficiency_pct": 72,
+        "useful_energy_output_kw": 4.7,
+        "technical_lifetime_years": 15,
+        "technical_lifetime_evidence": "Manufacturer specification (design document)",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted."
+          }
+        ],
+        "kpt_household_records": "HH-001; winter; 3; 24.970905927\nHH-002; autumn and spring; 4; 19.854284210\nHH-003; autumn and spring; 4; 18.701865822\nHH-004; winter; 3; 20.668693728\nHH-005; autumn and spring; 4; 43.375109335\nHH-006; autumn and spring; 4; 20.324798632\nHH-007; winter; 3; 16.396133416\nHH-008; autumn and spring; 3; 10.310393985\nHH-009; autumn and spring; 3; 5.817532709\nHH-010; winter; 4; 24.211949628\nHH-011; autumn and spring; 4; 29.813396696\nHH-012; autumn and spring; 4; 16.189747344\nHH-013; winter; 4; 24.783966749\nHH-014; autumn and spring; 4; 18.567357069\nHH-015; autumn and spring; 3; 15.780477562\nHH-016; winter; 4; 23.046316721\nHH-017; autumn and spring; 4; 15.238858180\nHH-018; autumn and spring; 3; 10.687404680\nHH-019; winter; 3; 14.068153586\nHH-020; autumn and spring; 4; 28.136933311\nHH-021; autumn and spring; 3; 16.706810807\nHH-022; winter; 4; 15.258349109\nHH-023; autumn and spring; 3; 15.577028142\nHH-024; autumn and spring; 4; 11.622133585\nHH-025; winter; 3; 12.511954673\nHH-026; autumn and spring; 3; 16.771554681\nHH-027; autumn and spring; 4; 30.957787982\nHH-028; winter; 3; 28.902504468\nHH-029; autumn and spring; 3; 36.652425656\nHH-030; autumn and spring; 4; 16.403282867\nHH-031; winter; 3; 10.463204114\nHH-032; autumn and spring; 4; 12.211066011\nHH-033; autumn and spring; 4; 32.579372167\nHH-034; winter; 4; 47.491553285\nHH-035; autumn and spring; 4; 12.223235246\nHH-036; autumn and spring; 4; 14.537675655\nHH-037; winter; 3; 19.737340845\nHH-038; autumn and spring; 3; 9.741912143\nHH-039; autumn and spring; 4; 16.120333100\nHH-040; winter; 3; 16.554861205\nHH-041; autumn and spring; 3; 11.782799712\nHH-042; autumn and spring; 4; 21.698262245\nHH-043; winter; 4; 35.081990840\nHH-044; autumn and spring; 4; 21.975226633\nHH-045; autumn and spring; 4; 14.990622899\nHH-046; winter; 4; 25.820604011\nHH-047; autumn and spring; 4; 17.850944651\nHH-048; autumn and spring; 3; 17.109684578\nHH-049; winter; 4; 36.520883774\nHH-050; autumn and spring; 4; 45.530615738\nHH-051; autumn and spring; 4; 30.198265213\nHH-052; winter; 4; 25.516516127\nHH-053; autumn and spring; 4; 24.459680234\nHH-054; autumn and spring; 3; 27.470284583\nHH-055; winter; 4; 31.646020405\nHH-056; autumn and spring; 4; 31.295313513\nHH-057; autumn and spring; 4; 22.324346013\nHH-058; winter; 4; 16.921421063\nHH-059; autumn and spring; 3; 32.369763626\nHH-060; autumn and spring; 4; 16.304704443\nHH-061; winter; 4; 25.667494583\nHH-062; autumn and spring; 4; 13.086031543\nHH-063; autumn and spring; 4; 16.567018995\nHH-064; winter; 4; 23.441994172\nHH-065; autumn and spring; 4; 39.997576838\nHH-066; autumn and spring; 3; 6.840797785\nHH-067; winter; 3; 22.065411525\nHH-068; autumn and spring; 3; 7.359706593\nHH-069; autumn and spring; 3; 13.871116165\nHH-070; winter; 4; 21.222651124\nHH-071; autumn and spring; 4; 17.116842269\nHH-072; autumn and spring; 3; 14.643871139\nHH-073; winter; 3; 19.463613084\nHH-074; autumn and spring; 4; 27.316290503\nHH-075; autumn and spring; 4; 32.974888875\nHH-076; winter; 3; 14.863752949\nHH-077; autumn and spring; 3; 16.812293851\nHH-078; autumn and spring; 4; 13.316186481\nHH-079; winter; 3; 12.768562071\nHH-080; autumn and spring; 3; 17.687317792\nHH-081; autumn and spring; 4; 13.668682739\nHH-082; winter; 3; 28.059852856\nHH-083; autumn and spring; 3; 25.004683069\nHH-084; autumn and spring; 3; 17.681243469\nHH-085; winter; 4; 26.614388707\nHH-086; autumn and spring; 3; 10.083875272\nHH-087; autumn and spring; 3; 22.819354603\nHH-088; winter; 4; 21.065413357\nHH-089; autumn and spring; 4; 15.940109331\nHH-090; autumn and spring; 4; 21.948627904",
+        "kpt_seasons": "autumn and spring; 121\nwinter; 119"
+      },
+      "p_kpt_date": "2021-10-15",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total emissions (fuel x NCV x emission factor)",
+      "days_of_use_per_year": 240,
+      "days_of_use_justification": "Heating season from September to April; the project counts 240 days per stove and year and no day outside the heating season (monitoring report).",
+      "technology_days_source": "Direct - total technology-days from the activity database",
+      "monitoring_years": [
+        {
+          "year": 2020,
+          "technology_days_direct": 1014810,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2021,
+          "technology_days_direct": 1670640,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2022,
+          "technology_days_direct": 655830,
+          "units_disseminated": 0
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Sold 2011-2013 (age 7 to 9 years)",
+          "vintage_year": 2020,
+          "units_operational": 6961,
+          "sample_size": 100,
+          "usage_rate": 0.78
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 8 to 10 years)",
+          "vintage_year": 2021,
+          "units_operational": 6961,
+          "sample_size": 100,
+          "usage_rate": 0.7699
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 9 to 11 years)",
+          "vintage_year": 2022,
+          "units_operational": 6961,
+          "sample_size": 100,
+          "usage_rate": 0.76
+        }
+      ],
+      "stove_stacking_summary": "No household reported stove stacking in the usage surveys; the traditional stove is collected and dismantled at exchange.",
+      "observed_household_size": 4
+    },
+    {
+      "pair_name": "House - district A",
+      "baseline": {
+        "baseline_scenario_name": "Houses, district A: traditional coal heating stove",
+        "baseline_description": "Traditional coal space-heating stove burning refined coal briquettes; wood only as starter fuel (not counted).",
+        "end_user_type": "Household",
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 4,
+        "household_size_source": "ASSUMPTION within the range given in the design document",
+        "threshold_justification": "ASSUMPTION for testing: space heating in the capital (about eight months of heating, winter means below -20 C) needs several times the energy of cooking; national coal statistics would have to substantiate the level.",
+        "space_heating_cap_exemption": "Yes",
+        "space_heating_cap_justification": "ASSUMPTION for testing: the stoves heat the dwelling and are not used for cooking; heating degree days of the capital and national household coal statistics would have to substantiate the measured consumption.",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted.",
+            "stove_efficiency_pct": 22
+          }
+        ],
+        "kpt_household_records": "HH-001; 4; 91.914513411\nHH-002; 3; 65.396172301\nHH-003; 3; 39.511160970\nHH-004; 3; 56.207530559\nHH-005; 3; 43.503525946\nHH-006; 3; 50.447646649\nHH-007; 3; 38.847950872\nHH-008; 4; 81.324804929\nHH-009; 3; 51.490389927\nHH-010; 4; 104.863127515\nHH-011; 4; 52.306392359\nHH-012; 4; 42.792731477\nHH-013; 4; 63.850486622\nHH-014; 3; 40.946620042\nHH-015; 3; 50.290087449\nHH-016; 3; 36.981435403\nHH-017; 3; 25.676129005\nHH-018; 4; 56.946797449\nHH-019; 3; 36.289424129\nHH-020; 3; 24.105425393\nHH-021; 3; 31.023700570\nHH-022; 3; 29.683613482\nHH-023; 4; 28.482390502\nHH-024; 3; 23.020097840\nHH-025; 3; 50.644296042\nHH-026; 3; 48.758761505\nHH-027; 4; 43.063084855\nHH-028; 4; 63.282381151\nHH-029; 4; 75.316641847\nHH-030; 4; 59.759501264\nHH-031; 3; 30.755630354\nHH-032; 4; 41.031122585\nHH-033; 3; 30.645222594\nHH-034; 4; 114.361155525\nHH-035; 3; 53.108859340\nHH-036; 4; 87.219568033\nHH-037; 3; 57.663577524\nHH-038; 3; 28.841311159\nHH-039; 4; 70.092489900\nHH-040; 4; 50.798924127\nHH-041; 3; 61.441313062\nHH-042; 3; 26.170755367\nHH-043; 3; 33.325626650\nHH-044; 3; 53.238275638\nHH-045; 3; 59.993065050\nHH-046; 4; 83.658265485\nHH-047; 4; 29.207104408\nHH-048; 4; 58.458927851\nHH-049; 4; 70.206726668\nHH-050; 3; 44.145003425\nHH-051; 4; 47.165256037\nHH-052; 4; 85.821149532\nHH-053; 3; 25.390272969\nHH-054; 3; 24.160326038\nHH-055; 4; 53.830724823\nHH-056; 4; 51.594479278\nHH-057; 3; 33.739910449\nHH-058; 3; 42.703688302\nHH-059; 4; 36.696909459\nHH-060; 3; 36.939962194\nHH-061; 3; 28.642166476\nHH-062; 4; 71.243275821\nHH-063; 3; 33.557290673\nHH-064; 4; 83.490420843\nHH-065; 3; 27.105426654\nHH-066; 4; 55.301405618\nHH-067; 4; 64.408829491\nHH-068; 4; 49.919759997\nHH-069; 4; 82.271279606\nHH-070; 3; 26.614003680\nHH-071; 3; 35.532246337\nHH-072; 3; 35.447443780\nHH-073; 3; 49.497667892\nHH-074; 4; 55.586260786\nHH-075; 4; 61.578484615\nHH-076; 3; 33.025335033\nHH-077; 4; 43.037338773\nHH-078; 3; 107.440072386\nHH-079; 4; 72.797599921\nHH-080; 3; 31.166624045\nHH-081; 3; 27.834300085\nHH-082; 4; 65.194827801\nHH-083; 3; 43.554532426\nHH-084; 3; 41.949499311\nHH-085; 3; 36.290841641\nHH-086; 4; 62.861097585\nHH-087; 3; 38.959842436\nHH-088; 4; 51.198627807\nHH-089; 3; 53.010807194\nHH-090; 3; 57.758904433\nHH-091; 3; 49.499551836\nHH-092; 3; 33.624469671\nHH-093; 4; 46.494162507\nHH-094; 4; 56.980274476\nHH-095; 4; 45.331884893\nHH-096; 4; 45.224441033\nHH-097; 3; 34.966537695\nHH-098; 3; 28.506525889\nHH-099; 4; 51.306613353\nHH-100; 4; 58.645664881\nHH-101; 4; 33.076749839\nHH-102; 3; 50.281895589\nHH-103; 3; 24.162701327\nHH-104; 3; 40.123158488\nHH-105; 3; 31.335394266"
+      },
+      "activity": {
+        "activity_scenario_name": "Efficient coal heating stoves (four models)",
+        "technology_type": "Oven, dryer or space heater (non-solar)",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Four models of efficient coal heating stoves, 70% to 75.8% efficiency (manufacturer), 2.9 to 6.6 kW.",
+        "efficiency_class": "Not applicable (no minimum thermal efficiency threshold for this technology)",
+        "thermal_efficiency_pct": 72,
+        "useful_energy_output_kw": 4.7,
+        "technical_lifetime_years": 15,
+        "technical_lifetime_evidence": "Manufacturer specification (design document)",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted."
+          }
+        ],
+        "kpt_household_records": "HH-001; winter; 3; 18.857662610\nHH-002; autumn and spring; 4; 16.862318665\nHH-003; autumn and spring; 4; 31.259618617\nHH-004; winter; 3; 19.917606325\nHH-005; autumn and spring; 4; 14.115296840\nHH-006; autumn and spring; 4; 13.962206567\nHH-007; winter; 3; 13.255920289\nHH-008; autumn and spring; 3; 13.286102197\nHH-009; autumn and spring; 3; 13.248256743\nHH-010; winter; 4; 18.502217761\nHH-011; autumn and spring; 3; 18.387938947\nHH-012; autumn and spring; 3; 14.351692386\nHH-013; winter; 3; 17.836347844\nHH-014; autumn and spring; 3; 12.158185349\nHH-015; autumn and spring; 3; 9.214768782\nHH-016; winter; 3; 18.204915683\nHH-017; autumn and spring; 4; 25.157018507\nHH-018; autumn and spring; 3; 8.218153143\nHH-019; winter; 4; 25.675522646\nHH-020; autumn and spring; 4; 27.675953472\nHH-021; autumn and spring; 4; 26.925321577\nHH-022; winter; 4; 24.089772187\nHH-023; autumn and spring; 3; 11.593992250\nHH-024; autumn and spring; 4; 19.687721042\nHH-025; winter; 3; 11.973575651\nHH-026; autumn and spring; 3; 13.088826865\nHH-027; autumn and spring; 4; 16.866310180\nHH-028; winter; 3; 24.139066809\nHH-029; autumn and spring; 3; 13.105736876\nHH-030; autumn and spring; 4; 25.715080258\nHH-031; winter; 3; 17.076166836\nHH-032; autumn and spring; 4; 26.033320429\nHH-033; autumn and spring; 4; 18.454163723\nHH-034; winter; 4; 41.747176387\nHH-035; autumn and spring; 3; 10.952781365\nHH-036; autumn and spring; 4; 15.389471380\nHH-037; winter; 3; 13.595003745\nHH-038; autumn and spring; 3; 11.680104176\nHH-039; autumn and spring; 4; 10.220985361\nHH-040; winter; 4; 27.278544426\nHH-041; autumn and spring; 3; 13.887419594\nHH-042; autumn and spring; 4; 27.702973213\nHH-043; winter; 4; 21.118716658\nHH-044; autumn and spring; 4; 27.741653876\nHH-045; autumn and spring; 4; 12.619584010\nHH-046; winter; 3; 17.846624274\nHH-047; autumn and spring; 3; 17.562998023\nHH-048; autumn and spring; 4; 22.028181626\nHH-049; winter; 3; 18.589069996\nHH-050; autumn and spring; 4; 18.065471940\nHH-051; autumn and spring; 4; 25.961092427\nHH-052; winter; 3; 15.590647293\nHH-053; autumn and spring; 4; 42.038505550\nHH-054; autumn and spring; 4; 16.476897506\nHH-055; winter; 4; 19.320619390\nHH-056; autumn and spring; 3; 14.841675842\nHH-057; autumn and spring; 4; 22.098607903\nHH-058; winter; 3; 16.177839904\nHH-059; autumn and spring; 3; 23.908779582\nHH-060; autumn and spring; 3; 8.127014145\nHH-061; winter; 3; 19.034041191\nHH-062; autumn and spring; 3; 10.216705338\nHH-063; autumn and spring; 4; 19.204770035\nHH-064; winter; 4; 26.721560115\nHH-065; autumn and spring; 3; 27.314004954\nHH-066; autumn and spring; 3; 14.946622299\nHH-067; winter; 3; 11.401343800\nHH-068; autumn and spring; 3; 13.986917707\nHH-069; autumn and spring; 3; 20.204924869\nHH-070; winter; 4; 16.759476163\nHH-071; autumn and spring; 3; 20.631454946\nHH-072; autumn and spring; 3; 15.927932316\nHH-073; winter; 4; 15.840156551\nHH-074; autumn and spring; 4; 12.249252202\nHH-075; autumn and spring; 3; 15.185506558\nHH-076; winter; 4; 25.704859335\nHH-077; autumn and spring; 4; 13.941760388\nHH-078; autumn and spring; 4; 13.034269788\nHH-079; winter; 3; 11.336910777\nHH-080; autumn and spring; 4; 21.222700716\nHH-081; autumn and spring; 3; 28.739752131\nHH-082; winter; 4; 43.992377011\nHH-083; autumn and spring; 4; 17.188296497\nHH-084; autumn and spring; 3; 15.992813901\nHH-085; winter; 3; 11.369202883\nHH-086; autumn and spring; 3; 9.631032972\nHH-087; autumn and spring; 4; 26.815674797\nHH-088; winter; 3; 20.913619748\nHH-089; autumn and spring; 4; 25.693039571\nHH-090; autumn and spring; 3; 49.140631360",
+        "kpt_seasons": "autumn and spring; 121\nwinter; 119"
+      },
+      "p_kpt_date": "2021-10-15",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total emissions (fuel x NCV x emission factor)",
+      "days_of_use_per_year": 240,
+      "days_of_use_justification": "Heating season from September to April; the project counts 240 days per stove and year and no day outside the heating season (monitoring report).",
+      "technology_days_source": "Direct - total technology-days from the activity database",
+      "monitoring_years": [
+        {
+          "year": 2020,
+          "technology_days_direct": 273639,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2021,
+          "technology_days_direct": 450480,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2022,
+          "technology_days_direct": 176841,
+          "units_disseminated": 0
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Sold 2011-2013 (age 7 to 9 years)",
+          "vintage_year": 2020,
+          "units_operational": 1877,
+          "sample_size": 100,
+          "usage_rate": 0.8
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 8 to 10 years)",
+          "vintage_year": 2021,
+          "units_operational": 1877,
+          "sample_size": 100,
+          "usage_rate": 0.795
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 9 to 11 years)",
+          "vintage_year": 2022,
+          "units_operational": 1877,
+          "sample_size": 100,
+          "usage_rate": 0.79
+        }
+      ],
+      "stove_stacking_summary": "No household reported stove stacking in the usage surveys; the traditional stove is collected and dismantled at exchange.",
+      "observed_household_size": 4
+    },
+    {
+      "pair_name": "House - other districts",
+      "baseline": {
+        "baseline_scenario_name": "Houses, other districts: traditional coal heating stove",
+        "baseline_description": "Traditional coal space-heating stove burning refined coal briquettes; wood only as starter fuel (not counted).",
+        "end_user_type": "Household",
+        "baseline_option": "Option A - Historical consumption (Baseline KPT)",
+        "household_size": 4,
+        "household_size_source": "ASSUMPTION within the range given in the design document",
+        "threshold_justification": "ASSUMPTION for testing: space heating in the capital (about eight months of heating, winter means below -20 C) needs several times the energy of cooking; national coal statistics would have to substantiate the level.",
+        "space_heating_cap_exemption": "Yes",
+        "space_heating_cap_justification": "ASSUMPTION for testing: the stoves heat the dwelling and are not used for cooking; heating degree days of the capital and national household coal statistics would have to substantiate the measured consumption.",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted.",
+            "stove_efficiency_pct": 22
+          }
+        ],
+        "kpt_household_records": "HH-001; 3; 30.174051657\nHH-002; 4; 92.076884439\nHH-003; 4; 64.101892391\nHH-004; 4; 74.081019251\nHH-005; 3; 34.538233264\nHH-006; 4; 35.792136523\nHH-007; 4; 37.505053447\nHH-008; 3; 20.182427402\nHH-009; 4; 47.693158554\nHH-010; 4; 96.528584646\nHH-011; 4; 63.309039661\nHH-012; 3; 40.449410819\nHH-013; 3; 34.940089749\nHH-014; 3; 40.379834117\nHH-015; 4; 42.041262273\nHH-016; 3; 48.328569685\nHH-017; 4; 73.546676914\nHH-018; 4; 32.360657645\nHH-019; 4; 36.568811823\nHH-020; 3; 42.748521982\nHH-021; 4; 56.112096481\nHH-022; 3; 50.978990333\nHH-023; 3; 48.604423448\nHH-024; 3; 24.860599437\nHH-025; 4; 65.589545107\nHH-026; 4; 58.273306665\nHH-027; 4; 56.183152377\nHH-028; 4; 68.764890511\nHH-029; 4; 49.727455732\nHH-030; 4; 43.273660291\nHH-031; 4; 44.566621584\nHH-032; 4; 47.907339689\nHH-033; 4; 56.326956658\nHH-034; 4; 79.293707972\nHH-035; 4; 62.574411539\nHH-036; 3; 27.764092363\nHH-037; 4; 37.156989583\nHH-038; 4; 46.566678756\nHH-039; 3; 45.506787728\nHH-040; 3; 41.094274216\nHH-041; 3; 51.894556864\nHH-042; 3; 28.270667103\nHH-043; 3; 38.565726840\nHH-044; 4; 43.725954671\nHH-045; 4; 49.977471393\nHH-046; 3; 37.961594862\nHH-047; 3; 24.590986221\nHH-048; 4; 35.679094955\nHH-049; 4; 37.044041567\nHH-050; 4; 42.143719553\nHH-051; 4; 41.774798829\nHH-052; 4; 36.767282997\nHH-053; 4; 62.895721085\nHH-054; 4; 38.471829400\nHH-055; 4; 49.758249296\nHH-056; 4; 36.472810331\nHH-057; 3; 38.767942920\nHH-058; 4; 46.785300375\nHH-059; 4; 43.182418432\nHH-060; 3; 58.512681521\nHH-061; 4; 52.666899604\nHH-062; 3; 46.459508156\nHH-063; 4; 37.416202821\nHH-064; 4; 59.840357323\nHH-065; 4; 83.213268201\nHH-066; 3; 54.735707763\nHH-067; 3; 50.887302647\nHH-068; 4; 141.155266081\nHH-069; 4; 38.121278413\nHH-070; 3; 37.849196769\nHH-071; 4; 63.539285602\nHH-072; 4; 53.721162879\nHH-073; 3; 69.965663137\nHH-074; 3; 40.020623762\nHH-075; 3; 27.291344666\nHH-076; 4; 87.950039511\nHH-077; 3; 51.358631065\nHH-078; 3; 29.411435824\nHH-079; 4; 41.992931168\nHH-080; 3; 44.986793108\nHH-081; 3; 45.741762800\nHH-082; 3; 36.876810116\nHH-083; 3; 77.910275462\nHH-084; 4; 56.522763871\nHH-085; 3; 28.175298157\nHH-086; 3; 42.939599160\nHH-087; 3; 72.013087633\nHH-088; 3; 45.704706157\nHH-089; 4; 85.557577381\nHH-090; 3; 22.341741562\nHH-091; 4; 62.144061071\nHH-092; 3; 38.306713446\nHH-093; 3; 45.961812847\nHH-094; 3; 46.299976151\nHH-095; 3; 54.094501525\nHH-096; 4; 48.717339119\nHH-097; 3; 46.395711514\nHH-098; 3; 48.193938405\nHH-099; 4; 104.883150758\nHH-100; 3; 49.441333154\nHH-101; 4; 87.703140107\nHH-102; 4; 53.079404202\nHH-103; 3; 38.475061216\nHH-104; 4; 44.340235584\nHH-105; 4; 36.980978431\nHH-106; 4; 31.482203462\nHH-107; 3; 39.079829528"
+      },
+      "activity": {
+        "activity_scenario_name": "Efficient coal heating stoves (four models)",
+        "technology_type": "Oven, dryer or space heater (non-solar)",
+        "intervention_type": "Type A - Efficiency improvement, KPT baseline (Option A)",
+        "technology_description": "Four models of efficient coal heating stoves, 70% to 75.8% efficiency (manufacturer), 2.9 to 6.6 kW.",
+        "efficiency_class": "Not applicable (no minimum thermal efficiency threshold for this technology)",
+        "thermal_efficiency_pct": 72,
+        "useful_energy_output_kw": 4.7,
+        "technical_lifetime_years": 15,
+        "technical_lifetime_evidence": "Manufacturer specification (design document)",
+        "emef_source": "Default - 0.017 tCO2e per unit",
+        "embodied_pathway": "Upfront - full deduction in the first monitoring period of each unit (Eq. 18)",
+        "fuels": [
+          {
+            "fuel_name": "Refined coal briquettes",
+            "fuel_type": "Fossil fuel (e.g. LPG, kerosene, coal)",
+            "parameter_source": "Activity-specific or IPCC value documented in the PDD",
+            "ncv_tj_per_t": 0.0282,
+            "ef_co2_t_per_tj": 94.6,
+            "ef_non_co2_t_per_tj": 0,
+            "parameter_justification": "IPCC 2006 default values for coking coal, as in the design document; non-CO2 emissions omitted."
+          }
+        ],
+        "kpt_household_records": "HH-001; winter; 3; 18.174942791\nHH-002; autumn and spring; 4; 35.733500116\nHH-003; autumn and spring; 3; 17.431713124\nHH-004; winter; 3; 16.877749560\nHH-005; autumn and spring; 3; 21.533326499\nHH-006; autumn and spring; 4; 30.322421075\nHH-007; winter; 4; 35.629375162\nHH-008; autumn and spring; 3; 13.376401113\nHH-009; autumn and spring; 3; 13.792947451\nHH-010; winter; 4; 32.956958596\nHH-011; autumn and spring; 3; 9.603620233\nHH-012; autumn and spring; 4; 13.593323767\nHH-013; winter; 4; 18.253842372\nHH-014; autumn and spring; 3; 22.669165898\nHH-015; autumn and spring; 3; 14.202862871\nHH-016; winter; 4; 26.949466242\nHH-017; autumn and spring; 3; 8.039337929\nHH-018; autumn and spring; 3; 19.236099270\nHH-019; winter; 3; 16.757450732\nHH-020; autumn and spring; 3; 8.992366628\nHH-021; autumn and spring; 4; 11.069200318\nHH-022; winter; 3; 12.073253375\nHH-023; autumn and spring; 4; 27.943887039\nHH-024; autumn and spring; 4; 23.964909684\nHH-025; winter; 4; 36.317341355\nHH-026; autumn and spring; 3; 31.688676659\nHH-027; autumn and spring; 3; 15.231810966\nHH-028; winter; 4; 26.335009609\nHH-029; autumn and spring; 4; 20.826865803\nHH-030; autumn and spring; 3; 25.658617718\nHH-031; winter; 4; 38.956053023\nHH-032; autumn and spring; 3; 18.659828293\nHH-033; autumn and spring; 3; 11.581091711\nHH-034; winter; 4; 27.769662639\nHH-035; autumn and spring; 3; 20.806913779\nHH-036; autumn and spring; 4; 17.553142893\nHH-037; winter; 4; 21.812537922\nHH-038; autumn and spring; 4; 30.619313999\nHH-039; autumn and spring; 3; 21.158945955\nHH-040; winter; 3; 23.430626430\nHH-041; autumn and spring; 3; 11.496801122\nHH-042; autumn and spring; 4; 23.201275515\nHH-043; winter; 4; 33.849550955\nHH-044; autumn and spring; 3; 15.480736409\nHH-045; autumn and spring; 3; 9.642488187\nHH-046; winter; 4; 16.058684938\nHH-047; autumn and spring; 3; 10.129212715\nHH-048; autumn and spring; 3; 9.547744274\nHH-049; winter; 3; 17.816209718\nHH-050; autumn and spring; 3; 8.541724981\nHH-051; autumn and spring; 3; 10.616230997\nHH-052; winter; 3; 16.895183898\nHH-053; autumn and spring; 3; 18.367405390\nHH-054; autumn and spring; 3; 20.644879866\nHH-055; winter; 3; 15.550794305\nHH-056; autumn and spring; 3; 13.730895078\nHH-057; autumn and spring; 4; 14.999709583\nHH-058; winter; 4; 25.881942283\nHH-059; autumn and spring; 3; 45.208758827\nHH-060; autumn and spring; 4; 16.722788035\nHH-061; winter; 4; 38.995093812\nHH-062; autumn and spring; 3; 17.962753458\nHH-063; autumn and spring; 3; 14.671144281\nHH-064; winter; 4; 18.049115619\nHH-065; autumn and spring; 3; 6.866131209\nHH-066; autumn and spring; 4; 23.855205481\nHH-067; winter; 4; 34.819923751\nHH-068; autumn and spring; 3; 9.621348810\nHH-069; autumn and spring; 3; 10.766927923\nHH-070; winter; 4; 29.486696215\nHH-071; autumn and spring; 3; 10.982835554\nHH-072; autumn and spring; 4; 24.696025757\nHH-073; winter; 4; 23.411427423\nHH-074; autumn and spring; 4; 23.987047352\nHH-075; autumn and spring; 3; 9.014087788\nHH-076; winter; 4; 17.050552312\nHH-077; autumn and spring; 4; 10.521328512\nHH-078; autumn and spring; 3; 12.007671443\nHH-079; winter; 4; 30.272742592\nHH-080; autumn and spring; 3; 14.720127255\nHH-081; autumn and spring; 3; 12.584957437\nHH-082; winter; 4; 11.682584821\nHH-083; autumn and spring; 4; 40.337165283\nHH-084; autumn and spring; 3; 20.327701923\nHH-085; winter; 3; 25.780835893\nHH-086; autumn and spring; 3; 14.358692541\nHH-087; autumn and spring; 4; 9.542419468\nHH-088; winter; 3; 23.424555365\nHH-089; autumn and spring; 4; 17.031528324\nHH-090; autumn and spring; 3; 5.975259750",
+        "kpt_seasons": "autumn and spring; 121\nwinter; 119"
+      },
+      "p_kpt_date": "2021-10-15",
+      "dsmart_application": "Not applied",
+      "precision_metric": "Total emissions (fuel x NCV x emission factor)",
+      "days_of_use_per_year": 240,
+      "days_of_use_justification": "Heating season from September to April; the project counts 240 days per stove and year and no day outside the heating season (monitoring report).",
+      "technology_days_source": "Direct - total technology-days from the activity database",
+      "monitoring_years": [
+        {
+          "year": 2020,
+          "technology_days_direct": 620170,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2021,
+          "technology_days_direct": 1020960,
+          "units_disseminated": 0
+        },
+        {
+          "year": 2022,
+          "technology_days_direct": 400790,
+          "units_disseminated": 0
+        }
+      ],
+      "usage_source": "Usage survey by age cohort (ICS 22)",
+      "usage_monitoring_level": "Good practice level (claimable usage rate capped at 90%)",
+      "usage_cohorts": [
+        {
+          "cohort_label": "Sold 2011-2013 (age 7 to 9 years)",
+          "vintage_year": 2020,
+          "units_operational": 4254,
+          "sample_size": 100,
+          "usage_rate": 0.79
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 8 to 10 years)",
+          "vintage_year": 2021,
+          "units_operational": 4254,
+          "sample_size": 100,
+          "usage_rate": 0.785
+        },
+        {
+          "cohort_label": "Sold 2011-2013 (age 9 to 11 years)",
+          "vintage_year": 2022,
+          "units_operational": 4254,
+          "sample_size": 100,
+          "usage_rate": 0.78
+        }
+      ],
+      "stove_stacking_summary": "No household reported stove stacking in the usage surveys; the traditional stove is collected and dismantled at exchange.",
+      "observed_household_size": 4
+    }
+  ]
+}

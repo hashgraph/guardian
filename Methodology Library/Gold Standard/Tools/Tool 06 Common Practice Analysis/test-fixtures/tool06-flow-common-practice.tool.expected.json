@@ -1,0 +1,33 @@
+{
+  "analysis_basis": "Stepwise analysis by the activity developer (Section 6)",
+  "technology_description": "SYNTHETIC: rooftop solar PV below 100 kW.",
+  "applicable_geographical_area": "Host country",
+  "aga_scope": "Host country (default)",
+  "assessment_approach": "Flow-based approach (uptake within a reference period)",
+  "reference_period_years": 3,
+  "indicator_type": "Capacity- or output-based",
+  "indicator_metric": "MW added",
+  "p_all": 2400,
+  "p_sim": 660,
+  "carbon_finance_excluded": "Yes",
+  "data_year": 2026,
+  "data_source": "SYNTHETIC: capacity additions 2024 to 2026 from the national regulator.",
+  "assessment_date": "2027-06-01",
+  "technology_maturity_category": "TMC-3 (Early Majority - Take-off)",
+  "geographical_classification": "Other country",
+  "threshold_basis": "Table 4 (flow-based), TMC-3, other countries",
+  "common_practice_threshold": 0.25,
+  "common_practice_factor": 0.275,
+  "data_age_years": 1,
+  "check_data_age": "Pass",
+  "common_practice": "Yes",
+  "conclusion": "Common practice: not additional",
+  "check_common_practice": "Fail",
+  "calculation_errors": [
+    "Common practice: F = 27.5% is not below the threshold of 25%; the activity is common practice and not additional (Tool 06, Section 6.6.1)."
+  ],
+  "calculation_warnings": [],
+  "calculation_notes": [],
+  "calculation_valid": "No",
+  "tool_version": "GS4GG Methodology Tool 06 V1.0 (MT400-06) - calculator 1.12.0"
+}
