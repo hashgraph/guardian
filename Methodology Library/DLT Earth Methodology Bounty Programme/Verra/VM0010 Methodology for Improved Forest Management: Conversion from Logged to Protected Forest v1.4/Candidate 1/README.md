@@ -72,6 +72,8 @@ The library has no SD VISta template for the VVB and no joint VCS v5 and CCB tem
 
 ## Step-by-step guide
 
+The screenshots come from a test run. It includes rejected documents and a result that was altered on purpose, which the policy refuses to issue.
+
 1. Import `VM0010.policy` (Policies, Import, Import from file) and start a dry run, or publish it.
 2. Choose the role **Project Proponent** and register the organisation. Do the same with a second user as **VVB**. As the Standard Registry, approve both under *Project proponents* and *VVBs*.
 3. As the proponent, open **Projects** and press **New project**. Complete the sections and press **Validate & Create**.
