@@ -37,7 +37,7 @@ export function build() {
     const workflow = buildWorkflow({
         key: KEY, schemaIri, scripts,
         estimateColumns: [{ title: 'Project', name: 'projectName' }, { title: 'Baseline change', name: 'baselineTotal' }, { title: 'Project change', name: 'projectTotal' }, { title: 'LF_ME', name: 'leakageFactor' }, { title: 'Estimated VCUs', name: 'estimatedVcus' }],
-        resultColumns: [{ title: 'Reductions', name: 'emissionReductions' }, { title: 'Removals', name: 'removals' }, { title: 'Credits', name: 'creditsToIssue' }],
+        resultColumns: [{ title: 'Reductions', name: 'creditsReductions' }, { title: 'Removals', name: 'creditsRemovals' }],
         credits: [
             { key: 'reductions', field: 'creditsReductions', tokenName: 'VM0010 Verified Carbon Unit, reductions', tokenSymbol: 'VCU-ER' },
             { key: 'removals', field: 'creditsRemovals', tokenName: 'VM0010 Verified Carbon Unit, removals', tokenSymbol: 'VCU-CR' },
