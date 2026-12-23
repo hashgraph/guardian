@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { compile, uuid } from './src/tools/schema.mjs';
 import { buildWorkflow } from './src/tools/workflow.mjs';
 import { readZip, writeZip } from './src/tools/zip.mjs';
+import { math } from './src/logic/math.mjs';
+import { mathExpression } from './src/tools/math-block.mjs';
 import { loadTemplates } from './src/tools/templates.mjs';
 import { roots } from './src/schemas/definitions.mjs';
 import { templates } from './src/templates/index.mjs';
@@ -35,7 +37,7 @@ export function build() {
     const iris = new Map([...schemas.map((s) => [s.key, s.iri]), ...programs.map((t) => [t.schemaKey, t.iri])]);
     const schemaIri = (key) => { if (!iris.has(key)) { throw new Error(`unknown schema ${key}`); } return iris.get(key); };
     const workflow = buildWorkflow({
-        key: KEY, schemaIri, scripts,
+        key: KEY, schemaIri, scripts, math: { estimate: mathExpression(math.estimate), result: mathExpression(math.result) },
         estimateColumns: [{ title: 'Project', name: 'projectName' }, { title: 'BE_y', name: 'baselineTotal' }, { title: 'PE_y', name: 'projectTotal' }, { title: 'LE_y', name: 'leakageTotal' }, { title: 'ER_y', name: 'emissionReductions' }],
         resultColumns: [{ title: 'ER_y (t CO2e)', name: 'emissionReductions' }, { title: 'Credits', name: 'creditsToIssue' }],
         credits: [{ key: 'vcu', field: 'creditsToIssue', tokenName: 'ACM0010 Verified Carbon Unit', tokenSymbol: 'VCU' }],
