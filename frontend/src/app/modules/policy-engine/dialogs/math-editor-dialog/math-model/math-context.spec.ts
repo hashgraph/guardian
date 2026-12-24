@@ -410,6 +410,20 @@ describe('MathContext Table columns', () => {
         ]);
     });
 
+    it('calls a function formula with arguments of different types', () => {
+        const context = new MathContext([
+            formula('twice(k)', 'k \\cdot 2'),
+            formula('same(y)', 'y')
+        ]);
+
+        context.setDocument(documents({}));
+        const formulas = context.getContext().formulas;
+
+        expect(formulas.twice(3)).toBe(6);
+        expect(formulas.same('2024')).toBe('2024');
+        expect(formulas.twice(4)).toBe(8);
+    });
+
     it('keeps ordinary formula behavior when a Table column is present', () => {
         const context = new MathContext([
             link('year', 'siteTable.year'),
