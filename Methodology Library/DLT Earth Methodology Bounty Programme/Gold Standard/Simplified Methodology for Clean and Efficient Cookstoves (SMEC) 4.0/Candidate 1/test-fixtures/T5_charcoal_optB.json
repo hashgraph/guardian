@@ -1,54 +1,95 @@
 {
- "_provenance": {
-  "description": "Option B charcoal (MSL 0.13, fNRB 1.0, NCV 0.0295)",
-  "source": "Synthetic fixture; constants IPCC-2006-ballpark. Built for the SMEC v4.0 digitization bounty.",
-  "expected_emission_reduction": {
-   "be_unadj_y": 1559.4275839999996,
-   "be_unc_y": 1559.4275839999996,
-   "be_adj_y": 1403.4848255999996,
-   "bau_y": 1559.4275839999996,
-   "be_y": 1403.4848255999996,
-   "delta_y": 155.9427584,
-   "ae_y": 1060.663296,
-   "le_embodied_y": 13.600000000000001,
-   "le_market_y": 6.856430591999993,
-   "le_y": 20.456430591999993,
-   "he_ind": 0.9,
-   "er_y": 288.08294604799966
-  }
- },
- "methodology_method": "smec_v4.0",
- "monitoring_period": {
-  "from": "2026-01-01",
-  "to": "2026-12-31"
- },
- "er_inputs": {
+  "_provenance": {
+    "description": "Option B charcoal, combustion-only WCCF, P-KPT mean 0.30 t/hh/yr",
+    "source": "Raw SMEC v4.0 inputs; expected values from calculation/smec_calc.py",
+    "expected_emission_reduction": {
+      "vintage_year": 2026,
+      "pb_mean": 0.585,
+      "pb_stat": 0.585,
+      "pb_adj": 0.55575,
+      "pa_adj_y": 0.3,
+      "ncv": 0.0295,
+      "ncv_source": "smec_10_default",
+      "ef_co2": 112.0,
+      "ef_nonco2": 5.87,
+      "fnrb": 1.0,
+      "daf": 0.1,
+      "be_unadj_y": 1525.6061437499998,
+      "be_unc_y": 1449.3258365625002,
+      "be_adj_y": 1304.3932529062502,
+      "bau_y": 1449.3258365625002,
+      "be_y": 1304.3932529062502,
+      "delta_y": 144.93258365625002,
+      "ae_y": 782.362125,
+      "le_embodied_y": 17.0,
+      "le_market_y": 10.440622558125003,
+      "le_y": 27.440622558125003,
+      "he_ind": 0.9,
+      "he_source": "option_1_default",
+      "er_y": 442.3873925575001,
+      "cap_applied": false,
+      "daf_applied": true,
+      "threshold_exceeded": false,
+      "threshold_justification_required": false,
+      "usage_cap_applied": true,
+      "usage_lb90_applied": false,
+      "scenario_pair_results": [
+        {
+          "pair_id": "p1",
+          "n_p_y": 1000.0,
+          "u_p_y": 0.75,
+          "pb_mean": 0.585,
+          "pb_stat": 0.585,
+          "pb_adj": 0.55575,
+          "pp_mean_y": 0.3,
+          "pa_adj_y": 0.3,
+          "be_unadj_y": 1525.6061437499998,
+          "be_unc_y": 1449.3258365625002,
+          "ae_y": 782.362125
+        }
+      ],
+      "micro_scale_ok": true
+    }
+  },
+  "gs_project_id": "GS-SMEC-001",
+  "monitoring_period": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "fuel_type": "charcoal",
   "daf": 0.1,
-  "vintageYear": 2026,
-  "newUnits": 800,
-  "techLifetimeYrs": 3,
-  "baselinePairs": [
-   {
-    "n_stoves": 800,
-    "usage": 0.88,
-    "p_fuel": 0.6174999999999999,
-    "ncv": 0.0295,
-    "ef_co2": 112.0,
-    "fnrb": 1.0,
-    "ef_nonco2": 9.6
-   }
+  "fnrb": 1.0,
+  "baseline_emissions": {
+    "baseline_option": "option_b_msl",
+    "fuel_type": "charcoal",
+    "hn_b": 4.5,
+    "wccf": "combustion"
+  },
+  "scenario_pairs": [
+    {
+      "pair_id": "p1",
+      "n_p_y": 1000,
+      "usage_monitoring_level": "mandatory",
+      "usage_sample_size": 50,
+      "usage_rate_survey": 0.92,
+      "usage_precision_90_10_met": "yes",
+      "pp_mean_y": 0.3,
+      "precision_90_10_met": "yes"
+    }
   ],
-  "activityPairs": [
-   {
-    "n_stoves": 800,
-    "usage": 0.88,
-    "p_fuel": 0.42,
-    "ncv": 0.0295,
-    "ef_co2": 112.0,
-    "fnrb": 1.0,
-    "ef_nonco2": 9.6
-   }
-  ]
- },
- "emission_reduction": {}
+  "hawthorne_adjustment": {
+    "he_option": "option_1_default"
+  },
+  "leakage": {
+    "tech_lifetime_yrs": 3,
+    "embodied_units_y": 1000,
+    "crediting_year": 1,
+    "leakage_path": "upfront"
+  },
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.5,
+    "actual_hn": 4.5
+  }
 }

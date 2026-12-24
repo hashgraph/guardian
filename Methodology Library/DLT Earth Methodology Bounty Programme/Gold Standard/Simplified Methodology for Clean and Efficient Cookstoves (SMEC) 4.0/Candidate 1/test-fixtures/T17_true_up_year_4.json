@@ -1,0 +1,143 @@
+{
+  "_provenance": {
+    "description": "T17_true_up_year_4",
+    "source": "Same fleet as T16, but verification stops after 2029. After the 2029 instalment 1,000 x 1/5 and 500 x 3/5 of 0.017 remain (3.4 + 5.1 = 8.5 tCO2e) and are deducted in full. Total must equal 1,500 x 0.017.",
+    "expected_total_le_embodied": 25.5
+  },
+  "gs_project_id": "GS-SMEC-001",
+  "monitoring_period": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "fuel_type": "wood",
+  "daf": 0.1,
+  "fnrb": 0.8,
+  "baseline_emissions": {
+    "baseline_option": "option_b_msl",
+    "fuel_type": "wood",
+    "hn_b": 4.5
+  },
+  "scenario_pairs": [
+    {
+      "pair_id": "p1",
+      "n_p_y": 1000,
+      "usage_monitoring_level": "mandatory",
+      "usage_sample_size": 50,
+      "usage_rate_survey": 0.92,
+      "usage_precision_90_10_met": "yes",
+      "pp_mean_y": 1.3,
+      "precision_90_10_met": "yes"
+    }
+  ],
+  "hawthorne_adjustment": {
+    "he_option": "option_1_default"
+  },
+  "leakage": {
+    "tech_lifetime_yrs": 10,
+    "embodied_units_y": 1000,
+    "crediting_year": 1,
+    "leakage_path": "amortize"
+  },
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.5,
+    "actual_hn": 4.5
+  },
+  "_years": [
+    {
+      "monitoring_period": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "n_p_y": 1000,
+      "leakage": {
+        "embodied_units_y": 1000,
+        "crediting_year": 1
+      },
+      "units_counted": "1,000 from 2026",
+      "expected": {
+        "be_unadj_y": 2607.7545,
+        "be_unc_y": 2477.366775,
+        "be_y": 2229.6300975,
+        "ae_y": 1506.7026,
+        "le_embodied_y": 3.4,
+        "le_market_y": 14.45854995,
+        "le_y": 17.85854995,
+        "he_ind": 0.9,
+        "er_y": 632.7761978
+      }
+    },
+    {
+      "monitoring_period": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "n_p_y": 1000,
+      "leakage": {
+        "embodied_units_y": 1000,
+        "crediting_year": 2
+      },
+      "units_counted": "1,000 from 2026",
+      "expected": {
+        "be_unadj_y": 2607.7545,
+        "be_unc_y": 2477.366775,
+        "be_y": 2229.6300975,
+        "ae_y": 1506.7026,
+        "le_embodied_y": 3.4,
+        "le_market_y": 14.45854995,
+        "le_y": 17.85854995,
+        "he_ind": 0.9,
+        "er_y": 632.7761978
+      }
+    },
+    {
+      "monitoring_period": {
+        "from": "2028-01-01",
+        "to": "2028-12-31"
+      },
+      "n_p_y": 1500,
+      "leakage": {
+        "embodied_units_y": 1500,
+        "crediting_year": 3
+      },
+      "units_counted": "1,000 from 2026, 500 from 2028",
+      "expected": {
+        "be_unadj_y": 3911.63175,
+        "be_unc_y": 3716.0501625,
+        "be_y": 3344.44514625,
+        "ae_y": 2260.0539,
+        "le_embodied_y": 5.1,
+        "le_market_y": 21.687824925,
+        "le_y": 26.787824925,
+        "he_ind": 0.85,
+        "er_y": 894.9447343875
+      }
+    },
+    {
+      "monitoring_period": {
+        "from": "2029-01-01",
+        "to": "2029-12-31"
+      },
+      "n_p_y": 1500,
+      "leakage": {
+        "embodied_units_y": 1500,
+        "crediting_year": 4,
+        "true_up_unamortized": true,
+        "unamortized_embodied": 8.5
+      },
+      "units_counted": "1,000 from 2026, 500 from 2028",
+      "expected": {
+        "be_unadj_y": 3911.63175,
+        "be_unc_y": 3716.0501625,
+        "be_y": 3344.44514625,
+        "ae_y": 2260.0539,
+        "le_embodied_y": 13.6,
+        "le_market_y": 21.687824925,
+        "le_y": 35.287824925,
+        "he_ind": 0.85,
+        "er_y": 886.4447343875
+      }
+    }
+  ]
+}

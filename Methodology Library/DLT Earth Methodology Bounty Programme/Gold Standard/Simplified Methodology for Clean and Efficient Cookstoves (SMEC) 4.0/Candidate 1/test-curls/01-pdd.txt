@@ -3,14 +3,86 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/blocks
 --header 'Content-Type: application/json' \
 --data-raw '{
     "document": {
+        "gsid": "GS-SMEC-001",
         "project_title": "SMEC Example Wood Stove Programme (SYNTHETIC FIXTURE)",
-        "activity_type": "Community Service Activity",
-        "project_scale": "Small Scale",
-        "methodology_applied": "Simplified Methodology for Clean and Efficient Cookstoves v4.0",
-        "product_requirements": "GHG Emissions Reduction & Sequestration",
-        "project_cycle": "Regular",
-        "methodology_method": "smec_v4.0",
-        "project_fuel": "wood",
-        "host_countries": "Example Country"
+        "key_information": {
+            "first_submission_date": "2026-01-15",
+            "pdd_version": "1.0",
+            "project_developer": "Example Developer",
+            "host_countries": "Example Country",
+            "activity_type": "Community Service Activity",
+            "project_scale": "Micro Scale",
+            "methodology_applied": "Simplified Methodology for Clean and Efficient Cookstoves v4.0",
+            "product_requirements": "GHG Emissions Reduction & Sequestration",
+            "project_cycle": "Regular",
+            "sdg_contributions": [{ "sdg_number": 13, "sdg_name": "Climate Action" }, { "sdg_number": 7, "sdg_name": "Affordable and Clean Energy" }],
+            "project_contact_info": {
+                "org_name": "Example Developer",
+                "org_country": "Example Country",
+                "contact_person": "Example Contact"
+            },
+            "mitigation_activity_type": "Emission reduction",
+            "project_impact_summary": "Efficient wood cookstoves replace traditional stoves.",
+            "transition_details": []
+        },
+        "section_a": {
+            "a1_purpose_description": "Distribute efficient wood cookstoves.",
+            "a2_location": "Example Country",
+            "a3_technologies": "Efficient wood cookstove",
+            "a31_eligibility": "Meets SMEC applicability.",
+            "a32_double_counting": "No overlap with other programmes.",
+            "a33_technologies_detail": "Single improved wood stove model.",
+            "a4_scale": "Micro scale, below 10,000 tCO2e per year",
+            "a41_eligibility": "Primary fuel share above 90 percent.",
+            "a42_scale_demonstration": "Ex-ante ER below 10,000 tCO2e.",
+            "a43_legal_title": "Developer holds title.",
+            "a51_legal_title": "Developer holds title to the ERs.",
+            "a52_double_counting": "No other issuance.",
+            "a53_double_claiming": "No other claims.",
+            "a6_legal_compliance": "Complies with host-country law.",
+            "a7_official_development": "No ODA diversion."
+        },
+        "section_b": {
+            "b1_methodology_reference": "SMEC v4.0",
+            "b2_applicability": "Primary fuel share above 90 percent; traditional baseline stove.",
+            "project_boundary": [{
+                "pb_source_name": "Baseline wood combustion",
+                "pb_ghg_type": "CO2",
+                "pb_scenario": "Baseline scenario",
+                "pb_included": true
+            }],
+            "b4_baseline_scenario": "Traditional wood stove",
+            "b51_prior_consideration": "Carbon finance considered before start.",
+            "b52_ongoing_financial": "Not applicable at first issuance.",
+            "sdg_outcomes": [{ "sdg_number": "13 Climate Action" }, { "sdg_number": "7 Affordable and Clean Energy" }],
+            "b61_methodological_choices": "Option B MSL baseline.",
+            "b63_ex_ante_estimation": "Ex-ante ER estimated below 10,000 tCO2e.",
+            "baseline_fuel_taxonomy": [{
+                "fuel_type": "Wood",
+                "fuel_group": "Non-renewable biomass",
+                "is_non_renewable_biomass": true
+            }],
+            "primary_fuel_share": 0.95,
+            "baseline_stove_type": "traditional_stove",
+            "b6_non_permanence": "SMEC 12: No control.",
+            "b7_ex_ante_er": 620,
+            "b8_monitoring_plan": "Annual usage survey and biennial P-KPT.",
+            "b71_monitoring_parameters": [{ "parameter_name": "N_p,y" }],
+            "common_practice_f": 0.10
+        },
+        "section_c": {
+            "c11_project_start_date": "2026-01-01",
+            "c12_operational_lifetime": "10 years",
+            "c21_crediting_start_date": "2026-01-01",
+            "c22_crediting_length": "5 years"
+        },
+        "section_f": {
+            "f1_safeguards": "Safeguarding principles assessed.",
+            "f2_safeguard_risks": "No material safeguard risks identified.",
+            "f3_environmental_risks": "Reduced fuelwood harvest.",
+            "f4_social_risks": "No displacement.",
+            "f5_human_rights": "No human-rights risks identified.",
+            "f6_safeguard_monitoring": "Annual safeguard review."
+        }
     }
 }'

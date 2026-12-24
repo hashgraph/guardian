@@ -1,41 +1,54 @@
 # SMEC v4.0 test fixtures
 
-Eleven synthetic fixtures exercising every branch of the SMEC Eq. 1-18
-engine: both baseline options, the 90/10 precision fork both ways, the
-absolute consumption cap, both leakage amortization branches, all three
-Hawthorne options (phased default, SUMs-derived, dMRV exemption), charcoal
-constants, multi scenario-pair aggregation, and the HE=1.0 boundary.
+These fixtures start from raw SMEC inputs: baseline option, fuel, HN_b,
+B-KPT mean or MSL inputs, 90/10 flags, usage-survey statistics, P-KPT mean
+or UB90, DAF, lifetime, Hawthorne option, and the section 7.3.2 consistency
+fields. They do not pass pre-adjusted `p_fuel` values. Matching consistency
+values leave the expected ER unchanged. A fuel-share or household-size drop
+above 20 percent is rejected.
 
-Each fixture carries its expected `emission_reduction` output under
-`_provenance.expected_emission_reduction`; `run-fixture.js` diffs the
-computed output against it byte-for-byte.
+Expected outputs are produced by `calculation/smec_calc.py` and checked
+against `calculation/pp_er_calcs.js`.
+
+The fixtures hold calculation inputs only. To submit one through the live form, remove the keys that start with `_`,
+and add the evidence references the form asks for: `baseline_emissions.bkpt_reference` for Option A (T6-T8) and
+`hawthorne_adjustment.sums_protocol_ref` for Option 2 (T3, T11).
 
 ## Running
 
+From this folder:
+
 ```
-node run-fixture.js ./pp_er_calcs.js ./T1_optB_shortlived_2026.json
+node check-local.js ../SMEC-v4.0.policy                                    # package structure and engine refusals
+node run-fixture.js ../calculation/pp_er_calcs.js T1_optB_shortlived_2026.json   # one fixture, policy engine
+python3 run-fixtures.py                                                    # all fixtures, Python reference
+python3 ../calculation/smec_calc.py T1_optB_shortlived_2026.json           # print one Python result
+node extract-engine.js ../SMEC-v4.0.policy /tmp/pp_er_calcs.js             # extract the engine from the package
 ```
 
-`pp_er_calcs.js` is the `expression` field of the `pp_er_calcs`
-customLogicBlock, extracted from the policy zip's `policy.json`. No Guardian
-instance, network, or credentials are needed.
+## Cases
 
-## Headline numbers
+| Fixture | What it exercises |
+|---|---|
+| T1 | Option B wood, Eq. 3, mandatory usage cap 0.75, SMEC defaults, vintage 2026 |
+| T2 | Durable stove, Eq. 14, first yearly deduction |
+| T3 | Option 2 SUMs Hawthorne, Eq. 18 |
+| T4 | Option 3 dMRV exemption, vintage 2031, DAF 0.20 |
+| T5 | Option B charcoal, combustion-only WCCF, SMEC 8-10 defaults |
+| T6 | Option A, 90/10 met |
+| T7 | Option A, 90/10 unmet, LB90 |
+| T8 | Option A cap: P_b,mean 9.0, HN_b 4, P_b,adj 5.0; BE_unadj uses 9.0 |
+| T9 | Two scenario pairs |
+| T10 | Durable stove in year 6, all units already deducted five times, embodied leakage zero |
+| T11 | SUMs boundary HE = 1.0 |
+| T12 | P-KPT 90/10 unmet, UB90 |
+| T13 | Usage 90/10 unmet, usage LB90 |
+| T14 | Good-practice usage cap 0.90 |
+| T15 | U_p,y derived from usage-survey cohort rows |
+| T16 | Eq. 14 over eight years: 1,000 units in 2026 and 500 in 2028, 25.5 tCO2e deducted in total |
+| T17 | The same fleet, final issuance in 2029 with the 9.2.3.2 true-up, 25.5 tCO2e in total |
+| T18 | Renewal: previous P_b,adj less 5% (section 17.3.3) |
+| T19 | P-KPT mean weighted over two stove age cohorts (section 8.1.2.2.b) |
 
-| Fixture | Scenario | BE_y (tCO2e) | AE_y | LE_y | HE | ER_y |
-|---|---|---:|---:|---:|---:|---:|
-| `T10_durable_y6.json` | Durable stove, crediting year 6 (embodied leakage zero), vintage 2031 | 2,606.35 | 1,761.28 | 16.90 | 0.75 | 616.90 |
-| `T11_sums_equal.json` | SUMs boundary PTC_m=PTC_KPT (HE=1.0), vintage 2027 | 2,606.35 | 1,761.28 | 16.90 | 1.0 | 828.17 |
-| `T1_optB_shortlived_2026.json` | Option B wood MSL default, short-lived stove (embodied leakage upfront), vintage 2026 | 2,606.35 | 1,761.28 | 33.90 | 0.9 | 726.67 |
-| `T2_durable_amort_y1.json` | Durable stove (7y), embodied leakage amortized, crediting year 1, vintage 2026 | 2,606.35 | 1,761.28 | 20.30 | 0.9 | 740.27 |
-| `T3_sums_he.json` | SUMs-derived Hawthorne (Eq.18, PTC_m/PTC_KPT=2.4/2.7), vintage 2027 | 2,548.43 | 1,761.28 | 15.74 | 0.8888888888888888 | 683.95 |
-| `T4_dmrv_exempt.json` | dMRV exemption (HE=1.0), vintage 2031, DAF 0.20 | 2,316.76 | 1,761.28 | 11.11 | 1.0 | 544.37 |
-| `T5_charcoal_optB.json` | Option B charcoal (MSL 0.13, fNRB 1.0, NCV 0.0295) | 1,403.48 | 1,060.66 | 20.46 | 0.9 | 288.08 |
-| `T6_optA_precision_met.json` | Option A, 90/10 met (uses P_b,mean=2.0) | 2,438.69 | 1,761.28 | 13.55 | 0.9 | 596.12 |
-| `T7_optA_unmet_lb90.json` | Option A, 90/10 unmet (uses P_b,LB90=1.7, conservative) | 2,072.89 | 1,761.28 | 6.23 | 0.9 | 274.22 |
-| `T8_cap_triggered.json` | Option A, cap triggered (P_b,mean=9.0 capped to 1.25*4.0=5.0); threshold QA flags set | 6,096.73 | 1,761.28 | 86.71 | 0.9 | 3,815.20 |
-| `T9_multi_pair.json` | Two baseline + two activity scenario pairs aggregated | 3,676.59 | 2,449.74 | 24.54 | 0.9 | 1,079.63 |
-
-Fixture constants are synthetic IPCC-2006-ballpark values (wood: NCV 0.0156
-TJ/t, EF_CO2 112 tCO2/TJ, fNRB 0.80; charcoal: NCV 0.0295 TJ/t, fNRB 1.00).
-They exist to verify the engine, not to model a real project.
+Wood fixtures use NCV 0.0156, EF_CO2 112, EF_non-CO2 9.46. Charcoal T5 uses
+NCV 0.0295, EF_CO2 112, EF_non-CO2 5.87.
