@@ -1,131 +1,149 @@
-# ACM0010 — Vertical Slice
+# ACM0010 GHG emission reductions from manure management systems
 
-**Status:** isolated architecture proof for [Guardian issue #5945](https://github.com/hashgraph/guardian/issues/5945).
-**Not yet submitted.** Nothing here is published, committed or pushed; bounty packages are built locally only.
+Guardian policy for ACM0010 version 09.0 (CDM Executive Board 126, Annex 1), used under the VCS Program.
 
-## What this slice proves
+## Introduction
 
-1. An ACM0010 `.policy` container can be built, packaged and loaded with the repository's own conventions (verified against VM0047 and VM0033).
-2. A Guardian `customLogicBlock` can express ACM0010 baseline methane quantification (`BE_CH4,y`) and emit a signed VC payload.
-3. A Guardian `dataTransformationAddon` can emit a Verra Project Hub CUSTOM Project Description payload carrying the **VCS**, **CCB** and **SDVISta** program sub-objects required by acceptance criterion 1.
-4. The mapping stays structurally consistent with the only existing Project Hub reference in the repository (`VM0033.policy`).
-5. All 262 offline unit tests pass (0 fail, 0 skip, 2026-12-13) with the compiled Guardian `SchemaImportExportHelper.validateDefs`.
-6. Ten packaged schemas (4 roots + 6 companions) are internally consistent, all `$ref`s resolve, and UUID remapping works end-to-end.
+ACM0010 credits farms that replace an anaerobic manure management system, for example an uncovered lagoon, by one or more systems with lower emissions, for example a covered digester that flares or uses the biogas. The policy covers one or several farms, centralized plants, treatment in several stages, and biogas used for electricity or heat.
 
-## Scope (updated this session)
-
-| In scope (implemented/tested offline) | Out of scope / externally constrained |
-|---|---|
-| `BE_CH4,y`, `BE_N2O,y` (Eqs 6-8), staged AWMS/VS decay, direct VS, herd-derived VS (existing Option 3-style scaling path; Eq 4 PDF layout ambiguous), `VSLT` Option 2 dietary intake Eq (3), `VSLT` Option 4 IPCC rate Eq (5) | VSLT Eq (4) exact authoritative term selection/mapping — extracted v09 p.14 layout ambiguous (**REQUIRES EXTERNAL CLARIFICATION**) |
-| `PE_Aer,y`, `PE_N2O,y` (Options 1 & 2) | `PE_AD` / anaerobic digester emissions — requires complete implementable TOOL14 equations; local CDM Tool 14 `.tool` is a Guardian tool package, not methodology equation text (**REQUIRES EXTERNAL CLARIFICATION**) |
-| Leakage `LE_y` Eq (22), N2O leakage Eqs (23)-(26), CH4 leakage Eqs (31)-(32), `LEAD_y` input support | Full UNFCCC tool formulas (TOOL02/03/05/06/12/14 as applicable) beyond what is implementable from ACM0010 v09 draft (**REQUIRES EXTERNAL CLARIFICATION**) |
-| `MD_y` Eq (35), `ER_y` Eq (33), `ER_y,ex post` Eq (34) | Partially validated offline (262/262 tests pass, 2026-12-13); VM0050 workflow parity proof (VM0050 not in repo), live Project Hub/runtime evidence |
-| `PE_flare,y`, `PE_transport,y`, `PE_elec/heat,y` (implemented/wired/tested) | Guardian runtime import/preview execution, end-to-end workflow, screenshots/video (**BLOCKED**: environment/auth/profile state) |
-
-## Provenance
-
-ACM0010 v09.0 draft (CDM-MP98-A01) `ACM0010_v09_draft.pdf` + `ACM0010_v09_text.txt` (pp.14-15 extracted for Eq 3/4/5). Tests (2026-12-13): **262 pass / 0 fail / 0 skip**. Artifact: `ACM0010.policy` **65,215 bytes, 22 entries, SHA-256 `9D61E0DD4D8A1C275EC93783663FE4BE4F47C3D0ACF2BD98CC311E1353AED80D`** (supersedes the 65,150 B / `71BE2E04…E2928` artifact of re-review #3; see ACCEPTANCE-MATRIX.md addenda). Runtime (job001 stack): SR login OK; preview/import (incl. demo mode) → 422 `User is not registered`; supported `POST /accounts/register` created a synthetic SR user (201) but `push/onboard` failed in `AccountCreateTransaction` because job001 configures no Hedera operator (`OPERATOR_ID`/`OPERATOR_KEY` empty) — no DID fabricated, no import performed (see `WS1-LIVE-ACCEPTANCE-ATTEMPT-20261213.md` in the consolidation pack).
-
-## Layout
-
-```
-ACM0010/
-├── ACM0010.policy                                              generated artifact (65,215 bytes, 22 entries, SHA-256: 9D61E0DD4D8A1C275EC93783663FE4BE4F47C3D0ACF2BD98CC311E1353AED80D)
-├── build-policy.mjs                                           zero-dependency builder
-├── policy.config.json                                         block tree
-├── logic/
-│   ├── calculate-baseline-ch4.js                              BE_CH4,y / BE_N2O,y
-│   ├── calculate-er.js                                        ER_y / ER_y,ex post incl. leakage PJ overrides
-│   ├── calculate-leakage.js                                   LE_y incl. leakage PJ overrides
-│   ├── calculate-pe-ad.js                                     PE_AD,y (TOOL14)
-│   ├── calculate-pe-elec-heat.js                              PE_elec/heat,y
-│   ├── calculate-pe-flare.js                                  PE_flare,y
-│   ├── calculate-pe-transport.js                              PE_transport,y
-│   ├── monitoring-report-project-description-custom.js        monitoring report mapping
-│   └── project-hub-project-description-custom.js              Project Hub CUSTOM mapping
-├── schemas/
-│   ├── baseline-emission-reduction-calculation.schema.json
-│   ├── monitoring-report.schema.json
-│   ├── project-description.schema.json
-│   └── vvb.schema.json
-└── test/                                                      16 test files, 262 tests (node --test)
-    ├── _artifact.mjs                                          ZIP reader + vm sandbox
-    ├── _schema-validator.mjs                                  dependency-free validator
-    ├── load-artifact.test.mjs
-    ├── calculate-baseline-ch4.test.mjs
-    ├── calculate-leakage-er.test.mjs
-    ├── calculate-pe-ad.test.mjs / calculate-pe-ad-eq6.test.mjs
-    ├── mathblock-md-eq35.test.mjs
-    ├── vslt-option3-eq4.test.mjs / vslt-options-2-4.test.mjs
-    ├── project-hub-mapping.test.mjs
-    ├── workflow-shell.test.mjs
-    ├── block-validator-parity.test.mjs
-    ├── policy-builder-determinism.test.mjs
-    ├── schema-validation.test.mjs
-    └── vvb-state-machine.test.mjs / vvb-workflow.test.mjs / new-calculation-modules.test.mjs
-```
-
-## Build and test
-
-```sh
-node build-policy.mjs
-node --test test/*.test.mjs
-```
-
-Both use only the Node standard library. No dependency was added and no workspace `package.json` was modified (api-gateway/package.json updated to resolve merge conflict with develop per PR #7402).
+| Quantity | Equations |
+| --- | --- |
+| Baseline: CH4, N2O, displaced electricity and heat | 1 to 12 |
+| Project: digester (TOOL14), aerobic treatment and sludge, N2O, energy (TOOL03, TOOL05), flare (TOOL06), transport (TOOL12) | 13 to 21 |
+| Leakage: land application and digestate storage (TOOL14) | 22 to 32 |
+| Emission reductions, ex ante and ex post | 33 to 35 |
 
 ## Roles
 
-- **Project Proponent** — defines the project, submits the project description and monitoring data.
-- **VVB** — independent validation and verification body.
+| Role | What it does |
+| --- | --- |
+| Project Proponent | Registers, submits projects and monitoring reports, assigns a VVB, adds the program documents |
+| VVB | Registers, validates or rejects projects, verifies or rejects monitoring results, adds its reports |
+| Standard Registry | Approves the organisations, registers projects, issues the credits |
 
-## Key references
+## Workflow
 
-| Used for | Path |
-|---|---|
-| `.policy` container layout, `customLogicBlock` style, role/workflow doc skeleton | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.1/` |
-| **Project Hub CUSTOM mapping** (`vcs` / `ccb` / `sdVista`), systemSchemas | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0033/VM0033.policy` |
-| Minimal container shape | `Methodology Library/Tutorials/001-hello-world/Hello World.policy` |
-| Guardian block semantics | `Methodology Library/Verra/Verified Carbon Standard (VCS)/VM0047 v1.0/` |
+```mermaid
+flowchart LR
+  A[Proponent: project] --> B{Checks and ex-ante calculation}
+  B -- not valid --> A
+  B --> C[VVB: validation] --> D[Registry: registration]
+  D --> E[Proponent: monitoring report] --> F{Checks and ex-post calculation}
+  F -- not valid --> E
+  F --> G[VVB: verification] --> H[Registry: issuance] --> I[Token and trust chain]
+```
 
-VM0033 is the strongest precedent for the transformation work: across the 152 `.policy` files in this repository `dataTransformationAddon` appears only in VM0033 (twice) and `httpRequestBlock` only once, in an unrelated policy. VM0033 is also the only policy that already carries `vcs`, `ccb` and `sdVista`.
+- The policy calculates every credited quantity. The user enters measured data and parameters, never the results of the methodology. The one exception is the leakage of composting the digestate, which comes from TOOL13 and is entered in t CO2e.
+- A project or report that fails a check is not stored. The reason is in the log of the policy service.
+- The values fixed at validation come from the registered project; a report holds only the monitored parameters.
+- A project or result that the VVB or the registry rejects can be corrected: **Correct** opens the form with the values that were submitted. A rejected result issues nothing.
+- Before a project is registered or credits are issued, the policy checks the document again. For an issuance it calculates the credits anew from the submitted report and refuses if they differ, if the result was not verified, or if another result covers the period.
+- **Save as Draft** stores an incomplete form in Guardian. It appears in the list of drafts, where **Continue** opens it again.
 
-## ASSUMPTIONS
+## Calculation
 
-Each item is unconfirmed upstream and is labelled deliberately. None is a claimed requirement.
+1. A script (`customLogicBlock`) reads the validated project and the monitored data, checks them, and resolves the inputs of each farm, treatment stage and livestock type. Its output is stored as a document of its own, *Inputs of the formulas*.
+2. A `mathBlock` calculates the totals from that document with the formulas of the methodology, so that an auditor can read and follow them in the policy editor: Eqs 1, 13, 22, 33, 34 and 35 and the sums over the farms.
+3. The result is stored, assigned and verified. The trust chain shows the token, the result, the inputs of the formulas, the report and the project.
 
-1. **Version.** Built against **ACM0010 v9.0** (UNFCCC MP98 draft header "Version 09.0") plus the Clarifications dated 2024-07-05. Issue #5945 leaves v8-vs-v9 unanswered.
-2. **Sectoral scope.** `projectType: '15'`. Verra lists ACM0010 under "15. Livestock and manure management". VM0033 uses `'14'`.
-3. **CH4 density.** `D_CH4 = 0.00067 t/m3` (0.67 kg CH4/m3) at 20 ºC and 1 atm, quoted verbatim from ACM0010 parameter `DCH4` (v02 MP24, v03 EB35, v08-draft MP59). This is the **single** CH4 density for the whole policy; the baseline-methane expression in kg/m3 is derived from it so the two cannot drift apart. An earlier revision inconsistently used 0.716 kg/m3 (0 ºC) in `BE_CH4,y`; that defect was corrected.
-4. **GWP of CH4.** Exposed as an input parameter, defaulted to `28` in test fixtures only. The correct value depends on the AR/GWP set that Verra's VCS v5.0 standard mandates. **Must be confirmed.**
-5. **B0 and VSLT.** Test fixtures use illustrative values (Dairy Cattle `VS = 68 kg VS/yr`, `B0 = 0.24 m3/kg VS`; Swine `VS = 53`, `B0 = 0.25`). Real values are country- and system-specific and belong in the IPCC 2019 Refinement tables. **No IPCC default should be treated as authoritative here.**
-6. **Template baseline.** Modelled structurally on the published VCS v5.0 DOC templates. Verra has not released the v5 *digital* templates and has not digitalised ACM0010.
-7. **Folder naming.** New `ACM0010/` folder. The pre-existing empty `ACM0010 V3.0/` placeholder was left untouched; its name is stale relative to v9.0 and renaming it is a maintainer decision.
-8. **Placeholder identities.** `topicId`, `creator`, `owner` are inert development values. No live Hedera account, topic or token is referenced.
-9. **systemSchemas.** Copied verbatim from `VM0033.policy`. Authoring them is out of slice scope.
+The steps with a variable number of nested items and with conditions stay in the script, because a formula of the `mathBlock` cannot refuse a document or follow a treatment chain. The tests compare every formula with the script, and the script with the independent reference.
 
-## What remains for the full bounty
+## Important schemas
 
-- `BE_N2O,y`; `PE_AD`, `PE_Aer`, `PE_N2O` (both options), `PE_elec/heat`, `PE_flare`, `PE_transport`; leakage from land application **and** digester; net `ER`.
-- VSLT Options 2-4 and the `N_LT` option branches.
-- The five referenced UNFCCC tools: TOOL02, anaerobic-digester emissions, electricity, fossil combustion, flaring methane.
-- Monitoring Report direction of the Project Hub mapping.
-- Full field coverage for VCS, joint VCS-CCB, CCB and SDVISta.
-- Schema workbooks, the step-by-step guide, screenshots and demo video.
-- Testnet deployment and end-to-end proof that data reaches Project Hub.
-- **PR #7402 merge:** resolve `api-gateway/package.json` conflict (dependency version bumps), DCO sign-off, assign PR maintainer. No destructive Testnet operations without separate approval.
+| Schema | Content |
+| --- | --- |
+| ACM0010 project | Applicability conditions (a) to (j), baseline scenario and additionality, parameters that are not monitored, farms with their baseline systems, ex-ante estimate |
+| ACM0010 monitoring report | One year of the parameters of section 6.2 for every farm: livestock, project systems, land application, inspection, digester, flare, energy, transport and biogas destroyed |
+| ACM0010 monitoring result | The monitored parameters, every emission term and the credits to issue |
 
-## Guardian runtime integration
+## Program documents
 
-- `127.0.0.1:3301` up. Session 200(null); test login 401; authorized SR bearer 200. SR profile `confirmed=false`, no DID/Hedera; Mongo `freshnondemo_testnet_undefined.did_document` 0.
-- Policy preview (ACM0010/VM0010, raw zip, bearer) → **422 `User is not registered`** (`EntityOwner/importPolicyFromFilePreview`). No DID registration/import/Hedera tx performed.
-- **Owner approval required:** complete StandardRegistry profile/DID registration via supported Guardian flow (dedicated SR/account separation), then re-run preview/import and live E2E. **Security:** exposed operator key must not be used for new transactions (key rotation deferred ≠ authorization). No placeholder DID/DB bypass/password reset/account reuse.
-- Existing DRAFT policy `6afc85edcfeefebf926aaaf6` was preserved; no import/publish/delete/reset performed against it.
+The project field *Program* decides which documents the page **Program documents** offers. The policy issues VCUs, so every option includes the VCS Program.
 
-## Live acceptance addendum (2026-12-13 - supersedes the runtime bullets above)
+| Program | Proponent | VVB | Source of the template |
+| --- | --- | --- | --- |
+| VCS | Project Description, Monitoring Report | Validation Report, Verification Report | Verra templates v5.0B, in `src/templates` |
+| VCS + CCB | Project Description, Monitoring Report | Validation Report, Verification Report | CCB v3.0 and VCS v4.4 schemas of the VM0033 policy in this library |
+| VCS + SD VISta | VCS documents, SD VISta registration and monitoring report | VCS documents | SD VISta schemas of the community contribution in this library |
 
-The owner-approved live programme has since executed on Hedera testnet (job001): the existing HelpfulCo operator was reused (no new Portal account), IPFS was switched to the bundled local node, contract FILE_IDs were verified, and one synthetic DID-bearing StandardRegistry owner was onboarded through the supported flow. The bullets above describe the pre-approval read-only state and are superseded by the consolidation report §16.
+The library has no SD VISta template for the VVB and no joint VCS v5 and CCB template in Guardian format. The build changes template field keys that contain a dot, because Guardian does not accept them.
 
-- Final artifact: `ACM0010.policy` 65,794 B, 22 entries, SHA-256 `832733A7ACED42E66B5488F75C76433C46C14C34273B40AA98070E3A88AD97D4`; suites 267/267.
-- Live defects fixed red-first: role-name strings in packaged `policyRoles`; longest-IRI-first schema zip ordering; root `policyRolesBlock`; subject-schema bindings; Guardian system fields (`policyId`/`ref`/`guardianVersion`) declared on bound subjects; PD -> quantification-calculator `RunEvent` events.
-- Evidence: import 201 -> validate 200 -> publish terminal `PUBLISH` (`isValid:true`, 0 invalid blocks, 64 blocks); mocked dry-run: virtual user -> choose Project Proponent (200) -> PD submission 200 (VC issued) -> all seven quantification calculators recorded dry-run history. Non-mocked multi-actor PP/VVB operation and Project Hub delivery remain owner-gated; see ACCEPTANCE-MATRIX.md addendum.
+## Step-by-step guide
+
+The screenshots come from a test run. It includes rejected documents and a result that was altered on purpose, which the policy refuses to issue.
+
+1. Import `ACM0010.policy` (Policies, Import, Import from file) and start a dry run, or publish it.
+2. Choose the role **Project Proponent** and register the organisation. Do the same with a second user as **VVB**. As the Standard Registry, approve both under *Project proponents* and *VVBs*.
+3. As the proponent, open **Projects** and press **New project**. Complete the sections and press **Validate & Create**.
+
+   ![Project form](images/pp-project-form.png)
+
+4. The project appears in the list with its ex-ante calculation. Choose the VVB in the column *Validation* of its row.
+
+   ![Projects](images/pp-projects.png)
+
+5. As the VVB, open **Validation**, read the project and press **Validate** or **Reject**.
+
+   ![Validation](images/vvb-validation.png)
+
+6. As the Standard Registry, open **Projects** and press **Register**.
+7. As the proponent, press **New report** in the row of the registered project. Enter the monitored parameters of one year.
+
+   ![Monitoring](images/pp-monitoring.png)
+
+8. Choose the VVB in the column *Verification*. The VVB verifies the result under **Verification**.
+9. As the Standard Registry, open **Issuance** and press **Issue**. The policy mints the credits that it calculated.
+
+   ![Issuance](images/sr-issuance.png)
+
+10. Open **Credits** and press **View trust chain** to follow a token back to the result, the report and the project.
+
+    ![Trust chain](images/trust-chain.png)
+
+Program documents are added from the row of a project at any time:
+
+![Program documents](images/pp-documents.png)
+
+`test/fixture.mjs` has a complete synthetic project and report. Its result is 6,644 credits.
+
+## Interpretation of the methodology
+
+| Subject | What the policy does |
+| --- | --- |
+| VS_LT,y | Per animal in every equation; N_LT is applied once |
+| Average weight | Lower limit of the 95% confidence interval for the baseline, upper limit for the project (data tables 29 and 42) |
+| MCF_j | The project holds the values of IPCC table 10.17 per temperature, starting with 10 C. The policy uses the value of the highest temperature that does not exceed the monitored one, interpolates between 5 and 10 C and applies 0.94 |
+| Treatment stages | Each later stage names the system before it and carries its reductions. It cannot treat more manure than that system, and the baseline systems and land application of a farm together cannot emit more methane than the potential of its manure |
+| Project manure | The first stages must add up to 100%. Manure that stays in an old system is entered as *Unchanged baseline system*. The entry names the baseline system it was, and its methane is counted as a project emission with the validated MCF_j |
+| Net leakage (Eq 22) | N2O and CH4 are limited to zero separately, so that a decrease of one never offsets an increase of the other. This is the conservative reading |
+| Eqs 31 and 32 | MS%_j is added over the first stages only, so that staged manure is not counted twice |
+| Digester electricity | Counted in PE_AD,y only; an overlap with the other project energy is refused |
+| MD_y | Methane destroyed cannot exceed the methane produced in the digester |
+| GWP | 28 and 265 (VCS Standard v5.0, section 3.14.4), for periods from 2021 |
+| Monitoring period | One report covers exactly one year y that has ended, within the crediting period and with an inspection of every farm |
+
+## Limitations
+
+- One validated project covers at most 10 years. After that the baseline must be reassessed (section 5.7) in a new project document. From 2027 the VCS Program uses periods of 5 years for livestock projects, so choose the dates accordingly.
+- The policy cannot recognise a second document for the same project. The registry must not register both for the same years.
+- The policy checks that values are complete, consistent and physically possible. Whether a value is right (for example the reductions of appendix 1, B_0 or an IPCC factor) is for the VVB to verify against the sources entered in the project.
+- A result is stored as *Issued* before the token is minted. If a mint fails, it must be retried in Guardian.
+
+## Build and test
+
+Node.js 22 or later, no dependencies. The build is reproducible: the same source gives the same file.
+
+```bash
+node build-policy.mjs                       # writes ACM0010.policy
+node --test test/*.test.mjs                 # unit, reference, schema, JSON-LD, workflow and package tests
+python3 test/reference/reference.py in.json # independent calculation, input as in test/reference/cases.json
+```
+
+| Path | Content |
+| --- | --- |
+| `src/logic/math.mjs` | Formulas of the math blocks |
+| `src/logic/core.js` | Calculation library; the project and the report use the same functions |
+| `src/logic/entries.mjs`, `hub-*.js` | Scripts of the calculation blocks and of the Verra Project Hub mapping (`dataTransformationAddon`) |
+| `src/schemas/definitions.mjs` | All fields of the project, report and results |
+| `src/tools`, `src/templates` | Schema compiler, workflow, package writer and program templates |
+| `test/reference` | Independent implementation in Python and its recorded cases |
