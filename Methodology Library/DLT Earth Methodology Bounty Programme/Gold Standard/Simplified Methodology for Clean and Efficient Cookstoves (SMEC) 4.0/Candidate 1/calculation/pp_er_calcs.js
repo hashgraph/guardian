@@ -102,13 +102,8 @@ function applyNcv(defaults, ncvEntered, justification) {
   return { ncv: ncv, ncv_source: ncv === defaults.ncv ? 'smec_10_default' : 'conservative_override' };
 }
 
-function baselineFuelAdjusted(opt, fuel, hnB, pbMean, pbLB90, precisionMet, renewal) {
+function baselineFuelAdjusted(opt, fuel, hnB, pbMean, pbLB90, precisionMet) {
   var pbStat;
-  var pbMeanUsed = pbMean;
-  if (renewal && renewal.apply_aif) {
-    var prev = requirePositive(renewal.pb_adj_previous, 'pb_adj_previous');
-    pbMeanUsed = prev * (1 - AIF);
-  }
   if (opt === 'option_b_msl' || opt === 'B') {
     var pb = MSL[fuel] * hnB;
     return {
@@ -120,12 +115,14 @@ function baselineFuelAdjusted(opt, fuel, hnB, pbMean, pbLB90, precisionMet, rene
       thresholdJustificationRequired: false
     };
   }
-  if (opt !== 'option_a_bkpt' && opt !== 'A') fail('baseline_option must be option_a_bkpt or option_b_msl');
-  pbStat = precisionMet ? pbMeanUsed : requirePositive(pbLB90, 'pb_lb90');
+  if (opt !== 'option_a_bkpt' && opt !== 'A' && opt !== 'option_a_renewal_aif') {
+    fail('baseline_option must be option_a_bkpt, option_a_renewal_aif or option_b_msl');
+  }
+  pbStat = precisionMet ? pbMean : requirePositive(pbLB90, 'pb_lb90');
   var pcap = CAP[fuel].abs * hnB;
   var thrExceeded = pbStat > CAP[fuel].thr * hnB;
   return {
-    pbMean: pbMeanUsed,
+    pbMean: pbMean,
     pbStat: pbStat,
     pbAdj: Math.min(pbStat, pcap),
     capApplied: pbStat > pcap,
@@ -206,11 +203,20 @@ function usageAdjusted(pair, docRows) {
   };
 }
 
+// Repeating rows, or the rows of an uploaded CSV table. Guardian exposes a table's rows only
+// through its `table` helper, and every CSV cell is text, so blank cells are dropped here
+// because Number('') would read as 0.
 function tableRows(value) {
-  if (!value) return null;
-  if (Array.isArray(value) && value.length) return value;
-  if (value.rows && Array.isArray(value.rows) && value.rows.length) return value.rows;
-  return null;
+  var rows = Array.isArray(value) ? value : (value && typeof table !== 'undefined' ? table.rows(value) : []);
+  rows = rows.map(function (row) {
+    var clean = {};
+    Object.keys(row).forEach(function (key) {
+      var cell = typeof row[key] === 'string' ? row[key].trim() : row[key];
+      if (cell !== '' && cell !== null && cell !== undefined) clean[key] = cell;
+    });
+    return clean;
+  }).filter(function (row) { return Object.keys(row).length > 0; });
+  return rows.length ? rows : null;
 }
 
 function consistencyCheck(doc, baseline, hnB) {
@@ -289,7 +295,7 @@ function hawthorneIndex(heOption, vintageYear, ptcM, ptcKPT) {
   fail('he_option must be option_1_default, option_2_sums or option_3_dmrv');
 }
 
-function cohortWeightedMean(cohorts) {
+function cohortWeightedMean(cohorts, stoves) {
   if (!cohorts || !cohorts.length) return null;
   var num = 0;
   var den = 0;
@@ -300,6 +306,7 @@ function cohortWeightedMean(cohorts) {
     num += n * mean;
     den += n;
   }
+  if (Math.abs(den - stoves) > 1e-6) fail('the stoves in pkpt_cohorts must add up to N_p,y of the scenario pair (section 8.1.2.2.b)');
   return num / den;
 }
 
@@ -329,18 +336,18 @@ function erYear(doc) {
   var ncvInfo = applyNcv(defaults, doc.ncv != null ? doc.ncv : baseline.ncv, doc.ncv_justification || baseline.ncv_justification);
   var fnrb = requireFraction(doc.fnrb != null ? doc.fnrb : baseline.fnrb, 'fnrb');
 
-  var precisionA = option === 'option_b_msl' || option === 'B'
-    ? true
-    : yesNo(baseline.precision_90_10_met, 'baseline precision_90_10_met');
-  var pbMean = option === 'option_b_msl' || option === 'B'
-    ? MSL[fuel] * hnB
-    : requirePositive(baseline.pb_mean, 'pb_mean');
-
-  var renewal = {
-    apply_aif: !!(doc.renewal && doc.renewal.apply_aif),
-    pb_adj_previous: doc.renewal && doc.renewal.pb_adj_previous
-  };
-  var adjB = baselineFuelAdjusted(option, fuel, hnB, pbMean, baseline.pb_lb90, precisionA, renewal);
+  var precisionA = true;
+  var pbMean;
+  if (option === 'option_b_msl' || option === 'B') {
+    pbMean = MSL[fuel] * hnB;
+  } else if (option === 'option_a_renewal_aif') {
+    // Section 17.3.3.3: carried forward from the previous crediting period, so there is no new sample to test.
+    pbMean = requirePositive(baseline.pb_adj_previous, 'pb_adj_previous') * (1 - AIF);
+  } else {
+    precisionA = yesNo(baseline.precision_90_10_met, 'baseline precision_90_10_met');
+    pbMean = requirePositive(baseline.pb_mean, 'pb_mean');
+  }
+  var adjB = baselineFuelAdjusted(option, fuel, hnB, pbMean, baseline.pb_lb90, precisionA);
 
   if (adjB.thresholdJustificationRequired) {
     var just = baseline.threshold_justification || doc.threshold_justification;
@@ -350,10 +357,7 @@ function erYear(doc) {
   }
 
   var pairs = tableRows(doc.scenario_pairs) || tableRows(doc.scenario_pair_table);
-  if (!doc.usage_survey_rows || !doc.usage_survey_rows.length) {
-    var usageTable = tableRows(doc.usage_survey_table);
-    if (usageTable) doc.usage_survey_rows = usageTable;
-  }
+  var usageRows = tableRows(doc.usage_survey_rows) || tableRows(doc.usage_survey_table);
   if (!pairs || !pairs.length) {
     // Single-pair fallback built from the baseline and project sub-forms.
     pairs = [{
@@ -367,8 +371,7 @@ function erYear(doc) {
       pp_mean_y: project.pp_mean_y,
       pp_ub90_y: project.pp_ub90_y,
       precision_90_10_met: project.precision_90_10_met,
-      stacking_nonactivity_fuel: project.stacking_nonactivity_fuel,
-      pkpt_cohorts: project.pkpt_cohorts
+      stacking_nonactivity_fuel: project.stacking_nonactivity_fuel
     }];
   }
 
@@ -382,12 +385,12 @@ function erYear(doc) {
   for (var i = 0; i < pairs.length; i++) {
     var pair = pairs[i];
     var n = requirePositive(pair.n_p_y, 'scenario_pairs.n_p_y');
-    var usage = usageAdjusted(pair, doc.usage_survey_rows);
+    var usage = usageAdjusted(pair, usageRows);
     anyUsageCap = anyUsageCap || usage.usageCapApplied;
     anyUsageLb90 = anyUsageLb90 || usage.usageLb90Applied;
 
     var ppMean = pair.pkpt_cohorts && pair.pkpt_cohorts.length
-      ? cohortWeightedMean(pair.pkpt_cohorts)
+      ? cohortWeightedMean(pair.pkpt_cohorts, n)
       : requirePositive(pair.pp_mean_y, 'pp_mean_y');
     var actPrecision = yesNo(pair.precision_90_10_met, 'activity precision_90_10_met');
     var paAdj = activityFuelAdjusted(ppMean, pair.pp_ub90_y, actPrecision);
@@ -501,6 +504,11 @@ function calc() {
     if (key !== 'scenario_pair_results' && out[key] !== null && out[key] !== undefined) stored[key] = out[key];
   });
   credentialSubject.emission_reduction = stored;
+  // Guardian parses uploaded tables before this script runs, but the schema stores them as text.
+  ['scenario_pair_table', 'usage_survey_table', 'kpt_measurement_table'].forEach(function (key) {
+    var upload = credentialSubject[key];
+    if (upload && typeof upload === 'object') credentialSubject[key] = JSON.stringify(upload);
+  });
   credentialSubject.pb_stat = out.pb_stat;
   credentialSubject.pb_adj = out.pb_adj;
   if (out.pa_adj_y === null) delete credentialSubject.pa_adj_y;

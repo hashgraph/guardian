@@ -18,12 +18,13 @@ This revision addresses review
 |---|---|
 | `SMEC-v4.0.policy` | Guardian policy export (zip). |
 | `readme.md` | This file. |
-| `review-7705-response.md` | Item-by-item response to the review, including open questions. |
+| `review-7705-response.md` | Item-by-item response to the review, answers to its questions and dry-run evidence. |
 | `derivation-from-MECD-v2.0.md` | How this policy was derived from MECD v2.0. |
 | `calculation/` | Engine, Python reference, and report-assembly scripts extracted from the policy. |
 | `test-fixtures/` | Raw-input fixtures and local runners. |
 | `test-curls/` | API payloads that match the revised schemas. |
-| `guide.md` | Role-by-role workflow. Screenshots and a demo video are included only when a dry run produces them. |
+| `guide.md` | Step-by-step guide by role, with screenshots from the dry run. |
+| `images/` | Screenshots used by the guide. |
 
 ## Calculation engine
 
@@ -33,6 +34,8 @@ This revision addresses review
 - Option A: `P_b,stat` is the B-KPT mean, or LB90 when 90/10 is not met; Eq. 2
   caps at 1.25 wood / 0.40 charcoal t/capita/yr. The 0.75 / 0.20 threshold is
   computed and requires a justification.
+- Option A at renewal: when a new B-KPT is not possible, the previous period's
+  `P_b,adj` is carried forward and multiplied by 0.95 (section 17.3.3).
 - Option B: `P_b,mean = MSL × HN_b` with MSL 0.50 wood / 0.13 charcoal, then
   Eq. 3 applies the 5% deduction.
 - Eq. 1 uses `P_b,mean`. Eq. 4 uses `P_b,adj`.
@@ -44,42 +47,41 @@ This revision addresses review
 - Section 7.3.2 consistency is a calculation gate. A fuel-share or household-size
   drop above 20 percent is rejected. A smaller drop uses the lower actual
   household size and scales baseline emissions by the actual fuel share.
-- `pp_er_calcs` prepares one result row per scenario pair. The math block
-  `smec_er_formula_audit_math` sums Eq. 1, 4 and 11 over those rows and writes
-  Eq. 5-8, 12, 15 and 16 back to the emission-reduction fields. Rejection
-  checks stay in custom logic because a math block cannot fail the workflow.
+- Embodied emissions (section 9.2): `upfront` deducts EM_EF once per unit (Eq. 13). `amortize` deducts EM_EF / 5
+  per unit per year for five years, counting every unit that has had fewer than five deductions, whatever year it
+  was disseminated (Eq. 14). The section 9.2.3.2 true-up deducts what is left at a final issuance.
+- `pp_er_calcs` prepares one result row per scenario pair. The math block `smec_er_formula_audit_math` sums Eq. 1, 4
+  and 11 over those rows and writes Eq. 5-8, 12, 15 and 16 back to the emission-reduction fields. The checks that
+  refuse a document with a stated reason stay in custom logic.
 
 ## Roles and workflow
 
-1. **Project Proponent** registers, submits the PDD, records IAP (SMEC 4) and
-   end-user notification (SMEC 16) evidence, submits the ER form, uploads usage
-   survey rows, and submits the monitoring report. Rejected documents can be
-   revised. Forms can be saved as drafts.
-2. **VVB** reviews the PDD, ER, MR, IAP, notification and Hawthorne records,
-   then files the validation and verification reports.
-3. **Standard Registry** approves accounts and documents. Minting uses the
-   verified amount from the verification report and sends tokens to the owner
-   of the registered PDD.
+1. **Project Proponent** registers, submits the PDD, records SMEC 4, 16 and 23 evidence, submits the
+   emission-reduction form, can send usage-survey rows, and submits the monitoring report.
+2. **VVB** reviews the documents assigned to it, then files the validation and verification reports.
+3. **Standard Registry** approves accounts and documents. Approving a verification report mints the amount in the
+   approved monitoring report to the owner of the registered PDD.
+
+Rejected documents can be revised, and the main forms can be saved as drafts. See `guide.md`.
 
 ## Token
 
-VER, 1 token per tCO2e, currently **non-fungible**, inherited from MECD v2.0.
-Whether that type should stay is an open question for the contributor (see
-`review-7705-response.md`).
+VER, 1 token per tCO2e, **non-fungible**, as in MECD v2.0. Each token is then a separately identifiable issuance
+that can be traced to one verification report. Decimals are 0, so fractions of a tonne are not minted.
 
 ## Local checks
 
+Run from `test-fixtures/`:
+
 ```
-python3 calculation/smec_calc.py test-fixtures/T1_optB_shortlived_2026.json
-node test-fixtures/extract-engine.js ./SMEC-v4.0.policy ./test-fixtures/pp_er_calcs.js
-node test-fixtures/run-fixture.js ./calculation/pp_er_calcs.js ./test-fixtures/T1_optB_shortlived_2026.json
-node test-fixtures/check-local.js ./SMEC-v4.0.policy
+node check-local.js ../SMEC-v4.0.policy
+for f in T*.json; do node run-fixture.js ../calculation/pp_er_calcs.js "$f"; done
+python3 run-fixtures.py
 ```
 
-Local fixture checks and `check-local.js` are the calculation evidence in this
-folder. A Guardian dry run from PDD to mint is reported in
-`review-7705-response.md`. This README does not claim screenshots or a video
-unless that file records that they were produced.
+The first checks the package structure and the engine's refusals. The other two run every fixture through the policy
+engine and through the independent Python reference. The dry run from PDD to mint is reported in
+`review-7705-response.md`.
 
 ## Importing the policy
 

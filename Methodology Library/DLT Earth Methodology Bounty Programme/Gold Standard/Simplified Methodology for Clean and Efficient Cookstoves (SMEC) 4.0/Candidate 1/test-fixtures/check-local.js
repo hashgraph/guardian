@@ -133,13 +133,16 @@ for (const tag of ['vb_iap_review', 'vb_notification_review', 'vb_hawthorne_revi
   check(policy.policyNavigation.some((n) => n.steps.some((s) => s.block === tag)), `${tag} is not in the menu`);
 }
 
+const uploads = {};
 function runEngine(change) {
   const { _provenance, _years, ...subject } = JSON.parse(fs.readFileSync(path.join(__dirname, 'T2_durable_amort_y1.json'), 'utf8'));
   change(subject);
   let out = null;
   try {
-    new Function('documents', 'sources', 'done', 'debug', 'module', engine.expression)(
-      [{ document: { credentialSubject: [subject] } }], [], (r) => { out = r; }, () => {}, { exports: {} });
+    // As in Guardian, an uploaded CSV arrives as an object whose rows are reachable only through the `table` helper.
+    const table = { rows: (value) => uploads[value.fileId] || [] };
+    new Function('documents', 'sources', 'done', 'debug', 'module', 'table', engine.expression)(
+      [{ document: { credentialSubject: [subject] } }], [], (r) => { out = r; }, () => {}, { exports: {} }, table);
   } catch (e) {
     return { error: e.message };
   }
@@ -149,7 +152,31 @@ const accepted = runEngine(() => {});
 check(accepted.result, `engine accepts T2 (${accepted.error})`);
 const results = props('#338098f8-2e76-47a8-93e1-38d230971d2f');
 for (const k of Object.keys(accepted.result || {})) check(results[k], `engine writes ${k}, which Emission Reductions GS does not define`);
+
+// Every input the engine reads must be a field some form offers.
+const known = new Set(Object.values(schemas).flatMap((s) => [
+  ...Object.keys(s.document.properties),
+  ...(s.document.allOf || []).flatMap((n) => Object.keys((n.then && n.then.properties) || {})),
+]));
+const reads = engine.expression.matchAll(/\b(?:doc|baseline|leakage|hawthorne|pair|project|check|row|c)\.([a-z]\w*)/gi);
+for (const name of new Set([...reads].map((m) => m[1]))) {
+  check(known.has(name) || ['er_inputs', 'rows'].includes(name), `engine reads ${name}, which no form offers`);
+}
+
+const csvRow = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, String(v)]));
+const fromCsv = runEngine((d) => {
+  const { usage_monitoring_level, usage_sample_size, usage_rate_survey, usage_precision_90_10_met, ...pair } = d.scenario_pairs[0];
+  uploads.pairs = [csvRow({ ...pair, usage_lb90: '', pp_ub90_y: '' })];
+  uploads.usage = [csvRow({ pair_id: pair.pair_id, age_cohort: '0-1', cohort_sample_size: usage_sample_size, usage_rate_cohort: usage_rate_survey, usage_monitoring_level, precision_90_10_met: usage_precision_90_10_met, usage_lb90: '' })];
+  delete d.scenario_pairs;
+  d.scenario_pair_table = { type: 'table', fileId: 'pairs' };
+  d.usage_survey_table = { type: 'table', fileId: 'usage' };
+});
+check(fromCsv.result && Math.abs(fromCsv.result.er_y - accepted.result.er_y) < 1e-9, `CSV tables give the same ER as typed rows (${fromCsv.error || fromCsv.result.er_y})`);
+check(fromCsv.subject && ['scenario_pair_table', 'usage_survey_table'].every((k) => typeof fromCsv.subject[k] === 'string'), 'CSV tables are stored as text, as the schema requires');
+
 const refusals = {
+  'blank N_p,y in a CSV table': (d) => { uploads.pairs = [csvRow({ ...d.scenario_pairs[0], n_p_y: '' })]; delete d.scenario_pairs; d.scenario_pair_table = { type: 'table', fileId: 'pairs' }; },
   'short-lived technology with the yearly deduction': (d) => { d.leakage.tech_lifetime_yrs = 3; },
   'true-up on the upfront deduction': (d) => { Object.assign(d.leakage, { leakage_path: 'upfront', true_up_unamortized: true, unamortized_embodied: 1 }); },
   'true-up larger than what is left': (d) => { Object.assign(d.leakage, { true_up_unamortized: true, unamortized_embodied: 1e6 }); },
@@ -158,6 +185,8 @@ const refusals = {
   'DAF above 1': (d) => { d.daf = 1.2; },
   'Hawthorne Option 2 with PTC_KPT = 0': (d) => { d.hawthorne_adjustment = { he_option: 'option_2_sums', ptc_m: 1, ptc_kpt: 0 }; },
   'consistency deviation above 20%': (d) => { d.baseline_consistency_check.actual_primary_fuel_share = 0.7; },
+  'P-KPT cohorts that do not add up to N_p,y': (d) => { d.scenario_pairs[0].pkpt_cohorts = [{ age_cohort: '0-1 years', n_operational: 1, pp_mean: 1.2 }]; },
+  'renewal without the previous P_b,adj': (d) => { d.baseline_emissions.baseline_option = 'option_a_renewal_aif'; },
   'pre-adjusted er_inputs': (d) => { delete d.scenario_pairs; delete d.baseline_emissions; d.er_inputs = { p_fuel: 1 }; },
   'more than 10,000 tCO2e per year': (d) => { d.scenario_pairs[0].n_p_y = 100000; },
 };

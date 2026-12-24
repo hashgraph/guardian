@@ -23,7 +23,7 @@ MECD Project Device Fuel Row.
 - `SMEC Project Emissions GS` - N_p,y, usage-survey inputs, P-KPT means with
   90/10 UB90 (sec 8; SMEC 17-20)
 - `SMEC Scenario Pair GS` - one row per b/p pair; N_p,y and U_p,y entered once
-- `SMEC Leakage Inputs GS` - technical lifetime, new units, leakage path
+- `SMEC Leakage Inputs GS` - technical lifetime, units deducted this year, Eq. 13 or Eq. 14, final true-up
 - `SMEC IAP Assessment GS` (SMEC 4)
 - `SMEC End-User Notification GS` - consent + carbon-title waiver (SMEC 16)
 - `SMEC Hawthorne Adjustment GS` - option selector, PTC_m/PTC_KPT
@@ -36,9 +36,8 @@ technical life SMEC 6, replacement measures).
 
 ## Engine
 
-`pp_er_calcs` computes SMEC Eq. 1-18 from the typed form fields. The math
-block writes the deduction-chain results that follow from BE_unc,y, AE_y,
-embodied leakage and HE_ind.
+`pp_er_calcs` checks the typed form fields, computes the adjusted fuel values and prepares one row per scenario
+pair. The math block sums those rows (Eq. 1, 4 and 11) and writes the deduction chain (Eq. 5-8, 12, 15 and 16).
 
 ## Input contract
 

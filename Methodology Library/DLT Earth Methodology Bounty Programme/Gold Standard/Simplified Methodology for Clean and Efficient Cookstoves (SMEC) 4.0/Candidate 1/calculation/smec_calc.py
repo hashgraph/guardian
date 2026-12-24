@@ -98,10 +98,7 @@ def apply_ncv(default, entered, justification):
     return ncv, "smec_10_default" if ncv == default else "conservative_override"
 
 
-def baseline_adjusted(option, fuel, hn_b, pb_mean, pb_lb90, precision_met, renewal=None):
-    pb_mean_used = pb_mean
-    if renewal and renewal.get("apply_aif"):
-        pb_mean_used = _pos(renewal.get("pb_adj_previous"), "pb_adj_previous") * 0.95
+def baseline_adjusted(option, fuel, hn_b, pb_mean, pb_lb90, precision_met):
     if option in ("option_b_msl", "B"):
         pb = MSL[fuel] * hn_b
         return {
@@ -111,13 +108,13 @@ def baseline_adjusted(option, fuel, hn_b, pb_mean, pb_lb90, precision_met, renew
             "cap_applied": False,
             "threshold_exceeded": False,
         }
-    if option not in ("option_a_bkpt", "A"):
+    if option not in ("option_a_bkpt", "A", "option_a_renewal_aif"):
         raise SmecError("invalid baseline option")
-    pb_stat = pb_mean_used if precision_met else _pos(pb_lb90, "pb_lb90")
+    pb_stat = pb_mean if precision_met else _pos(pb_lb90, "pb_lb90")
     pcap = CAP[fuel]["abs"] * hn_b
     thr = pb_stat > CAP[fuel]["thr"] * hn_b
     return {
-        "pb_mean": pb_mean_used,
+        "pb_mean": pb_mean,
         "pb_stat": pb_stat,
         "pb_adj": min(pb_stat, pcap),
         "cap_applied": pb_stat > pcap,
@@ -246,12 +243,14 @@ def consistency_check(doc, hn_b):
     }
 
 
-def cohort_mean(cohorts):
+def cohort_mean(cohorts, stoves):
     num = den = 0.0
     for c in cohorts:
         n = _pos(c.get("n_operational"), "n_operational")
         num += n * _pos(c.get("pp_mean"), "pp_mean")
         den += n
+    if abs(den - stoves) > 1e-6:
+        raise SmecError("cohort stoves must add up to N_p,y")
     return num / den
 
 
@@ -276,9 +275,15 @@ def er_year(doc: dict) -> dict:
     ncv, ncv_source = apply_ncv(ncv_def, doc.get("ncv", baseline.get("ncv")),
                                 doc.get("ncv_justification") or baseline.get("ncv_justification"))
     fnrb = _frac(doc.get("fnrb", baseline.get("fnrb")), "fnrb")
-    precision_a = True if option in ("option_b_msl", "B") else _yes(baseline.get("precision_90_10_met"), "baseline precision")
-    pb_mean = MSL[fuel] * hn_b if option in ("option_b_msl", "B") else _pos(baseline.get("pb_mean"), "pb_mean")
-    adj = baseline_adjusted(option, fuel, hn_b, pb_mean, baseline.get("pb_lb90"), precision_a, doc.get("renewal"))
+    precision_a = True
+    if option in ("option_b_msl", "B"):
+        pb_mean = MSL[fuel] * hn_b
+    elif option == "option_a_renewal_aif":  # section 17.3.3.3
+        pb_mean = _pos(baseline.get("pb_adj_previous"), "pb_adj_previous") * (1 - 0.05)
+    else:
+        precision_a = _yes(baseline.get("precision_90_10_met"), "baseline precision")
+        pb_mean = _pos(baseline.get("pb_mean"), "pb_mean")
+    adj = baseline_adjusted(option, fuel, hn_b, pb_mean, baseline.get("pb_lb90"), precision_a)
     if adj["threshold_exceeded"] and not str(baseline.get("threshold_justification") or doc.get("threshold_justification") or "").strip():
         raise SmecError("threshold justification required")
 
@@ -299,7 +304,6 @@ def er_year(doc: dict) -> dict:
         "pp_ub90_y": project.get("pp_ub90_y"),
         "precision_90_10_met": project.get("precision_90_10_met"),
         "stacking_nonactivity_fuel": project.get("stacking_nonactivity_fuel"),
-        "pkpt_cohorts": project.get("pkpt_cohorts"),
     }]
 
     be_unadj = be_unc = ae = 0.0
@@ -310,7 +314,7 @@ def er_year(doc: dict) -> dict:
         u, cap_applied, lb_applied = usage_adjusted(pair, doc.get("usage_survey_rows"))
         usage_cap = usage_cap or cap_applied
         usage_lb = usage_lb or lb_applied
-        pp_mean = cohort_mean(pair["pkpt_cohorts"]) if pair.get("pkpt_cohorts") else _pos(pair.get("pp_mean_y"), "pp_mean_y")
+        pp_mean = cohort_mean(pair["pkpt_cohorts"], n) if pair.get("pkpt_cohorts") else _pos(pair.get("pp_mean_y"), "pp_mean_y")
         act_prec = _yes(pair.get("precision_90_10_met"), "activity precision")
         pa = pp_mean if act_prec else _pos(pair.get("pp_ub90_y"), "pp_ub90_y")
         stack = pair.get("stacking_nonactivity_fuel")
