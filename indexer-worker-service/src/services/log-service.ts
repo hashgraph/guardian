@@ -31,7 +31,7 @@ export class LogService {
 
         const em = DataBaseHelper.getEntityManager();
         const row = em.create(Logs, { error: message, tag });
-        await em.persistAndFlush(row);
+        await em.persist(row).flush();
         return false;
     }
 }

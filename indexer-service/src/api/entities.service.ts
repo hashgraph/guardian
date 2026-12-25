@@ -451,7 +451,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Registry>>(result);
         } catch (error) {
@@ -641,7 +641,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<RegistryUser>>(result);
         } catch (error) {
@@ -750,7 +750,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Policy>>(result);
         } catch (error) {
@@ -911,7 +911,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Tool>>(result);
         } catch (error) {
@@ -996,7 +996,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Module>>(result);
         } catch (error) {
@@ -1062,7 +1062,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<ISchema>>(result);
         } catch (error) {
@@ -1202,7 +1202,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<ISchema>>(result);
         } catch (error) {
@@ -1303,7 +1303,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Token>>(result);
         } catch (error) {
@@ -1358,7 +1358,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Role>>(result);
         } catch (error) {
@@ -1433,7 +1433,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Statistic>>(result);
         } catch (error) {
@@ -1519,7 +1519,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<VC>>(result);
         } catch (error) {
@@ -1549,7 +1549,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Statistic>>(result);
         } catch (error) {
@@ -1633,7 +1633,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Formula>>(result);
         } catch (error) {
@@ -1759,7 +1759,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<DID>>(result);
         } catch (error) {
@@ -1868,7 +1868,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<VP>>(result);
         } catch (error) {
@@ -2002,7 +2002,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<VC>>(result);
         } catch (error) {
@@ -2244,7 +2244,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<VP>>(result);
         } catch (error) {
@@ -2358,7 +2358,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<NFT>>(result);
         } catch (error) {
@@ -2431,7 +2431,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Topic>>(result);
         } catch (error) {
@@ -2575,7 +2575,7 @@ export class EntityService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
             return new MessageResponse<Page<Contract>>(result);
         } catch (error) {

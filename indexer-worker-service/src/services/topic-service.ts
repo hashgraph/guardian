@@ -73,7 +73,7 @@ export class TopicService {
             const em = DataBaseHelper.getEntityManager();
             const old = await em.findOne(TopicCache, { topicId });
             if (!old) {
-                await em.persistAndFlush(em.create(TopicCache, {
+                await em.persist(em.create(TopicCache, {
                     topicId,
                     status: MessageStatus.NONE,
                     lastUpdate: 0,
@@ -84,7 +84,7 @@ export class TopicService {
                     priorityStatusDate: priorityOptions?.priorityStatusDate,
                     priorityTimestamp: priorityOptions?.priorityTimestamp,
                     inheritPriority: priorityOptions?.inheritPriority
-                }));
+                })).flush();
                 return true;
             } else {
                 return false;
@@ -274,6 +274,7 @@ export class TopicService {
 
     public static async compressChunks(chunkId: string, em: MongoEntityManager<MongoDriver>): Promise<MessageCache> {
         try {
+            await em.flush();
             const chunks = await em.find(MessageCache, { chunkId });
             const first = chunks.find((e) => e.chunkNumber === 1);
             if (!first || first.chunkTotal !== chunks.length) {

@@ -6,7 +6,7 @@ import { Analytics, DataBaseHelper } from '@indexer/common';
 export async function fixtures(): Promise<void> {
     const em = DataBaseHelper.getEntityManager();
     if ((await em.count(Analytics)) === 0) {
-        await em.persistAndFlush(
+        await em.persist(
             em.create(Analytics, {
                 registries: 0,
                 methodologies: 0,
@@ -16,6 +16,6 @@ export async function fixtures(): Promise<void> {
                 totalFungible: 0,
                 date: new Date(),
             })
-        );
+        ).flush();
     }
 }

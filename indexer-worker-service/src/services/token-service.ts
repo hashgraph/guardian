@@ -47,7 +47,7 @@ export class TokenService {
             }
 
             if (data.memo && row.status !== 'UPDATED') {
-                await TopicService.addTopic(data.memo);
+                await TopicService.addTopic(info.memo);
             }
 
             if (data.type === 'NON_FUNGIBLE_UNIQUE') {
@@ -100,7 +100,7 @@ export class TokenService {
             const em = DataBaseHelper.getEntityManager();
             const old = await em.findOne(TokenCache, { tokenId });
             if (!old) {
-                await em.persistAndFlush(em.create(TokenCache, {
+                await em.persist(em.create(TokenCache, {
                     tokenId,
                     status: '',
                     lastUpdate: 0,
@@ -115,7 +115,7 @@ export class TokenService {
                     memo: '',
                     totalSupply: 0,
                     priorityDate: null,
-                }));
+                })).flush();
                 return true;
             } else {
                 return false;

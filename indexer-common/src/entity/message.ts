@@ -1,5 +1,5 @@
 import { Message as IMessage, MessageAction, MessageType } from '@indexer/interfaces';
-import { Entity, Enum, Index, PrimaryKey, Property, SerializedPrimaryKey, Unique } from '@mikro-orm/core';
+import { Entity, Enum, Index, PrimaryKey, Property, SerializedPrimaryKey, Unique } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 
 @Entity()

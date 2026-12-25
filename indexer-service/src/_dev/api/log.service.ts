@@ -60,7 +60,7 @@ export class LogService {
                 pageIndex,
                 pageSize,
                 total: count,
-                order: options.orderBy
+                order: options.order
             }
             return new MessageResponse(result);
         } catch (error) {
@@ -99,7 +99,7 @@ export class LogService {
                 pageIndex,
                 pageSize,
                 total: count,
-                order: options.orderBy
+                order: options.order
             }
             return new MessageResponse(result);
         } catch (error) {
@@ -176,7 +176,7 @@ export class LogService {
                 pageIndex,
                 pageSize,
                 total: count,
-                order: options.orderBy
+                order: options.order
             }
             return new MessageResponse(result);
         } catch (error) {
@@ -253,7 +253,7 @@ export class LogService {
                 pageIndex,
                 pageSize,
                 total: count,
-                order: options.orderBy
+                order: options.order
             }
             return new MessageResponse(result);
         } catch (error) {
@@ -313,7 +313,7 @@ export class LogService {
                 pageIndex,
                 pageSize,
                 total: count,
-                order: options.orderBy
+                order: options.order
             }
             return new MessageResponse(result);
         } catch (error) {

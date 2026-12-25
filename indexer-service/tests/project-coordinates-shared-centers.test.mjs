@@ -22,7 +22,7 @@ const messageRows = (name, filter, documents) => {
 
 describe('Project coordinates shared centers', () => {
     it('declares uniqueness by coordinate and document together', () => {
-        const metadata = MetadataStorage.getMetadataFromDecorator(ProjectCoordinates);
+        const metadata = ProjectCoordinates[MetadataStorage.META_SYMBOL];
         assert.notEqual(metadata.properties.coordinates.unique, true);
         assert.ok(metadata.uniques.some(index =>
             index.name === 'project_coordinates_per_document' &&
@@ -89,15 +89,16 @@ describe('Project coordinates shared centers', () => {
                 : { find: filter => cursor(messageRows(name, filter, documents.filter(document =>
                         !filter?.consensusTimestamp?.$nin.includes(document.consensusTimestamp)))) },
             create: (entity, value) => value,
-            persistAndFlush: async row => {
-                if (rows.some(existing => existing.coordinates === row.coordinates &&
-                    existing.projectId === row.projectId)) {
-                    throw new Error('duplicate key');
-                }
-                rows.push(row);
-            },
             getReference: () => ({}),
-            persist: () => undefined,
+            persist: row => ({
+                flush: async () => {
+                    if (rows.some(existing => existing.coordinates === row.coordinates &&
+                        existing.projectId === row.projectId)) {
+                        throw new Error('duplicate key');
+                    }
+                    rows.push(row);
+                },
+            }),
             flush: async () => undefined,
             clear: () => undefined,
         };
@@ -149,9 +150,8 @@ describe('Project coordinates shared centers', () => {
                 assert.equal(entity, ProjectCoordinates);
                 return value;
             },
-            persistAndFlush: async row => saved.push(row),
             getReference: () => ({}),
-            persist: () => undefined,
+            persist: row => ({ flush: async () => saved.push(row) }),
             flush: async () => undefined,
             clear: () => undefined,
         };

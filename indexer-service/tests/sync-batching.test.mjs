@@ -48,7 +48,6 @@ function fakeManager(select, files = {}) {
         },
         create: (entity, value) => value,
         persist: () => undefined,
-        persistAndFlush: async () => undefined,
         flush: async () => undefined,
         clear: () => undefined,
     };

@@ -268,7 +268,7 @@ export class AnalyticsService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.orderBy && options.order,
             };
 
             return new MessageResponse<Page<Policy>>(result);

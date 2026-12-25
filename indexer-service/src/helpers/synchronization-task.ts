@@ -51,7 +51,7 @@ export abstract class SynchronizationTask {
                     taskName: this._name,
                     date: new Date(),
                 });
-                await em.persistAndFlush(runningTask);
+                await em.persist(runningTask).flush();
                 console.log(`${this._name} task is started`);
                 try {
                     console.time(`----- sync ${this._name} -----`);
@@ -60,7 +60,7 @@ export abstract class SynchronizationTask {
                 } catch (error) {
                     console.log(error);
                 } finally {
-                    await em.removeAndFlush(runningTask);
+                    await em.remove(runningTask).flush();
                 }
                 console.log(`${this._name} task is finished`);
             } catch (error) {
@@ -88,7 +88,7 @@ export abstract class SynchronizationTask {
             if (
                 runningTask.date.getTime() < now.addDays(-1).getTime()
             ) {
-                await em.removeAndFlush(runningTask);
+                await em.remove(runningTask).flush();
             }
         });
     }

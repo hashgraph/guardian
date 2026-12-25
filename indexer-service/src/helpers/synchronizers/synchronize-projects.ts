@@ -126,7 +126,7 @@ export class SynchronizationProjects extends SynchronizationTask {
                         savedCoordinates.add(coord.coordinates);
                         const coordinates = em.create(ProjectCoordinates, coord);
                         await safetyRunning(async () => {
-                            await em.persistAndFlush(coordinates);
+                            await em.persist(coordinates).flush();
                         });
                     }
                 }
