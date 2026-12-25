@@ -3,6 +3,7 @@ import { WalletService } from './api/wallet-service.js';
 import { ApplicationState } from '@guardian/common/helpers/application-state';
 import { checkRsaKeyPair } from '@guardian/common/security/jwt-key-check';
 import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { connectDatabase } from '@guardian/common/helpers/connect-database';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
 import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
@@ -18,8 +19,6 @@ import { ValidateConfiguration } from '@guardian/common/helpers/validate-configu
 import { Wallet } from '@guardian/common/helpers/wallet';
 import { Workers } from '@guardian/common/helpers/workers';
 import { ApplicationStates } from '@guardian/interfaces';
-import { MikroORM } from '@mikro-orm/core';
-import { MongoDriver } from '@mikro-orm/mongodb';
 import { InitializeVault } from './vaults/index.js';
 import { ImportKeysFromDatabase } from './helpers/import-keys-from-database.js';
 import process from 'node:process';
@@ -42,7 +41,7 @@ Promise.all([
             transactional: false,
         },
     }),
-    MikroORM.init<MongoDriver>({
+    connectDatabase({
         ...COMMON_CONNECTION_CONFIG,
         driverOptions: {
             minPoolSize: parseInt(process.env.MIN_POOL_SIZE ?? DEFAULT_MONGO.MIN_POOL_SIZE, 10),

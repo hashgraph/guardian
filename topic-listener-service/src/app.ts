@@ -1,6 +1,7 @@
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { ApplicationState } from '@guardian/common/helpers/application-state';
 import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { connectDatabase } from '@guardian/common/helpers/connect-database';
 import { Environment } from '@guardian/common/helpers/environment';
 import { applyNetworkOverrides } from '@guardian/common/helpers/network-overrides';
 import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
@@ -18,8 +19,6 @@ import { ApplicationStates, GenerateUUIDv4 } from '@guardian/interfaces';
 import * as process from 'node:process';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { MikroORM } from '@mikro-orm/core';
-import { MongoDriver } from '@mikro-orm/mongodb';
 import { DEFAULT_MONGO } from '#constants';
 import { AppModule } from './app.module.js';
 
@@ -33,7 +32,7 @@ Promise.all([
             transactional: false,
         },
     }),
-    MikroORM.init<MongoDriver>({
+    connectDatabase({
         ...COMMON_CONNECTION_CONFIG,
         driverOptions: {
             minPoolSize: parseInt(process.env.MIN_POOL_SIZE ?? DEFAULT_MONGO.MIN_POOL_SIZE, 10),

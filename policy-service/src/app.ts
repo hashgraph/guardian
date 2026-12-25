@@ -1,6 +1,7 @@
 import { ApplicationState } from '@guardian/common/helpers/application-state';
 import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
 import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { connectDatabase } from '@guardian/common/helpers/connect-database';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { LargePayloadContainer } from '@guardian/common/mq/large-payload-container';
 import { MessageBrokerChannel } from '@guardian/common/mq/message-broker-channel';
@@ -17,8 +18,6 @@ import { ApplicationStates } from '@guardian/interfaces';
 import { PolicyContainer } from './helpers/policy-container.js';
 import { BlockService } from './policy-engine/block-service.js';
 import { startMetricsServer } from './utils/metrics.js';
-import { MikroORM } from '@mikro-orm/core';
-import { MongoDriver } from '@mikro-orm/mongodb';
 import { DEFAULT_MONGO } from '#constants';
 import { BlockTreeGenerator } from './policy-engine/block-tree-generator.js';
 import { warmupPyodideCache } from './policy-engine/helpers/workers/pyodide-warmup.js';
@@ -50,7 +49,7 @@ requirePositiveIntEnv('DRY_RUN_BLOCK_TIMEOUT_MS');
 SecretManager.defaultType();
 
 Promise.all([
-    MikroORM.init<MongoDriver>({
+    connectDatabase({
         ...COMMON_CONNECTION_CONFIG,
         driverOptions: {
             minPoolSize: parseInt(process.env.MIN_POOL_SIZE ?? DEFAULT_MONGO.MIN_POOL_SIZE, 10),

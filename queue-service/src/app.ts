@@ -1,6 +1,7 @@
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { ApplicationState } from '@guardian/common/helpers/application-state';
 import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { connectDatabase } from '@guardian/common/helpers/connect-database';
 import { GenerateTLSOptionsNats } from '@guardian/common/helpers/generate-tls-options';
 import { mongoForLoggingInitialization } from '@guardian/common/helpers/mongo-logging-initialization';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
@@ -11,8 +12,6 @@ import { NotificationService } from '@guardian/common/notification/notification.
 import { OldSecretManager } from '@guardian/common/secret-manager/old-style/old-secret-manager';
 import { JwtServicesValidator } from '@guardian/common/security/jwt-services-validator';
 import { ApplicationStates, GenerateUUIDv4 } from '@guardian/interfaces';
-import { MikroORM } from '@mikro-orm/core';
-import { MongoDriver } from '@mikro-orm/mongodb';
 import * as process from 'node:process';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -30,7 +29,7 @@ class AppModule {
 const channelName = (process.env.SERVICE_CHANNEL || `queue.${GenerateUUIDv4().substring(26)}`).toUpperCase();
 
 Promise.all([
-    MikroORM.init<MongoDriver>({
+    connectDatabase({
         ...COMMON_CONNECTION_CONFIG,
         ensureIndexes: true
     }),
