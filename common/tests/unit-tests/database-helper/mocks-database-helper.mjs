@@ -166,6 +166,7 @@ const entityManagerMock = {
 		}),
 		getMongoManager: sandbox.stub().returns({}),
 	})),
+	getMetadata: sandbox.stub().returns({ props: [] }),
 	getDriver: sandbox.stub().returns({
 		getConnection: sandbox.stub().returns({
 			getDb: () => inMemoryStore,

@@ -8,6 +8,8 @@ const isSame = (left, right) => toComparable(left) === toComparable(right);
 const getValue = (row, path) => path.split('.').reduce((value, key) => value?.[key], row);
 
 const operators = {
+    $eq: isSame,
+    $ne: (value, other) => !isSame(value, other),
     $in: (value, list) => list.some((item) => isSame(value, item)),
     $nin: (value, list) => !list.some((item) => isSame(value, item)),
     $lt: (value, limit) => value < limit,
@@ -17,6 +19,9 @@ function isMatch(row, filter) {
     return Object.entries(filter).every(([key, condition]) => {
         if (key === '$or') {
             return condition.some((item) => isMatch(row, item));
+        }
+        if (key === '$and') {
+            return condition.every((item) => isMatch(row, item));
         }
         const value = getValue(row, key);
         if (Object.keys(condition ?? {}).some((name) => name.startsWith('$'))) {

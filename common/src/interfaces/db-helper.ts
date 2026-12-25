@@ -1,3 +1,4 @@
+import { EventSubscriber, MetadataDiscoveryOptions } from '@mikro-orm/core';
 import { MongoDriver } from '@mikro-orm/mongodb';
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 
@@ -13,6 +14,9 @@ export interface ICommonConnectionConfig {
     namingStrategy: typeof DataBaseNamingStrategy;
     dbName: string;
     clientUrl: string;
+    forceUtcTimezone: boolean;
+    subscribers: (new () => EventSubscriber)[];
+    discovery: MetadataDiscoveryOptions;
     entities: string[];
 }
 
