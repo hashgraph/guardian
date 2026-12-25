@@ -15,6 +15,7 @@ import stringify from 'fast-json-stable-stringify';
 import crypto from 'node:crypto';
 import type { IPolicyProofSigner } from '../interfaces/policy-proof-signer.interface.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';
+import { cloneWithPlainIds } from '../helpers/plain-ids.js';
 import { ObjectId } from 'bson';
 
 interface IArtifact {
@@ -694,7 +695,7 @@ export class PolicyImportExport {
     }
 
     public static getPolicyHash(items: IPolicyComponents): string {
-        const clonedItems = structuredClone(items);
+        const clonedItems = cloneWithPlainIds(items);
 
         const preparedItems = PolicyImportExport.preparePolicyComponents(clonedItems);
         const cleanedBeforeHash = PolicyImportExport.cleanBeforeHash(preparedItems);
@@ -862,7 +863,7 @@ export class PolicyImportExport {
     }
 
     private static preparePolicyComponents(components: IPolicyComponents): IPolicyComponents {
-        const policyObject = structuredClone(components.policy);
+        const policyObject = cloneWithPlainIds(components.policy);
         policyObject.id = (components.policy.id || components.policy._id)?.toString();
         delete policyObject._id;
         delete policyObject.messageId;

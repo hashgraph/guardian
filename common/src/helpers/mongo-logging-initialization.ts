@@ -1,5 +1,6 @@
 import { MikroORM } from '@mikro-orm/core';
 import { MongoDriver } from '@mikro-orm/mongodb';
+import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 
 import process from 'node:process';
 
@@ -22,6 +23,7 @@ export async function mongoForLoggingInitialization(options: Record<string, any>
     if(process.env.DB_LOGGER_NAME && isMongoTransport) {
         return await MikroORM.init<MongoDriver>({
             driver: MongoDriver,
+            metadataProvider: ReflectMetadataProvider,
             namingStrategy: DataBaseNamingStrategy,
             dbName: process.env.DB_LOGGER_NAME,
             clientUrl: fixConnectionString(process.env.DB_LOGGER_HOST),

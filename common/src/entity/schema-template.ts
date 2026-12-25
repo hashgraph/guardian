@@ -1,4 +1,4 @@
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { GenerateUUIDv4, ISchemaTemplate, ISchemaTemplateConfig, ModuleStatus } from '@guardian/interfaces';
 import { DataBaseHelper } from '../helpers/db-helper.js';
@@ -78,7 +78,7 @@ export class SchemaTemplate extends BaseEntity implements ISchemaTemplate {
     /**
      * Template constraints and editor configuration.
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     config?: ISchemaTemplateConfig;
 
     /**

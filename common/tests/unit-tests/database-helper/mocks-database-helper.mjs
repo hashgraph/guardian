@@ -22,19 +22,6 @@ const entityManagerMock = {
 		});
 	}),
 	flush: sandbox.stub().resolves(),
-	persistAndFlush: sandbox.stub().callsFake((entity) => {
-		const collection = inMemoryStore[entity.constructor.name] || [];
-		const index = collection.findIndex(e => e._id.toString() === entity._id.toString());
-		
-		if (index !== -1) {
-			collection[index] = entity;
-		} else {
-			collection.push(entity);
-		}
-		
-		inMemoryStore[entity.constructor.name] = collection;
-		return entity;
-	}),
 	nativeDelete: sandbox.stub().callsFake((entityClass, filters) => {
 		const collection = inMemoryStore[entityClass.name] || [];
 		const initialLength = collection.length;
@@ -49,7 +36,7 @@ const entityManagerMock = {
 		
 		return initialLength - inMemoryStore[entityClass.name].length;
 	}),
-	removeAndFlush: sandbox.stub().callsFake((entities) => {
+	remove: sandbox.stub().callsFake((entities) => {
 		let collection
 		let nameEntity
 		
@@ -66,6 +53,7 @@ const entityManagerMock = {
 		}
 		
 		inMemoryStore[nameEntity] = collection;
+		return entityManagerMock;
 	}),
 	findAndCount: sandbox.stub().callsFake((EntityClass, query) => {
 		const collection = inMemoryStore[EntityClass.name] || [];
@@ -112,6 +100,7 @@ const entityManagerMock = {
 		}
 		
 		inMemoryStore[EntityClass.name] = collection;
+		return entityManagerMock;
 	}),
 	fork: sandbox.stub().returns({
 		create: sandbox.stub().callsFake((EntityClass, data) => {
@@ -225,10 +214,12 @@ const gridFSStub = {
 };
 
 export const {DataBaseHelper} = await esmock('../../../dist/helpers/db-helper.js', {
-	'@mikro-orm/core': {
+	'@mikro-orm/decorators/legacy': {
 		CreateRequestContext: () => {
 			return (target, propertyKey, descriptor) => descriptor;
 		},
+	},
+	'@mikro-orm/core': {
 		wrap: (entity) => ({
 			assign: (data) => {
 				Object.assign(entity, data);

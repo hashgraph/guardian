@@ -1,7 +1,7 @@
 
 import { BaseEntity } from '../models/base-entity.js';
 import { GenerateUUIDv4, IStatistic, IVC } from '@guardian/interfaces';
-import { Entity, Property, BeforeCreate, OnLoad, BeforeUpdate, AfterDelete, AfterUpdate, AfterCreate } from '@mikro-orm/core';
+import { Entity, Property, BeforeCreate, OnLoad, BeforeUpdate, AfterDelete, AfterUpdate, AfterCreate } from '@mikro-orm/decorators/legacy';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 
@@ -100,7 +100,7 @@ export class PolicyLabelDocument extends BaseEntity implements IStatistic {
     /**
      * Document instance
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: IVC;
 
     /**

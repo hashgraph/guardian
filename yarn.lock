@@ -1627,9 +1627,10 @@ __metadata:
     "@google-cloud/secret-manager": "npm:6.3.0"
     "@guardian/interfaces": "workspace:*"
     "@hiero-ledger/sdk": "npm:2.91.0"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/migrations-mongodb": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/migrations-mongodb": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -1638,7 +1639,7 @@ __metadata:
     "@types/node": "npm:24.19.5"
     axios: "npm:^1.16.1"
     bs58: "npm:^6.0.0"
-    bson: "npm:^6.10.3"
+    bson: "npm:^7.4.0"
     chai: "npm:^4.3.7"
     did-context: "npm:3.1.1"
     dotenv: "npm:^16.6.1"
@@ -1652,7 +1653,7 @@ __metadata:
     lodash.set: "npm:^4.3.2"
     mocha: "npm:10.8.2"
     mocha-junit-reporter: "npm:2.2.1"
-    mongodb: "npm:6.21.0"
+    mongodb: "npm:7.10.0"
     nats: "npm:^2.29.3"
     node-vault: "npm:^0.13.0"
     pino: "npm:10.4.0"
@@ -3666,6 +3667,31 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mikro-orm/core@npm:7.2.15":
+  version: 7.2.15
+  resolution: "@mikro-orm/core@npm:7.2.15"
+  peerDependencies:
+    dataloader: 2.2.3
+  peerDependenciesMeta:
+    dataloader:
+      optional: true
+  checksum: 10c0/1edc28046fb5562129ac5d5aaf7fcc1a66cc4a4da8e8320840ae83ba802e4cb32353697c308ab09c92f72974644feb019fe6bfa9a84c22023adc454b02750ac4
+  languageName: node
+  linkType: hard
+
+"@mikro-orm/decorators@npm:7.2.15":
+  version: 7.2.15
+  resolution: "@mikro-orm/decorators@npm:7.2.15"
+  peerDependencies:
+    "@mikro-orm/core": 7.2.15
+    reflect-metadata: ^0.1.0 || ^0.2.0
+  peerDependenciesMeta:
+    reflect-metadata:
+      optional: true
+  checksum: 10c0/5f8badeaccc38a28fdf6d52e73b134ddf5bfe9c5ebbd68576ae48468ddfdc127a97db2582a309eb4ffb253d9cd3b9edd7e21409fc59e6d8f47385563c36173f7
+  languageName: node
+  linkType: hard
+
 "@mikro-orm/migrations-mongodb@npm:6.6.17":
   version: 6.6.17
   resolution: "@mikro-orm/migrations-mongodb@npm:6.6.17"
@@ -3677,6 +3703,18 @@ __metadata:
   peerDependencies:
     "@mikro-orm/core": ^6.0.0
   checksum: 10c0/65cba4e9cc1c59232069f118636b8cac443582ead837ded71056e2ba71baa80eda8f21708ee9e023784a343ccfd6f3ae35b84c45bf986b9e7b7a006c11962a73
+  languageName: node
+  linkType: hard
+
+"@mikro-orm/migrations-mongodb@npm:7.2.15":
+  version: 7.2.15
+  resolution: "@mikro-orm/migrations-mongodb@npm:7.2.15"
+  dependencies:
+    "@mikro-orm/mongodb": "npm:7.2.15"
+    mongodb: "npm:7.10.0"
+  peerDependencies:
+    "@mikro-orm/core": 7.2.15
+  checksum: 10c0/3cea7429b8a120944f1e7b113f32ba71eecab75d2c14fe60946280236380271d3b80325c2a1480ec7b37db29fee00d5c6d29af4f04e0545e293a45a015913da5
   languageName: node
   linkType: hard
 
@@ -3692,12 +3730,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mikro-orm/mongodb@npm:7.2.15":
+  version: 7.2.15
+  resolution: "@mikro-orm/mongodb@npm:7.2.15"
+  dependencies:
+    mongodb: "npm:7.10.0"
+  peerDependencies:
+    "@mikro-orm/core": 7.2.15
+  checksum: 10c0/febb0aa7604c9bf8c8df1ff71d17379e3986847323145eb62756cc8bbeefe2a2195986655c01a8c9a4a2e43be6f9a96157610b33310cedfb1ae26fe7a55d55f1
+  languageName: node
+  linkType: hard
+
 "@mongodb-js/saslprep@npm:^1.3.0":
   version: 1.4.11
   resolution: "@mongodb-js/saslprep@npm:1.4.11"
   dependencies:
     sparse-bitfield: "npm:^3.0.3"
   checksum: 10c0/fd80e94bcb0ae6330c4ad9873f429be08baf5d840b757b4feb377bd0e127d8338f898e7f887aceb9a7712a39756d10ab0634ec1096a2d30b2c7cbd62e2499fee
+  languageName: node
+  linkType: hard
+
+"@mongodb-js/saslprep@npm:^1.5.0":
+  version: 1.6.6
+  resolution: "@mongodb-js/saslprep@npm:1.6.6"
+  dependencies:
+    sparse-bitfield: "npm:^3.0.3"
+  checksum: 10c0/ed0ce419bc278daa729c4b575890f713cb8cf6b53ccff7a96f75606ce00b897be634b64de66d39a14f9936f23807034681a2665ba8dd0972d770b36c32cc3ef6
   languageName: node
   linkType: hard
 
@@ -5891,6 +5949,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/whatwg-url@npm:^13.0.0":
+  version: 13.0.0
+  resolution: "@types/whatwg-url@npm:13.0.0"
+  dependencies:
+    "@types/webidl-conversions": "npm:*"
+  checksum: 10c0/b7b53ae7b5290a0c26e2a5c6a2353af925fe9fc7ab0bbf642e8b76f65b39f638b471dadfda8da441aed3ca32cafd33b1a03459117c9ec85fd91b1e6c0e93044e
+  languageName: node
+  linkType: hard
+
 "@types/ws@npm:8.18.2":
   version: 8.18.2
   resolution: "@types/ws@npm:8.18.2"
@@ -6183,8 +6250,9 @@ __metadata:
     "@guardian/common": "workspace:*"
     "@guardian/hedera": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/migrations-mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/migrations-mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -6311,8 +6379,8 @@ __metadata:
     "@fastify/multipart": "npm:^9.0.3"
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -6358,8 +6426,9 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@types/chai": "npm:^4.3.4"
     "@types/express": "npm:5.0.6"
     "@types/js-yaml": "npm:^4.0.5"
@@ -6626,9 +6695,10 @@ __metadata:
     "@guardian/common": "workspace:*"
     "@guardian/hedera": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/migrations-mongodb": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/migrations-mongodb": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -7101,7 +7171,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bson@npm:6.10.4, bson@npm:^6.10.3, bson@npm:^6.10.4":
+"bson@npm:7.4.0, bson@npm:^7.3.4, bson@npm:^7.4.0":
+  version: 7.4.0
+  resolution: "bson@npm:7.4.0"
+  checksum: 10c0/1e461b3e9e05d53f8266b316d2c9f6661425c2df32446f526470ad94ba603a6252192c9bb9e4b44395c441f26160b5b4e803f64d5e2b3e6de027cfd27d5d08ce
+  languageName: node
+  linkType: hard
+
+"bson@npm:^6.10.4":
   version: 6.10.4
   resolution: "bson@npm:6.10.4"
   checksum: 10c0/6c6819ce642516901349f42c5d9d131d5a4e84352a3859c814d4abf6b2b9249e3685b57fc4cf7b5737fb5c71252f65900a41826c1429815a93e43f0f5bb3c173
@@ -9879,16 +9956,16 @@ __metadata:
     "@guardian/interfaces": "workspace:*"
     "@hiero-ledger/proto": "npm:2.32.1"
     "@hiero-ledger/sdk": "npm:2.91.0"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/migrations-mongodb": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/migrations-mongodb": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
     "@types/express": "npm:5.0.6"
     "@types/fs-extra": "npm:11.0.4"
     "@types/node": "npm:24.19.5"
-    bson: "npm:6.10.4"
+    bson: "npm:7.4.0"
     chai: "npm:4.5.0"
     cron: "npm:^4.3.0"
     dotenv: "npm:^16.6.1"
@@ -9902,7 +9979,7 @@ __metadata:
     mocha: "npm:10.8.2"
     mocha-junit-reporter: "npm:2.2.1"
     module-alias: "npm:^2.2.2"
-    mongodb: "npm:6.21.0"
+    mongodb: "npm:7.10.0"
     nats: "npm:^2.29.3"
     nodemon: "npm:3.1.14"
     prom-client: "npm:15.1.3"
@@ -12476,7 +12553,7 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -12987,6 +13064,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"mongodb-connection-string-url@npm:^7.0.2":
+  version: 7.0.3
+  resolution: "mongodb-connection-string-url@npm:7.0.3"
+  dependencies:
+    "@types/whatwg-url": "npm:^13.0.0"
+    whatwg-url: "npm:^15.0.1"
+  checksum: 10c0/8334423013a9f9ce2cc04e7e3ec501de7bc2e88c387b872a10e815ef90a0b2ebe9951692096cc22bb170b3624a1ab3c43614f110a224aefa54002f2f3cae2724
+  languageName: node
+  linkType: hard
+
 "mongodb@npm:6.21.0":
   version: 6.21.0
   resolution: "mongodb@npm:6.21.0"
@@ -13018,6 +13105,40 @@ __metadata:
     socks:
       optional: true
   checksum: 10c0/3269316bdba174139e10cb25a1f22a8445beb14f26987d61dba922ddd5784b35b4bec563554da4d1ab180a3c1ff77f092ba858cd3ae3da45e3aaf706ef27a460
+  languageName: node
+  linkType: hard
+
+"mongodb@npm:7.10.0":
+  version: 7.10.0
+  resolution: "mongodb@npm:7.10.0"
+  dependencies:
+    "@mongodb-js/saslprep": "npm:^1.5.0"
+    bson: "npm:^7.3.4"
+    mongodb-connection-string-url: "npm:^7.0.2"
+  peerDependencies:
+    "@aws-sdk/credential-providers": ^3.806.0
+    "@mongodb-js/zstd": ^7.0.0
+    gcp-metadata: ^7.0.1
+    kerberos: ^7.0.0
+    mongodb-client-encryption: ^7.2.0
+    snappy: ^7.3.2
+    socks: ^2.8.6
+  peerDependenciesMeta:
+    "@aws-sdk/credential-providers":
+      optional: true
+    "@mongodb-js/zstd":
+      optional: true
+    gcp-metadata:
+      optional: true
+    kerberos:
+      optional: true
+    mongodb-client-encryption:
+      optional: true
+    snappy:
+      optional: true
+    socks:
+      optional: true
+  checksum: 10c0/8095acb7ffa15c3a1046544d9f224c97a0e62cad3ae54e0f7ea563e428b7b0d21a04e40554b76a1e3b36388d9f94b0085be946faef62feab6d61db0cf876661b
   languageName: node
   linkType: hard
 
@@ -13564,8 +13685,9 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -14232,8 +14354,8 @@ __metadata:
     "@guardian/hedera": "workspace:*"
     "@guardian/interfaces": "workspace:*"
     "@hiero-ledger/sdk": "npm:2.91.0"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -14257,7 +14379,7 @@ __metadata:
     mocha-junit-reporter: "npm:2.2.1"
     module-alias: "npm:^2.2.2"
     moment: "npm:2.31.0"
-    mongodb: "npm:6.21.0"
+    mongodb: "npm:7.10.0"
     nats: "npm:^2.29.3"
     nodemon: "npm:3.1.14"
     papaparse: "npm:5.7.2"
@@ -14622,8 +14744,9 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -16396,8 +16519,9 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/decorators": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"
@@ -16463,6 +16587,15 @@ __metadata:
   dependencies:
     punycode: "npm:^2.3.1"
   checksum: 10c0/ae270e194d52ec67ebd695c1a42876e0f19b96e4aca2ab464ab1d9d17dc3acd3e18764f5034c93897db73421563be27c70c98359c4501136a497e46deda5d5ec
+  languageName: node
+  linkType: hard
+
+"tr46@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "tr46@npm:6.0.0"
+  dependencies:
+    punycode: "npm:^2.3.1"
+  checksum: 10c0/83130df2f649228aa91c17754b66248030a3af34911d713b5ea417066fa338aa4bc8668d06bd98aa21a2210f43fc0a3db8b9099e7747fb5830e40e39a6a1058e
   languageName: node
   linkType: hard
 
@@ -17335,6 +17468,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"webidl-conversions@npm:^8.0.0":
+  version: 8.0.1
+  resolution: "webidl-conversions@npm:8.0.1"
+  checksum: 10c0/3f6f327ca5fa0c065ed8ed0ef3b72f33623376e68f958e9b7bd0df49fdb0b908139ac2338d19fb45bd0e05595bda96cb6d1622222a8b413daa38a17aacc4dd46
+  languageName: node
+  linkType: hard
+
 "whatwg-url@npm:^14.1.0 || ^13.0.0":
   version: 14.2.0
   resolution: "whatwg-url@npm:14.2.0"
@@ -17342,6 +17482,16 @@ __metadata:
     tr46: "npm:^5.1.0"
     webidl-conversions: "npm:^7.0.0"
   checksum: 10c0/f746fc2f4c906607d09537de1227b13f9494c171141e5427ed7d2c0dd0b6a48b43d8e71abaae57d368d0c06b673fd8ec63550b32ad5ed64990c7b0266c2b4272
+  languageName: node
+  linkType: hard
+
+"whatwg-url@npm:^15.0.1":
+  version: 15.1.0
+  resolution: "whatwg-url@npm:15.1.0"
+  dependencies:
+    tr46: "npm:^6.0.0"
+    webidl-conversions: "npm:^8.0.0"
+  checksum: 10c0/40c49b47044787c87486aaaa5b504da122820661c45ae20ab466c62595ed03c64be7c10c1d180d028949a393cd455db14144966a68359cd37fe6417e3426d128
   languageName: node
   linkType: hard
 
@@ -17484,8 +17634,8 @@ __metadata:
     "@guardian/interfaces": "workspace:*"
     "@helia/verified-fetch": "npm:8.1.3"
     "@hiero-ledger/sdk": "npm:2.91.0"
-    "@mikro-orm/core": "npm:6.6.17"
-    "@mikro-orm/mongodb": "npm:6.6.17"
+    "@mikro-orm/core": "npm:7.2.15"
+    "@mikro-orm/mongodb": "npm:7.2.15"
     "@nestjs/common": "npm:^11.1.24"
     "@nestjs/core": "npm:^11.1.24"
     "@nestjs/microservices": "npm:^11.1.24"

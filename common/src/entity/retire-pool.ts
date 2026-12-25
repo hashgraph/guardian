@@ -1,4 +1,4 @@
-import { BeforeCreate, BeforeUpdate, Entity, Property } from '@mikro-orm/core';
+import { BeforeCreate, BeforeUpdate, Entity, Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { IRetirePool, RetireTokenPool, TokenType } from '@guardian/interfaces';
 

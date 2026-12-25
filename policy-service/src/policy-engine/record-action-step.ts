@@ -1,4 +1,5 @@
 import { GenerateUUIDv4 } from '@guardian/interfaces';
+import { cloneWithPlainIds } from '@guardian/common/helpers/plain-ids';
 import { PolicyLink } from './interfaces/index.js';
 import { PreviewBranches } from './helpers/preview-branches.js';
 
@@ -132,7 +133,7 @@ export class RecordActionStep {
 
     public saveResult(res: any) {
         if (this.withHistory && this.syncActions) {
-            this.results.push(structuredClone(res));
+            this.results.push(cloneWithPlainIds(res));
         }
     }
 
@@ -154,7 +155,7 @@ export class RecordActionStep {
             source,
             target: target?.tag ?? null,
             blockType: target?.blockType ?? null,
-            document: structuredClone(data ?? null)
+            document: cloneWithPlainIds(data ?? null)
         });
     }
 

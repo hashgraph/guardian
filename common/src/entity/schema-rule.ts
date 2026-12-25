@@ -1,4 +1,4 @@
-import { BeforeCreate, Entity, Property } from '@mikro-orm/core';
+import { BeforeCreate, Entity, Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { EntityStatus, GenerateUUIDv4, ISchemaRules, ISchemaRulesConfig } from '@guardian/interfaces';
 

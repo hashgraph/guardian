@@ -7,7 +7,7 @@ import {
     AfterDelete,
     AfterCreate,
     AfterUpdate,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { BaseEntity } from '../models/base-entity.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';
@@ -38,7 +38,7 @@ export class PolicyCacheData extends BaseEntity {
     /**
      * New document identifier
      */
-    @Property({ persist: false })
+    @Property({ persist: false, nullable: true })
     newId: ObjectId;
 
     /**
@@ -326,7 +326,7 @@ export class PolicyCacheData extends BaseEntity {
     /**
      * Context
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     context?: any;
 
     /**

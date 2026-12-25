@@ -1,5 +1,6 @@
 import { MikroORM } from '@mikro-orm/core';
 import { MongoDriver } from '@mikro-orm/mongodb';
+import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { DataBaseHelper } from '../../helpers/db-helper.js';
 import { DataBaseNamingStrategy } from '../../helpers/db-naming-strategy.js';
 import { WalletAccount } from './vault-account.js';
@@ -128,6 +129,7 @@ async function writeWallet(token, type, key, value) {
 async function migrate() {
   const db = await MikroORM.init({
     driver: MongoDriver,
+    metadataProvider: ReflectMetadataProvider,
     namingStrategy: DataBaseNamingStrategy,
     dbName: 'auth_db',
     clientUrl:`mongodb://localhost:27017`,

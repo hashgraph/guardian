@@ -1,0 +1,2876 @@
+[
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "aggregate_vc",
+  "spec": {
+   "tag": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "approval_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "approval_document",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "approval_document",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "approval_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "artifact_chunk",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "artifact",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "assign_entity",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "assign_entity",
+  "spec": {
+   "did": 1
+  },
+  "options": {
+   "name": "did",
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "assign_entity",
+  "spec": {
+   "type": 1,
+   "did": 1,
+   "entityId": 1
+  },
+  "options": {
+   "name": "entity_idx",
+   "unique": true
+  }
+ },
+ {
+  "collection": "assign_entity",
+  "spec": {
+   "type": 1,
+   "did": 1
+  },
+  "options": {
+   "name": "user_idx",
+   "unique": false
+  }
+ },
+ {
+  "collection": "assign_entity",
+  "spec": {
+   "type": 1
+  },
+  "options": {
+   "name": "type",
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "block_cache",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "name": "block_id",
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "block_cache",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "block_cache",
+  "spec": {
+   "name": 1
+  },
+  "options": {
+   "name": "variable_name",
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "block_cache",
+  "spec": {
+   "policyId": 1,
+   "blockId": 1,
+   "name": 1,
+   "did": 1
+  },
+  "options": {
+   "name": "variable_idx",
+   "unique": false
+  }
+ },
+ {
+  "collection": "block_cache",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "name": "policy_id",
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "block_state_savepoint",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "block_state_savepoint",
+  "spec": {
+   "policyId": 1,
+   "savepointId": 1,
+   "blockId": 1
+  },
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "block_state",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "block_state",
+  "spec": {
+   "blockTag": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "block_state",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "block_state",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "branding",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "contract",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "credential_record",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "credential_record",
+  "spec": {
+   "ownerId": 1,
+   "serviceType": 1,
+   "policyId": 1,
+   "dryRun": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "ownerId": {
+     "$type": "string"
+    },
+    "serviceType": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "credential_record",
+  "spec": {
+   "ownerId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "credential_record",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "delete_cache",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "did_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "did_document",
+  "spec": {
+   "did": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "did": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "did_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "disconnected_policy",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "disconnected_policy",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "name": "user_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "disconnected_policy",
+  "spec": {
+   "policyId": 1,
+   "owner": 1
+  },
+  "options": {
+   "name": "policy_user_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "document_draft",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "document_state",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "document_state",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "dry_run_files",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "dry_run_savepoint_snapshot",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "dry_run_savepoint_snapshot",
+  "spec": {
+   "policyId": 1,
+   "savepointId": 1,
+   "sourceId": 1
+  },
+  "options": {
+   "name": "drss_policy_savepoint_source",
+   "unique": true
+  }
+ },
+ {
+  "collection": "dry_run_savepoint_snapshot",
+  "spec": {
+   "policyId": 1,
+   "savepointId": 1
+  },
+  "options": {
+   "name": "drss_policy_savepoint",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "parentSavepointId": 1
+  },
+  "options": {
+   "name": "sp_parent",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "policyId": 1,
+   "isCurrent": 1
+  },
+  "options": {
+   "name": "sp_policy_current",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "policyId": 1,
+   "isDeleted": 1
+  },
+  "options": {
+   "name": "sp_policy_deleted",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "policyId": 1,
+   "name": 1
+  },
+  "options": {
+   "name": "sp_policy_name",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run_savepoint",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "name": "sp_policy",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "dryRunClass": 1
+  },
+  "options": {
+   "name": "class_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "dryRunId": 1,
+   "dryRunClass": 1,
+   "active": 1
+  },
+  "options": {
+   "name": "user_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "dryRunId": 1,
+   "dryRunClass": 1
+  },
+  "options": {
+   "name": "full_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "dryRunId": 1,
+   "systemMode": 1
+  },
+  "options": {
+   "name": "system_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dry_run",
+  "spec": {
+   "dryRunId": 1
+  },
+  "options": {
+   "name": "dry_run_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "dynamic_role",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "external_connection",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "external_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "external_document",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "external_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "external_policy",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "formula",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "formula",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "formula",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "formula",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "formula",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "globalTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "userDid": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_reader_stream",
+  "spec": {
+   "userId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "documentType": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "globalTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "lastPublishMessageId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "userDid": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "global_events_writer_stream",
+  "spec": {
+   "userId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "log",
+  "spec": {
+   "attributes": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "log",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "log",
+  "spec": {
+   "datetime": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "log",
+  "spec": {
+   "userId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "dstPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "entityType": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "lastFailedAt": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "runId": 1,
+   "entityType": 1,
+   "srcEntityId": 1
+  },
+  "options": {
+   "name": "migration_failed_item_unique_idx",
+   "unique": true
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "runId": 1,
+   "entityType": 1
+  },
+  "options": {
+   "name": "migration_failed_item_run_entity_idx",
+   "unique": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "runId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "srcEntityId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "srcPolicyId": 1,
+   "dstPolicyId": 1,
+   "entityType": 1
+  },
+  "options": {
+   "name": "migration_failed_item_policy_entity_idx",
+   "unique": false
+  }
+ },
+ {
+  "collection": "migration_failed_item",
+  "spec": {
+   "srcPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "dstMessageId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "dstPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "entityType": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "srcEntityId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "srcMessageId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "srcPolicyId": 1,
+   "dstPolicyId": 1,
+   "startedBy": 1,
+   "entityType": 1,
+   "srcMessageId": 1
+  },
+  "options": {
+   "name": "migration_message_map_scope_entity_src_idx",
+   "unique": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "srcPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_message_map",
+  "spec": {
+   "startedBy": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "dstPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "heartbeatAt": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "srcPolicyId": 1,
+   "dstPolicyId": 1
+  },
+  "options": {
+   "name": "migration_run_policy_pair_unique_idx",
+   "unique": true
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "srcPolicyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "migration_run",
+  "spec": {
+   "status": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "mint_request",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "mint_request",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "mint_transaction",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "mint_transaction",
+  "spec": {
+   "mintRequestId": 1,
+   "mintStatus": 1
+  },
+  "options": {
+   "name": "mint_status_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "mint_transaction",
+  "spec": {
+   "mintRequestId": 1,
+   "transferStatus": 1
+  },
+  "options": {
+   "name": "transfer_status_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "mint_transaction",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_documents",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_documents",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_documents",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_policy_transaction",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_policy_transaction",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "multi_policy",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "accountId": 1,
+   "policyId": 1
+  },
+  "options": {
+   "name": "accountId_policyId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "accountId": 1,
+   "startMessageId": 1
+  },
+  "options": {
+   "name": "accountId_startMessageId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "accountId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "blockTag": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "index": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "relayerAccount": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_action",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_cache_data",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_cache",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_category",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "creator": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "field": 1
+  },
+  "options": {
+   "name": "field_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "field": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "fields": 1
+  },
+  "options": {
+   "name": "fields_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "fields": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "name": "policyId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "recipients": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "relationshipIds": 1
+  },
+  "options": {
+   "name": "relationshipIds_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "relationshipIds": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "sender": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "senderRole": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "targetId": 1
+  },
+  "options": {
+   "name": "targetId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_comment",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_diff",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_diff",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "creator": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "field": 1
+  },
+  "options": {
+   "name": "field_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "field": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "name": "policyId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "privacy": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "relationshipIds": 1
+  },
+  "options": {
+   "name": "relationshipIds_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "relationshipIds": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "roles": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "system": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "targetId": 1,
+   "uuid": 1
+  },
+  "options": {
+   "name": "unique_uuid_idx",
+   "unique": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "targetId": 1
+  },
+  "options": {
+   "name": "targetId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "targetId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_discussion",
+  "spec": {
+   "users": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_invitations",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_invitations",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_key",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "creator": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "definitionId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label_document",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_label",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_module",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_parameters",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_parameters",
+  "spec": {
+   "userDID": 1,
+   "policyId": 1
+  },
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "policy_property",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_roles",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_roles",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "creator": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "definitionId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic_document",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_statistic",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_test",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy_test",
+  "spec": {
+   "id": 1,
+   "policyId": 1
+  },
+  "options": {
+   "name": "id_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_test",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "name": "policy_id_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_test",
+  "spec": {
+   "resultId": 1
+  },
+  "options": {
+   "name": "result_id_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_test",
+  "spec": {
+   "status": 1,
+   "policyId": 1
+  },
+  "options": {
+   "name": "status_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "policy_tool",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "policy",
+  "spec": {
+   "policyTag": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "policyTag": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "record",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "record",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "record",
+  "spec": {
+   "uuid": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "retire_pool",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "retire_request",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_rule",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_rule",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_rule",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_rule",
+  "spec": {
+   "policyInstanceTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_rule",
+  "spec": {
+   "policyTopicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template_snapshot",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template_snapshot",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template_snapshot",
+  "spec": {
+   "templateId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template_snapshot",
+  "spec": {
+   "templateStateHash": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema_template",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "defs": 1
+  },
+  "options": {
+   "name": "defs_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "iri": 1,
+   "topicId": 1
+  },
+  "options": {
+   "name": "topicId_iri_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "iri": 1
+  },
+  "options": {
+   "name": "iri_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "owner": 1,
+   "category": 1,
+   "templateFeatured": 1,
+   "createDate": 1
+  },
+  "options": {
+   "name": "owner_category_templateFeatured_createDate_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "templateId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "templateSchemaId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "schema",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "name": "topicId_index",
+   "unique": false
+  }
+ },
+ {
+  "collection": "settings",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "settings",
+  "spec": {
+   "name": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "name": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "split_documents",
+  "spec": {
+   "blockId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "split_documents",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "split_documents",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "split_documents",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "split_documents",
+  "spec": {
+   "userId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "suggestions_config",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "suggestions_config",
+  "spec": {
+   "user": 1
+  },
+  "options": {
+   "unique": true,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "tag_cache",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "tag",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "tag",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "theme",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "token",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "token",
+  "spec": {
+   "tokenId": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "tokenId": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "topic",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "topic",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "unique": true,
+   "partialFilterExpression": {
+    "topicId": {
+     "$type": "string"
+    }
+   }
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "assignedTo": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "assignedToGroup": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "group": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "hash": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vc_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vp_document",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vp_document",
+  "spec": {
+   "disconnected": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vp_document",
+  "spec": {
+   "owner": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "vp_document",
+  "spec": {
+   "policyId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ },
+ {
+  "collection": "wiper_request",
+  "spec": {
+   "createDate": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": true
+  }
+ }
+]

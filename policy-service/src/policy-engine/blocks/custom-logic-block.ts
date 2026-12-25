@@ -17,6 +17,7 @@ import { PolicyActionsUtils } from '../policy-actions/utils.js';
 import { IGenerateDidBatch } from '../policy-actions/generate-did.js';
 import { BlockActionError } from '../errors/index.js';
 import { collectTablesPack, hydrateTablesInObject, loadFileTextById } from '../helpers/table-field.js';
+import { toPlainIds } from '@guardian/common/helpers/plain-ids';
 import { isPlainObject } from '@guardian/common/helpers/table-csv';
 import { deleteTableOutputFiles, IStoredTable } from '../helpers/table-output-store.js';
 import { hasTableOutputValue, storeSchemaTableOutputs } from '../helpers/schema-table-output.js';
@@ -473,7 +474,7 @@ export class CustomLogicBlock {
                         const worker = new Worker(
                             path.join(path.dirname(filename), '..', 'helpers', 'workers', 'custom-logic-python-worker.js'),
                             {
-                                workerData: pythonWorkerData,
+                                workerData: toPlainIds(pythonWorkerData),
                                 env: sandboxEnv,
                                 resourceLimits: { maxOldGenerationSizeMb }
                             });
@@ -554,8 +555,8 @@ export class CustomLogicBlock {
                         execFunc: `${execCode}${expression}`,
                         user,
                         artifacts,
-                        documents: context.documents,
-                        sources: context.sources,
+                        documents: toPlainIds(context.documents),
+                        sources: toPlainIds(context.sources),
                         tablesPack,
                         trackReads: !!actionStatus?.preview,
                         schemas: actionStatus?.preview

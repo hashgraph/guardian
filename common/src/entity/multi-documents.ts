@@ -7,7 +7,7 @@ import {
     AfterDelete,
     AfterUpdate,
     AfterCreate
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { IVC } from '@guardian/interfaces';
 import { ObjectId } from '@mikro-orm/mongodb';
@@ -64,7 +64,7 @@ export class MultiDocuments extends RestoreEntity {
     /**
      * Document instance
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: IVC;
 
     /**

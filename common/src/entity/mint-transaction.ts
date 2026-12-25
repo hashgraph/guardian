@@ -1,4 +1,4 @@
-import { Entity, Enum, Index, Property, BeforeCreate, BeforeUpdate, AfterDelete } from '@mikro-orm/core';
+import { Entity, Enum, Index, Property, BeforeCreate, BeforeUpdate, AfterDelete } from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { MintTransactionStatus } from '@guardian/interfaces';
 import { DataBaseHelper } from '../helpers/db-helper.js';

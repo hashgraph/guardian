@@ -7,7 +7,7 @@ import {
     BeforeCreate,
     BeforeUpdate,
     AfterDelete
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { DeleteCache } from './delete-cache.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';

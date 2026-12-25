@@ -8,7 +8,7 @@ import {
     Index,
     OnLoad,
     Property,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { ITask, WorkerTaskType } from '@guardian/interfaces';
 import { DataBaseHelper } from '@guardian/common/helpers/db-helper';

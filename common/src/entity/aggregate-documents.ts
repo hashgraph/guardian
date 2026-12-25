@@ -13,7 +13,7 @@ import {
     AfterDelete,
     AfterCreate,
     AfterUpdate,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { ObjectId } from '@mikro-orm/mongodb';

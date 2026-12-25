@@ -1,4 +1,4 @@
-import { Property } from '@mikro-orm/core';
+import { Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from './base-entity.js';
 import crypto from 'node:crypto';
 

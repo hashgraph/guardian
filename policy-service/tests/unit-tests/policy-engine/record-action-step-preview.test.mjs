@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ObjectId } from '@mikro-orm/mongodb';
 import { RecordActionStep } from '../../../dist/policy-engine/record-action-step.js';
 
 describe('@unit RecordActionStep preview', () => {
@@ -22,6 +23,15 @@ describe('@unit RecordActionStep preview', () => {
         assert.deepEqual(step.getPreviewDocuments(), [
             { source: 'math', target: 'save', blockType: 'sendToGuardianBlock', document: { a: 1 } }
         ]);
+    });
+
+    it('keeps the bytes of the ids in the copy', () => {
+        const step = new RecordActionStep(() => {}, 0, true, true, undefined, true);
+        step.addPreviewDocument('form', null, { data: { _id: new ObjectId('0102030405060708090a0b0c') } });
+        assert.equal(
+            JSON.stringify(step.getPreviewDocuments()[0].document),
+            '{"_id":{"buffer":{"0":1,"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8,"8":9,"9":10,"10":11,"11":12}}}'
+        );
     });
 
     it('records the end of a chain without a target', () => {

@@ -1,5 +1,5 @@
 import { TopicType } from '@guardian/interfaces';
-import { BeforeCreate, BeforeUpdate, Entity, Property, Enum, Unique, AfterDelete } from '@mikro-orm/core';
+import { BeforeCreate, BeforeUpdate, Entity, Property, Enum, Unique, AfterDelete } from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { DeleteCache } from './delete-cache.js';

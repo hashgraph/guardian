@@ -3361,7 +3361,7 @@ export class DatabaseServer extends AbstractDatabaseServer {
      * @param options Options
      * @returns Record
      */
-    public static async getRecord(filters?: FilterQuery<Record>, options?: FindOptions<Record>): Promise<Record[]> {
+    public static async getRecord(filters?: FilterQuery<Record>, options?: FindOptions<Record, never, PopulatePath.ALL>): Promise<Record[]> {
         return await new DataBaseHelper(Record).find(filters, options);
     }
 
@@ -5486,6 +5486,9 @@ export class DatabaseServer extends AbstractDatabaseServer {
     public static async updatePolicyConfig(policyId: string, data: Policy): Promise<Policy> {
         const model = await new DataBaseHelper(Policy).findOne(policyId);
         model.config = data.config;
+        if (data.config === undefined || data.config === null) {
+            throw new Error(`You must pass a non-${data.config} value to the property config of entity Policy.`);
+        }
         model.name = data.name;
         model.policyTag = data.policyTag;
         model.version = data.version;

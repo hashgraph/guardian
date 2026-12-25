@@ -1,4 +1,4 @@
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from 'mongodb'
 import { BaseEntity } from '../models/base-entity.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';

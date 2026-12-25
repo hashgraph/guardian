@@ -1,5 +1,5 @@
 import { DEFAULT_IWA_VERSION, GenerateUUIDv4, ISchema, ISchemaDocument, SchemaCategory, SchemaEntity, SchemaStatus } from '@guardian/interfaces';
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Enum, Index, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Enum, Index, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { SchemaConverterUtils } from '../helpers/schema-converter-utils.js';
@@ -69,7 +69,7 @@ export class Schema extends BaseEntity implements ISchema {
     /**
      * Schema instance
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: ISchemaDocument;
 
     /**
@@ -81,7 +81,7 @@ export class Schema extends BaseEntity implements ISchema {
     /**
      * Context
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     context?: any;
 
     /**

@@ -34,7 +34,7 @@ export default class MongodbAdapter implements IConnection {
    */
   public async save<T>(entity: T) {
     const em = await this.getEntityManager();
-    await em.persistAndFlush(entity);
+    await em.persist(entity).flush();
   }
 
   /**

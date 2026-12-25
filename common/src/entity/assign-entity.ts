@@ -5,7 +5,7 @@ import {
     Property,
     Index,
     Unique,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 
 /**
  * Block state

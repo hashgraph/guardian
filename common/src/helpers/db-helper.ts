@@ -1,4 +1,5 @@
-import { MikroORM, CreateRequestContext, wrap, FilterObject, FilterQuery, FindAllOptions, EntityData, RequiredEntityData, FindOneOptions, FindOptions } from '@mikro-orm/core';
+import { MikroORM, wrap, FilterObject, FilterQuery, FindAllOptions, EntityData, RequiredEntityData, FindOneOptions, FindOptions, PopulatePath } from '@mikro-orm/core';
+import { CreateRequestContext, ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { MongoDriver, MongoEntityManager, MongoEntityRepository, ObjectId } from '@mikro-orm/mongodb';
 import { BaseEntity } from '../models/base-entity.js';
 import { DataBaseNamingStrategy } from './db-naming-strategy.js';
@@ -42,6 +43,7 @@ export const MAP_TRANSACTION_SERIALS_AGGREGATION_FILTERS = {
  */
 export const COMMON_CONNECTION_CONFIG: ICommonConnectionConfig = {
     driver: MongoDriver,
+    metadataProvider: ReflectMetadataProvider,
     namingStrategy: DataBaseNamingStrategy,
     dbName: (process.env.GUARDIAN_ENV || (process.env.HEDERA_NET !== process.env.PREUSED_HEDERA_NET)) ?
         `${process.env.GUARDIAN_ENV}_${process.env.HEDERA_NET}_${process.env.DB_DATABASE}` :
@@ -260,7 +262,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
     public async remove(entity: T | T[]): Promise<void> {
-        await this._em.removeAndFlush(entity);
+        await this._em.remove(entity).flush();
     }
 
     /**
@@ -666,7 +668,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
     public async count(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<object>): Promise<number> {
-        return await this._em.count(this.entityClass, filters, options);
+        return await this._em.count(this.entityClass, filters, options ?? undefined);
     }
 
     /**
@@ -676,7 +678,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      * @returns Entities
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
-    public async find(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<T>): Promise<T[]> {
+    public async find(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<T, never, PopulatePath.ALL>): Promise<T[]> {
         const repository: MongoEntityRepository<T> = this._em.getRepository(this.entityClass);
 
         let query: FilterQuery<T>;
@@ -754,7 +756,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
         const repository = this._em.getRepository(this.entityClass);
         if (!entity.id && !entity._id && !filter) {
             const e = repository.create(Object.assign({}, entity));
-            await this._em.persistAndFlush(e);
+            await this._em.persist(e).flush();
             return e;
         }
 
@@ -773,7 +775,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
         }
 
         await this._em.flush();
-        await this._em.persistAndFlush(entityToUpdateOrCreate);
+        await this._em.persist(entityToUpdateOrCreate).flush();
 
         return entityToUpdateOrCreate;
     }
@@ -1017,6 +1019,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
                     { mergeObjectProperties: false }
                 );
             result.push(entityToUpdate);
+            await this._em.flush();
         }
         await this._em.flush();
         return result;
