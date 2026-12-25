@@ -10,7 +10,7 @@ import {
 import {
     callHandler,
     DatabaseServer,
-    loadAPI,
+    loadAPIShared,
     ok,
     register,
     restoreStubs,
@@ -148,7 +148,7 @@ describe('multi-template: APPLY_SCHEMA_TEMPLATE', () => {
             },
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -981,7 +981,7 @@ describe('multi-template: UPDATE_APPLIED_SCHEMA_TEMPLATE - switching to a differ
 
         const created = [];
         const deleted = [];
-        const { handlers: isolated } = await loadAPI(
+        const { handlers: isolated } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -1147,7 +1147,7 @@ describe('multi-template: UPDATE_APPLIED_SCHEMA_TEMPLATE - duplicate schema name
             updatePolicy: async (item) => item,
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {

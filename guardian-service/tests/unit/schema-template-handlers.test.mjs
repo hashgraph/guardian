@@ -9,7 +9,7 @@ import {
 import {
     callHandler,
     DatabaseServer,
-    loadAPI,
+    loadAPIShared,
     ok,
     register,
     restoreStubs,
@@ -569,7 +569,7 @@ describe('schema template CRUD and query handlers', () => {
             removeSchemaTemplate: async (value) => { deleted.push(value); },
         };
 
-        const { handlers: isolated } = await loadAPI(
+        const { handlers: isolated } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -689,7 +689,7 @@ describe('APPLY_SCHEMA_TEMPLATE success path', () => {
             updatePolicy: async (p) => { updatedPolicy = p; return p; },
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -945,7 +945,7 @@ describe('PUBLISH_SCHEMA_TEMPLATE content file', () => {
             getTopicById: async () => ({ topicId: '0.0.20' }),
             saveFile: async () => 'content-file-2',
         };
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -1080,7 +1080,7 @@ describe('APPLY_SCHEMA_TEMPLATE rollback', () => {
             },
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -1233,7 +1233,7 @@ describe('UPDATE_APPLIED_SCHEMA_TEMPLATE rollback', () => {
             },
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {
@@ -1363,7 +1363,7 @@ describe('UPDATE_APPLIED_SCHEMA_TEMPLATE templateFeatured sync', () => {
             updatePolicy: async (value) => value,
         };
 
-        const { handlers } = await loadAPI(
+        const { handlers } = await loadAPIShared(
             '../dist/api/schema-template.service.js',
             'schemaTemplatesAPI',
             {

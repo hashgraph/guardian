@@ -220,19 +220,7 @@ function splitByModule(pkg, modules, symbols) {
     return out;
 }
 
-/**
- * Load a service dist module under esmock, invoke its API function to capture
- * handlers, and return a map of { eventString: callback }.
- *
- * @param {string} distPath   e.g. '../dist/api/token.service.js' (relative to a test file)
- * @param {string} apiFnName  e.g. 'tokenAPI'
- * @param {object} overrides  partial module overrides; '@guardian/common' is merged
- *                            into the defaults, other keys replace wholesale.
- * @param {Array}  apiArgs    extra args after logger for multi-arg API fns.
- * @param {Array}  [callArgs] the complete argument list of the API function, for those that do not
- *                            take the logger first (`contractAPI(dataBaseServer, logger)`).
- */
-export async function loadAPI(distPath, apiFnName, overrides = {}, apiArgs = [], callArgs = null) {
+function buildMocks(overrides) {
     const db = overrides.__db || makeDb();
     const commonDefaults = defaultCommonMocks(db);
     const mergedCommon = { ...commonDefaults, ...(overrides['@guardian/common'] || {}) };
@@ -249,6 +237,10 @@ export async function loadAPI(distPath, apiFnName, overrides = {}, apiArgs = [],
         if (k === '@guardian/common' || k === '@guardian/hedera' || k === '@guardian/interfaces' || k === '__db') continue;
         local[k] = v;
     }
+    return { db, local };
+}
+
+async function captureAPI(distPath, apiFnName, local, apiArgs, callArgs) {
     // Global mocks: applied across the import tree by resolved path. We only swap
     // the tiny api-response.js module (capturing stub) — NOT all of common — so
     // esmock stays fast.
@@ -263,7 +255,69 @@ export async function loadAPI(distPath, apiFnName, overrides = {}, apiArgs = [],
     const mine = capturedHandlers.slice(start);
     const map = {};
     for (const { event, cb } of mine) map[event] = cb;
-    return { handlers: map, db, mod, raw: mine };
+    return { handlers: map, mod, raw: mine };
+}
+
+/**
+ * Load a service dist module under esmock, invoke its API function to capture
+ * handlers, and return a map of { eventString: callback }.
+ *
+ * @param {string} distPath   e.g. '../dist/api/token.service.js' (relative to a test file)
+ * @param {string} apiFnName  e.g. 'tokenAPI'
+ * @param {object} overrides  partial module overrides; '@guardian/common' is merged
+ *                            into the defaults, other keys replace wholesale.
+ * @param {Array}  apiArgs    extra args after logger for multi-arg API fns.
+ * @param {Array}  [callArgs] the complete argument list of the API function, for those that do not
+ *                            take the logger first (`contractAPI(dataBaseServer, logger)`).
+ */
+export async function loadAPI(distPath, apiFnName, overrides = {}, apiArgs = [], callArgs = null) {
+    const { db, local } = buildMocks(overrides);
+    return { ...(await captureAPI(distPath, apiFnName, local, apiArgs, callArgs)), db };
+}
+
+const sharedAPIs = new Map();
+
+function forward(read) {
+    return new Proxy(function () {}, {
+        get: (_target, key) => Reflect.get(read(), key),
+        set: (_target, key, value) => Reflect.set(read(), key, value),
+        has: (_target, key) => Reflect.has(read(), key),
+        ownKeys: () => Reflect.ownKeys(read()),
+        getOwnPropertyDescriptor: (_target, key) => {
+            const descriptor = Reflect.getOwnPropertyDescriptor(read(), key);
+            return descriptor && { ...descriptor, configurable: true };
+        },
+        apply: (_target, self, args) => Reflect.apply(read(), self, args),
+        construct: (_target, args, newTarget) => Reflect.construct(read(), args, newTarget),
+    });
+}
+
+/**
+ * The same as loadAPI, but the service module is loaded under esmock only once for
+ * every shape of overrides. Node never frees a module that esmock loaded, so a suite
+ * that calls loadAPI in many tests keeps a whole copy of the service per call.
+ * Every mocked function, class and object forwards to the overrides of the latest call.
+ */
+export async function loadAPIShared(distPath, apiFnName, overrides = {}, apiArgs = [], callArgs = null) {
+    const { db, local } = buildMocks(overrides);
+    const shape = JSON.stringify([distPath, apiFnName, Object.entries(local).map(([id, symbols]) => [id, Object.keys(symbols).sort()]).sort()]);
+    let shared = sharedAPIs.get(shape);
+    if (!shared) {
+        const current = { local };
+        const forwarded = {};
+        for (const [id, symbols] of Object.entries(local)) {
+            forwarded[id] = {};
+            for (const [name, value] of Object.entries(symbols)) {
+                forwarded[id][name] = (typeof value === 'function' || (typeof value === 'object' && value !== null))
+                    ? forward(() => current.local[id][name])
+                    : value;
+            }
+        }
+        shared = { current, api: await captureAPI(distPath, apiFnName, forwarded, apiArgs, callArgs) };
+        sharedAPIs.set(shape, shared);
+    }
+    shared.current.local = local;
+    return { ...shared.api, db };
 }
 
 export { Interfaces };
