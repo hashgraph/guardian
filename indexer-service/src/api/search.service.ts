@@ -99,7 +99,7 @@ export class SearchService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: tokensCount + messagesCount,
-                order: options.orderBy,
+                order: options.order,
             };
 
             return new MessageResponse<Page<SearchItem>>(result);

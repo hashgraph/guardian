@@ -1,4 +1,4 @@
-import { AfterDelete, Entity, Index, Property } from '@mikro-orm/core';
+import { AfterDelete, Entity, Index, Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';

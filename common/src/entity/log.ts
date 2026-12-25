@@ -1,4 +1,4 @@
-import { Entity, Enum, Property } from '@mikro-orm/core';
+import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy';
 import { ILog, LogType } from '@guardian/interfaces';
 import { BaseEntity } from '../models/base-entity.js';
 

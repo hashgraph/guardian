@@ -19,7 +19,7 @@ For definitive configuration details, see the [Guardian repository README](https
 **Important Note:**
 
 1. Values from .env file need to be set up only on first start (when db or vault are empty). Then later if you want it to be changed, you can change it through Settings from admin Panel or through API.
-2. Now we have upgraded DB\_HOST (in guardian and indexer), DB\_LOGGER\_HOST (in guardian) settings and now it allows to set up Mongo Atlas connection string like mongodb+srv://.... which means that if you are explicitly setting up protocol it will be automatically applied OR if your using only host and port, it will automatically add mongodb:// (backward compatibility)
+2. Now we have upgraded DB\_HOST (in guardian and indexer), DB\_LOGGER\_HOST (in guardian) settings and now it allows to set up Mongo Atlas connection string like mongodb+srv://.... which means that if you are explicitly setting up protocol it will be automatically applied OR if your using only host and port, it will automatically add mongodb:// (backward compatibility). You can also add standard MongoDB options to the connection string, for example: `mongodb://localhost:27017/?authSource=admin&replicaSet=rs0&tls=true&retryWrites=true`
 3. ALLOWED\_PROTOCOLS:
 
 By default, only the https protocol is allowed:\

@@ -7,15 +7,17 @@ export class DataBaseUtils {
         orderField: string,
         orderDir: string
     ): {
+        order: { [x: string]: string },
         orderBy: { [x: string]: string },
         aggregateOrderBy?: { [x: string]: string },
         limit: number,
         offset: number
     } {
-        const otherOptions: any = { limit, offset: 0 };
+        const otherOptions: any = { limit, offset: 0, order: {} };
         if (orderField && orderDir) {
+            otherOptions.order[orderField] = orderDir;
             otherOptions.orderBy = {};
-            otherOptions.orderBy[orderField] = orderDir;
+            otherOptions.orderBy[orderField] = typeof orderDir === 'string' && orderDir.toUpperCase() !== 'ASC' ? 'DESC' : orderDir;
             otherOptions.aggregateOrderBy = {};
             otherOptions.aggregateOrderBy[orderField] = orderDir === 'ASC' ? 1 : -1;
         }

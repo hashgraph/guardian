@@ -7,6 +7,7 @@ import { Worker } from 'node:worker_threads';
 import { BasicBlock } from '../helpers/decorators/basic-block.js';
 import path from 'node:path';
 import { LocationType } from '@guardian/interfaces';
+import { toPlainIds } from '@guardian/common/helpers/plain-ids';
 import { ActionCallback } from '../helpers/decorators/event-callback.js';
 import { PolicyInputEventType } from '../interfaces/policy-event-type.js';
 import { IPolicyEvent } from '@policy-engine/interfaces/policy-event.js';
@@ -52,8 +53,8 @@ export class DataTransformationAddon {
                 workerData: {
                     execFunc: `${importCode}${expression}`,
                     user,
-                    documents: data,
-                    sources,
+                    documents: toPlainIds(data),
+                    sources: toPlainIds(sources),
                 },
             });
 

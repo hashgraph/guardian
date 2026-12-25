@@ -10,7 +10,7 @@ import {
     AfterDelete,
     AfterUpdate,
     AfterCreate,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 
 /**

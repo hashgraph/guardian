@@ -1,0 +1,390 @@
+[
+ {
+  "collection": "message_cache",
+  "spec": {
+   "chunkId": 1
+  },
+  "options": {
+   "name": "chunk_id",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message_cache",
+  "spec": {
+   "consensusTimestamp": 1
+  },
+  "options": {
+   "name": "consensus_timestamp",
+   "unique": true
+  }
+ },
+ {
+  "collection": "message_cache",
+  "spec": {
+   "priorityDate": 1,
+   "topicId": 1
+  },
+  "options": {
+   "name": "priority_date_and_topic_id",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message_cache",
+  "spec": {
+   "priorityDate": 1
+  },
+  "options": {
+   "name": "priority_date",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message_cache",
+  "spec": {
+   "status": 1
+  },
+  "options": {
+   "name": "status",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message_cache",
+  "spec": {
+   "type": 1
+  },
+  "options": {
+   "name": "type",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "consensusTimestamp": 1
+  },
+  "options": {
+   "name": "consensus_timestamp",
+   "unique": true
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "files": 1
+  },
+  "options": {
+   "name": "files",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "lastUpdate": 1
+  },
+  "options": {
+   "name": "last_update",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "loaded": 1,
+   "lastUpdate": 1
+  },
+  "options": {
+   "name": "loaded_lastUpdate",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "loaded": 1
+  },
+  "options": {
+   "name": "loaded",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "parsedHasGeoJson": 1
+  },
+  "options": {
+   "name": "parsedHasGeoJson",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "status": 1
+  },
+  "options": {
+   "name": "status",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "name": "topicId",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "type": 1,
+   "action": 1
+  },
+  "options": {
+   "name": "type_action",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "type": 1
+  },
+  "options": {
+   "name": "type",
+   "unique": false
+  }
+ },
+ {
+  "collection": "message",
+  "spec": {
+   "uuid": 1,
+   "type": 1
+  },
+  "options": {
+   "name": "uuid_type",
+   "unique": false
+  }
+ },
+ {
+  "collection": "nft_cache",
+  "spec": {
+   "lastUpdate": 1
+  },
+  "options": {
+   "name": "last_update",
+   "unique": false
+  }
+ },
+ {
+  "collection": "nft_cache",
+  "spec": {
+   "serialNumber": 1
+  },
+  "options": {
+   "name": "serial_number",
+   "unique": false
+  }
+ },
+ {
+  "collection": "nft_cache",
+  "spec": {
+   "tokenId": 1,
+   "serialNumber": 1
+  },
+  "options": {
+   "name": "unique_id",
+   "unique": true
+  }
+ },
+ {
+  "collection": "nft_cache",
+  "spec": {
+   "tokenId": 1
+  },
+  "options": {
+   "name": "token_id",
+   "unique": false
+  }
+ },
+ {
+  "collection": "project_coordinates",
+  "spec": {
+   "coordinates": 1,
+   "projectId": 1
+  },
+  "options": {
+   "name": "project_coordinates_per_document",
+   "unique": true
+  }
+ },
+ {
+  "collection": "project_coordinates",
+  "spec": {
+   "projectId": 1
+  },
+  "options": {
+   "unique": false,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "synchronization_task",
+  "spec": {
+   "taskName": 1
+  },
+  "options": {
+   "unique": true,
+   "sparse": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "hasNext": 1
+  },
+  "options": {
+   "name": "has_next",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "lastUpdate": 1
+  },
+  "options": {
+   "name": "last_update",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "priorityDate": 1,
+   "tokenId": 1
+  },
+  "options": {
+   "name": "priority_date_and_token_id",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "priorityDate": 1
+  },
+  "options": {
+   "name": "priority_date",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "priorityStatusDate": 1
+  },
+  "options": {
+   "name": "priority_status_date",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "status": 1
+  },
+  "options": {
+   "name": "status",
+   "unique": false
+  }
+ },
+ {
+  "collection": "token_cache",
+  "spec": {
+   "tokenId": 1
+  },
+  "options": {
+   "name": "token_id",
+   "unique": true
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "hasNext": 1
+  },
+  "options": {
+   "name": "has_next",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "lastUpdate": 1
+  },
+  "options": {
+   "name": "last_update",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "priorityDate": 1,
+   "topicId": 1
+  },
+  "options": {
+   "name": "priority_date_and_topic_id",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "priorityDate": 1
+  },
+  "options": {
+   "name": "priority_date",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "priorityStatusDate": 1
+  },
+  "options": {
+   "name": "priority_status_date",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "status": 1
+  },
+  "options": {
+   "name": "status",
+   "unique": false
+  }
+ },
+ {
+  "collection": "topic_cache",
+  "spec": {
+   "topicId": 1
+  },
+  "options": {
+   "name": "topic_id",
+   "unique": true
+  }
+ }
+]

@@ -1,4 +1,4 @@
-import { Entity, Property, PrimaryKey, Unique } from '@mikro-orm/core';
+import { Entity, Property, PrimaryKey, SerializedPrimaryKey, Unique } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 
 @Entity()
@@ -6,6 +6,9 @@ import { ObjectId } from '@mikro-orm/mongodb';
 export class ProjectCoordinates {
     @PrimaryKey()
     _id: ObjectId;
+
+    @SerializedPrimaryKey()
+    id!: string;
 
     @Property()
     coordinates: string;

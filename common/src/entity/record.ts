@@ -1,5 +1,5 @@
 import { BaseEntity } from '../models/base-entity.js';
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 
@@ -78,7 +78,7 @@ export class Record extends BaseEntity {
     /**
      * Document
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: any;
 
     /**

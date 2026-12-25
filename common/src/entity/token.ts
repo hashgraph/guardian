@@ -1,5 +1,5 @@
 import { IToken, TokenType } from '@guardian/interfaces';
-import { Entity, Property, Unique, BeforeCreate, BeforeUpdate, AfterDelete } from '@mikro-orm/core';
+import { Entity, Property, Unique, BeforeCreate, BeforeUpdate, AfterDelete } from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { DeleteCache } from './delete-cache.js';

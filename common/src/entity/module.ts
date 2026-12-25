@@ -1,6 +1,6 @@
 import { BaseEntity } from '../models/base-entity.js';
 import { GenerateUUIDv4, ModuleStatus } from '@guardian/interfaces';
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 
@@ -31,7 +31,7 @@ export class PolicyModule extends BaseEntity {
     /**
      * Module config
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     config?: any;
 
     /**

@@ -26,7 +26,7 @@ export class SynchronizationAnalytics extends SynchronizationTask {
 
         const [totalIssuance, totalSerialized, totalFungible] = await this.getTotalIssuance();
         const date = new Date();
-        await em.persistAndFlush(
+        await em.persist(
             em.create(Analytics, {
                 registries,
                 methodologies,
@@ -36,7 +36,7 @@ export class SynchronizationAnalytics extends SynchronizationTask {
                 totalFungible,
                 date,
             })
-        );
+        ).flush();
     }
 
     private async getTotalIssuance() {

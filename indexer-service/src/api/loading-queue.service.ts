@@ -103,7 +103,7 @@ export class LoadingQueueService {
                 pageIndex: options.offset / options.limit,
                 pageSize: options.limit,
                 total: count,
-                order: options.orderBy,
+                order: options.order,
             };
 
             return new MessageResponse<Page<DataPriorityLoadingProgress>>(result);
@@ -321,7 +321,7 @@ export class LoadingQueueService {
         }
         const em = DataBaseHelper.getEntityManager();
         try {
-            await em.persistAndFlush(em.create(TopicCache, {
+            await em.persist(em.create(TopicCache, {
                 topicId,
                 status: MessageStatus.NONE,
                 lastUpdate: 0,
@@ -332,7 +332,7 @@ export class LoadingQueueService {
                 priorityStatusDate: new Date(),
                 priorityTimestamp,
                 inheritPriority
-            }));
+            })).flush();
         } catch (error) {
             if (error?.code !== 11000) {
                 throw error;

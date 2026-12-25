@@ -1,5 +1,5 @@
 import { ApproveStatus, DocumentSignature, DocumentStatus, GenerateUUIDv4, GroupAccessType, GroupRelationshipType, SchemaEntity } from '@guardian/interfaces';
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Index, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Index, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { extractTableFileIds } from '../helpers/table-file-ids.js';
@@ -310,7 +310,7 @@ export class DryRun extends BaseEntity {
     /**
      * Context
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     context?: any;
 
     /**
@@ -388,7 +388,7 @@ export class DryRun extends BaseEntity {
     /**
      * Policy config
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     config?: any;
 
     /**

@@ -1,4 +1,4 @@
-import { BeforeCreate, Entity, Property, BeforeUpdate, AfterDelete } from '@mikro-orm/core';
+import { BeforeCreate, Entity, Property, BeforeUpdate, AfterDelete } from '@mikro-orm/decorators/legacy';
 import { RestoreEntity } from '../models/restore-entity.js';
 import { GenerateUUIDv4 } from '@guardian/interfaces';
 import { DataBaseHelper } from '../helpers/db-helper.js';

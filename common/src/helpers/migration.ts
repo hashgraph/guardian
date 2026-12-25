@@ -35,8 +35,8 @@ export async function Migration(initConfig: any, migrations?: string[]) {
     // duplicate rows before a unique index exists.
     const db = orm.em.getDriver().getConnection().getDb();
     await withMigrationLock(db, async () => {
-        const migrator = orm.getMigrator();
-        const executedMigrations = await migrator.getExecutedMigrations();
+        const migrator = orm.migrator;
+        const executedMigrations = await migrator.getExecuted();
         const executeOldMigrations = async (name: string) => {
             if (!executedMigrations.some((migration) => migration.name === name)) {
                 await migrator.up(name);
@@ -52,7 +52,7 @@ export async function Migration(initConfig: any, migrations?: string[]) {
         // Build indexes now that the backfill migrations have deduped the data,
         // still under the lock so unique-index creation is serialized across
         // replicas. Idempotent: re-creating an existing index is a no-op.
-        await orm.getSchemaGenerator().ensureIndexes();
+        await orm.schema.ensureIndexes();
     });
     return orm;
 };

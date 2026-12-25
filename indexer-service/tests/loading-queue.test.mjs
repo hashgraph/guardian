@@ -47,15 +47,17 @@ describe('LoadingQueueService.addEntity', () => {
                 return 1;
             },
             create: (_entity, data) => ({ ...data }),
-            persistAndFlush: async (row) => {
-                if (onInsert) {
-                    onInsert(row);
-                }
-                if (topics.has(row.topicId)) {
-                    throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
-                }
-                topics.set(row.topicId, row);
-            },
+            persist: (row) => ({
+                flush: async () => {
+                    if (onInsert) {
+                        onInsert(row);
+                    }
+                    if (topics.has(row.topicId)) {
+                        throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+                    }
+                    topics.set(row.topicId, row);
+                },
+            }),
         });
         originalAxiosGet = axios.get;
     });

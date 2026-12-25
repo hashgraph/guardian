@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ObjectId } from '@mikro-orm/mongodb';
 import { RecordActionStep } from '../../../dist/policy-engine/record-action-step.js';
 
 const link = (source, target, type = 'RunEvent') => ({
@@ -91,6 +92,15 @@ describe('RecordActionStep', () => {
             step.saveResult(payload);
             payload.n = 99;
             assert.deepEqual(step.getResults(), [{ n: 1 }]);
+        });
+
+        it('keeps the bytes of the ids in the copy', () => {
+            const step = new RecordActionStep(() => {}, 0, true, true);
+            step.saveResult({ data: [{ _id: new ObjectId('0102030405060708090a0b0c') }] });
+            assert.equal(
+                JSON.stringify(step.getResults()),
+                '[{"data":[{"_id":{"buffer":{"0":1,"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8,"8":9,"9":10,"10":11,"11":12}}}]}]'
+            );
         });
 
         it('is a no-op when sync actions are enabled but history is not', () => {

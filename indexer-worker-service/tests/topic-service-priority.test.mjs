@@ -30,7 +30,7 @@ describe('TopicService.saveRelationships priority inheritance', () => {
                 created.push(data);
                 return data;
             },
-            persistAndFlush: async () => { },
+            persist: () => ({ flush: async () => { } }),
         });
     });
 

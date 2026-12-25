@@ -1,5 +1,6 @@
 import '../config.js'
 import { COMMON_CONNECTION_CONFIG } from '@guardian/common/helpers/db-helper';
+import { connectDatabase } from '@guardian/common/helpers/connect-database';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { Environment } from '@guardian/common/helpers/environment';
 import { applyNetworkOverrides } from '@guardian/common/helpers/network-overrides';
@@ -21,8 +22,6 @@ import { Workers } from '@guardian/common/helpers/workers';
 import { MessageServer } from '@guardian/hedera/message/message-server';
 import { MockService } from '@guardian/hedera/mock-service';
 import { entities } from '@guardian/common/entities';
-import { MikroORM } from '@mikro-orm/core';
-import { MongoDriver } from '@mikro-orm/mongodb';
 import { BlockTreeGenerator } from '../policy-engine/block-tree-generator.js';
 import { PolicyValidator } from '../policy-engine/block-validators/index.js';
 import process from 'node:process';
@@ -53,7 +52,7 @@ const {
 process.env.SERVICE_CHANNEL = policyServiceName;
 
 Promise.all([
-    MikroORM.init<MongoDriver>({
+    connectDatabase({
         ...COMMON_CONNECTION_CONFIG,
         driverOptions: {
             minPoolSize: parseInt(process.env.MIN_POOL_SIZE ?? DEFAULT_MONGO.MIN_POOL_SIZE, 10),

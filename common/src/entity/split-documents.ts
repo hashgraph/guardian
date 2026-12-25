@@ -7,7 +7,7 @@ import {
     AfterDelete,
     AfterUpdate,
     AfterCreate,
-} from '@mikro-orm/core';
+} from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DataBaseHelper } from '../helpers/db-helper.js';
@@ -53,7 +53,7 @@ export class SplitDocuments extends BaseEntity {
     /**
      * Document instance
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: any;
 
     /**

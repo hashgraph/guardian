@@ -1,4 +1,4 @@
-import {AfterDelete, BeforeCreate, Entity, Property} from '@mikro-orm/core';
+import {AfterDelete, BeforeCreate, Entity, Property} from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { EntityStatus, GenerateUUIDv4, IStatistic, IStatisticConfig } from '@guardian/interfaces';
 import {ObjectId} from '@mikro-orm/mongodb';

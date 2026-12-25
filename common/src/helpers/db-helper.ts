@@ -1,7 +1,9 @@
-import { MikroORM, CreateRequestContext, wrap, FilterObject, FilterQuery, FindAllOptions, EntityData, RequiredEntityData, FindOneOptions, FindOptions } from '@mikro-orm/core';
+import { MikroORM, Utils, ValidationError, wrap, EntityProperty, FilterObject, FilterQuery, FindAllOptions, EntityData, RequiredEntityData, FindOneOptions, FindOptions, PopulatePath } from '@mikro-orm/core';
+import { CreateRequestContext, ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { MongoDriver, MongoEntityManager, MongoEntityRepository, ObjectId } from '@mikro-orm/mongodb';
 import { BaseEntity } from '../models/base-entity.js';
 import { DataBaseNamingStrategy } from './db-naming-strategy.js';
+import { EmptyFieldsSubscriber } from './empty-fields-subscriber.js';
 import { Db, GridFSBucket, GridFSBucketWriteStream } from 'mongodb';
 import fixConnectionString from './fix-connection-string.js';
 import { MintTransactionStatus } from '@guardian/interfaces';
@@ -38,15 +40,34 @@ export const MAP_TRANSACTION_SERIALS_AGGREGATION_FILTERS = {
 }
 
 /**
- * Common connection config
+ * Check if a field holds a text or a number without a fixed list of values
+ * @param property Property
+ * @returns Result
+ */
+function isTextOrNumber({ type, items }: EntityProperty): boolean {
+    return (type === 'string' || type === 'number') && !items;
+}
+
+/**
+ * Common connection config, text and number fields are checked only on a change, by DataBaseHelper
  */
 export const COMMON_CONNECTION_CONFIG: ICommonConnectionConfig = {
     driver: MongoDriver,
+    metadataProvider: ReflectMetadataProvider,
     namingStrategy: DataBaseNamingStrategy,
     dbName: (process.env.GUARDIAN_ENV || (process.env.HEDERA_NET !== process.env.PREUSED_HEDERA_NET)) ?
         `${process.env.GUARDIAN_ENV}_${process.env.HEDERA_NET}_${process.env.DB_DATABASE}` :
         process.env.DB_DATABASE,
     clientUrl: fixConnectionString(process.env.DB_HOST),
+    forceUtcTimezone: false,
+    subscribers: [EmptyFieldsSubscriber],
+    discovery: {
+        onMetadata: ({ properties }) => {
+            for (const property of Object.values(properties).filter(isTextOrNumber)) {
+                property.runtimeType = 'any';
+            }
+        }
+    },
     entities: [
         'dist/entity/*.js'
     ]
@@ -260,7 +281,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
     public async remove(entity: T | T[]): Promise<void> {
-        await this._em.removeAndFlush(entity);
+        await this._em.remove(entity).flush();
     }
 
     /**
@@ -281,7 +302,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
             }
             return arrResult;
         }
-        const entityWithId = entity as FilterObject<T> & { _id?: ObjectId };
+        const entityWithId = this._prepareCreate(entity) as FilterObject<T> & { _id?: ObjectId };
 
         if (!entityWithId._id) {
             entityWithId._id = new ObjectId(ObjectId.generate());
@@ -666,7 +687,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
     public async count(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<object>): Promise<number> {
-        return await this._em.count(this.entityClass, filters, options);
+        return await this._em.count(this.entityClass, filters, options ?? undefined);
     }
 
     /**
@@ -676,7 +697,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
      * @returns Entities
      */
     @CreateRequestContext(() => DataBaseHelper.orm)
-    public async find(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<T>): Promise<T[]> {
+    public async find(filters?: FilterQuery<T> | string | ObjectId, options?: FindOptions<T, never, PopulatePath.ALL>): Promise<T[]> {
         const repository: MongoEntityRepository<T> = this._em.getRepository(this.entityClass);
 
         let query: FilterQuery<T>;
@@ -687,7 +708,65 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
             query = filters || {};
         }
 
-        return await repository.find(query, options);
+        return await repository.find(query, this._prepareFindOptions(options));
+    }
+
+    /**
+     * Sort in descending order for any text direction other than ASC
+     * @param options Options
+     * @returns Options
+     */
+    private _prepareFindOptions(options?: FindOptions<T, never, PopulatePath.ALL>): FindOptions<T, never, PopulatePath.ALL> {
+        if (!options?.orderBy) {
+            return options;
+        }
+        const orderBy: any[] = [options.orderBy].flat().map((order) => Object.fromEntries(
+            Object.entries(order).map(([field, direction]) => [
+                field,
+                typeof direction === 'string' && direction.toUpperCase() !== 'ASC' ? 'DESC' : direction
+            ])
+        ));
+        return { ...options, orderBy };
+    }
+
+    /**
+     * Get data to update, 0 and 1 in a boolean field mean false and true, a text in a number field means its number,
+     * another value of a wrong type in a text or number field is refused
+     * @param entity Entity
+     * @returns Data
+     */
+    private _prepareUpdate(entity: Partial<T>): EntityData<T> {
+        const data: any = { ...entity, updateDate: new Date() };
+        for (const property of this._em.getMetadata(this.entityClass).props) {
+            const { name, type } = property;
+            const value = data[name];
+            if (type === 'boolean' && (value === 0 || value === 1)) {
+                data[name] = value === 1;
+            }
+            if (isTextOrNumber(property) && value !== undefined && value !== null && typeof value !== type) {
+                if (type === 'string' || `${Number(value)}` !== value) {
+                    throw ValidationError.fromWrongPropertyType(this.entityClass.prototype, name, type, Utils.getObjectType(value), value);
+                }
+                data[name] = Number(value);
+            }
+        }
+        return data;
+    }
+
+    /**
+     * Get data to create, a number is not an id, a row with a number there gets a new id
+     * @param entity Entity
+     * @returns Data
+     */
+    private _prepareCreate(entity: any): any {
+        const id = entity.id || (entity._id ?? entity.id);
+        if (typeof id !== 'number') {
+            return entity;
+        }
+        const data = { ...entity };
+        delete data.id;
+        delete data._id;
+        return data;
     }
 
     /**
@@ -753,8 +832,8 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
 
         const repository = this._em.getRepository(this.entityClass);
         if (!entity.id && !entity._id && !filter) {
-            const e = repository.create(Object.assign({}, entity));
-            await this._em.persistAndFlush(e);
+            const e = repository.create(this._prepareCreate(Object.assign({}, entity)));
+            await this._em.persist(e).flush();
             return e;
         }
 
@@ -766,14 +845,14 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
                     entity[systemFileField] = entityToUpdateOrCreate[systemFileField];
                 }
             });
-            wrap(entityToUpdateOrCreate).assign({ ...entity, updateDate: new Date() } as EntityData<T>, { merge: false });
+            wrap(entityToUpdateOrCreate).assign(this._prepareUpdate(entity), { merge: false });
         } else {
-            entityToUpdateOrCreate = repository.create({ ...entity });
+            entityToUpdateOrCreate = repository.create(this._prepareCreate({ ...entity }));
             this._em.persist(entityToUpdateOrCreate);
         }
 
         await this._em.flush();
-        await this._em.persistAndFlush(entityToUpdateOrCreate);
+        await this._em.persist(entityToUpdateOrCreate).flush();
 
         return entityToUpdateOrCreate;
     }
@@ -801,7 +880,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
 
         for (const entity of entities) {
             if (!entity.id && !entity._id && !filter) {
-                const entityToCreate = repository.create(Object.assign({}, entity));
+                const entityToCreate = repository.create(this._prepareCreate(Object.assign({}, entity)));
                 this._em.persist(entityToCreate)
                 entitiesToUpdateOrCreate.push(entityToCreate);
                 continue
@@ -817,9 +896,9 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
                     }
                 }
 
-                wrap(entityToUpdateOrCreate).assign({ ...entity, updateDate: new Date() } as EntityData<T>, { merge: false });
+                wrap(entityToUpdateOrCreate).assign(this._prepareUpdate(entity), { merge: false });
             } else {
-                entityToUpdateOrCreate = repository.create({ ...entity });
+                entityToUpdateOrCreate = repository.create(this._prepareCreate({ ...entity }));
             }
 
             this._em.persist(entityToUpdateOrCreate);
@@ -872,7 +951,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
                     entity[systemFileField] = entityToUpdate[systemFileField];
                 }
             });
-            wrap(entityToUpdate).assign({ ...entity, updateDate: new Date() } as EntityData<T>, { mergeObjectProperties: false });
+            wrap(entityToUpdate).assign(this._prepareUpdate(entity), { mergeObjectProperties: false });
         }
         await this._em.flush();
         return entitiesToUpdate.length === 1
@@ -941,7 +1020,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
             }
 
             for (const entityToUpdate of entitiesToUpdate) {
-                wrap(entityToUpdate).assign({ ...entity, updateDate: new Date() } as EntityData<T>, { mergeObjectProperties: false });
+                wrap(entityToUpdate).assign(this._prepareUpdate(entity), { mergeObjectProperties: false });
 
                 bulkOps.push({
                     updateOne: {
@@ -990,7 +1069,7 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
     public async insertMany(entities: T[]): Promise<void> {
         const repository: MongoEntityRepository<T> = this._em.getRepository(this.entityClass);
         for (const entity of entities) {
-            this._em.persist(repository.create(entity as RequiredEntityData<T>));
+            this._em.persist(repository.create(this._prepareCreate(entity)));
         }
         await this._em.flush();
     }
@@ -1013,10 +1092,11 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
             }
             wrap(entityToUpdate)
                 .assign(
-                    { ...entity, updateDate: new Date() } as EntityData<T>,
+                    this._prepareUpdate(entity),
                     { mergeObjectProperties: false }
                 );
             result.push(entityToUpdate);
+            await this._em.flush();
         }
         await this._em.flush();
         return result;
@@ -1050,12 +1130,12 @@ export class DataBaseHelper<T extends BaseEntity> extends AbstractDataBaseHelper
                 }
                 wrap(entityToUpdate)
                     .assign(
-                        { ...entity, updateDate: new Date() } as EntityData<T>,
+                        this._prepareUpdate(entity),
                         { mergeObjectProperties: false }
                     );
                 result.push(entityToUpdate);
             } else {
-                const item = repository.create(entity as RequiredEntityData<T>)
+                const item = repository.create(this._prepareCreate(entity))
                 this._em.persist(item);
                 result.push(item);
             }

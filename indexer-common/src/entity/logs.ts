@@ -1,4 +1,4 @@
-import { Entity, Property, PrimaryKey, SerializedPrimaryKey } from '@mikro-orm/core';
+import { Entity, Property, PrimaryKey, SerializedPrimaryKey } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 
 @Entity()

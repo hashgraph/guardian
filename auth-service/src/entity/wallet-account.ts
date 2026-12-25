@@ -1,4 +1,4 @@
-import { Entity, Property } from '@mikro-orm/core';
+import { Entity, Property } from '@mikro-orm/decorators/legacy';
 import { IWalletAccount } from '@guardian/interfaces';
 import { BaseEntity } from '@guardian/common/models/base-entity';
 

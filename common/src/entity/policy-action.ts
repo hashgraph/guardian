@@ -1,4 +1,4 @@
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Index, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, Index, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '../models/base-entity.js';
 import { GenerateUUIDv4, PolicyActionStatus, PolicyActionType } from '@guardian/interfaces';
 import { DataBaseHelper } from '../helpers/db-helper.js';

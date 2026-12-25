@@ -1,4 +1,4 @@
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property } from '@mikro-orm/decorators/legacy';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { ISchemaTemplateConfig, ISchemaTemplateSnapshot, ISchemaTemplateSnapshotSchemas, ModuleStatus } from '@guardian/interfaces';
 import { DataBaseHelper } from '../helpers/db-helper.js';
@@ -93,13 +93,13 @@ export class SchemaTemplateSnapshot extends BaseEntity implements ISchemaTemplat
     /**
      * Template config snapshot.
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     config?: ISchemaTemplateConfig;
 
     /**
      * Template schemas snapshot.
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     schemas?: ISchemaTemplateSnapshotSchemas;
 
     /**

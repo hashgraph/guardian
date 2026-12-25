@@ -1,4 +1,6 @@
+import { EventSubscriber, MetadataDiscoveryOptions } from '@mikro-orm/core';
 import { MongoDriver } from '@mikro-orm/mongodb';
+import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 
 //helpers
 import { DataBaseNamingStrategy } from '../helpers/db-naming-strategy.js';
@@ -8,9 +10,13 @@ import { BaseEntity } from '../models/base-entity.js';
 
 export interface ICommonConnectionConfig {
     driver: typeof MongoDriver;
+    metadataProvider: typeof ReflectMetadataProvider;
     namingStrategy: typeof DataBaseNamingStrategy;
     dbName: string;
     clientUrl: string;
+    forceUtcTimezone: boolean;
+    subscribers: (new () => EventSubscriber)[];
+    discovery: MetadataDiscoveryOptions;
     entities: string[];
 }
 

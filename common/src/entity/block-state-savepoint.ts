@@ -1,4 +1,4 @@
-import {Entity, Property, Index} from '@mikro-orm/core';
+import {Entity, Property, Index} from '@mikro-orm/decorators/legacy';
 
 import { BaseEntity } from '../models/base-entity.js';
 

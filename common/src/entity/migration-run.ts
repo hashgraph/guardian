@@ -1,4 +1,4 @@
-import { AfterDelete, Entity, Property, Unique } from '@mikro-orm/core';
+import { AfterDelete, Entity, Property, Unique } from '@mikro-orm/decorators/legacy';
 import { MigrationRunSummary } from '@guardian/interfaces';
 import { BaseEntity } from '../models/base-entity.js';
 import { MigrationFailedItem } from './migration-failed-item.js';

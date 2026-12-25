@@ -1,6 +1,6 @@
 import { RestoreEntity } from '../models/restore-entity.js';
 import { GenerateUUIDv4, IVC } from '@guardian/interfaces';
-import { Entity, Property, BeforeCreate, OnLoad, BeforeUpdate, AfterDelete, AfterUpdate, AfterCreate, Unique, Index } from '@mikro-orm/core';
+import { Entity, Property, BeforeCreate, OnLoad, BeforeUpdate, AfterDelete, AfterUpdate, AfterCreate, Unique, Index } from '@mikro-orm/decorators/legacy';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 import { DeleteCache } from './delete-cache.js';
@@ -174,7 +174,7 @@ export class PolicyDiscussion extends RestoreEntity {
     /**
      * Document instance
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     document?: IVC;
 
     /**

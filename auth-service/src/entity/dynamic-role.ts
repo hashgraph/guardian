@@ -1,6 +1,6 @@
 
 import { GenerateUUIDv4 } from '@guardian/interfaces';
-import { BeforeCreate, Entity, Index, Property } from '@mikro-orm/core';
+import { BeforeCreate, Entity, Index, Property } from '@mikro-orm/decorators/legacy';
 import { BaseEntity } from '@guardian/common/models/base-entity';
 
 /**

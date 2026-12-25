@@ -1,4 +1,4 @@
-import { Entity, Property, Unique } from '@mikro-orm/core';
+import { Entity, Property, Unique } from '@mikro-orm/decorators/legacy';
 import { OrgRolePermission } from '@guardian/interfaces';
 import { BaseEntity } from '@guardian/common/models/base-entity';
 

@@ -1,6 +1,6 @@
 import { BaseEntity } from '../models/base-entity.js';
 import { GenerateUUIDv4, IPolicySchemaTemplateBinding, LocationType, PolicyAvailability, PolicyCategoryExport, PolicyEditableFieldDTO, PolicyStatus } from '@guardian/interfaces';
-import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property, Unique } from '@mikro-orm/core';
+import { AfterCreate, AfterDelete, AfterUpdate, BeforeCreate, BeforeUpdate, Entity, OnLoad, Property, Unique } from '@mikro-orm/decorators/legacy';
 import { DataBaseHelper } from '../helpers/db-helper.js';
 import { ObjectId } from '@mikro-orm/mongodb';
 
@@ -50,7 +50,7 @@ export class Policy extends BaseEntity {
     /**
      * Policy config
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     config?: any;
 
     /**
@@ -177,7 +177,7 @@ export class Policy extends BaseEntity {
     /**
      * HashMap
      */
-    @Property({ persist: false, type: 'unknown' })
+    @Property({ persist: false, nullable: true, type: 'unknown' })
     hashMap?: any;
 
     /**

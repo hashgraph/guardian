@@ -12,8 +12,8 @@ export async function Migration(initConfig: any, migrations?: string[]) {
         extensions: [Migrator],
     });
 
-    const migrator = orm.getMigrator();
-    const executedMigrations = await migrator.getExecutedMigrations();
+    const migrator = orm.migrator;
+    const executedMigrations = await migrator.getExecuted();
     const executeOldMigrations = async (name: string) => {
         if (!executedMigrations.some((migration) => migration.name === name)) {
             await migrator.up(name);

@@ -1,4 +1,4 @@
-import { BeforeCreate, Entity, Enum, Property, Unique } from '@mikro-orm/core';
+import { BeforeCreate, Entity, Enum, Property, Unique } from '@mikro-orm/decorators/legacy';
 import { IGroup, IUser, LocationType, UserRole } from '@guardian/interfaces';
 import { BaseEntity } from '@guardian/common/models/base-entity';
 
