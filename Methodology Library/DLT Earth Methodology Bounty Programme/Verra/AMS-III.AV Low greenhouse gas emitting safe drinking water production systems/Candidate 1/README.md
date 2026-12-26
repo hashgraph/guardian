@@ -15,6 +15,8 @@ Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, 
 | `evidence/VMR0015_v4.2_VCS-v5.0A.record` | Recorder file for the v5.0A walkthrough. Not an integrity-test pass. |
 | `evidence/VMR0015_v4.2_VCS-v5.0B.record` | Recorder file for the v5.0B walkthrough. Not an integrity-test pass. |
 | `verra-templates/` | The twelve VCS v5.0A and v5.0B template files these policies were built from. |
+| `docs/BEST_PRACTICES.md` | The thirteen rules from Jailine's December 2026 community-call slides, and where each one is in these files. |
+| `docs/SUBCALCULATIONS.md` | Each sub-calculation against an independent hand value, plus the VCS 3599 workbook check. |
 
 ## Roles
 
