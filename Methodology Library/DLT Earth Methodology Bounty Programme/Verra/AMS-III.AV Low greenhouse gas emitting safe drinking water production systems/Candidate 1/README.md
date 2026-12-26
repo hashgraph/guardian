@@ -11,7 +11,7 @@ Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, 
 | `policy.yml` | Manifest for this version. |
 | `ANSWERS.md` | The four questions on issue 7707. |
 | `docs/FORM_FILLING_GUIDE.md` | Roles, workflow and how to fill the forms. |
-| `docs/ui/` | Screenshots of the 26 December 2026 dry-run walkthrough of both files. |
+| `docs/ui/` | Screenshots of the 26 December 2026 dry-run walkthrough of both files, and `walkthrough.mp4` made from those screenshots. |
 | `evidence/VMR0015_v4.2_VCS-v5.0A.record` | Recorder file for the v5.0A walkthrough. Not an integrity-test pass. |
 | `evidence/VMR0015_v4.2_VCS-v5.0B.record` | Recorder file for the v5.0B walkthrough. Not an integrity-test pass. |
 | `verra-templates/` | The twelve VCS v5.0A and v5.0B template files these policies were built from. |
@@ -45,4 +45,4 @@ Record lists that are repeated rows (functionality checks, water quantity, devic
 
 ## Calculation
 
-The methodology equations are declared formula functions in the two math blocks (`fnBE`, `fnPE`, `fnER`, `fnQPW21`, `fnQPW22`, `fnFuel`, `fnPELoad`, and the sampling and fNRB functions). The block calls those functions. The JavaScript prepares the rows, runs the checks, and writes the emission-reduction document. A non-fossil fuel with no section 9.2 fNRB determination is counted at fNRB = 0 and flagged.
+The methodology equations are declared formula functions in the two math blocks (`fnBE`, `fnPE`, `fnER`, `fnQPW21`, `fnQPW22`, `fnFuel`, `fnPELoad`, and the sampling and fNRB functions). The block calls those functions. The JavaScript prepares the rows, runs the checks, and writes the emission-reduction document. A non-fossil fuel with no section 9.2 fNRB determination is counted at fNRB = 0 and flagged. For a proportion (`m`, `X_boil`), the sample size and the attained precision used by the monitoring calculation come from the rows that were actually entered, not from a typed sample size that disagrees with those rows. A missing sampling record for `m` stops that section. A missing record for `X_boil` or `BL_fuel` is flagged.
