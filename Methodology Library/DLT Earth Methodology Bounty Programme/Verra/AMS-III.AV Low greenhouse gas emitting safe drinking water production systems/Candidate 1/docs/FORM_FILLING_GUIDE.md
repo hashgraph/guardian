@@ -24,8 +24,8 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 ## Monitoring report
 
 1. Open Monitoring Report and point it at the registered project.
-2. Enter the monitored tables: functionality checks, water quantity, water quality, devices, survey rows, fuels and grid loads.
-3. The sample size used for `m`, `X_boil` and `BL_fuel` comes from the sampled records. A typed sample size that disagrees with those records is not used. A section that uses one of those sampled parameters and has no sampling record for it is not credited.
+2. Enter the monitored tables: functionality checks, water quantity, water quality, devices, sampling records, fuels and grid loads. Baseline-survey household rows stay on the registered project description. The monitoring report does not have a baseline-survey table.
+3. On each monitoring section, the sampling table can hold a record for `m`, `X_boil` and `BL_fuel`. The sample size for `X_boil` and `BL_fuel` is the number of baseline-survey household rows on the matching registered project-description section. A typed sample size that disagrees with those rows is not used. A section is not credited when the registered project description has no survey rows and the monitoring section has no sampling record for that parameter. A valid sampling record together with the registered project-description survey rows can credit the section.
 4. Submit. The calculation fills baseline, project and leakage results and the monitoring summary. Do not type those results by hand.
 
 ## Validation and verification
