@@ -30,8 +30,8 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 
 ## Validation and verification
 
-1. The VVB opens a Listed project description, writes the validation report, and approves or rejects.
-2. A rejected project description, monitoring report, validation report or verification report is revised from that row with the Revise action. The previous answers stay. It is sent again. The form is not created from scratch. The same project ID is accepted on that revision.
+1. The VVB opens a Listed project description, writes the validation report, and approves or rejects. The validation report cover and the verification report appendix each ask for the VVB ID. Enter the same ID as the approved VVB account. The report is refused when that ID is missing or does not match.
+2. A rejected project description, monitoring report, validation report or verification report is revised from that row with the Revise action. The previous answers stay. It is sent again. The form is not created from scratch. The same project ID is accepted on that revision. A revised validation or verification report is checked against the approved VVB account again.
 3. After verification, the project proponent requests issuance. The registry issues the lower of the verified amount and the calculated amount, floored to a whole tonne.
 
 ## UI evidence in this package
