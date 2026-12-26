@@ -15,7 +15,7 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 1. Create the project proponent account and wait until it is approved.
 2. Open Project Description. The form is the VCS template for this file (v5.0A or v5.0B).
 3. On each template section, set Section status to Completed or Not applicable. Not applicable needs a justification. Completed needs the section filled. Section 3.5.1 needs the three regulatory-surplus answers.
-4. In the quantification section, fill the VMR0015 methodology records: project sections, baseline fuels, fNRB determinations, and the appendix parameters. Fuels and loads are tables. A CSV can be uploaded.
+4. In the quantification section, fill the VMR0015 methodology records: project sections, baseline fuels, fNRB determinations, baseline survey households, survey device-use rows, and the appendix parameters. Fuels, loads and survey rows are tables. A CSV can be uploaded.
 5. For option 2.1, one row may stand for many units. Put that count in `functionalUnits`. Do not type one row per household when `t` comes from a 90/10 sample.
 6. For one purpose-built wheeling plant that serves several loads, put each load on its own row and put the same PBWA id and the same generation on those rows. The calculation applies equation (9) once.
 7. Save a draft if the form is not finished. Submit when it is. The policy rejects a crediting end date before the start date, a failed applicability condition, a duplicate id, and a value outside its range.

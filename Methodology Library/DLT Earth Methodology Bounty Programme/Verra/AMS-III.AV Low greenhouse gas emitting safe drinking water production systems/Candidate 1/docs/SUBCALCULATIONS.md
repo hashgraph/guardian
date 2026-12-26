@@ -1,6 +1,6 @@
 # Sub-calculations
 
-Date: 27 December 2026. The code run is the ex-ante math block inside both policy files (same text in v5.0A and v5.0B, sha256 of the code `153eaae667528d78`). The declared formula functions were supplied, and the JavaScript called them. This is the same code a dry run executes. It is not a new Policy Integrity Test, and it was not clicked through the form in this pass.
+The code run is the ex-ante math block inside both policy files. Guardian 3.8.1 `MathEngine.validate()` accepts the declared formulas, including `fnXboil` and `fnFNRB2`. The declared formula functions were supplied, and the JavaScript called them. This is the same code a dry run executes. It is not a Policy Integrity Test, and it was not clicked through the form in this pass.
 
 Hand values were calculated independently, then compared with the block.
 
