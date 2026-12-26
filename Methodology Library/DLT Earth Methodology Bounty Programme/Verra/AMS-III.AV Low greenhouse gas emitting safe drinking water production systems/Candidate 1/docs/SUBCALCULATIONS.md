@@ -35,7 +35,7 @@ Negative project-only runs (TOOL03 and VT0010 with no baseline) report ER as 0 a
 
 ## Real project data: VCS 3599
 
-Source: the public Verra registry workbook `VCS ERS 3599 04JUL2022-31DEC2023.xlsx` (Grouped Projects for Safe Drinking Water for Schools in Viet Nam, SIPCO). `recompute.py` reads the batch formulas, not the total cells.
+Source: the public Verra registry workbook `VCS ERS 3599 04JUL2022-31DEC2023.xlsx` (Grouped Projects for Safe Drinking Water for Schools in Viet Nam, SIPCO). The figures below are the workbook batch totals, read from the published spreadsheet rather than from a separate recompute script.
 
 | | Workbook | Recompute |
 |---|---:|---:|

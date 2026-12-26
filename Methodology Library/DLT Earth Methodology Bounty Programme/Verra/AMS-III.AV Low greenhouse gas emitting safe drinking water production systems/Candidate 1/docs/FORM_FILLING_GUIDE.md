@@ -14,7 +14,7 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 
 1. Create the project proponent account and wait until it is approved.
 2. Open Project Description. The form is the VCS template for this file (v5.0A or v5.0B).
-3. On each template section, set Section status to Completed or Not applicable. Not applicable needs a justification. Completed needs the section filled. Section 3.5.1 needs the three regulatory-surplus answers.
+3. On each template section, set Section status to Completed or Not applicable. Not applicable needs a justification. Completed needs the section filled. Submission is refused when a required section is empty and has no not-applicable justification. Section 3.5.1 needs the three regulatory-surplus answers.
 4. In the quantification section, fill the VMR0015 methodology records: project sections, baseline fuels, fNRB determinations, baseline survey households, survey device-use rows, and the appendix parameters. Fuels, loads and survey rows are tables. A CSV can be uploaded.
 5. For option 2.1, one row may stand for many units. Put that count in `functionalUnits`. Do not type one row per household when `t` comes from a 90/10 sample.
 6. For one purpose-built wheeling plant that serves several loads, put each load on its own row and put the same PBWA id and the same generation on those rows. The calculation applies equation (9) once.
@@ -25,27 +25,25 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 
 1. Open Monitoring Report and point it at the registered project.
 2. Enter the monitored tables: functionality checks, water quantity, water quality, devices, survey rows, fuels and grid loads.
-3. The sample size and the attained precision used for `m` and `X_boil` come from the rows that were entered. A typed sample size that disagrees with those rows is not used. A section with functionality checks and no sampling record for `m` is not credited.
+3. The sample size used for `m`, `X_boil` and `BL_fuel` comes from the sampled records. A typed sample size that disagrees with those records is not used. A section that uses one of those sampled parameters and has no sampling record for it is not credited.
 4. Submit. The calculation fills baseline, project and leakage results and the monitoring summary. Do not type those results by hand.
 
 ## Validation and verification
 
 1. The VVB opens a Listed project description, writes the validation report, and approves or rejects.
-2. A rejected project description, monitoring report, validation report or verification report is revised from that row. The previous answers stay. It is sent again. The form is not created from scratch.
+2. A rejected project description, monitoring report, validation report or verification report is revised from that row with the Revise action. The previous answers stay. It is sent again. The form is not created from scratch. The same project ID is accepted on that revision.
 3. After verification, the project proponent requests issuance. The registry issues the lower of the verified amount and the calculated amount, floored to a whole tonne.
 
-## Walkthrough recorded on Managed Guardian Service
+## UI evidence in this package
 
-Both files were opened in dry-run on Managed Guardian Service on 26 December 2026, with the recorder on. The account used was BikramBiswasVMR0015. These recordings are the manual UI walkthrough. They are not a Policy Integrity Test result, and they are not a completed issuance.
+The screenshots in `docs/ui/` show a dry-run of both files: role choice, account approval, the opened project-description form, section 3.5.1, quantification, and the empty monitoring, validation and verification grids. The short video [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) is those screenshots in order. It is not a separate camera recording.
 
-The short video [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) is the same screenshots in order, with a caption on each frame. It is not a separate camera recording.
+The recorder files `evidence/VMR0015_v4.2_VCS-v5.0A.record` and `evidence/VMR0015_v4.2_VCS-v5.0B.record` contain account documents only. They do not contain a submitted project description or a calculation result. The package has no screenshot of a submitted project description or of a calculated emission-reduction document. These files are not a Policy Integrity Test result, and they are not a completed issuance.
 
-| Variant | What was recorded | Files |
+| Variant | What the files show | Files |
 |---|---|---|
-| v5.0A | Virtual users for the project proponent and the VVB, both accounts approved, the VCS v5.0A project description opened through methodology, regulatory surplus (the three 3.5.1 questions), and quantification. Monitoring, validation and verification grids were opened. | `evidence/VMR0015_v4.2_VCS-v5.0A.record`, `docs/ui/08` through `docs/ui/28` |
-| v5.0B | The same account path, then the VCS v5.0B project description. | `evidence/VMR0015_v4.2_VCS-v5.0B.record`, `docs/ui/40` through `docs/ui/47` |
-
-Live dry-run ids at the time of the recording: v5.0A `6b2f91a2f9e2b612209db1b0` (the service appended a timestamp to the name because an older draft of the same name was still present), v5.0B `6b2f9201f9e2b612209dc67f`. The files in `policy/` have the clean names.
+| v5.0A | Account approval, the opened VCS v5.0A project description, section 3.5.1, and quantification. The grids were opened and were empty. | `evidence/VMR0015_v4.2_VCS-v5.0A.record`, `docs/ui/08` through `docs/ui/28` |
+| v5.0B | The same account path, then the opened VCS v5.0B project description. | `evidence/VMR0015_v4.2_VCS-v5.0B.record`, `docs/ui/40` through `docs/ui/47` |
 
 v5.0A, choosing a role:
 
