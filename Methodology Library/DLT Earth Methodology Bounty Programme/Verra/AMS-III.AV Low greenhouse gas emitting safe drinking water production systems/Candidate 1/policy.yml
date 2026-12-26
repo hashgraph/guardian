@@ -1,0 +1,47 @@
+id: vmr0015-safe-drinking-water
+name: VMR0015 Safe Drinking Water dMRV
+version: 4.2.0
+description: Guardian dMRV for Verra VMR0015 v1.0, the revision of CDM AMS-III.AV v09.0. This version has two policy files. v5.0A is for a project start date before 1 July 2027. v5.0B is for a project start date on or after 1 July 2027. The project description, monitoring report, validation report and verification report are the Verra VCS templates.
+policy_type: standard-implementation
+status: candidate
+license: Apache-2.0
+category: water
+authors:
+  - name: Bikram Biswas
+    type: individual
+    github: BikramBiswas786
+tags:
+  - verra
+  - cdm
+  - water
+  - mrv
+  - monitoring
+  - suppressed-demand
+  - bounty
+  - vcu
+  - carbon-credit
+  - additionality
+standard_body: Verra
+methodology_id: VMR0015
+methodology_version: "1.0"
+token_type: VCU
+token_standard: HIP-412-NFT
+registry_status: none
+sdg_alignment:
+  - 6
+  - 13
+sector: water
+guardian_version_min: 3.8.1
+roles:
+  - Admin
+  - Project Proponent
+  - VVB
+resources:
+  - type: methodology
+    label: VMR0015 v1.0
+    url: https://verra.org/methodologies/vmr0015-revisiontoams-iii-av-low-greenhouse-gas-emitting-safe-drinking-water-production-systems-v1-0/
+  - type: methodology
+    label: AMS-III.AV v09.0
+    url: https://cdm.unfccc.int/methodologies/DB/1RI5RYY0YOWJ1XN528363GFF7Q9LV3
+homepage: https://verra.org/methodologies/vmr0015-revisiontoams-iii-av-low-greenhouse-gas-emitting-safe-drinking-water-production-systems-v1-0/
+support: https://github.com/hashgraph/guardian/issues/7707
