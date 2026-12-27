@@ -1,2 +1,2 @@
-Target area,Main fuel class: Fuelwood or Charcoal or mixed,"Persons per household, or per shared digester (HN_b)",Standard adults per household
-Farm,Charcoal or mixed,40,36
+Target area,"Technology number: 1, 2 and so on; the same number for the same technology",Main fuel class: Fuelwood or Charcoal or mixed,"Persons per household, or per shared digester (HN_b)",Standard adults per household
+Farm,1,Charcoal or mixed,40,36

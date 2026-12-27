@@ -1,6 +1,7 @@
 {
  "A/design/baseline-target_areas.csv": [
   "area",
+  "technology",
   "cap_class",
   "hn_b",
   "hn_standard_adults"
@@ -52,6 +53,7 @@
   "area",
   "cohort",
   "technology_days",
+  "cohort_units",
   "sample_n",
   "u_mean",
   "u_sd"
@@ -166,6 +168,7 @@
   "area",
   "cohort",
   "technology_days",
+  "cohort_units",
   "sample_n",
   "u_mean",
   "u_sd"
@@ -298,6 +301,7 @@
   "area",
   "cohort",
   "technology_days",
+  "cohort_units",
   "sample_n",
   "u_mean",
   "u_sd"
@@ -456,6 +460,7 @@
  ],
  "B/design/baseline-target_areas.csv": [
   "area",
+  "technology",
   "cap_class",
   "hn_b",
   "hn_standard_adults"
@@ -509,6 +514,7 @@
   "area",
   "cohort",
   "technology_days",
+  "cohort_units",
   "sample_n",
   "u_mean",
   "u_sd"
@@ -650,6 +656,7 @@
   "area",
   "cohort",
   "technology_days",
+  "cohort_units",
   "sample_n",
   "u_mean",
   "u_sd"
@@ -709,6 +716,15 @@
   "year",
   "area",
   "q_biogas"
+ ],
+ "B/monitoring/activity-other_devices.csv": [
+  "year",
+  "fuel",
+  "tonnes",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
  ],
  "B/monitoring/activity-embodied.csv": [
   "batch",

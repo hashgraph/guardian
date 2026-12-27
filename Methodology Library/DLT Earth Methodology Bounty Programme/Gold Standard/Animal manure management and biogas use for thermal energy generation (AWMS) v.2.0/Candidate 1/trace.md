@@ -102,11 +102,11 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | AWMS Method 2 is mandatory above 5 tCO2e per digester and year (3.2.5.2) | 3.2.5.2 (p. 9) | Calculated; a document with Method 1 above the limit is refused |
 | Per capita cap and threshold for the fuel consumption (7.4.2.1) | 7.4.2.1 (p. 38) | The cap is applied in the calculation; above the threshold, third-party evidence is required before the document is accepted |
 | 90/10 rule and conservative bound (7.4.1.2, 7.4.1.3) | 7.4.1.2 (p. 37), 7.4.1.3 (p. 37) | Calculated from mean, standard deviation and sample size |
-| 90/10 rule for the usage rate over all age cohorts (BGTA 32) | BGTA 32 (p. 77) | Tested for each calendar year, so that one survey entered for two years is not counted twice |
+| 90/10 rule for the usage rate over all age cohorts (BGTA 32) | BGTA 32 (p. 77) | Tested for each calendar year and technology, so that one survey entered for two years is not counted twice and different technologies are not averaged |
 | Age of the youngest cohort at least 0.5 years at the survey (BGTA 32) | BGTA 32 (p. 77) | A younger cohort is refused |
 | Primary fuel of at least 90 % for Options B and C and for the fuelwood cap (7.3.6.7, 7.4.2.1) | 7.3.6.7 (p. 35), 7.4.2.1 (p. 38) | Options B and C take one fuel per area; the class Fuelwood needs 90 % fuelwood in the fuel table |
 | Charcoal factors for the 6:1 or the 4:1 ratio (Table A2.2) | Table A2.2 (p. 99) | The class is chosen in the design document; factors of the other class are refused, in the reports too |
-| Technologies that differ by more than 5 % are calculated separately (8.1.4) | 8.1.4 (p. 40) | Own target area for each technology with Thermal Method 1, own design document with Thermal Method 2; confirmed in the form and checked by the VVB |
+| Technologies that differ by more than 5 % are calculated separately (8.1.4) | 8.1.4 (p. 40) | Each target area has a technology number. Thermal Method 1: own target area for each technology, and the usage survey is tested for each number. Thermal Method 2: one technology in a design document |
 | Stove use monitors and digital monitoring (10.1.5.2, 10.1.5.3) | 10.1.5.2 (p. 52), 10.1.5.3 (p. 52) | The ratio is refused without a 90/10 sample in the households of the kitchen test; no correction needs a reason and its evidence |
 | Start of the crediting period at most two years before the design certification | Section 1 | Compared in every monitoring report |
 | Consistency check with the real participants, limit 20 % (7.3.2.3) | 7.3.2.3 (p. 30) | Required in every monitoring report. Values are scaled down; above 20 % the report is refused and a new survey is needed |
@@ -121,7 +121,7 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | Common practice below 25 % (6.7.1, 6.7.2.1) | 6.7.1 (p. 26), 6.7.2.1 (p. 27) | Required on every route; P_sim / P_all is calculated and 25 % or more is refused |
 | Technical life shorter than the crediting period (3.2.8.1) | 3.2.8.1 (p. 11) | Refused unless a replacement or retrofit is described; every monitoring report confirms that no unit is counted after its technical life |
 | At least 50 households per age cohort (BGTA 32) | BGTA 32 (p. 77) | Counted from the usage table; all units when there are fewer than 50 |
-| Fuel values of Annex 2 (Table A2.1, Table A2.2) | Table A2.1 (p. 98), Table A2.2 (p. 99) | Compared by the name of the fuel; other values need a source that names the fuel |
+| Fuel values of Annex 2 (Table A2.1, Table A2.2) | Table A2.1 (p. 98), Table A2.2 (p. 99) | Compared by the name of the fuel, whole words; other values need a source that names the fuel |
 | Scale limits (Section 1, Table 1) | Table 1 | Reductions per 365 days are compared in the design document and in every report, the thermal energy per year in the design document |
 | Crediting period of at most five years | GS4GG requirements | Refused if longer; the calendar years and their days must be those of the period |
 | No issuance twice for the same days | GS4GG requirements | A report that overlaps with another report of the same project is refused |
@@ -207,8 +207,8 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 
 | Formula | Meaning | Source |
 | --- | --- | --- |
-| `tTwo` | Student t for a two-sided 90 % interval with ns - 1 degrees of freedom (90/10 test, 7.4.1.2) | 7.4.1.2 (p. 37) |
-| `tOne` | Student t for a one-sided 90 % bound with ns - 1 degrees of freedom (LB90, UB90, 7.4.1.3) | 7.4.1.3 (p. 37) |
+| `tTwo` | Student t (table values up to 10 samples, series above) for a two-sided 90 % interval with ns - 1 degrees of freedom (90/10 test, 7.4.1.2) | 7.4.1.2 (p. 37) |
+| `tOne` | Student t (table values up to 10 samples, series above) for a one-sided 90 % bound with ns - 1 degrees of freedom (LB90, UB90, 7.4.1.3) | 7.4.1.3 (p. 37) |
 | `isMet` | 1 when the 90/10 rule is met: margin of the two-sided 90 % interval is at most 10 % of the mean (7.4.1.2) | 7.4.1.2 (p. 37) |
 | `lowB` | Mean if the 90/10 rule is met, otherwise the one-sided lower 90 % bound (7.4.1.3, Eq. 12, 13, 15) | Eq. 12 (p. 37), Eq. 13 (p. 37), Eq. 15 (p. 37), 7.4.1.3 (p. 37) |
 | `uppB` | Mean if the 90/10 rule is met, otherwise the one-sided upper 90 % bound (7.4.1.3, Eq. 14, 29, 30) | Eq. 14 (p. 37), Eq. 29 (p. 45), Eq. 30 (p. 45), 7.4.1.3 (p. 37) |
@@ -240,11 +240,12 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 
 | Formula | Meaning | Source |
 | --- | --- | --- |
-| `usDt` | Technology-days of all cohorts in the year, used as weights | Helper value |
-| `uBar` | Usage rate of the year, weighted by technology-days over all age cohorts (BGTA 32) | BGTA 32 (p. 77) |
-| `uNs` | Sample size of the usage survey for the year, all cohorts | Helper value |
-| `uSe` | Standard error of the weighted usage rate of the year (stratified sample) | Helper value |
-| `uFac` | Weighted usage rate of the year after the 90/10 rule over its mean: 1 if met, else lower bound (BGTA 32) | BGTA 32 (p. 77) |
+| `usTec` | Technology number of the target area of the row (8.1.4) | 8.1.4 (p. 40) |
+| `usDt` | Technology-days of all cohorts of the same year and technology, used as weights | Helper value |
+| `uBar` | Usage rate of the year and technology, weighted by technology-days over all age cohorts (BGTA 32, 8.1.4) | BGTA 32 (p. 77), 8.1.4 (p. 40) |
+| `uNs` | Sample size of the usage survey for the year and technology, all cohorts | Helper value |
+| `uSe` | Standard error of the weighted usage rate (stratified sample) | Helper value |
+| `uFac` | Weighted usage rate after the 90/10 rule over its mean: 1 if met, else lower bound (BGTA 32) | BGTA 32 (p. 77) |
 | `uAdj` | U_p,y per age cohort (BGTA 32) | BGTA 32 (p. 77) |
 | `tDays` | N_b,p,y, technology-days per year, all areas and cohorts (BGTA 31) | BGTA 31 (p. 76) |
 
@@ -267,8 +268,9 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | `efUse` | EF_b,useful, tCO2e per TJ useful energy, mean efficiencies (Eq. 11, p. 36) | Eq. 11 (p. 36) |
 | `efUseAdj` | EF_b,useful with eta_b,adj (Eq. 11 and 14) | Eq. 11 (p. 36), Eq. 14 (p. 37) |
 | `egB` | Energy in the metered biogas, TJ (Q_biogas x NCV_biogas, GJ converted to TJ) | Helper value |
-| `perCapM` | Back-calculated baseline consumption for Method 2 as fuelwood or charcoal equivalent, t per person and year (7.4.2.1) | 7.4.2.1 (p. 38) |
-| `capTwo` | Cap factor for Method 2 (7.4.2.1) | 7.4.2.1 (p. 38) |
+| `mixR` | Fuel per TJ of useful energy as fuelwood or charcoal equivalent, t (7.4.2.1) | 7.4.2.1 (p. 38) |
+| `perCapM` | Back-calculated baseline consumption for Method 2 as fuelwood or charcoal equivalent, t per person and year, for the area and year of the row (7.4.2.1) | 7.4.2.1 (p. 38) |
+| `capTwo` | Cap factor for Method 2, for the area and year of the row (7.4.2.1) | 7.4.2.1 (p. 38) |
 | `aboveThr` | Number of target areas above the threshold: third-party evidence is needed (7.4.2.1) | 7.4.2.1 (p. 38) |
 
 ### Baseline emissions per year
@@ -382,14 +384,14 @@ The text leaves some points open or refers to a wrong number. The policy uses th
 11. Storage before digestion (Eq. 27) is scaled by the technology-days without the usage rate, because manure is stored on days without use too.
 12. Upstream emission factors (Table A2.3) are left out on both sides, as neither Eq. 8 nor Eq. 28 has a term for them.
 13. Eq. 14 uses the upper bound of the baseline efficiency. One sentence next to it mentions the lower bound; the formula is conservative and was followed.
-14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate, not for the kitchen test.
-15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year over all areas and age cohorts of that year.
+14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5); the minimum of 50 households per age cohort (14.4.3.4, BGTA 32) is asked for in the usage survey only, because the parameter of the kitchen test (BGTA 39) does not name it.
+15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year and technology, over the areas and age cohorts with that technology (8.1.4).
 16. Shared digesters: the unit of all equations is one digester. When households share a digester, persons, animals and fuel are entered per digester.
 17. Share of the primary fuel (90 %): measured by the energy of the fuels, or by the share of cooking for Thermal Method 2.
-18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country.
+18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
 19. Embodied emissions of units installed later in the crediting period: what is still open is deducted in the report that ends the period, so that nothing is left at a renewal.
-20. Cap for Thermal Method 2: the metered biogas and the technology-days of the whole document are used for one average consumption per area.
-21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type.
+20. Cap for Thermal Method 2: the consumption is calculated back for each area and calendar year, and the cap is applied to each year, because the cap is given per person and year.
+21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type. With co-digestion the methane must be measured, because the maximum of the manure does not cover the other material.
 22. N2O of the old manure system (Table 3): the methodology includes it in Method 2 but has no equation for it. The policy leaves it out, which lowers the baseline and is conservative.
 23. Net leakage effects (9.5.2) are not below zero: positive leakage can offset negative leakage, but not embodied emissions or activity emissions.
 24. Usage survey (BGTA 32): with fewer than 50 units in a cohort, all units are surveyed.

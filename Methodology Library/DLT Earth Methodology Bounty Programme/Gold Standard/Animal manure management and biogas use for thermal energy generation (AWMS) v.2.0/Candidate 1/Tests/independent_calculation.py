@@ -54,17 +54,18 @@ def solve(d, a):
     cap = lambda area: 1.25 if wood(area) else 0.40
     ref = lambda area: 0.0156 if wood(area) else 0.0295
     hn = lambda area: fac[area]['hn'] * (areas[area]['hn_standard_adults'] if tm1 and opt == 'Option C' else areas[area]['hn_b'])
-    # usage: weighted over the cohorts of each calendar year (BGTA 32)
+    # usage: weighted over the cohorts of each calendar year and technology (BGTA 32, 8.1.4)
     ufac = {}
-    for y in {r['year'] for r in a['usage']}:
-        rows_y = [r for r in a['usage'] if r['year'] == y]
+    tech = {k: v['technology'] for k, v in areas.items()}
+    for y, t in {(r['year'], tech[r['area']]) for r in a['usage']}:
+        rows_y = [r for r in a['usage'] if r['year'] == y and tech[r['area']] == t]
         w = sum(r['technology_days'] for r in rows_y) or 1; n = sum(r['sample_n'] for r in rows_y)
         ubar = sum(r['technology_days'] * r['u_mean'] for r in rows_y) / w
         se = math.sqrt(sum((r['technology_days'] / w) ** 2 * r['u_sd'] ** 2 / r['sample_n'] for r in rows_y))
-        ufac[y] = bound(ubar, se * math.sqrt(n), n, 'low') / (ubar or 1)
-    days = lambda y, area, used=True: sum(r['technology_days'] * (min(1, r['u_mean'] * ufac[y]) if used else 1) for r in a['usage'] if r['year'] == y and r['area'] == area)
+        ufac[y, t] = bound(ubar, se * math.sqrt(n), n, 'low') / (ubar or 1)
+    days = lambda y, area, used=True: sum(r['technology_days'] * (min(1, r['u_mean'] * ufac[y, tech[area]]) if used else 1) for r in a['usage'] if r['year'] == y and r['area'] == area)
     # thermal baseline
-    th_mean, th_adj, over = {}, {}, 0
+    th_mean, th_adj, cap2, over = {}, {}, {}, 0
     for area in areas:
         thr = 0.75 if wood(area) else 0.20
         if tm1:
@@ -86,11 +87,14 @@ def solve(d, a):
             e1 = sum(r['prop'] * r['ncv'] * r['eta_b_mean'] for r in rows)
             e2 = sum(r['prop'] * r['ncv'] * min(1, bound(r['eta_b_mean'], r['eta_b_sd'], r['sample_n'], 'up')) for r in rows)   # Eq. 14
             etap = bound(d['eta_p_mean'], d['eta_p_sd'], d['eta_p_n'], 'low')                       # Eq. 15
-            useful = sum(r['q_biogas'] for r in a['biogas_metered'] if r['area'] == area) * d['ncv_biogas'] / 1000 * etap
-            person_years = sum(r['technology_days'] for r in a['usage'] if r['area'] == area) / 365 * hn(area)
-            pc = useful / e2 * sum(r['prop'] * r['ncv'] for r in rows) / ref(area) / person_years
-            over += pc > thr
-            th_mean[area], th_adj[area] = d['eta_p_mean'] * num / e1, etap * num / e2 * min(1, cap(area) / pc) * fac[area]['fuel']   # Eq. 9 to 11
+            high = False
+            for y in {r['year'] for r in a['biogas_metered'] if r['area'] == area}:                 # t per person in each year (7.4.2.1)
+                useful = sum(r['q_biogas'] for r in a['biogas_metered'] if r['area'] == area and r['year'] == y) * d['ncv_biogas'] / 1000 * etap
+                person_years = sum(r['technology_days'] for r in a['usage'] if r['area'] == area and r['year'] == y) / 365 * hn(area)
+                pc = useful / e2 * sum(r['prop'] * r['ncv'] for r in rows) / ref(area) / (person_years or 1)
+                high = high or pc > thr; cap2[y, area] = min(1, cap(area) / pc) if pc else 1
+            over += high
+            th_mean[area], th_adj[area] = d['eta_p_mean'] * num / e1, etap * num / e2 * fac[area]['fuel']   # Eq. 9 to 11
     pot = {k: GWP_CH4 * D_CH4 * sum(herd[k, r['livestock_type']]['b0'] * herd[k, r['livestock_type']]['adj'] * herd[k, r['livestock_type']]['vs'] * min(1, bound(r['ms_p_mean'], r['ms_p_sd'], r['sample_n'], 'up'))
                                     for r in a['manure_to_digester'] if r['area'] == k) for k in areas}
     def storage(area):
@@ -119,7 +123,7 @@ def solve(d, a):
             beT = sum(days(y, k) * th_mean[k] for k in areas); uT = sum(days(y, k) * th_adj[k] for k in areas)
         else:
             e = lambda k: sum(r['q_biogas'] for r in rows('biogas_metered', y) if r['area'] == k) * d['ncv_biogas'] / 1000
-            beT = sum(e(k) * th_mean[k] for k in areas); uT = sum(e(k) * th_adj[k] for k in areas)
+            beT = sum(e(k) * th_mean[k] for k in areas); uT = sum(e(k) * th_adj[k] * cap2.get((y, k), 1) for k in areas)
         o.update(be_awms_unadj=beA, be_ta_unadj=beT, be_unadj=beA + beT, be_unc=uA + uT, bau=uA + uT)
         cA, cT = uA * (1 - d['daf']), uT * (1 - d['daf'])                                            # Eq. 18 to 20
         o.update(be=cA + cT, delta=uA + uT - cA - cT, be_awms=cA, be_ta=cT)                          # Eq. 21

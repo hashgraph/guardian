@@ -64,7 +64,7 @@ One math block calculates the design document and one the monitoring report, wit
 - **Tables:** areas, livestock, manure systems, fuels, age cohorts and years are tables (CSV upload or typed in). Rows are joined by the name of the area, the livestock type and the year.
 - **Calendar years:** each calendar year is calculated on its own.
 - **From sample to total:** surveys give a mean per unit (animals, manure shares, fuel per household and day). The policy multiplies these means by the technology-days of all units in the activity database. Shares of manure are shares of the manure of the target population; usage rates are shares of the surveyed units of a cohort.
-- **Sampling:** the policy tests the 90/10 rule and uses the conservative 90 % bound when it is not met.
+- **Sampling:** the policy tests the 90/10 rule and uses the conservative 90 % bound when it is not met. The usage rate is tested for each calendar year and technology. Student t is exact for up to 10 samples; above that a series is used.
 - **Carry-over:** a negative balance and the embodied emissions already deducted are taken from the last report by the policy. Nobody types them again.
 - **Checks:** misspelled names, missing rows and years, negative values, shares above 1, missing standard deviations and fuel values that differ from Annex 2 without a source are found. The document is refused with a message that names the table and the row.
 - **Scripts:** short scripts look up the downward adjustment factor, check the tables, carry open amounts from one report to the next, link documents and set a status. They contain no equation of the methodology.
@@ -127,10 +127,10 @@ The design document follows the Gold Standard template "Project Design Document"
 | Item | Reason |
 | --- | --- |
 | Calculation of TOOL14 for monitored leakage (Option 2) | The method depends on the measuring equipment; the result is entered with its evidence and checked by the VVB |
-| Upstream emissions of fuels (Table A2.3) | The equations of the methodology have no term for them |
+| Upstream emissions of fuels (Table A2.3) | The equations of the methodology have no term for them. This also leaves out the upstream part of LPG, kerosene or coal that is still used in the activity |
 | AWMS Method 1 and Method 2 in one design document (3.2.5.3) | Use one design document for each user group; the methodology asks for separate monitoring in any case |
 | Electricity or mechanical power from biogas (3.2.6.1) | Needs another approved methodology |
-| Several efficiencies or Hawthorne options in one design document | Technologies that differ by more than 5 % (8.1.4) are separate target areas with Thermal Method 1; with Thermal Method 2 each needs its own design document |
+| Several efficiencies or Hawthorne options in one design document | Technologies that differ by more than 5 % (8.1.4) are separate target areas with their own technology number under Thermal Method 1, and their usage surveys are tested separately; under Thermal Method 2 each needs its own design document |
 | Monitored animal numbers in place of Eq. 5 (optional) | The baseline survey fixes the animal numbers for the crediting period |
 | Revision of a VVB report | A report is final. A returned document gets a new report after it was corrected and assigned again |
 | Several activities in one programme (PoA) | Each activity has its own design document and its own crediting period |
@@ -158,14 +158,14 @@ The design document follows the Gold Standard template "Project Design Document"
 11. Storage before digestion (Eq. 27) is scaled by the technology-days without the usage rate, because manure is stored on days without use too.
 12. Upstream emission factors (Table A2.3) are left out on both sides, as neither Eq. 8 nor Eq. 28 has a term for them.
 13. Eq. 14 uses the upper bound of the baseline efficiency. One sentence next to it mentions the lower bound; the formula is conservative and was followed.
-14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate, not for the kitchen test.
-15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year over all areas and age cohorts of that year.
+14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5); the minimum of 50 households per age cohort (14.4.3.4, BGTA 32) is asked for in the usage survey only, because the parameter of the kitchen test (BGTA 39) does not name it.
+15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year and technology, over the areas and age cohorts with that technology (8.1.4).
 16. Shared digesters: the unit of all equations is one digester. When households share a digester, persons, animals and fuel are entered per digester.
 17. Share of the primary fuel (90 %): measured by the energy of the fuels, or by the share of cooking for Thermal Method 2.
-18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country.
+18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
 19. Embodied emissions of units installed later in the crediting period: what is still open is deducted in the report that ends the period, so that nothing is left at a renewal.
-20. Cap for Thermal Method 2: the metered biogas and the technology-days of the whole document are used for one average consumption per area.
-21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type.
+20. Cap for Thermal Method 2: the consumption is calculated back for each area and calendar year, and the cap is applied to each year, because the cap is given per person and year.
+21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type. With co-digestion the methane must be measured, because the maximum of the manure does not cover the other material.
 22. N2O of the old manure system (Table 3): the methodology includes it in Method 2 but has no equation for it. The policy leaves it out, which lowers the baseline and is conservative.
 23. Net leakage effects (9.5.2) are not below zero: positive leakage can offset negative leakage, but not embodied emissions or activity emissions.
 24. Usage survey (BGTA 32): with fewer than 50 units in a cohort, all units are surveyed.
@@ -180,17 +180,19 @@ The folder [Tests](Tests) has two complete, invented projects:
 
 | Project | Methods | Estimate for the crediting period | First monitoring report, 366 days | Second monitoring report, 365 days |
 | --- | --- | --- | --- | --- |
-| A: household biogas | AWMS Method 1, Thermal Method 1, Option A | 14009 GSVERs | 2648 GSVERs | 2570 GSVERs |
-| B: pig farm | AWMS Method 2, Thermal Method 2 | 3083 GSVERs | 606 GSVERs | none |
+| A: household biogas | AWMS Method 1, Thermal Method 1, Option A | 14009 GSVERs | 2648 GSVERs | 2225 GSVERs |
+| B: pig farm | AWMS Method 2, Thermal Method 2 | 3083 GSVERs | 592 GSVERs | none |
+
+Project A has two digester models, which are two technologies in the policy. In its second report the usage survey of one technology misses the 90/10 rule, so its lower bound is used. In project B the metered biogas is above the cap in the first calendar year and below it in the second, and the report has charcoal that the design document did not have.
 
 The policy was tested in two ways, both in Guardian's dry-run mode:
 
 - **Browser run:** the forms of project A were filled in and submitted through the web interface by a scripted browser, from the registration of the VVB to the issue of GSVERs.
-- **API run:** both projects were sent through the Guardian API, with 13 faulty documents that must be refused.
+- **API run:** both projects were sent through the Guardian API, with 16 faulty documents that must be refused.
 
 [EVIDENCE.md](EVIDENCE.md) lists every step, the version of Guardian and the checksum of the policy file. The numbers calculated by Guardian are equal to the independent calculation.
 
-`Tests/options.json` has the data and results of three more cases for the options that A and B do not use: Options B and C, monitored leakage, Tier 3, stove use monitors, no Hawthorne correction and an imprecise usage survey. The renewal of a crediting period has no complete example. The three cases were compared with the formulas of the policy outside Guardian, in the public math library that Guardian uses.
+`Tests/options.json` has the data and results of five more cases for the options that A and B do not use: Options B and C, monitored leakage, Tier 3, stove use monitors, no Hawthorne correction, an imprecise usage survey, two technologies in one design document, and a cap that applies in one year only. The renewal of a crediting period has no complete example. The five cases were compared with the formulas of the policy outside Guardian, in the public math library that Guardian uses.
 
 `Tests/independent_calculation.py` calculates the same results in plain Python, without the formulas of the policy. Run it with `python3 independent_calculation.py`.
 

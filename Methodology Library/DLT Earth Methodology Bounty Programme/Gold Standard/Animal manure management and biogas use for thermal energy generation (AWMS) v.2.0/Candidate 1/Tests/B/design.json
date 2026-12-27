@@ -144,7 +144,7 @@
   "carried_forward": "No",
   "target_areas": "TABLE:B/design/baseline-target_areas.csv",
   "scenarios_separate": "Yes",
-  "charcoal_class": "No charcoal",
+  "charcoal_class": "6:1, Sub-Saharan Africa, LDC or LMIC",
   "livestock": "TABLE:B/design/baseline-livestock.csv",
   "baseline_systems": "TABLE:B/design/baseline-baseline_systems.csv",
   "climate": "Warm climate; MCF 0.73 for an uncovered lagoon with more than 12 months retention, IPCC 2019, Table 10.17.",
