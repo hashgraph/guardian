@@ -1,6 +1,6 @@
 id: verra-vmr0017-acm0002
 name: VMR0017 grid-connected renewable electricity
-version: "4.7.0"
+version: "4.8.1"
 description: >
   Guardian policy for Verra VMR0017 v1.0 used with CDM ACM0002 v22.0.
   Grid-connected renewable electricity, not the VMR0015 drinking-water
