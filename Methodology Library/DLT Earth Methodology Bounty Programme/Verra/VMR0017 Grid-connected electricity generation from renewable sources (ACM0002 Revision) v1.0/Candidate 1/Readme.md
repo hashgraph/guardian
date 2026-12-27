@@ -14,7 +14,7 @@ Dry-run policy `6b315a61f9e2b61220a097d0`, valid, 0 block errors. Not a mainnet 
 
 Viewer: https://guardianservice.app/policy-viewer/6b315a61f9e2b61220a097d0
 
-Screenshots of the dry-run are in `docs/ui/`.
+Screenshots of the dry-run are in `docs/ui/`. The filled test project (name, inputs, 7,188 t, roles, and the refused overlap) is written out in [docs/TEST-DATA.md](docs/TEST-DATA.md). `docs/ui/walkthrough.webm` is the registry walk.
 
 | Step | Result |
 | --- | --- |
