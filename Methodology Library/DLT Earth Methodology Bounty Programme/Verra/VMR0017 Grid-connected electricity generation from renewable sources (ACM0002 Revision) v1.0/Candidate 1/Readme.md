@@ -10,9 +10,9 @@ Reviewed file: Candidate 1 at commit `67740d24` (PR #6706).
 
 ## Managed Guardian Service evidence
 
-Dry-run policy `6b311259f9e2b61220a04197`, valid, 0 block errors. Not a mainnet transaction. No screen recording in this folder.
+Dry-run policy `6b312c20f9e2b61220a06cb8`, valid, 0 block errors. Not a mainnet transaction. No screen recording in this folder.
 
-Viewer: https://guardianservice.app/policy-viewer/6b311259f9e2b61220a04197
+Viewer: https://guardianservice.app/policy-viewer/6b312c20f9e2b61220a06cb8
 
 | Step | Result |
 | --- | --- |
