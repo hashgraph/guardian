@@ -1,0 +1,23 @@
+{
+ "project_name": "Example Prairie Soil Project",
+ "developer": "Example Land Carbon Company",
+ "contact_email": "projects@example.com",
+ "total_acreage": 1240.5,
+ "country": "United States",
+ "states": "Texas",
+ "planned_activities": "Adaptive multi-paddock grazing and overseeding of legumes.",
+ "bau_activities": "Continuous grazing with two hay cuts a year.",
+ "additionality_rationale": "Fencing and water costs are not covered without credit revenue.",
+ "laboratory": "Example Soil Laboratory",
+ "sampling_provider": "Example Field Sampling",
+ "stratification_partner": "Example Mapping Services",
+ "strata_method": "Soil map units checked in the field, then split by past management.",
+ "sample_plan": "About 30 points per sub-area, stratified random.",
+ "true_up_period": "5 years",
+ "resampling_frequency": "Once, in year 5",
+ "interim_volume": 450,
+ "interim_evidence": "Example regional grazing studies.",
+ "pilot_status": "Results attached",
+ "pilot_file": "ipfs://bafkreiexamplepilotfile",
+ "preliminary_data": "ipfs://bafkreiexamplepreliminarydata"
+}

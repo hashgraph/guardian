@@ -1,0 +1,43 @@
+{
+ "vvb_name": "Example Verification Services",
+ "team_leader": "Example Lead Auditor",
+ "second_member": "Example Technical Reviewer",
+ "report_date": "2033-10-10",
+ "true_up_number": 2,
+ "assurance": {
+  "assurance_level": "Reasonable assurance (ISO 14064-3)",
+  "materiality_percent": 5,
+  "vvb_years": 5,
+  "developer_projects": 1,
+  "conflict_form": "ipfs://bafkreiexampleconflictform",
+  "site_visit": "Yes",
+  "site_visit_date": "2033-08-25",
+  "site_visit_findings": "Points, boundaries, grazing records and neighbour interviews were checked."
+ },
+ "checks": {
+  "check_completeness": "Conforms",
+  "check_management": "Conforms",
+  "check_bau": "Conforms",
+  "check_additionality": "Conforms",
+  "check_stratification": "Conforms",
+  "check_sampling": "Conforms",
+  "check_laboratory": "Conforms",
+  "check_calculations": "Conforms",
+  "check_emissions": "Conforms",
+  "check_permanence": "Conforms",
+  "check_safeguards": "Conforms",
+  "check_consultation": "Conforms",
+  "consultation_findings": "No new complaints; earlier commitments were kept.",
+  "check_uniqueness": "Conforms",
+  "check_cobenefits": "Conforms",
+  "findings": "TABLE:B/final 2 verification/findings.csv"
+ },
+ "vintage": "2030 to 2033",
+ "reviewed_removals": 2440.44,
+ "recommended_buffer": 12.5,
+ "opinion": "Positive",
+ "opinion_statement": "The submission conforms with the protocol at the stated level of assurance.",
+ "confirmed_credits": 845,
+ "signer": "Example Lead Auditor",
+ "report_file": "ipfs://bafkreiexamplereportfile"
+}

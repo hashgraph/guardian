@@ -1,0 +1,207 @@
+{
+ "project": {
+  "project_name": "Example Two Period Soil Project",
+  "developer": "Example Land Carbon Company",
+  "developer_role": "Works with landowners",
+  "contact_name": "Example Contact",
+  "contact_email": "projects@example.com",
+  "submission_date": "2027-06-15",
+  "description": "Grazing land and hay fields move to adaptive multi-paddock grazing and permanent cover.",
+  "country": "United States",
+  "states": "Texas",
+  "contiguous": "Yes",
+  "total_acreage": 570,
+  "landowners": 2,
+  "gps_survey": "Yes",
+  "property_map": "ipfs://bafkreiexamplepropertymap",
+  "shapefile": "ipfs://bafkreiexampleshapefile",
+  "preliminary_submitted": "Yes"
+ },
+ "eligibility": {
+  "project_start_date": "2027-03-01",
+  "true_up_period": "3 years",
+  "project_period_years": 6,
+  "project_end_date": "2033-06-30",
+  "practice_type": [
+   "Grazing management"
+  ],
+  "practices": "Rotation of the herd over 24 paddocks, rest periods of 60 days, overseeding of legumes.",
+  "evidence_of_response": "Example regional field trials report higher soil organic carbon under rotational grazing.",
+  "soil_health": "Yes",
+  "soil_carbon_only": "Yes",
+  "other_protocols": "No",
+  "alternative_methods": "No",
+  "land_history": "Continuous grazing and two hay cuts a year since 2012.",
+  "supplemental_info": "A new water line will supply the added paddocks."
+ },
+ "partners": {
+  "sampling_provider": "Example Field Sampling",
+  "stratification_partner": "Example Mapping Services",
+  "other_partners": "Example Ranch Cooperative",
+  "laboratory": "Example Soil Laboratory",
+  "napt_certified": "Yes",
+  "one_lab_one_sampler": "Yes",
+  "lab_sops": "ipfs://bafkreiexamplelabsops",
+  "lab_qaqc": "ipfs://bafkreiexamplelabqaqc",
+  "sample_archive": "Yes"
+ },
+ "group": {
+  "group_project": "No"
+ },
+ "additionality": {
+  "prior_consideration_date": "2026-11-20",
+  "prior_consideration_type": "Letter of intent or MOU",
+  "prior_consideration_file": "ipfs://bafkreiexamplepriorconsiderationfile",
+  "no_legal_requirement": "Yes",
+  "attestation": "ipfs://bafkreiexampleattestation",
+  "unenforced_law": "None known.",
+  "common_practice_percent": 12.5,
+  "common_practice_scope": "Grazing land in the central part of Texas",
+  "common_practice_source": "Example regional agricultural survey 2025",
+  "common_practice_analysis": "About one grazing operation in eight uses multi-paddock rotation.",
+  "common_practice_justification": "Not needed: the share is below 20 %.",
+  "barrier_financial": "Yes",
+  "financial_analysis_type": "Benchmark analysis",
+  "financial_barrier": "Fencing and water lines give a return below the benchmark without credit revenue.",
+  "barrier_technological": "No",
+  "barrier_institutional": "No",
+  "barrier_evidence": "ipfs://bafkreiexamplebarrierevidence"
+ },
+ "bau": {
+  "bau_approach": "Control sites",
+  "bau_description": "Continuous grazing with two hay cuts a year.",
+  "bau_justification": "Control paddocks share soil series, rainfall and history with the project land.",
+  "bau_assumptions": "Example county rainfall records 2000 to 2025.",
+  "bau_uncertainty": "Low: paired control sites are sampled with the project.",
+  "bau_evidence": "ipfs://bafkreiexamplebauevidence"
+ },
+ "product_use": {
+  "uses_products": "No",
+  "product_safety": "ipfs://bafkreiexampleproductsafety"
+ },
+ "emission_plan": {
+  "emission_categories": "Yes",
+  "planned_emissions": "TABLE:B/application/planned_emissions.csv",
+  "emission_factor_basis": "EPA Emission Factors Hub, current version",
+  "natural_emissions": "No",
+  "herd_change": "No",
+  "leakage_significant": "No"
+ },
+ "permanence": {
+  "disturbance_commitment": "Yes",
+  "tillage_plan": "No tillage on grazing land; no-till drill for overseeding.",
+  "reversal_risks": "Drought is met by lower stocking; fire by maintained fire breaks.",
+  "buffer_accepted": "Yes"
+ },
+ "consultation": {
+  "direct_notice": "Letters to eight neighbouring landowners and a staff meeting.",
+  "public_notice": "Advertisement in the county newspaper and a notice at the community hall.",
+  "notice_date": "2027-04-01",
+  "notice_languages": "English and Spanish",
+  "information_document": "ipfs://bafkreiexampleinformationdocument",
+  "meeting_date": "2027-05-05",
+  "meeting_format": "In person and virtual",
+  "meeting_place": "Community hall near the project area and an online meeting",
+  "comment_end_date": "2027-05-24",
+  "response_matrix": "TABLE:B/application/comments.csv",
+  "design_changed": "Yes",
+  "design_change_detail": "A buffer strip was added along the shared creek.",
+  "stakeholder_register": "ipfs://bafkreiexamplestakeholderregister",
+  "consultation_evidence": "ipfs://bafkreiexampleconsultationevidence",
+  "consultation_grievance": "Written or phone complaints to the project office, answered within 30 days."
+ },
+ "risks": {
+  "risk_air": "No risk identified",
+  "risk_water": "Low",
+  "risk_soil": "Low",
+  "risk_waste": "No risk identified",
+  "risk_biodiversity": "No risk identified",
+  "risk_endangered": "No risk identified",
+  "risk_natural_resources": "No risk identified",
+  "risk_health_safety": "Low",
+  "risk_gender": "No risk identified",
+  "risk_human_rights": "No risk identified",
+  "risk_communities": "No risk identified",
+  "risk_indigenous": "No risk identified",
+  "risk_vulnerable": "No risk identified",
+  "risk_other": "None.",
+  "risk_register": "TABLE:B/application/risks.csv",
+  "consent_route": "Project grievance mechanism",
+  "consent_description": "An open complaints line with a written log and answers within 30 days.",
+  "risk_monitoring": "Site inspection each quarter and an incident log.",
+  "risk_reassessment": "Yearly review, contractor safety rules and an emergency plan.",
+  "safeguard_form": "ipfs://bafkreiexamplesafeguardform"
+ },
+ "cobenefit": {
+  "cobenefits": [
+   "Water infiltration"
+  ],
+  "cobenefit_description": "Better ground cover is expected to reduce runoff."
+ },
+ "stratification": {
+  "excluded_features": "Ranch roads, two ponds, corrals and feeding areas.",
+  "exclusion_buffer": "Yes",
+  "wetlands": "Excluded",
+  "full_depth": "Yes",
+  "strata_factors": [
+   "Soil type or texture"
+  ],
+  "strata_sources": "Web Soil Survey and multi-year vegetation index images.",
+  "field_validation": "Yes",
+  "strata_report": "ipfs://bafkreiexamplestratareport",
+  "strata_map": "ipfs://bafkreiexamplestratamap",
+  "sub_areas": "TABLE:B/application/sub_areas.csv"
+ },
+ "sampling_plan": {
+  "pilot_sampling": "Yes",
+  "pilot_results": "TABLE:B/application/pilot.csv",
+  "target_change": 5,
+  "target_change_reason": "Rates in the region are above 1 tC/ha and year, so a change of 5 tC/ha is expected in five years.",
+  "desired_power": 80,
+  "power_analysis": "ipfs://bafkreiexamplepoweranalysis",
+  "reduced_samples": "Yes",
+  "reduced_samples_reason": "2 points on Hill, agreed with BCarbon because of the small area.",
+  "location_method": "Stratified random",
+  "location_evidence": "Vegetation index and slope layers used to check coverage.",
+  "plan_approved": "Yes",
+  "plan_approval_date": "2027-03-20",
+  "layers": "TABLE:B/application/layers.csv",
+  "below_depth": "Yes",
+  "composite_cores": "Yes",
+  "cores_per_composite": 5,
+  "bulk_density_method": "Undisturbed core",
+  "handling": "Cores are bagged by layer, kept cooled and delivered within two days.",
+  "custody_file": "ipfs://bafkreiexamplecustodyfile"
+ },
+ "baseline": {
+  "baseline_start_date": "2027-04-05",
+  "baseline_end_date": "2027-04-23",
+  "carbon_method": "Dry combustion (KSSL 4H2)",
+  "inorganic_carbon_status": "Carbonates present, measured and subtracted",
+  "grinding_method": "Ball mill",
+  "sieve_size": 2,
+  "drying_temperature": 60,
+  "storage_temperature": 4,
+  "coarse_fragments_recorded": "Yes",
+  "lab_results_date": "2027-05-28",
+  "lab_report": "ipfs://bafkreiexamplelabreport",
+  "points": "TABLE:B/application/points.csv",
+  "samples": "TABLE:B/application/samples.csv"
+ },
+ "projection": {
+  "applying_interim": "Yes",
+  "projected_rate": 0.8,
+  "projected_interim_volume": 450,
+  "forecast_method": "Combination",
+  "regional_literature": "Yes",
+  "forecast_references": "Example regional grazing studies and the baseline results.",
+  "forecast_uncertainty": "The lower bound of the model range is used.",
+  "forecast_file": "ipfs://bafkreiexampleforecastfile"
+ },
+ "monitoring": {
+  "monitoring_plan": "Grazing log by paddock, photo points each spring and a yearly written confirmation.",
+  "indicators": [
+   "Bare soil"
+  ]
+ }
+}

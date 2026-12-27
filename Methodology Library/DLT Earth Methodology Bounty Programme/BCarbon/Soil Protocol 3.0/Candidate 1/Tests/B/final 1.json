@@ -1,0 +1,56 @@
+{
+ "report_date": "2030-07-15",
+ "true_up_number": 1,
+ "summary": {
+  "project_summary": "Rotational grazing was kept on all sub-areas for five years.",
+  "changes_since_last": "None.",
+  "management_summary": "Grazing logs, photo points and ground cover records for each year.",
+  "practices_in_effect": "Yes",
+  "products_used": "Compost on 320 acres each year.",
+  "land_removed": "No",
+  "erosion_events": "No",
+  "restratified": "No",
+  "forecast_comparison": "Measured gain was above the projection.",
+  "risk_update": "None."
+ },
+ "bau_update": {
+  "bau_confirmed": "Yes",
+  "bau_reevaluation": "Adoption in the region rose slightly; no new legal duty or technology changes the scenario.",
+  "still_not_required": "Yes",
+  "common_practice_percent": 16,
+  "bau_results": "ipfs://bafkreiexamplebauresults"
+ },
+ "sampling": {
+  "final_start_date": "2030-04-05",
+  "final_end_date": "2030-04-24",
+  "same_month": "Yes",
+  "after_major_event": "No",
+  "same_points": "Yes",
+  "fewer_points_agreed": "No",
+  "points_agreed": "No",
+  "same_depth": "Yes",
+  "same_methods": "Yes",
+  "carbon_method": "Dry combustion (KSSL 4H2)",
+  "same_laboratory": "No",
+  "laboratory_change_reason": "The first laboratory closed.",
+  "final_laboratory": "Example Second Soil Laboratory",
+  "alternate_same_methods": "Yes",
+  "bulk_density_note": "Mean bulk density changed by less than 5 % in all sub-areas.",
+  "sampling_report": "ipfs://bafkreiexamplesamplingreport"
+ },
+ "data": {
+  "areas": "TABLE:B/final 1/areas.csv",
+  "points": "TABLE:B/final 1/points.csv",
+  "samples": "TABLE:B/final 1/samples.csv",
+  "removed_points": "TABLE:B/final 1/removed_points.csv"
+ },
+ "accounting": {
+  "emissions": "TABLE:B/final 1/emissions.csv",
+  "discounts": "TABLE:B/final 1/discounts.csv",
+  "amendment_carbon": 0,
+  "buffer_percent": 10,
+  "statistics_report": "ipfs://bafkreiexamplestatisticsreport",
+  "alternative_statistics": "No"
+ },
+ "continue_project": "Yes"
+}

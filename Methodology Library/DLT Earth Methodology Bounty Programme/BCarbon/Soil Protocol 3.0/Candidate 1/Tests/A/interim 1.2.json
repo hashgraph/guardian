@@ -1,0 +1,33 @@
+{
+ "report_date": "2029-07-10",
+ "true_up_number": 1,
+ "report_year": 2,
+ "period_start": "2028-06-15",
+ "period_end": "2029-06-14",
+ "activities": {
+  "practices_in_effect": "Yes",
+  "management_narrative": "The herd moved through 24 paddocks; 80 acres were overseeded.",
+  "photos": "ipfs://bafkreiexamplephotos",
+  "management_sheet": "ipfs://bafkreiexamplemanagementsheet",
+  "field_notes": "ipfs://bafkreiexamplefieldnotes",
+  "satellite_imagery": "ipfs://bafkreiexamplesatelliteimagery",
+  "management_map": "ipfs://bafkreiexamplemanagementmap",
+  "receipts": "ipfs://bafkreiexamplereceipts",
+  "products_used": "Compost on 320 acres.",
+  "has_changes": "Yes",
+  "changes_description": "A dry summer led to a lower stocking rate.",
+  "risk_update": "None."
+ },
+ "credit_request": {
+  "basis": "Full resampling",
+  "reduction": 0,
+  "areas": "TABLE:A/interim 1.2/areas.csv",
+  "emissions": "TABLE:A/interim 1.2/emissions.csv",
+  "requested_credits": 700,
+  "larger_issuance": "No",
+  "method_report": "ipfs://bafkreiexamplemethodreport",
+  "model_name": "RothC",
+  "resampling_report": "ipfs://bafkreiexampleresamplingreport",
+  "bau_rate_evidence": "Control paddocks and published county data."
+ }
+}

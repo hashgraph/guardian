@@ -1,0 +1,3 @@
+source,category,unit,project_quantity,baseline_quantity,factor,factor_source,waived,waiver_reason
+Diesel for tractors and trucks,Operation,gallon,640,520,0.01021,EPA Emission Factors Hub,No,
+Grass seed and seeding,Other,short ton,160,0,0.041,Study cited in the emission notes,No,
