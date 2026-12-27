@@ -1,0 +1,5 @@
+Target area,Livestock type,"Share of manure in this system (MS%, 0 to 1)",EF_LT (kg CH4/kg dm) Method 1,MCF (0 to 1) Method 2
+North,Dairy cattle,0.6,0.0131,0
+North,Dairy cattle,0.2,0.0034,0
+North,Swine,0.8,0.0471,0
+South,Dairy cattle,0.7,0.0131,0

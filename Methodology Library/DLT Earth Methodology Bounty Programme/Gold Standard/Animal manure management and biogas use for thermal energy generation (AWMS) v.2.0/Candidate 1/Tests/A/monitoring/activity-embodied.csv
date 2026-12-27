@@ -1,0 +1,4 @@
+Batch,"Kind: Digester up to 20 m3, Digester above 20 m3 or Thermal device",Units,Source: Default or Verified LCA,LCA value (tCO2e per unit),Reference emissions E_b (tCO2e),Capacity of the unit,Capacity of the reference,Technical life (years),Commissioned in year,Deducted in earlier reports (tCO2e); filled in by the policy
+B1,Digester up to 20 m3,850,Default,0,0,0,0,20,2027,0
+S1,Thermal device,900,Default,0,0,0,0,4,2027,0
+S2,Thermal device,40,Default,0,0,0,0,4,2028,0

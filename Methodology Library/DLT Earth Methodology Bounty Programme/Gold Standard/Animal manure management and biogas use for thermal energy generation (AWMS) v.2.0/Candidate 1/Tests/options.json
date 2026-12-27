@@ -1,0 +1,780 @@
+[
+ {
+  "name": "household_method2_default_charcoal",
+  "covers": "AWMS Method 2 with Thermal Method 1, Option B; monitored leakage; stove use monitors; digestate Tier 3; feedstock with other uses; other improved devices",
+  "baseline": {
+   "awms_method": "Method 2",
+   "thermal_method": "Method 1",
+   "daf": 0.03,
+   "ncv_biogas": 0.02154,
+   "target_areas": [
+    {
+     "area": "Zone 1",
+     "cap_class": "Charcoal or mixed",
+     "hn_b": 5,
+     "hn_standard_adults": 4
+    }
+   ],
+   "livestock": [
+    {
+     "area": "Zone 1",
+     "livestock_type": "Dairy cattle",
+     "n_da": 365,
+     "n_p": 3.1,
+     "sample_n": 70,
+     "sd": 1.2,
+     "vs_option": "Eq. 7",
+     "vs_rate": 0,
+     "tam": 0,
+     "ge": 140,
+     "de": 58,
+     "ue": 0.04,
+     "ash": 0.08,
+     "ed": 18.45,
+     "vs_default": 0,
+     "nd_y": 365,
+     "b_0": 0.13
+    }
+   ],
+   "baseline_systems": [
+    {
+     "area": "Zone 1",
+     "livestock_type": "Dairy cattle",
+     "ms_bl": 0.65,
+     "ef_lt": 0,
+     "mcf": 0.42
+    }
+   ],
+   "baseline_fuel_option": "Option B",
+   "baseline_fuels": [
+    {
+     "area": "Zone 1",
+     "fuel": "Charcoal",
+     "sample_n": 1,
+     "p_b_mean": 0,
+     "p_b_sd": 0,
+     "ncv": 0.0295,
+     "ef_co2": 355.36,
+     "fnrb": 0.4,
+     "ef_non_co2": 89.68
+    }
+   ],
+   "carried_forward": "No"
+  },
+  "activity": {
+   "consistency_done": "No",
+   "leakage_option": "Option 2",
+   "transport_included": "Yes",
+   "hawthorne_option": "SUMs ratio",
+   "ptc_m": 2.1,
+   "ptc_kpt": 2.3,
+   "digestate_tier": "Tier 3",
+   "digestate_measured": "Yes",
+   "stoves_documented": "Yes",
+   "final_issuance": "No",
+   "deficit_brought_forward": 25.5,
+   "years": [
+    {
+     "year": 2029,
+     "days": 365,
+     "vented_ch4": 0
+    },
+    {
+     "year": 2030,
+     "days": 90,
+     "vented_ch4": 0
+    }
+   ],
+   "usage": [
+    {
+     "year": 2029,
+     "area": "Zone 1",
+     "cohort": "Age 0-1",
+     "technology_days": 36500,
+     "sample_n": 50,
+     "u_mean": 0.82,
+     "u_sd": 0.4
+    },
+    {
+     "year": 2030,
+     "area": "Zone 1",
+     "cohort": "Age 0-1",
+     "technology_days": 9000,
+     "sample_n": 50,
+     "u_mean": 0.78,
+     "u_sd": 0.4
+    }
+   ],
+   "manure_to_digester": [
+    {
+     "area": "Zone 1",
+     "livestock_type": "Dairy cattle",
+     "sample_n": 60,
+     "ms_p_mean": 0.7,
+     "ms_p_sd": 0.2
+    }
+   ],
+   "digestate_nitrogen": [
+    {
+     "year": 2029,
+     "route": "Land application",
+     "n_kg": 700
+    },
+    {
+     "year": 2030,
+     "route": "Aerobic storage or composting",
+     "n_kg": 150
+    }
+   ],
+   "leakage_monitored": [
+    {
+     "year": 2029,
+     "ch4_tonnes": 0.6
+    },
+    {
+     "year": 2030,
+     "ch4_tonnes": 0.2
+    }
+   ],
+   "transport": [
+    {
+     "year": 2029,
+     "ef_km": 0.7,
+     "q": 30,
+     "ct": 2,
+     "d_w": 5,
+     "q_res": 0,
+     "ct_res": 1,
+     "d_res": 0
+    }
+   ],
+   "activity_fuels": [
+    {
+     "area": "Zone 1",
+     "sample_n": 60,
+     "p_p_mean": 0.0002,
+     "p_p_sd": 0.0003,
+     "ncv": 0.0295,
+     "ef_co2": 355.36,
+     "fnrb": 0.4,
+     "ef_non_co2": 89.68
+    }
+   ],
+   "other_devices": [
+    {
+     "year": 2029,
+     "tonnes": 2.0,
+     "ncv": 0.0473,
+     "ef_co2": 63.0,
+     "fnrb": 1.0,
+     "ef_non_co2": 0.08
+    }
+   ],
+   "embodied": [
+    {
+     "batch": "Z",
+     "kind": "Digester up to 20 m3",
+     "units": 100,
+     "ef_source": "Default",
+     "ef_lca": 0,
+     "e_baseline": 0,
+     "cap_activity": 0,
+     "cap_baseline": 0,
+     "lifetime": 10,
+     "from_year": 2029,
+     "deducted_before": 0
+    }
+   ],
+   "feedstock": [
+    {
+     "year": 2029,
+     "genuine_waste": "No",
+     "tonnes": 60,
+     "ef_substitute": 0.05
+    },
+    {
+     "year": 2030,
+     "genuine_waste": "Yes",
+     "tonnes": 20,
+     "ef_substitute": 0.05
+    }
+   ],
+   "digestate_methane": [
+    {
+     "year": 2029,
+     "q_ch4": 0,
+     "ch4_tier3": 0.12,
+     "n2o_tier3": 0.003
+    }
+   ],
+   "energy_used": "No",
+   "other_devices_present": "Yes",
+   "storage_present": "No",
+   "co_digestion": "Yes",
+   "fertiliser_claimed": "No"
+  },
+  "expected": {
+   "total_be_unadj": 618.6580235046864,
+   "total_be_unc": 618.6580235046864,
+   "total_be": 600.0982827995458,
+   "total_ae": 89.1492035667049,
+   "total_le": 79.4563698630137,
+   "total_er": 402.489752557269,
+   "total_delta": 18.559740705140598,
+   "er_per_year": 322.87639490857845,
+   "awms_er_per_digester": 1.4232198395444724,
+   "method_1_not_allowed": 0,
+   "areas_above_threshold": 0,
+   "areas_new_survey": 0,
+   "deficit_carried_forward": 0.0,
+   "issuable_total": 376,
+   "rows_to_correct": 0,
+   "total_days": 455
+  }
+ },
+ {
+  "name": "household_method1_suppressed_demand",
+  "covers": "Thermal Method 1, Option C; no Hawthorne correction",
+  "baseline": {
+   "awms_method": "Method 1",
+   "thermal_method": "Method 1",
+   "baseline_fuel_option": "Option C",
+   "daf": 0.05,
+   "ncv_biogas": 0.02154,
+   "target_areas": [
+    {
+     "area": "North",
+     "cap_class": "Fuelwood",
+     "hn_b": 5.2,
+     "hn_standard_adults": 4.1
+    }
+   ],
+   "livestock": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "n_da": 365,
+     "n_p": 1.8,
+     "sample_n": 100,
+     "sd": 0.9,
+     "vs_option": "Eq. 6",
+     "vs_rate": 8.7,
+     "tam": 260,
+     "ge": 0,
+     "de": 0,
+     "ue": 0,
+     "ash": 0,
+     "ed": 18.45,
+     "vs_default": 0,
+     "nd_y": 365,
+     "b_0": 0.13
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "n_da": 300,
+     "n_p": 2.4,
+     "sample_n": 100,
+     "sd": 2.2,
+     "vs_option": "Eq. 6",
+     "vs_rate": 5.0,
+     "tam": 49,
+     "ge": 0,
+     "de": 0,
+     "ue": 0,
+     "ash": 0,
+     "ed": 18.45,
+     "vs_default": 0,
+     "nd_y": 365,
+     "b_0": 0.29
+    }
+   ],
+   "baseline_systems": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "ms_bl": 0.6,
+     "ef_lt": 0.0131,
+     "mcf": 0
+    },
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "ms_bl": 0.2,
+     "ef_lt": 0.0034,
+     "mcf": 0
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "ms_bl": 0.8,
+     "ef_lt": 0.0471,
+     "mcf": 0
+    }
+   ],
+   "baseline_fuels": [
+    {
+     "area": "North",
+     "fuel": "Fuelwood",
+     "sample_n": 1,
+     "p_b_mean": 0,
+     "p_b_sd": 0,
+     "ncv": 0.0156,
+     "ef_co2": 112.0,
+     "fnrb": 0.4,
+     "ef_non_co2": 9.46
+    }
+   ],
+   "carried_forward": "No"
+  },
+  "activity": {
+   "consistency_done": "No",
+   "leakage_option": "Option 1",
+   "transport_included": "No",
+   "hawthorne_option": "Digital monitoring or non-cooking use",
+   "digestate_tier": "Tier 1",
+   "digestate_measured": "No",
+   "stoves_documented": "Yes",
+   "final_issuance": "No",
+   "deficit_brought_forward": 0,
+   "years": [
+    {
+     "year": 2026,
+     "days": 30,
+     "vented_ch4": 0.01
+    },
+    {
+     "year": 2027,
+     "days": 365,
+     "vented_ch4": 0.02
+    },
+    {
+     "year": 2028,
+     "days": 366,
+     "vented_ch4": 0.03
+    }
+   ],
+   "usage": [
+    {
+     "year": 2026,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 900,
+     "sample_n": 60,
+     "u_mean": 0.95,
+     "u_sd": 0.2
+    },
+    {
+     "year": 2027,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 73000,
+     "sample_n": 60,
+     "u_mean": 0.93,
+     "u_sd": 0.2
+    },
+    {
+     "year": 2028,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 73200,
+     "sample_n": 60,
+     "u_mean": 0.9,
+     "u_sd": 0.2
+    }
+   ],
+   "manure_to_digester": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "sample_n": 60,
+     "ms_p_mean": 0.8,
+     "ms_p_sd": 0.1
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "sample_n": 60,
+     "ms_p_mean": 0.7,
+     "ms_p_sd": 0.5
+    }
+   ],
+   "activity_fuels": [
+    {
+     "area": "North",
+     "sample_n": 80,
+     "p_p_mean": 0.0014,
+     "p_p_sd": 0.002,
+     "ncv": 0.0156,
+     "ef_co2": 112.0,
+     "fnrb": 0.4,
+     "ef_non_co2": 9.46
+    },
+    {
+     "area": "North",
+     "sample_n": 80,
+     "p_p_mean": 1.1,
+     "p_p_sd": 0.4,
+     "ncv": 2.154e-05,
+     "ef_co2": 0.0,
+     "fnrb": 0.0,
+     "ef_non_co2": 0.13
+    }
+   ],
+   "digestate_nitrogen": [
+    {
+     "year": 2026,
+     "route": "Land application",
+     "n_kg": 40
+    },
+    {
+     "year": 2027,
+     "route": "Land application",
+     "n_kg": 2900
+    },
+    {
+     "year": 2028,
+     "route": "Land application",
+     "n_kg": 2950
+    }
+   ],
+   "embodied": [
+    {
+     "batch": "A",
+     "kind": "Digester up to 20 m3",
+     "units": 60,
+     "ef_source": "Default",
+     "ef_lca": 0,
+     "e_baseline": 0,
+     "cap_activity": 0,
+     "cap_baseline": 0,
+     "lifetime": 3,
+     "from_year": 2026,
+     "deducted_before": 0
+    },
+    {
+     "batch": "B",
+     "kind": "Digester up to 20 m3",
+     "units": 140,
+     "ef_source": "Default",
+     "ef_lca": 0,
+     "e_baseline": 0,
+     "cap_activity": 0,
+     "cap_baseline": 0,
+     "lifetime": 12,
+     "from_year": 2027,
+     "deducted_before": 0
+    }
+   ],
+   "energy_used": "No",
+   "other_devices_present": "No",
+   "storage_present": "No",
+   "co_digestion": "No",
+   "fertiliser_claimed": "No"
+  },
+  "expected": {
+   "total_be_unadj": 817.762464052131,
+   "total_be_unc": 776.9710653838563,
+   "total_be": 738.1225121146634,
+   "total_ae": 349.7804117230238,
+   "total_le": 336.62246575342465,
+   "total_er": 51.71963463821494,
+   "total_delta": 38.848553269192884,
+   "er_per_year": 24.80639506300717,
+   "awms_er_per_digester": 0.008953265760202197,
+   "method_1_not_allowed": 0,
+   "areas_above_threshold": 0,
+   "areas_new_survey": 0,
+   "deficit_carried_forward": 0.0,
+   "issuable_total": 51,
+   "rows_to_correct": 0,
+   "total_days": 761
+  }
+ },
+ {
+  "name": "household_method1_low_usage",
+  "covers": "Option C; default Hawthorne correction; imprecise usage survey for several years, lower bound applied",
+  "baseline": {
+   "awms_method": "Method 1",
+   "thermal_method": "Method 1",
+   "baseline_fuel_option": "Option C",
+   "daf": 0.05,
+   "ncv_biogas": 0.02154,
+   "target_areas": [
+    {
+     "area": "North",
+     "cap_class": "Fuelwood",
+     "hn_b": 5.2,
+     "hn_standard_adults": 4.1
+    }
+   ],
+   "livestock": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "n_da": 365,
+     "n_p": 1.8,
+     "sample_n": 100,
+     "sd": 0.9,
+     "vs_option": "Eq. 6",
+     "vs_rate": 8.7,
+     "tam": 260,
+     "ge": 0,
+     "de": 0,
+     "ue": 0,
+     "ash": 0,
+     "ed": 18.45,
+     "vs_default": 0,
+     "nd_y": 365,
+     "b_0": 0.13
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "n_da": 300,
+     "n_p": 2.4,
+     "sample_n": 100,
+     "sd": 2.2,
+     "vs_option": "Eq. 6",
+     "vs_rate": 5.0,
+     "tam": 49,
+     "ge": 0,
+     "de": 0,
+     "ue": 0,
+     "ash": 0,
+     "ed": 18.45,
+     "vs_default": 0,
+     "nd_y": 365,
+     "b_0": 0.29
+    }
+   ],
+   "baseline_systems": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "ms_bl": 0.6,
+     "ef_lt": 0.0131,
+     "mcf": 0
+    },
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "ms_bl": 0.2,
+     "ef_lt": 0.0034,
+     "mcf": 0
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "ms_bl": 0.8,
+     "ef_lt": 0.0471,
+     "mcf": 0
+    }
+   ],
+   "baseline_fuels": [
+    {
+     "area": "North",
+     "fuel": "Fuelwood",
+     "sample_n": 1,
+     "p_b_mean": 0,
+     "p_b_sd": 0,
+     "ncv": 0.0156,
+     "ef_co2": 112.0,
+     "fnrb": 0.4,
+     "ef_non_co2": 9.46
+    }
+   ],
+   "carried_forward": "No"
+  },
+  "activity": {
+   "consistency_done": "No",
+   "leakage_option": "Option 1",
+   "transport_included": "No",
+   "hawthorne_option": "Default",
+   "digestate_tier": "Tier 1",
+   "digestate_measured": "No",
+   "stoves_documented": "Yes",
+   "final_issuance": "No",
+   "deficit_brought_forward": 0,
+   "years": [
+    {
+     "year": 2026,
+     "days": 30,
+     "vented_ch4": 0.01
+    },
+    {
+     "year": 2027,
+     "days": 365,
+     "vented_ch4": 0.02
+    },
+    {
+     "year": 2028,
+     "days": 366,
+     "vented_ch4": 0.03
+    }
+   ],
+   "usage": [
+    {
+     "year": 2026,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 900,
+     "sample_n": 50,
+     "u_mean": 0.6,
+     "u_sd": 0.49
+    },
+    {
+     "year": 2026,
+     "area": "North",
+     "cohort": "Age 1-2",
+     "technology_days": 900,
+     "sample_n": 50,
+     "u_mean": 0.5,
+     "u_sd": 0.49
+    },
+    {
+     "year": 2027,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 73000,
+     "sample_n": 50,
+     "u_mean": 0.6,
+     "u_sd": 0.49
+    },
+    {
+     "year": 2027,
+     "area": "North",
+     "cohort": "Age 1-2",
+     "technology_days": 73000,
+     "sample_n": 50,
+     "u_mean": 0.5,
+     "u_sd": 0.49
+    },
+    {
+     "year": 2028,
+     "area": "North",
+     "cohort": "Age 0-1",
+     "technology_days": 73200,
+     "sample_n": 50,
+     "u_mean": 0.6,
+     "u_sd": 0.49
+    },
+    {
+     "year": 2028,
+     "area": "North",
+     "cohort": "Age 1-2",
+     "technology_days": 73200,
+     "sample_n": 50,
+     "u_mean": 0.5,
+     "u_sd": 0.49
+    }
+   ],
+   "manure_to_digester": [
+    {
+     "area": "North",
+     "livestock_type": "Dairy cattle",
+     "sample_n": 60,
+     "ms_p_mean": 0.8,
+     "ms_p_sd": 0.1
+    },
+    {
+     "area": "North",
+     "livestock_type": "Swine",
+     "sample_n": 60,
+     "ms_p_mean": 0.7,
+     "ms_p_sd": 0.5
+    }
+   ],
+   "activity_fuels": [
+    {
+     "area": "North",
+     "sample_n": 80,
+     "p_p_mean": 0.0014,
+     "p_p_sd": 0.002,
+     "ncv": 0.0156,
+     "ef_co2": 112.0,
+     "fnrb": 0.4,
+     "ef_non_co2": 9.46
+    },
+    {
+     "area": "North",
+     "sample_n": 80,
+     "p_p_mean": 1.1,
+     "p_p_sd": 0.4,
+     "ncv": 2.154e-05,
+     "ef_co2": 0.0,
+     "fnrb": 0.0,
+     "ef_non_co2": 0.13
+    }
+   ],
+   "digestate_nitrogen": [
+    {
+     "year": 2026,
+     "route": "Land application",
+     "n_kg": 40
+    },
+    {
+     "year": 2027,
+     "route": "Land application",
+     "n_kg": 2900
+    },
+    {
+     "year": 2028,
+     "route": "Land application",
+     "n_kg": 2950
+    }
+   ],
+   "embodied": [
+    {
+     "batch": "A",
+     "kind": "Digester up to 20 m3",
+     "units": 60,
+     "ef_source": "Default",
+     "ef_lca": 0,
+     "e_baseline": 0,
+     "cap_activity": 0,
+     "cap_baseline": 0,
+     "lifetime": 3,
+     "from_year": 2026,
+     "deducted_before": 0
+    },
+    {
+     "batch": "B",
+     "kind": "Digester up to 20 m3",
+     "units": 140,
+     "ef_source": "Default",
+     "ef_lca": 0,
+     "e_baseline": 0,
+     "cap_activity": 0,
+     "cap_baseline": 0,
+     "lifetime": 12,
+     "from_year": 2027,
+     "deducted_before": 0
+    }
+   ],
+   "energy_used": "No",
+   "other_devices_present": "No",
+   "storage_present": "No",
+   "co_digestion": "No",
+   "fertiliser_claimed": "No"
+  },
+  "expected": {
+   "total_be_unadj": 869.918796284345,
+   "total_be_unc": 826.5257500292919,
+   "total_be": 785.1994625278273,
+   "total_ae": 370.41766224029686,
+   "total_le": 336.62246575342465,
+   "total_er": 27.04904028425686,
+   "total_delta": 41.326287501464584,
+   "er_per_year": 12.973586995734237,
+   "awms_er_per_digester": 0.0068359072539321795,
+   "method_1_not_allowed": 0,
+   "areas_above_threshold": 0,
+   "areas_new_survey": 0,
+   "deficit_carried_forward": 0.0,
+   "issuable_total": 27,
+   "rows_to_correct": 0,
+   "total_days": 761
+  }
+ }
+]

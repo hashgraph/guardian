@@ -1,0 +1,3 @@
+Target area,Livestock type,Days alive in the year (N_da),Animals produced per year (N_p),Sample size,Standard deviation of N_LT,"Volatile solids by: Eq. 6, Eq. 7 or Default",VS rate (kg/1000 kg/day),Typical animal mass (kg),Gross energy intake (MJ/day),Digestibility (%),Urinary energy (fraction of GE),Ash (fraction),Energy density (MJ/kg),Default VS (kg/animal/year),Days in operation (nd_y),B0 (m3 CH4/kg dm)
+Farm,Market swine,365,900,1,0,Eq. 6,3.9,61,0,0,0,0,18.45,0,350,0.45
+Farm,Breeding swine,365,120,1,0,Eq. 7,0,0,38,80,0.02,0.04,18.45,0,365,0.45

@@ -1,0 +1,5 @@
+Calendar year,Quantity (MWh or t),NCV (TJ/t; 1 for electricity),EF (tCO2/MWh or tCO2/TJ),Grid losses (fraction; 0 for fuels)
+2027,10.5574,1,0.62,0.12
+2027,0.9552,0.043,74.1,0
+2028,10.4426,1,0.62,0.12
+2028,0.9448,0.043,74.1,0

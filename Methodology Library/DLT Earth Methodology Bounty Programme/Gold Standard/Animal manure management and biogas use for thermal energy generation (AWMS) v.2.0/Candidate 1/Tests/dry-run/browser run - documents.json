@@ -1,0 +1,1157 @@
+[
+ {
+  "type": "approved_vvb",
+  "status": "Approved",
+  "stored": "2026-12-27T10:04:17.915Z",
+  "message": "1798365874.020000000",
+  "document": {
+   "id": "urn:uuid:123c895a-b210-4d93-aade-a43cbafe1d14",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019",
+   "issuanceDate": "2026-12-27T10:04:16.035Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "schema:d525cf87-5497-48cf-b5cc-cc89b41334e0"
+   ],
+   "credentialSubject": [
+    {
+     "organization_name": "Example Validation and Verification Body",
+     "accreditation": "VVB-000, valid until 2029-12-31",
+     "sectoral_scopes": "Agriculture; Energy demand; Waste handling and disposal",
+     "contact_email": "vvb@example.com",
+     "website": "https://example.com",
+     "impartiality": "Yes",
+     "policyId": "6b30de129c1ddd1e40ca6619",
+     "guardianVersion": "3.8.1",
+     "@context": [
+      "schema:d525cf87-5497-48cf-b5cc-cc89b41334e0"
+     ],
+     "id": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019",
+     "type": "d525cf87-5497-48cf-b5cc-cc89b41334e0"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:04:16Z",
+    "verificationMethod": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..TRpgOKJ2NtfsI9OFlgvKrBFE9jucCoP_vnkZVBdnsqcUTfemi2OVB-3omr3R5szWTchcaKBpF8oFAJ-mZpeTCA"
+   }
+  }
+ },
+ {
+  "type": "project",
+  "status": "Registered",
+  "stored": "2026-12-27T10:10:16.679Z",
+  "message": "1798366435.095000000",
+  "refers_to": [
+   "1798365821.346000000",
+   "1798366414.297000000"
+  ],
+  "document": {
+   "id": "urn:uuid:a0bf9559-9390-4c03-acf8-53615b1d02aa",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019",
+   "issuanceDate": "2026-12-27T10:10:09.273Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "schema:76591e0d-d2a8-40b1-a937-076ea9e6de7f"
+   ],
+   "credentialSubject": [
+    {
+     "key": {
+      "activity_title": "Synthetic example: Household biogas from animal manure",
+      "gs_id": "GS00000",
+      "document_type": "PDD of a stand-alone activity",
+      "version": "1.0",
+      "document_date": "2026-10-01",
+      "developer": "Example Biogas Developer",
+      "participants": "Example Installers Cooperative",
+      "host_country": "Uganda",
+      "cycle": "Regular",
+      "mitigation_type": "Emission reductions activity",
+      "activity_requirement": "Community Services Activity",
+      "methodology": "GS4GG PAA M400-10 Animal manure management and biogas use for thermal energy generation, version 2.0",
+      "other_tools": "GS4GG Tool 05 Downward Adjustment Factor Determination, version 1.0",
+      "product": "GHG Emissions Reduction and Sequestration (GSVER)",
+      "sectoral_scopes": "3. Energy demand; 13. Waste handling and disposal",
+      "scale": "Micro scale: up to 10,000 tCO2e per year",
+      "thermal_output": 2.2,
+      "impact_per_technology": "About 3 tCO2e per digester with its stove and year; the reductions of digester and stove cannot be separated.",
+      "one_scheme": "Yes",
+      "certification_type": "New design certification",
+      "activity_start": "2027-01-15",
+      "submission_date": "2026-10-15",
+      "crediting_period_number": "First",
+      "crediting_start": "2027-07-01",
+      "crediting_end": "2032-06-30",
+      "crediting_days": 1827
+     },
+     "description": {
+      "purpose": "Synthetic example: Small digesters treat cattle and pig manure of farming households. The biogas replaces fuelwood and charcoal for cooking; the digestate is used as fertiliser.",
+      "implementation_plan": "850 digesters in the first year.",
+      "region": "Two rural areas, North and South",
+      "communities": "Farming villages in both target areas; list in the activity database.",
+      "coordinates": "Corner points of both areas in the attached geographic file.",
+      "current_technology": "Pit storage of manure; three-stone fires and charcoal stoves.",
+      "technology": "Fixed-dome digesters of 6 m3 with one double-burner biogas stove.",
+      "digester_life": 20,
+      "device_life": 4,
+      "replacement_planned": "Yes",
+      "existing_project": "No",
+      "replacement": "Stoves are replaced after four years with the same or a better model under warranty."
+     },
+     "conformance": {
+      "capital_secured": "Yes",
+      "funding": "Equity of the developer and a bank loan.",
+      "public_funding": "No",
+      "government_support": "No",
+      "operation_funded": "Yes",
+      "sustainability_plan": "Yes",
+      "other_revenue": "Part of the digester price paid by the users.",
+      "developer_owns": "Yes",
+      "several_claims": "Yes",
+      "ownership_law": "Yes",
+      "ownership": "Users transfer the rights to the emission reductions to the developer in the sales contract, in line with national law.",
+      "benefits_shared": "Yes",
+      "eligible_type": "Yes",
+      "one_country": "Yes",
+      "eligibility": "Community service activity in one host country; area in A.2 and boundary in B.3.",
+      "permits": "Yes",
+      "permits_credits": "Yes",
+      "permits_details": "Business licence, building rules for digesters followed; the national rules ask for no permit to issue voluntary credits.",
+      "area_overlap": "No",
+      "contacts_given": "Yes",
+      "disputes": "No",
+      "host_country_criteria": "The national carbon market framework lists no criterion that excludes household biogas.",
+      "double_counting": "Unique identifier per digester, consent form with waiver of claims, check against other registries.",
+      "article_6": "Voluntary use without corresponding adjustment",
+      "policy_alignment": "The national climate contribution names biogas and lower fuelwood use as measures.",
+      "start_evidence": "Commissioning record of the first digester.",
+      "operational_life": 20,
+      "crediting_length": "Five years, renewable twice",
+      "data_protection": "Personal data of households are kept in the activity database and shown to the VVB only.",
+      "benefit_sharing": "Part of the carbon revenue lowers the price of the digester and pays the service visits."
+     },
+     "applicability": {
+      "anaerobic_baseline": "Yes",
+      "anaerobic_baseline_proof": "Liquid slurry pits and deep pits; dry heaps are excluded from the baseline table.",
+      "no_baseline_recovery": "Yes",
+      "collective_representation": "Yes",
+      "biogas_used": "Yes",
+      "thermal_efficiency": 55,
+      "efficiency_proof": "Laboratory test according to ISO 19867-1.",
+      "output_per_unit": 2.5,
+      "gas_holding": 60,
+      "gas_holding_proof": "Design documentation of the 6 m3 model.",
+      "method_2_used": "No",
+      "digestate_bmp": "Yes",
+      "digestate_bmp_plan": "Drying beds and prompt soil application; checked in the yearly usage survey.",
+      "installation_method": "Certified masons build the digester on site; the stove is connected and tested on the day of commissioning.",
+      "unique_identifiers": "Yes",
+      "ownership_communicated": "Yes",
+      "informed_consent": "Yes",
+      "no_other_programme": "Yes",
+      "safe_water_overlap": "No overlap",
+      "jurisdictional_redd": "Declaration of Non-Overlap",
+      "jurisdictional_redd_proof": "The reference level of the country does not quantify household fuelwood as a driver; declaration attached.",
+      "no_routine_venting": "Yes",
+      "leakage_mitigation": "Pressure test at commissioning, yearly inspection, user training and a telephone service for repairs.",
+      "indoor_air": "Yes",
+      "indoor_air_proof": "Published emission tests of biogas stoves; instructions on ventilation and gas safety in the user manual.",
+      "regulation_respected": "Yes",
+      "host_requirements": "National biogas standard for the construction of digesters; masons are certified."
+     },
+     "boundary": {
+      "physical_boundary": "Households with a digester, their former manure pits, kitchens and the fields that receive digestate.",
+      "fuel_boundary": "Woodland and charcoal markets within the two target areas.",
+      "sources_baseline": "Manure management: CH4 included. N2O is left out with both methods, because the methodology has no equation for it; this lowers the baseline and is conservative (5.2.2). Thermal energy: CO2, CH4 and N2O of the replaced fuel included.",
+      "sources_activity": "Physical leakage and venting: CH4. Energy use: CO2. Transport and storage of manure: CO2 and CH4 as required by the method. Digestate handling: N2O. Remaining fuels: CO2, CH4 and N2O. Combustion of biogas: CH4 and N2O; its CO2 is biogenic.",
+      "baseline_scenario": "Continued pit storage of manure and cooking with fuelwood (North) and charcoal (South). Alternatives: composting, LPG; neither is common.",
+      "regulatory_framework": "No law requires the treatment of manure on small farms.",
+      "bau_scenario": "Business-as-usual emissions are the baseline emissions after the uncertainty adjustment and before the downward adjustment factor (Eq. 19)."
+     },
+     "additionality": {
+      "prior_consideration": "Decision of the board, stakeholder consultation and submission to Gold Standard before the start date.",
+      "regulatory_surplus": "Yes",
+      "regulatory_surplus_proof": "Review of agricultural, environmental and energy law.",
+      "not_on_negative_list": "Yes",
+      "negative_list_basis": "Declaration that no exclusion was published",
+      "negative_list_proof": "Signed declaration of the developer; web site of the designated national authority checked on 2026-09-20.",
+      "lock_in": "Exempt from an assessment at activity level: anaerobic digestion with use of the biogas passes the full assessment in the methodology (6.4.3).",
+      "route": "Positive list",
+      "common_practice_similar": 9000,
+      "common_practice_all": 2400000,
+      "common_practice": "Host country; national livestock and energy survey of 2024. Similar technology: digesters with thermal use of the biogas.",
+      "financial_need": "Not applicable in the first crediting period.",
+      "positive_list_proof": "Small household technology in a least developed country; share of households with biogas below the threshold."
+     },
+     "permanence": {
+      "applicable": "Not applicable: avoided emissions of manure and fuel cannot be reversed (Section 12). No buffer contribution.",
+      "performance_risks": "Digesters can fall out of use when there is no service or no manure.",
+      "performance_plan": "Service contract, yearly visits and spare parts at the local service point."
+     },
+     "baseline": {
+      "awms_method": "Method 1",
+      "thermal_method": "Method 1",
+      "survey_date": "2026-06-15",
+      "survey_description": "Simple random sample of eligible livestock-keeping households in each area; interviews, animal count and inspection of manure storage. North: mainly fuelwood. South: mainly charcoal.",
+      "host_country_factor": "Default of Tool 05 for the host country",
+      "carried_forward": "No",
+      "target_areas": "{\"type\":\"table\",\"fileId\":\"6b30e3ab9c1ddd1e40ca6ab3\",\"columnNames\":[\"Target area\",\"Main fuel class: Fuelwood or Charcoal or mixed\",\"Persons per household, or per shared digester (HN_b)\",\"Standard adults per household\"],\"columnKeys\":[\"area\",\"cap_class\",\"hn_b\",\"hn_standard_adults\"]}",
+      "scenarios_separate": "Yes",
+      "charcoal_class": "6:1, Sub-Saharan Africa, LDC or LMIC",
+      "livestock": "{\"type\":\"table\",\"fileId\":\"6b30e3ab9c1ddd1e40ca6ab5\",\"columnNames\":[\"Target area\",\"Livestock type\",\"Days alive in the year (N_da)\",\"Animals produced per year (N_p)\",\"Sample size\",\"Standard deviation of N_LT\",\"Volatile solids by: Eq. 6, Eq. 7 or Default\",\"VS rate (kg/1000 kg/day)\",\"Typical animal mass (kg)\",\"Gross energy intake (MJ/day)\",\"Digestibility (%)\",\"Urinary energy (fraction of GE)\",\"Ash (fraction)\",\"Energy density (MJ/kg)\",\"Default VS (kg/animal/year)\",\"Days in operation (nd_y)\",\"B0 (m3 CH4/kg dm)\"],\"columnKeys\":[\"area\",\"livestock_type\",\"n_da\",\"n_p\",\"sample_n\",\"sd\",\"vs_option\",\"vs_rate\",\"tam\",\"ge\",\"de\",\"ue\",\"ash\",\"ed\",\"vs_default\",\"nd_y\",\"b_0\"]}",
+      "baseline_systems": "{\"type\":\"table\",\"fileId\":\"6b30e3ac9c1ddd1e40ca6ab7\",\"columnNames\":[\"Target area\",\"Livestock type\",\"Share of manure in this system (MS%, 0 to 1)\",\"EF_LT (kg CH4/kg dm) Method 1\",\"MCF (0 to 1) Method 2\"],\"columnKeys\":[\"area\",\"livestock_type\",\"ms_bl\",\"ef_lt\",\"mcf\"]}",
+      "climate": "Warm temperate moist, 19 degrees C (national weather service). IPCC 2019 Refinement, Vol. 4, Ch. 10, Tables 10.13A, 10.14, 10.16A and 10.17.",
+      "average_temperature": 19,
+      "ncv_biogas": 0.02154,
+      "fnrb_source": "Published national value of the methodology tool for fNRB, 0.40, fixed for the crediting period.",
+      "baseline_fuel_option": "Option A",
+      "option_evidence": "B-KPT over four days in 90 households of area North and 45 households of area South, dry and wet season; report attached.",
+      "baseline_fuels": "{\"type\":\"table\",\"fileId\":\"6b30e3ac9c1ddd1e40ca6ab9\",\"columnNames\":[\"Target area\",\"Fuel\",\"Sample size\",\"Mean consumption (t per household and day)\",\"Standard deviation\",\"NCV (TJ/t)\",\"EF CO2 (tCO2/TJ)\",\"fNRB (0 to 1; 1 for fossil fuels)\",\"EF non-CO2 (tCO2e/TJ)\"],\"columnKeys\":[\"area\",\"fuel\",\"sample_n\",\"p_b_mean\",\"p_b_sd\",\"ncv\",\"ef_co2\",\"fnrb\",\"ef_non_co2\"]}",
+      "daf": 0.0345,
+      "daf_basis": "Tool 05, Table 3, default value for Uganda"
+     },
+     "activity": {
+      "awms_method": "Method 1",
+      "thermal_method": "Method 1",
+      "years": "{\"type\":\"table\",\"fileId\":\"6b30e3ac9c1ddd1e40ca6abb\",\"columnNames\":[\"Calendar year\",\"Days of the year in the period\",\"Methane vented in emergencies (t CH4)\"],\"columnKeys\":[\"year\",\"days\",\"vented_ch4\"]}",
+      "usage": "{\"type\":\"table\",\"fileId\":\"6b30e3ad9c1ddd1e40ca6abd\",\"columnNames\":[\"Calendar year\",\"Target area\",\"Age cohort\",\"Technology-days (N_b,p,y)\",\"Survey sample size\",\"Usage rate (0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"year\",\"area\",\"cohort\",\"technology_days\",\"sample_n\",\"u_mean\",\"u_sd\"]}",
+      "manure_to_digester": "{\"type\":\"table\",\"fileId\":\"6b30e3ad9c1ddd1e40ca6abf\",\"columnNames\":[\"Target area\",\"Livestock type\",\"Sample size\",\"Share of manure fed (MS%_p, 0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"area\",\"livestock_type\",\"sample_n\",\"ms_p_mean\",\"ms_p_sd\"]}",
+      "consistency_done": "No",
+      "leakage_option": "Option 1",
+      "energy_used": "No",
+      "transport_included": "No",
+      "storage_present": "No",
+      "bmp_status": "Aerobic handling, no discharge into water, verified",
+      "bmp_evidence": "Site inspections of 60 households: digestate is dried on beds and applied to the soil within days; photos and inspection sheets.",
+      "digestate_nitrogen": "{\"type\":\"table\",\"fileId\":\"6b30e3ad9c1ddd1e40ca6ac1\",\"columnNames\":[\"Calendar year\",\"Route: Aerobic storage or composting, or Land application\",\"Nitrogen (kg N)\"],\"columnKeys\":[\"year\",\"route\",\"n_kg\"]}",
+      "digestate_tier": "Tier 1",
+      "digestate_measured": "No",
+      "other_devices_present": "No",
+      "embodied": "{\"type\":\"table\",\"fileId\":\"6b30e3ae9c1ddd1e40ca6ac3\",\"columnNames\":[\"Batch\",\"Kind: Digester up to 20 m3, Digester above 20 m3 or Thermal device\",\"Units\",\"Source: Default or Verified LCA\",\"LCA value (tCO2e per unit)\",\"Reference emissions E_b (tCO2e)\",\"Capacity of the unit\",\"Capacity of the reference\",\"Technical life (years)\",\"Commissioned in year\",\"Deducted in earlier reports (tCO2e); 0 except at a renewal or transition\"],\"columnKeys\":[\"batch\",\"kind\",\"units\",\"ef_source\",\"ef_lca\",\"e_baseline\",\"cap_activity\",\"cap_baseline\",\"lifetime\",\"from_year\",\"deducted_before\"]}",
+      "co_digestion": "No",
+      "fertiliser_claimed": "Yes",
+      "stoves_documented": "No",
+      "deficit_brought_forward": 0,
+      "activity_fuels": "{\"type\":\"table\",\"fileId\":\"6b30e3ae9c1ddd1e40ca6ac5\",\"columnNames\":[\"Target area\",\"Fuel\",\"Sample size\",\"Mean consumption (t, or m3 for biogas, per household and day)\",\"Standard deviation\",\"NCV (TJ/t)\",\"EF CO2 (tCO2/TJ)\",\"fNRB (0 to 1; 1 for fossil fuels)\",\"EF non-CO2 (tCO2e/TJ)\"],\"columnKeys\":[\"area\",\"fuel\",\"sample_n\",\"p_p_mean\",\"p_p_sd\",\"ncv\",\"ef_co2\",\"fnrb\",\"ef_non_co2\"]}",
+      "hawthorne_option": "Default",
+      "fertiliser": "{\"type\":\"table\",\"fileId\":\"6b30e3ae9c1ddd1e40ca6ac7\",\"columnNames\":[\"Calendar year\",\"Digestate used (t)\",\"Synthetic fertiliser replaced (t per t of digestate)\",\"EF of the fertiliser (tCO2e/t)\"],\"columnKeys\":[\"year\",\"q_digestate\",\"sf_displaced\",\"ef_sf\"]}",
+      "final_issuance": "Yes"
+     },
+     "leakage_sources": "Embodied emissions of digesters and stoves, digestate, competing uses of feedstock, and old stoves that stay in use.",
+     "leakage_avoidance": "Aerobic handling of the digestate; no feedstock with another use; embodied emissions are deducted; the use of old stoves is surveyed every year.",
+     "high_consumption_evidence": "Independent survey of an academic institute confirms the consumption.",
+     "fixed": {
+      "gwp_ch4": 28,
+      "gwp_n2o": 265,
+      "uf_method_1": 0.89,
+      "uf_method_2": 0.94,
+      "density_ch4": 0.00067,
+      "leakage_default": 0.1,
+      "embodied_digester": 2.9,
+      "embodied_device": 0.017,
+      "hawthorne": "0.90 until 2027; 0.85 in 2028 and 2029; 0.75 from 2030",
+      "digestate_cf": 2.4,
+      "n2o_storage": 0.005,
+      "n2o_land": 0.01,
+      "ef_biogas": 0.13,
+      "caps": "Fuelwood 1.25 and 0.75; charcoal or mixed 0.40 and 0.20"
+     },
+     "monitoring": {
+      "parameters": "{\"type\":\"table\",\"fileId\":\"6b30e3af9c1ddd1e40ca6ac9\",\"columnNames\":[\"Parameter ID\",\"Parameter\",\"Description\",\"Unit\",\"Equations\",\"Purpose\",\"Value applied\",\"Source of data\",\"Measurement method\",\"Responsible\",\"Instrument\",\"Accuracy class\",\"Calibration\",\"Location\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"parameter_id\",\"parameter\",\"description\",\"unit\",\"equations\",\"purpose\",\"value\",\"source\",\"method\",\"responsible\",\"instrument\",\"accuracy\",\"calibration\",\"location\",\"frequency\",\"qa_qc\",\"comments\"]}",
+      "parameters_left_out": "BGTA 40 (metered biogas) and BGTA 41 (stove use monitors): not needed for Thermal Method 1 with the default Hawthorne index.",
+      "sampling_plan": "Simple random sampling per area and age cohort from the activity database; at least 50 households per cohort; oversampling of 20 %.",
+      "confidence": "90 % confidence and 10 % precision (90/10); otherwise the lower or upper bound of the one-sided 90 % interval is applied (7.4.1)",
+      "activity_database": "Unique identifier, location, commissioning date, digester volume, livestock, consent, service history.",
+      "organisation": "Monitoring manager, field team of the installers, independent data check.",
+      "calibration": "Scales are calibrated once a year. Deviation up to 1 %: accepted; 1 to 5 %: values corrected conservatively; above 5 %: data excluded.",
+      "archiving": "Data are kept for two years after the end of the last crediting period.",
+      "schedule": "Usage survey every year; kitchen performance test every two years.",
+      "post_crediting": "Not required: emission reductions of this methodology cannot be reversed (Section 12)."
+     },
+     "safeguards": {
+      "digital_tool": "No, assessment below",
+      "principle_1": "Relevant, no risk",
+      "principle_2": "Relevant, no risk",
+      "principle_3": "Risk identified, mitigated",
+      "principle_4_1": "Relevant, no risk",
+      "principle_4_2": "Relevant, no risk",
+      "principle_4_3": "Relevant, no risk",
+      "principle_4_4": "Relevant, no risk",
+      "principle_5": "Relevant, no risk",
+      "principle_6_1": "Relevant, no risk",
+      "principle_6_2": "Relevant, no risk",
+      "principle_7_1": "Relevant, no risk",
+      "principle_7_2": "Relevant, no risk",
+      "principle_8_1": "Risk identified, mitigated",
+      "principle_8_2": "Relevant, no risk",
+      "principle_9_1": "Relevant, no risk",
+      "principle_9_2": "Relevant, no risk",
+      "principle_9_3": "Relevant, no risk",
+      "principle_9_4": "Risk identified, mitigated",
+      "principle_9_5": "Relevant, no risk",
+      "principle_9_6": "Risk identified, mitigated",
+      "principle_9_7": "Relevant, no risk",
+      "principle_9_8": "Relevant, no risk",
+      "principle_9_9": "Relevant, no risk",
+      "principle_9_10": "Relevant, no risk",
+      "principle_9_11": "Relevant, no risk",
+      "principle_9_12": "Relevant, no risk",
+      "risks": "Gas leaks in kitchens (3); water for mixing (8.1); digestate near water bodies (9.4); too much fertiliser (9.6). The other principles: participation is voluntary, contracts follow national law, and no land changes its use.",
+      "mitigation": "Gas safety training, ventilation advice, protective equipment for masons, no digestate near water bodies, advice on the amount of digestate.",
+      "indicators": "{\"type\":\"table\",\"fileId\":\"6b30e3af9c1ddd1e40ca6acb\",\"columnNames\":[\"Monitoring indicator\",\"Principle\",\"Identified risk\",\"Baseline situation\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"indicator\",\"principle\",\"risk\",\"baseline\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"comments\"]}"
+     },
+     "gender": {
+      "policy_support": "It follows the national gender policy on energy access and time use.",
+      "participation_measures": "Women are trained as users, sales staff and masons.",
+      "protection": "Code of conduct for all staff; less time for fuelwood collection.",
+      "reporting": "Grievance channel with a female contact; contracts in the name of both spouses.",
+      "equal_pay": "Equal pay for equal work; parental leave by law.",
+      "consultation": "Separate meeting with women groups in both areas.",
+      "feedback_channels": "Yearly user survey with answers by gender.",
+      "responsive": "No",
+      "indicators": "{\"type\":\"table\",\"fileId\":\"6b30e3b09c1ddd1e40ca6acd\",\"columnNames\":[\"Monitoring indicator\",\"Gender issue\",\"Baseline situation\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Use of the results\"],\"columnKeys\":[\"indicator\",\"issue\",\"baseline\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"use\"]}"
+     },
+     "development": {
+      "three_goals": "Yes",
+      "goals": "{\"type\":\"table\",\"fileId\":\"6b30e3b19c1ddd1e40ca6acf\",\"columnNames\":[\"SDG\",\"Contribution\",\"Priority of the host country: Yes or No\"],\"columnKeys\":[\"sdg\",\"contribution\",\"priority\"]}",
+      "alignment": "The national development plan names clean cooking and rural health as priorities.",
+      "digital_tool": "No, parameters below",
+      "outcomes": "{\"type\":\"table\",\"fileId\":\"6b30e3b19c1ddd1e40ca6ad1\",\"columnNames\":[\"SDG\",\"Target\",\"Indicator\",\"Description\",\"Unit\",\"Method\",\"Baseline value\",\"Expected yearly value\",\"Net benefit\",\"Source of data\",\"Comments\"],\"columnKeys\":[\"sdg\",\"target\",\"indicator\",\"description\",\"unit\",\"method\",\"baseline\",\"expected\",\"net\",\"source\",\"comments\"]}"
+     },
+     "stakeholders": {
+      "scope": "Design of the activity, risks, benefits, contracts and grievance mechanism in both target areas.",
+      "invitation": "Households, local authorities, farmer associations and women groups; invited by letter and radio in the local language.",
+      "consultation_date": "2026-08-20",
+      "modalities": "One physical meeting per area; documents published for two months.",
+      "free_consent": "Yes",
+      "before_start": "Yes",
+      "all_groups": "Yes",
+      "notified_early": "Yes",
+      "women_reached": "Yes",
+      "local_language": "Yes",
+      "informed_early": "Yes",
+      "two_steps": "Yes",
+      "comments_documented": "Yes",
+      "grievance_ready": "Yes",
+      "reporting_ready": "Yes",
+      "comments": "Request for a local service point.",
+      "comments_considered": "A service point per area is part of the design.",
+      "grievance": "Grievance book in each district, telephone number and e-mail address of the developer, and the contact address of Gold Standard."
+     },
+     "contact": {
+      "organisation": "Example Biogas Developer",
+      "country": "Uganda",
+      "address": "Example Street 1, Example Town",
+      "telephone": "+000 000 000 000",
+      "mobile": "+000 000 000 000",
+      "email": "contact@example.com",
+      "website": "https://example.com",
+      "contact_person": "Example Person",
+      "applicability_background": "See B.2.",
+      "calculation_background": "See the tables and results in B.7.",
+      "monitoring_details": "Survey questionnaire attached.",
+      "design_changes": "None, new activity.",
+      "co_benefits": "Less purchase of fertiliser.",
+      "land_use": "Not applicable: no land use or forest activity"
+     },
+     "policyId": "6b30de129c1ddd1e40ca6619",
+     "guardianVersion": "3.8.1",
+     "results": {
+      "annual": "{\"type\":\"table\",\"fileId\":\"6b30e3f60c4065218eb017bb\",\"columnNames\":[\"Calendar year (vintage)\",\"Days\",\"Technology-days\",\"BE_AWMS,unadj\",\"BE_TA,unadj\",\"BE_unadj (Eq. 2)\",\"BE_unc (7.4.4)\",\"BE_adj (Eq. 18)\",\"BAU (Eq. 19)\",\"BE (Eq. 20)\",\"Not credited because of the DAF (Eq. 21)\",\"BE_AWMS\",\"BE_TA\",\"AE physical leakage (Eq. 25)\",\"AE emergency venting\",\"AE energy use\",\"AE transport (Eq. 26)\",\"AE storage (Eq. 27)\",\"AE N2O of digestate\",\"AE_AWMS (Eq. 23, 24)\",\"AE_TA (Eq. 28, 31)\",\"AE (Eq. 22)\",\"LE embodied (Eq. 33)\",\"LE resource\",\"LE digestate (Eq. 38)\",\"LE positive (Eq. 39)\",\"LE thermal\",\"LE net effects (Eq. 37)\",\"LE (Eq. 32)\",\"Hawthorne index\",\"ER of manure management\",\"ER of thermal energy\",\"ER (Eq. 40)\",\"Issuable ER (whole tCO2e)\"],\"columnKeys\":[\"year\",\"days\",\"technology_days\",\"be_awms_unadj\",\"be_ta_unadj\",\"be_unadj\",\"be_unc\",\"be_adj\",\"bau\",\"be\",\"delta\",\"be_awms\",\"be_ta\",\"ae_pl\",\"ae_venting\",\"ae_power\",\"ae_transport\",\"ae_storage\",\"ae_n2o\",\"ae_awms\",\"ae_ta\",\"ae\",\"le_embodied\",\"le_resource\",\"le_digestate\",\"le_positive\",\"le_thermal\",\"le_net\",\"le\",\"he_ind\",\"er_awms\",\"er_ta\",\"er\",\"er_issuable\"]}",
+      "total_be_unadj": 28782.22470533181,
+      "total_be_unc": 26012.46937109605,
+      "total_be": 25115.03917779324,
+      "total_ae": 4382.214058580104,
+      "total_le": 2704.5864131236326,
+      "total_er": 14011.799935476312,
+      "total_delta": 897.4301933028125,
+      "er_per_year": 2799.292269539603,
+      "awms_er_per_digester": 0.029813742035122937,
+      "method_1_not_allowed": 0,
+      "areas_above_threshold": 1,
+      "areas_new_survey": 0,
+      "deficit_carried_forward": 0,
+      "issuable_total": 14009,
+      "rows_to_correct": 0,
+      "total_days": 1827,
+      "embodied_batches": "{\"type\":\"table\",\"fileId\":\"6b30e3f60c4065218eb017bd\",\"columnNames\":[\"Batch\",\"Total\",\"Deducted in earlier reports\",\"Deducted in this document\",\"Still to be deducted\"],\"columnKeys\":[\"batch\",\"total\",\"before\",\"deducted\",\"open\"]}"
+     },
+     "@context": [
+      "schema:76591e0d-d2a8-40b1-a937-076ea9e6de7f"
+     ],
+     "id": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+     "type": "76591e0d-d2a8-40b1-a937-076ea9e6de7f"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:10:09Z",
+    "verificationMethod": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..lCYtWpmJXPFKLZWx0-Sy5xKRG1cBTS0TcgsEvxnipLhlh99KppyHppdqnzDeD3Usi2Vr4jkyLDcmnn0iOsubCQ"
+   }
+  }
+ },
+ {
+  "type": "validation_report",
+  "status": "NEW",
+  "stored": "2026-12-27T10:13:34.415Z",
+  "message": "1798366414.297000000",
+  "refers_to": [
+   "1798365874.020000000",
+   "1798365842.025000000"
+  ],
+  "document": {
+   "id": "urn:uuid:736e64f8-6c60-4c96-b402-13406f1f02a6",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019",
+   "issuanceDate": "2026-12-27T10:13:33.360Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "schema:df66578e-e9fa-4c50-a02e-726bc17bb8aa"
+   ],
+   "credentialSubject": [
+    {
+     "vvb_name": "Example Validation and Verification Body",
+     "report_id": "VVB-VAL-001",
+     "version": "1.0",
+     "report_date": "2026-12-01",
+     "document_version": "1.0",
+     "level": "Reasonable assurance",
+     "summary": "Purpose, scope, process and conclusion of the assessment (synthetic example).",
+     "team": "{\"type\":\"table\",\"fileId\":\"6b30e4b89c1ddd1e40ca6ad6\",\"columnNames\":[\"Role\",\"Name\",\"Qualification\",\"Tasks\"],\"columnKeys\":[\"role\",\"name\",\"qualification\",\"tasks\"]}",
+     "site_visit": "Carried out",
+     "site_visit_details": "Visit of 30 households in both areas; interviews with users, masons and local authorities.",
+     "documents": "Design document, survey data, calculation, contracts, database export.",
+     "vvb_sampling": "Acceptance sampling of survey records and a random sample of households.",
+     "project_information": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "eligibility_ownership": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "technology": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "applicability": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "boundary": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "baseline_scenario": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "regulatory_surplus": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "additionality": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "baseline_survey": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "baseline_fuel": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "emission_factors": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "uncertainty": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "activity_emissions": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "leakage": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "emission_reductions": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "non_permanence": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "monitoring_plan": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "duration": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "safeguards": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "gender": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "stakeholders": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "sdg": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "double_counting": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "findings": "{\"type\":\"table\",\"fileId\":\"6b30e4b89c1ddd1e40ca6ad8\",\"columnNames\":[\"ID\",\"Type: CL, CAR or FAR\",\"Section\",\"Date\",\"Description\",\"Response of the developer\",\"Evidence\",\"Assessment\",\"Status: Open or Closed\"],\"columnKeys\":[\"finding_id\",\"finding_type\",\"section\",\"date\",\"description\",\"response\",\"evidence\",\"assessment\",\"status\"]}",
+     "open_requests": 0,
+     "forward_requests": 0,
+     "quality_control": "Independent technical review was completed before approval.",
+     "opinion": "Positive",
+     "statement": "In our opinion the document meets the requirements of GS4GG and of the methodology.",
+     "policyId": "6b30de129c1ddd1e40ca6619",
+     "guardianVersion": "3.8.1",
+     "ref": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+     "items_not_met": 0,
+     "opinion_conflict": 0,
+     "@context": [
+      "schema:df66578e-e9fa-4c50-a02e-726bc17bb8aa"
+     ],
+     "id": "urn:uuid:73c708ca-f0d4-4027-b24a-cccc299bf94c",
+     "type": "df66578e-e9fa-4c50-a02e-726bc17bb8aa"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:13:33Z",
+    "verificationMethod": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..tdjEmP5xEY0f60vv2rNvGKOVnszs7YMkTZ4h0diLREbSwPk2NWGjWl9BnKCs7IbgWu9mWfTh4q-3_D1D6pSJCA"
+   }
+  }
+ },
+ {
+  "type": "monitoring_report",
+  "status": "Issued",
+  "stored": "2026-12-27T10:16:53.764Z",
+  "message": "1798366787.325000000",
+  "refers_to": [
+   "1798366435.095000000",
+   "1798365821.346000000",
+   "1798366763.621000000"
+  ],
+  "document": {
+   "id": "urn:uuid:03dac42b-0032-49e3-983e-e7be57269d57",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019",
+   "issuanceDate": "2026-12-27T10:16:45.994Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "schema:e17fa8d9-6bb4-4667-944a-657294fcab54"
+   ],
+   "credentialSubject": [
+    {
+     "key": {
+      "activity_title": "Synthetic example: Household biogas from animal manure",
+      "gs_id": "GS00000",
+      "programme": "No",
+      "report_number": 1,
+      "version": "1.0",
+      "report_date": "2028-08-15",
+      "certification_date": "2027-03-01",
+      "last_annual_report": "2028-01-31",
+      "period_start": "2027-07-01",
+      "period_end": "2028-06-30",
+      "pdd_version": "1.0",
+      "developer": "Example Biogas Developer",
+      "mitigation_type": "Emission reductions activity",
+      "activity_requirement": "Community Services Activity",
+      "product": "GHG Emissions Reduction and Sequestration (GSVER)",
+      "previous_vintages": "None, first report.",
+      "project_ref": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+      "period_days": 366,
+      "host_country": "Uganda",
+      "scale": "Micro scale: up to 10,000 tCO2e per year"
+     },
+     "implementation": {
+      "description": "Small digesters treat cattle and pig manure of farming households. The biogas replaces fuelwood and charcoal for cooking.",
+      "location": "Two rural areas, North and South; geographic file in the design document.",
+      "methodology": "GS4GG PAA M400-10 Animal manure management and biogas use for thermal energy generation, version 2.0",
+      "implementation": "850 digesters and 940 stoves were installed; 12 stoves were repaired.",
+      "new_digesters": 850,
+      "new_devices": 940,
+      "within_life": "Yes",
+      "forward_actions": "None.",
+      "temporary_deviations": "None.",
+      "corrections": "None.",
+      "start_changes": "None.",
+      "permanent_changes": "None.",
+      "design_changes": "None.",
+      "monitoring_system": "Activity database, yearly usage survey, kitchen performance test, inspection of digestate handling.",
+      "crediting_period": "2027-07-01 to 2032-06-30, crediting period: First"
+     },
+     "parameters": {
+      "fixed_unchanged": "Unchanged; the policy reads them from the registered design document",
+      "parameters": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae0\",\"columnNames\":[\"Parameter ID\",\"Parameter\",\"Description\",\"Unit\",\"Equations\",\"Purpose\",\"Value applied\",\"Source of data\",\"Measurement method\",\"Responsible\",\"Instrument\",\"Accuracy class\",\"Calibration\",\"Location\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"parameter_id\",\"parameter\",\"description\",\"unit\",\"equations\",\"purpose\",\"value\",\"source\",\"method\",\"responsible\",\"instrument\",\"accuracy\",\"calibration\",\"location\",\"frequency\",\"qa_qc\",\"comments\"]}",
+      "comparison_table": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae2\",\"columnNames\":[\"Parameter\",\"Value in this period\",\"Value in the previous period\"],\"columnKeys\":[\"parameter\",\"value\",\"previous\"]}",
+      "sampling": "60 households per cohort and area were visited in May 2028; 57 or more answered.",
+      "mean_age_new": 0.7,
+      "high_consumption_evidence": "Independent survey of the area confirms the consumption.",
+      "stacking": 35,
+      "calibration": "Up to 1 %: accepted",
+      "data_gaps": "No data gaps.",
+      "venting": "Two emergency releases recorded; amount in Table 1 of the activity data. No reversals are possible.",
+      "planned_reductions": "Not applicable: no planned emission reductions are issued for this activity"
+     },
+     "activity": {
+      "awms_method": "Method 1",
+      "thermal_method": "Method 1",
+      "years": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae4\",\"columnNames\":[\"Calendar year\",\"Days of the year in the period\",\"Methane vented in emergencies (t CH4)\"],\"columnKeys\":[\"year\",\"days\",\"vented_ch4\"]}",
+      "usage": "{\"type\":\"table\",\"fileId\":\"6b30e5439c1ddd1e40ca6ae6\",\"columnNames\":[\"Calendar year\",\"Target area\",\"Age cohort\",\"Technology-days (N_b,p,y)\",\"Survey sample size\",\"Usage rate (0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"year\",\"area\",\"cohort\",\"technology_days\",\"sample_n\",\"u_mean\",\"u_sd\"]}",
+      "manure_to_digester": "{\"type\":\"table\",\"fileId\":\"6b30e5449c1ddd1e40ca6ae8\",\"columnNames\":[\"Target area\",\"Livestock type\",\"Sample size\",\"Share of manure fed (MS%_p, 0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"area\",\"livestock_type\",\"sample_n\",\"ms_p_mean\",\"ms_p_sd\"]}",
+      "consistency_done": "Yes",
+      "leakage_option": "Option 1",
+      "energy_used": "No",
+      "transport_included": "No",
+      "storage_present": "No",
+      "bmp_status": "Aerobic handling, no discharge into water, verified",
+      "bmp_evidence": "Site inspections of 60 households: digestate is dried on beds and applied to the soil within days; photos and inspection sheets.",
+      "digestate_nitrogen": "{\"type\":\"table\",\"fileId\":\"6b30e5449c1ddd1e40ca6aea\",\"columnNames\":[\"Calendar year\",\"Route: Aerobic storage or composting, or Land application\",\"Nitrogen (kg N)\"],\"columnKeys\":[\"year\",\"route\",\"n_kg\"]}",
+      "digestate_tier": "Tier 1",
+      "digestate_measured": "No",
+      "other_devices_present": "No",
+      "embodied": "{\"type\":\"table\",\"fileId\":\"6b30e54f0c4065218eb01848\",\"columnNames\":[\"Batch\",\"Kind: Digester up to 20 m3, Digester above 20 m3 or Thermal device\",\"Units\",\"Source: Default or Verified LCA\",\"LCA value (tCO2e per unit)\",\"Reference emissions E_b (tCO2e)\",\"Capacity of the unit\",\"Capacity of the reference\",\"Technical life (years)\",\"Commissioned in year\",\"Deducted in earlier reports (tCO2e); filled in by the policy\"],\"columnKeys\":[\"batch\",\"kind\",\"units\",\"ef_source\",\"ef_lca\",\"e_baseline\",\"cap_activity\",\"cap_baseline\",\"lifetime\",\"from_year\",\"deducted_before\"]}",
+      "final_issuance": "No",
+      "co_digestion": "No",
+      "fertiliser_claimed": "Yes",
+      "stoves_documented": "No",
+      "activity_fuels": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6aee\",\"columnNames\":[\"Target area\",\"Fuel\",\"Sample size\",\"Mean consumption (t, or m3 for biogas, per household and day)\",\"Standard deviation\",\"NCV (TJ/t)\",\"EF CO2 (tCO2/TJ)\",\"fNRB (0 to 1; 1 for fossil fuels)\",\"EF non-CO2 (tCO2e/TJ)\"],\"columnKeys\":[\"area\",\"fuel\",\"sample_n\",\"p_p_mean\",\"p_p_sd\",\"ncv\",\"ef_co2\",\"fnrb\",\"ef_non_co2\"]}",
+      "hawthorne_option": "Default",
+      "consistency": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6af0\",\"columnNames\":[\"Target area\",\"Manure share, design\",\"Manure share, observed\",\"Primary fuel share, design\",\"Primary fuel share, observed\",\"Household size, observed\"],\"columnKeys\":[\"area\",\"ms_design\",\"ms_observed\",\"fuel_design\",\"fuel_observed\",\"hn_observed\"]}",
+      "fertiliser": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6af2\",\"columnNames\":[\"Calendar year\",\"Digestate used (t)\",\"Synthetic fertiliser replaced (t per t of digestate)\",\"EF of the fertiliser (tCO2e/t)\"],\"columnKeys\":[\"year\",\"q_digestate\",\"sf_displaced\",\"ef_sf\"]}",
+      "deficit_brought_forward": 0
+     },
+     "comparison": {
+      "explanation": "Reductions per 365 days in the registered design document, multiplied by the days of the period and divided by 365",
+      "expected": 2806.9615634287525
+     },
+     "sustainability": {
+      "safeguards": "No change to the registered assessment",
+      "safeguard_indicators": "{\"type\":\"table\",\"fileId\":\"6b30e5469c1ddd1e40ca6af4\",\"columnNames\":[\"Monitoring indicator\",\"Principle\",\"Identified risk\",\"Baseline situation\",\"Current situation\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"indicator\",\"principle\",\"risk\",\"baseline\",\"current\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"comments\"]}",
+      "safeguards_note": "Gas safety training for all new users.",
+      "gender_indicators": "{\"type\":\"table\",\"fileId\":\"6b30e5469c1ddd1e40ca6af6\",\"columnNames\":[\"Monitoring indicator\",\"Gender issue\",\"Achieved value\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Use of the results\"],\"columnKeys\":[\"indicator\",\"issue\",\"achieved\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"use\"]}",
+      "gender_responsive": "No",
+      "sdg_results": "{\"type\":\"table\",\"fileId\":\"6b30e5479c1ddd1e40ca6af8\",\"columnNames\":[\"SDG\",\"Target\",\"Indicator\",\"Description\",\"Unit\",\"Method\",\"Baseline value\",\"Estimate of the design document for this period\",\"Achieved value\",\"Net benefit\",\"Source of data\",\"Comments\"],\"columnKeys\":[\"sdg\",\"target\",\"indicator\",\"description\",\"unit\",\"method\",\"baseline\",\"expected\",\"achieved\",\"net\",\"source\",\"comments\"]}",
+      "inputs": "{\"type\":\"table\",\"fileId\":\"6b30e5479c1ddd1e40ca6afa\",\"columnNames\":[\"Submitter\",\"Date\",\"Received through\",\"Link to the comment\",\"Summary\",\"How it was addressed\"],\"columnKeys\":[\"submitter\",\"date\",\"channel\",\"link\",\"summary\",\"answer\"]}",
+      "mitigations": "Service point per area: open since the first month.",
+      "legal": "None.",
+      "benefit_arrangement": "Part of the carbon revenue lowers the price of the digester and pays the service visits.",
+      "benefit_sharing": "Free service visits were paid from the carbon revenue.",
+      "co_benefits": "Less purchase of fertiliser.",
+      "no_double_issuance": "Yes",
+      "double_issuance_known": "Yes"
+     },
+     "policyId": "6b30de129c1ddd1e40ca6619",
+     "guardianVersion": "3.8.1",
+     "ref": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+     "results": {
+      "annual": "{\"type\":\"table\",\"fileId\":\"6b30e5880c4065218eb01850\",\"columnNames\":[\"Calendar year (vintage)\",\"Days\",\"Technology-days\",\"BE_AWMS,unadj\",\"BE_TA,unadj\",\"BE_unadj (Eq. 2)\",\"BE_unc (7.4.4)\",\"BE_adj (Eq. 18)\",\"BAU (Eq. 19)\",\"BE (Eq. 20)\",\"Not credited because of the DAF (Eq. 21)\",\"BE_AWMS\",\"BE_TA\",\"AE physical leakage (Eq. 25)\",\"AE emergency venting\",\"AE energy use\",\"AE transport (Eq. 26)\",\"AE storage (Eq. 27)\",\"AE N2O of digestate\",\"AE_AWMS (Eq. 23, 24)\",\"AE_TA (Eq. 28, 31)\",\"AE (Eq. 22)\",\"LE embodied (Eq. 33)\",\"LE resource\",\"LE digestate (Eq. 38)\",\"LE positive (Eq. 39)\",\"LE thermal\",\"LE net effects (Eq. 37)\",\"LE (Eq. 32)\",\"Hawthorne index\",\"ER of manure management\",\"ER of thermal energy\",\"ER (Eq. 40)\",\"Issuable ER (whole tCO2e)\"],\"columnKeys\":[\"year\",\"days\",\"technology_days\",\"be_awms_unadj\",\"be_ta_unadj\",\"be_unadj\",\"be_unc\",\"be_adj\",\"bau\",\"be\",\"delta\",\"be_awms\",\"be_ta\",\"ae_pl\",\"ae_venting\",\"ae_power\",\"ae_transport\",\"ae_storage\",\"ae_n2o\",\"ae_awms\",\"ae_ta\",\"ae\",\"le_embodied\",\"le_resource\",\"le_digestate\",\"le_positive\",\"le_thermal\",\"le_net\",\"le\",\"he_ind\",\"er_awms\",\"er_ta\",\"er\",\"er_issuable\"]}",
+      "total_be_unadj": 5710.866840499535,
+      "total_be_unc": 4705.26025414677,
+      "total_be": 4542.9287753787075,
+      "total_ae": 887.8403007220944,
+      "total_le": 549.1825723298217,
+      "total_er": 2649.151058255276,
+      "total_delta": 162.3314787680633,
+      "er_per_year": 2641.91294060977,
+      "awms_er_per_digester": -0.002727834233673686,
+      "method_1_not_allowed": 0,
+      "areas_above_threshold": 1,
+      "areas_new_survey": 0,
+      "deficit_carried_forward": 0,
+      "issuable_total": 2648,
+      "rows_to_correct": 0,
+      "total_days": 366,
+      "embodied_batches": "{\"type\":\"table\",\"fileId\":\"6b30e5880c4065218eb01852\",\"columnNames\":[\"Batch\",\"Total\",\"Deducted in earlier reports\",\"Deducted in this document\",\"Still to be deducted\"],\"columnKeys\":[\"batch\",\"total\",\"before\",\"deducted\",\"open\"]}",
+      "embodied_ledger": "{\"B1\":{\"kind\":\"Digester up to 20 m3\",\"units\":\"850\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"20\",\"from_year\":\"2027\",\"deducted\":494.3506849315068},\"S1\":{\"kind\":\"Thermal device\",\"units\":\"900\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"4\",\"from_year\":\"2027\",\"deducted\":15.3},\"S2\":{\"kind\":\"Thermal device\",\"units\":\"40\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"4\",\"from_year\":\"2028\",\"deducted\":0.68}}"
+     },
+     "tokens_to_issue": 2648,
+     "@context": [
+      "schema:e17fa8d9-6bb4-4667-944a-657294fcab54"
+     ],
+     "id": "urn:uuid:6f79dbcc-b7aa-4a8f-984e-39694132f13d",
+     "type": "e17fa8d9-6bb4-4667-944a-657294fcab54"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:16:45Z",
+    "verificationMethod": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..yo8etu6D0iMo9iYHh2qMpOaj0pozZCP9I-4O_Py3vDmz3rQ2EKhmy4apt-fCA_egkz8bqbCl_1eJjlqdBTDvAw"
+   }
+  }
+ },
+ {
+  "type": "verification_report",
+  "status": "NEW",
+  "stored": "2026-12-27T10:19:23.778Z",
+  "message": "1798366763.621000000",
+  "refers_to": [
+   "1798365874.020000000",
+   "1798365842.025000000"
+  ],
+  "document": {
+   "id": "urn:uuid:96fb8054-c91f-410c-9d1b-677a5ac675e9",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019",
+   "issuanceDate": "2026-12-27T10:19:23.202Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "schema:c2e6b1d8-981c-4093-9e51-487f35243cd6"
+   ],
+   "credentialSubject": [
+    {
+     "vvb_name": "Example Validation and Verification Body",
+     "report_id": "VVB-VER-001",
+     "version": "1.0",
+     "report_date": "2028-10-01",
+     "document_version": "1.0",
+     "level": "Reasonable assurance",
+     "summary": "Purpose, scope, process and conclusion of the assessment (synthetic example).",
+     "team": "{\"type\":\"table\",\"fileId\":\"6b30e6239c1ddd1e40ca6b03\",\"columnNames\":[\"Role\",\"Name\",\"Qualification\",\"Tasks\"],\"columnKeys\":[\"role\",\"name\",\"qualification\",\"tasks\"]}",
+     "site_visit": "Carried out",
+     "site_visit_details": "Visit of 30 households in both areas; interviews with users, masons and local authorities.",
+     "documents": "Design document, survey data, calculation, contracts, database export.",
+     "vvb_sampling": "Acceptance sampling of survey records and a random sample of households.",
+     "materiality": 5,
+     "misstatement": 0,
+     "verified_reductions": 2648,
+     "implementation": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "forward_actions": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "design_changes": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "monitoring_system": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "activity_database": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "usage": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "consistency": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "manure": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "energy_transport": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "fuel_use": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "hawthorne": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "leakage": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "digestate": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "calibration": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "calculation": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "comparison": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "safeguards": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "stakeholders": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "sdg": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "double_issuance": {
+      "means": "Document review",
+      "finding": "The information is complete and supported by the documents reviewed.",
+      "conclusion": "Meets the requirements"
+     },
+     "findings": "{\"type\":\"table\",\"fileId\":\"6b30e6239c1ddd1e40ca6b05\",\"columnNames\":[\"ID\",\"Type: CL, CAR or FAR\",\"Section\",\"Date\",\"Description\",\"Response of the developer\",\"Evidence\",\"Assessment\",\"Status: Open or Closed\"],\"columnKeys\":[\"finding_id\",\"finding_type\",\"section\",\"date\",\"description\",\"response\",\"evidence\",\"assessment\",\"status\"]}",
+     "open_requests": 0,
+     "forward_requests": 0,
+     "quality_control": "Independent technical review was completed before approval.",
+     "opinion": "Positive",
+     "statement": "In our opinion the document meets the requirements of GS4GG and of the methodology.",
+     "policyId": "6b30de129c1ddd1e40ca6619",
+     "guardianVersion": "3.8.1",
+     "ref": "urn:uuid:6f79dbcc-b7aa-4a8f-984e-39694132f13d",
+     "items_not_met": 0,
+     "opinion_conflict": 0,
+     "@context": [
+      "schema:c2e6b1d8-981c-4093-9e51-487f35243cd6"
+     ],
+     "id": "urn:uuid:7fea02b9-480d-47ef-a5be-14a08e324bfb",
+     "type": "c2e6b1d8-981c-4093-9e51-487f35243cd6"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:19:23Z",
+    "verificationMethod": "did:hedera:localnode:Gp6EyGJs52J6xbUsUcgT2evvbAgkbqMYasFNPnzhmwLV_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..arp2KReer5_wX5duo_Jftn16d3yeuLaGGBDw3KYGx9_8t3rxDmQI0yPtuBvL5wZP9iejX_CYWsLk4PASpbkvAA"
+   }
+  }
+ },
+ {
+  "type": "mint",
+  "status": "NEW",
+  "stored": "2026-12-27T10:19:48.072Z",
+  "message": "1798366788.024000000",
+  "refers_to": [
+   "1798366787.325000000"
+  ],
+  "document": {
+   "id": "urn:uuid:3a2e33d3-b48a-4c5f-882f-623a5789a29d",
+   "type": [
+    "VerifiableCredential"
+   ],
+   "issuer": "did:hedera:localnode:BX4uvVSfFHMpdCK8vSi9onY9Q3ShieFDWtb9VNaEiiDb_0.0.1019",
+   "issuanceDate": "2026-12-27T10:19:47.681Z",
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "ipfs://QmRVK4hNarbwohZBFehUpvYBt3WsmmV6P1nGrnVszPMvPM"
+   ],
+   "credentialSubject": [
+    {
+     "date": "2026-12-27T10:19:47.666Z",
+     "tokenId": "b7756fbf-0178-4f46-8d33-ea1036c6e115",
+     "amount": "2648",
+     "@context": [
+      "ipfs://QmRVK4hNarbwohZBFehUpvYBt3WsmmV6P1nGrnVszPMvPM"
+     ],
+     "type": "MintToken&1.0.0"
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:19:47Z",
+    "verificationMethod": "did:hedera:localnode:BX4uvVSfFHMpdCK8vSi9onY9Q3ShieFDWtb9VNaEiiDb_0.0.1019#did-root-key",
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..nkH7PZIEHYvwE2hgg2FZEU046KQ4X0eNj71IYE_8F64aFB93MjdH9iZBx5clIwNAW9g-m6ZNHTTmYq2aBKC8Bg"
+   }
+  }
+ },
+ {
+  "type": "mint, presentation with the report",
+  "status": "NEW",
+  "stored": "2026-12-27T10:19:48.188Z",
+  "message": "1798366788.119000000",
+  "refers_to": [
+   "1798366787.325000000",
+   "1798366788.024000000"
+  ],
+  "document": {
+   "id": "urn:uuid:9094adbc-cfa3-4773-aec0-c517c8d5439a",
+   "type": [
+    "VerifiablePresentation"
+   ],
+   "@context": [
+    "https://www.w3.org/2018/credentials/v1"
+   ],
+   "verifiableCredential": [
+    {
+     "id": "urn:uuid:03dac42b-0032-49e3-983e-e7be57269d57",
+     "type": [
+      "VerifiableCredential"
+     ],
+     "issuer": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019",
+     "issuanceDate": "2026-12-27T10:16:45.994Z",
+     "@context": [
+      "https://www.w3.org/2018/credentials/v1",
+      "schema:e17fa8d9-6bb4-4667-944a-657294fcab54"
+     ],
+     "credentialSubject": [
+      {
+       "key": {
+        "activity_title": "Synthetic example: Household biogas from animal manure",
+        "gs_id": "GS00000",
+        "programme": "No",
+        "report_number": 1,
+        "version": "1.0",
+        "report_date": "2028-08-15",
+        "certification_date": "2027-03-01",
+        "last_annual_report": "2028-01-31",
+        "period_start": "2027-07-01",
+        "period_end": "2028-06-30",
+        "pdd_version": "1.0",
+        "developer": "Example Biogas Developer",
+        "mitigation_type": "Emission reductions activity",
+        "activity_requirement": "Community Services Activity",
+        "product": "GHG Emissions Reduction and Sequestration (GSVER)",
+        "previous_vintages": "None, first report.",
+        "project_ref": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+        "period_days": 366,
+        "host_country": "Uganda",
+        "scale": "Micro scale: up to 10,000 tCO2e per year"
+       },
+       "implementation": {
+        "description": "Small digesters treat cattle and pig manure of farming households. The biogas replaces fuelwood and charcoal for cooking.",
+        "location": "Two rural areas, North and South; geographic file in the design document.",
+        "methodology": "GS4GG PAA M400-10 Animal manure management and biogas use for thermal energy generation, version 2.0",
+        "implementation": "850 digesters and 940 stoves were installed; 12 stoves were repaired.",
+        "new_digesters": 850,
+        "new_devices": 940,
+        "within_life": "Yes",
+        "forward_actions": "None.",
+        "temporary_deviations": "None.",
+        "corrections": "None.",
+        "start_changes": "None.",
+        "permanent_changes": "None.",
+        "design_changes": "None.",
+        "monitoring_system": "Activity database, yearly usage survey, kitchen performance test, inspection of digestate handling.",
+        "crediting_period": "2027-07-01 to 2032-06-30, crediting period: First"
+       },
+       "parameters": {
+        "fixed_unchanged": "Unchanged; the policy reads them from the registered design document",
+        "parameters": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae0\",\"columnNames\":[\"Parameter ID\",\"Parameter\",\"Description\",\"Unit\",\"Equations\",\"Purpose\",\"Value applied\",\"Source of data\",\"Measurement method\",\"Responsible\",\"Instrument\",\"Accuracy class\",\"Calibration\",\"Location\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"parameter_id\",\"parameter\",\"description\",\"unit\",\"equations\",\"purpose\",\"value\",\"source\",\"method\",\"responsible\",\"instrument\",\"accuracy\",\"calibration\",\"location\",\"frequency\",\"qa_qc\",\"comments\"]}",
+        "comparison_table": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae2\",\"columnNames\":[\"Parameter\",\"Value in this period\",\"Value in the previous period\"],\"columnKeys\":[\"parameter\",\"value\",\"previous\"]}",
+        "sampling": "60 households per cohort and area were visited in May 2028; 57 or more answered.",
+        "mean_age_new": 0.7,
+        "high_consumption_evidence": "Independent survey of the area confirms the consumption.",
+        "stacking": 35,
+        "calibration": "Up to 1 %: accepted",
+        "data_gaps": "No data gaps.",
+        "venting": "Two emergency releases recorded; amount in Table 1 of the activity data. No reversals are possible.",
+        "planned_reductions": "Not applicable: no planned emission reductions are issued for this activity"
+       },
+       "activity": {
+        "awms_method": "Method 1",
+        "thermal_method": "Method 1",
+        "years": "{\"type\":\"table\",\"fileId\":\"6b30e5429c1ddd1e40ca6ae4\",\"columnNames\":[\"Calendar year\",\"Days of the year in the period\",\"Methane vented in emergencies (t CH4)\"],\"columnKeys\":[\"year\",\"days\",\"vented_ch4\"]}",
+        "usage": "{\"type\":\"table\",\"fileId\":\"6b30e5439c1ddd1e40ca6ae6\",\"columnNames\":[\"Calendar year\",\"Target area\",\"Age cohort\",\"Technology-days (N_b,p,y)\",\"Survey sample size\",\"Usage rate (0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"year\",\"area\",\"cohort\",\"technology_days\",\"sample_n\",\"u_mean\",\"u_sd\"]}",
+        "manure_to_digester": "{\"type\":\"table\",\"fileId\":\"6b30e5449c1ddd1e40ca6ae8\",\"columnNames\":[\"Target area\",\"Livestock type\",\"Sample size\",\"Share of manure fed (MS%_p, 0 to 1)\",\"Standard deviation\"],\"columnKeys\":[\"area\",\"livestock_type\",\"sample_n\",\"ms_p_mean\",\"ms_p_sd\"]}",
+        "consistency_done": "Yes",
+        "leakage_option": "Option 1",
+        "energy_used": "No",
+        "transport_included": "No",
+        "storage_present": "No",
+        "bmp_status": "Aerobic handling, no discharge into water, verified",
+        "bmp_evidence": "Site inspections of 60 households: digestate is dried on beds and applied to the soil within days; photos and inspection sheets.",
+        "digestate_nitrogen": "{\"type\":\"table\",\"fileId\":\"6b30e5449c1ddd1e40ca6aea\",\"columnNames\":[\"Calendar year\",\"Route: Aerobic storage or composting, or Land application\",\"Nitrogen (kg N)\"],\"columnKeys\":[\"year\",\"route\",\"n_kg\"]}",
+        "digestate_tier": "Tier 1",
+        "digestate_measured": "No",
+        "other_devices_present": "No",
+        "embodied": "{\"type\":\"table\",\"fileId\":\"6b30e54f0c4065218eb01848\",\"columnNames\":[\"Batch\",\"Kind: Digester up to 20 m3, Digester above 20 m3 or Thermal device\",\"Units\",\"Source: Default or Verified LCA\",\"LCA value (tCO2e per unit)\",\"Reference emissions E_b (tCO2e)\",\"Capacity of the unit\",\"Capacity of the reference\",\"Technical life (years)\",\"Commissioned in year\",\"Deducted in earlier reports (tCO2e); filled in by the policy\"],\"columnKeys\":[\"batch\",\"kind\",\"units\",\"ef_source\",\"ef_lca\",\"e_baseline\",\"cap_activity\",\"cap_baseline\",\"lifetime\",\"from_year\",\"deducted_before\"]}",
+        "final_issuance": "No",
+        "co_digestion": "No",
+        "fertiliser_claimed": "Yes",
+        "stoves_documented": "No",
+        "activity_fuels": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6aee\",\"columnNames\":[\"Target area\",\"Fuel\",\"Sample size\",\"Mean consumption (t, or m3 for biogas, per household and day)\",\"Standard deviation\",\"NCV (TJ/t)\",\"EF CO2 (tCO2/TJ)\",\"fNRB (0 to 1; 1 for fossil fuels)\",\"EF non-CO2 (tCO2e/TJ)\"],\"columnKeys\":[\"area\",\"fuel\",\"sample_n\",\"p_p_mean\",\"p_p_sd\",\"ncv\",\"ef_co2\",\"fnrb\",\"ef_non_co2\"]}",
+        "hawthorne_option": "Default",
+        "consistency": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6af0\",\"columnNames\":[\"Target area\",\"Manure share, design\",\"Manure share, observed\",\"Primary fuel share, design\",\"Primary fuel share, observed\",\"Household size, observed\"],\"columnKeys\":[\"area\",\"ms_design\",\"ms_observed\",\"fuel_design\",\"fuel_observed\",\"hn_observed\"]}",
+        "fertiliser": "{\"type\":\"table\",\"fileId\":\"6b30e5459c1ddd1e40ca6af2\",\"columnNames\":[\"Calendar year\",\"Digestate used (t)\",\"Synthetic fertiliser replaced (t per t of digestate)\",\"EF of the fertiliser (tCO2e/t)\"],\"columnKeys\":[\"year\",\"q_digestate\",\"sf_displaced\",\"ef_sf\"]}",
+        "deficit_brought_forward": 0
+       },
+       "comparison": {
+        "explanation": "Reductions per 365 days in the registered design document, multiplied by the days of the period and divided by 365",
+        "expected": 2806.9615634287525
+       },
+       "sustainability": {
+        "safeguards": "No change to the registered assessment",
+        "safeguard_indicators": "{\"type\":\"table\",\"fileId\":\"6b30e5469c1ddd1e40ca6af4\",\"columnNames\":[\"Monitoring indicator\",\"Principle\",\"Identified risk\",\"Baseline situation\",\"Current situation\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Comments\"],\"columnKeys\":[\"indicator\",\"principle\",\"risk\",\"baseline\",\"current\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"comments\"]}",
+        "safeguards_note": "Gas safety training for all new users.",
+        "gender_indicators": "{\"type\":\"table\",\"fileId\":\"6b30e5469c1ddd1e40ca6af6\",\"columnNames\":[\"Monitoring indicator\",\"Gender issue\",\"Achieved value\",\"Method\",\"Responsible\",\"Frequency\",\"QA/QC\",\"Use of the results\"],\"columnKeys\":[\"indicator\",\"issue\",\"achieved\",\"method\",\"responsible\",\"frequency\",\"qa_qc\",\"use\"]}",
+        "gender_responsive": "No",
+        "sdg_results": "{\"type\":\"table\",\"fileId\":\"6b30e5479c1ddd1e40ca6af8\",\"columnNames\":[\"SDG\",\"Target\",\"Indicator\",\"Description\",\"Unit\",\"Method\",\"Baseline value\",\"Estimate of the design document for this period\",\"Achieved value\",\"Net benefit\",\"Source of data\",\"Comments\"],\"columnKeys\":[\"sdg\",\"target\",\"indicator\",\"description\",\"unit\",\"method\",\"baseline\",\"expected\",\"achieved\",\"net\",\"source\",\"comments\"]}",
+        "inputs": "{\"type\":\"table\",\"fileId\":\"6b30e5479c1ddd1e40ca6afa\",\"columnNames\":[\"Submitter\",\"Date\",\"Received through\",\"Link to the comment\",\"Summary\",\"How it was addressed\"],\"columnKeys\":[\"submitter\",\"date\",\"channel\",\"link\",\"summary\",\"answer\"]}",
+        "mitigations": "Service point per area: open since the first month.",
+        "legal": "None.",
+        "benefit_arrangement": "Part of the carbon revenue lowers the price of the digester and pays the service visits.",
+        "benefit_sharing": "Free service visits were paid from the carbon revenue.",
+        "co_benefits": "Less purchase of fertiliser.",
+        "no_double_issuance": "Yes",
+        "double_issuance_known": "Yes"
+       },
+       "policyId": "6b30de129c1ddd1e40ca6619",
+       "guardianVersion": "3.8.1",
+       "ref": "urn:uuid:f15a2a5e-8642-4e9a-84aa-adfb65dcf2f1",
+       "results": {
+        "annual": "{\"type\":\"table\",\"fileId\":\"6b30e5880c4065218eb01850\",\"columnNames\":[\"Calendar year (vintage)\",\"Days\",\"Technology-days\",\"BE_AWMS,unadj\",\"BE_TA,unadj\",\"BE_unadj (Eq. 2)\",\"BE_unc (7.4.4)\",\"BE_adj (Eq. 18)\",\"BAU (Eq. 19)\",\"BE (Eq. 20)\",\"Not credited because of the DAF (Eq. 21)\",\"BE_AWMS\",\"BE_TA\",\"AE physical leakage (Eq. 25)\",\"AE emergency venting\",\"AE energy use\",\"AE transport (Eq. 26)\",\"AE storage (Eq. 27)\",\"AE N2O of digestate\",\"AE_AWMS (Eq. 23, 24)\",\"AE_TA (Eq. 28, 31)\",\"AE (Eq. 22)\",\"LE embodied (Eq. 33)\",\"LE resource\",\"LE digestate (Eq. 38)\",\"LE positive (Eq. 39)\",\"LE thermal\",\"LE net effects (Eq. 37)\",\"LE (Eq. 32)\",\"Hawthorne index\",\"ER of manure management\",\"ER of thermal energy\",\"ER (Eq. 40)\",\"Issuable ER (whole tCO2e)\"],\"columnKeys\":[\"year\",\"days\",\"technology_days\",\"be_awms_unadj\",\"be_ta_unadj\",\"be_unadj\",\"be_unc\",\"be_adj\",\"bau\",\"be\",\"delta\",\"be_awms\",\"be_ta\",\"ae_pl\",\"ae_venting\",\"ae_power\",\"ae_transport\",\"ae_storage\",\"ae_n2o\",\"ae_awms\",\"ae_ta\",\"ae\",\"le_embodied\",\"le_resource\",\"le_digestate\",\"le_positive\",\"le_thermal\",\"le_net\",\"le\",\"he_ind\",\"er_awms\",\"er_ta\",\"er\",\"er_issuable\"]}",
+        "total_be_unadj": 5710.866840499535,
+        "total_be_unc": 4705.26025414677,
+        "total_be": 4542.9287753787075,
+        "total_ae": 887.8403007220944,
+        "total_le": 549.1825723298217,
+        "total_er": 2649.151058255276,
+        "total_delta": 162.3314787680633,
+        "er_per_year": 2641.91294060977,
+        "awms_er_per_digester": -0.002727834233673686,
+        "method_1_not_allowed": 0,
+        "areas_above_threshold": 1,
+        "areas_new_survey": 0,
+        "deficit_carried_forward": 0,
+        "issuable_total": 2648,
+        "rows_to_correct": 0,
+        "total_days": 366,
+        "embodied_batches": "{\"type\":\"table\",\"fileId\":\"6b30e5880c4065218eb01852\",\"columnNames\":[\"Batch\",\"Total\",\"Deducted in earlier reports\",\"Deducted in this document\",\"Still to be deducted\"],\"columnKeys\":[\"batch\",\"total\",\"before\",\"deducted\",\"open\"]}",
+        "embodied_ledger": "{\"B1\":{\"kind\":\"Digester up to 20 m3\",\"units\":\"850\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"20\",\"from_year\":\"2027\",\"deducted\":494.3506849315068},\"S1\":{\"kind\":\"Thermal device\",\"units\":\"900\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"4\",\"from_year\":\"2027\",\"deducted\":15.3},\"S2\":{\"kind\":\"Thermal device\",\"units\":\"40\",\"ef_source\":\"Default\",\"ef_lca\":\"0\",\"e_baseline\":\"0\",\"cap_activity\":\"0\",\"cap_baseline\":\"0\",\"lifetime\":\"4\",\"from_year\":\"2028\",\"deducted\":0.68}}"
+       },
+       "tokens_to_issue": 2648,
+       "@context": [
+        "schema:e17fa8d9-6bb4-4667-944a-657294fcab54"
+       ],
+       "id": "urn:uuid:6f79dbcc-b7aa-4a8f-984e-39694132f13d",
+       "type": "e17fa8d9-6bb4-4667-944a-657294fcab54"
+      }
+     ],
+     "proof": {
+      "type": "Ed25519Signature2018",
+      "created": "2026-12-27T10:16:45Z",
+      "verificationMethod": "did:hedera:localnode:Eqe13hufSnMc6K3UPNhdyr7hwcJQugX2ARopCeMSUXJQ_0.0.1019#did-root-key",
+      "proofPurpose": "assertionMethod",
+      "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..yo8etu6D0iMo9iYHh2qMpOaj0pozZCP9I-4O_Py3vDmz3rQ2EKhmy4apt-fCA_egkz8bqbCl_1eJjlqdBTDvAw"
+     }
+    },
+    {
+     "id": "urn:uuid:3a2e33d3-b48a-4c5f-882f-623a5789a29d",
+     "type": [
+      "VerifiableCredential"
+     ],
+     "issuer": "did:hedera:localnode:BX4uvVSfFHMpdCK8vSi9onY9Q3ShieFDWtb9VNaEiiDb_0.0.1019",
+     "issuanceDate": "2026-12-27T10:19:47.681Z",
+     "@context": [
+      "https://www.w3.org/2018/credentials/v1",
+      "ipfs://QmRVK4hNarbwohZBFehUpvYBt3WsmmV6P1nGrnVszPMvPM"
+     ],
+     "credentialSubject": [
+      {
+       "date": "2026-12-27T10:19:47.666Z",
+       "tokenId": "b7756fbf-0178-4f46-8d33-ea1036c6e115",
+       "amount": "2648",
+       "@context": [
+        "ipfs://QmRVK4hNarbwohZBFehUpvYBt3WsmmV6P1nGrnVszPMvPM"
+       ],
+       "type": "MintToken&1.0.0"
+      }
+     ],
+     "proof": {
+      "type": "Ed25519Signature2018",
+      "created": "2026-12-27T10:19:47Z",
+      "verificationMethod": "did:hedera:localnode:BX4uvVSfFHMpdCK8vSi9onY9Q3ShieFDWtb9VNaEiiDb_0.0.1019#did-root-key",
+      "proofPurpose": "assertionMethod",
+      "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..nkH7PZIEHYvwE2hgg2FZEU046KQ4X0eNj71IYE_8F64aFB93MjdH9iZBx5clIwNAW9g-m6ZNHTTmYq2aBKC8Bg"
+     }
+    }
+   ],
+   "proof": {
+    "type": "Ed25519Signature2018",
+    "created": "2026-12-27T10:19:47Z",
+    "verificationMethod": "did:hedera:localnode:BX4uvVSfFHMpdCK8vSi9onY9Q3ShieFDWtb9VNaEiiDb_0.0.1019#did-root-key",
+    "proofPurpose": "authentication",
+    "challenge": "123",
+    "jws": "eyJhbGciOiJFZERTQSIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..ccC6tzFXanjxkjnlGlKSB2pBmkE6kvCUJ4ay3gtu_lKIYQCkH9S8HeJTxdx5Nb7Eg9pej3j_UiEqNTxK7uI5Cg"
+   }
+  }
+ }
+]
