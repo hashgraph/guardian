@@ -3,7 +3,7 @@
 Guardian policy for the Gold Standard methodology **GS4GG PAA M400-10, version 2.0, published 05/05/2026**.
 
 - Policy file: [AWMS v2.0.policy](<AWMS v2.0.policy>)
-- Every equation, value and condition with its page: [trace.md](trace.md)
+- The equations, values and conditions used, each with its page: [trace.md](trace.md)
 - Step-by-step guide with pictures for each role: [USER_GUIDE.md](USER_GUIDE.md)
 - Video of a run from registration to token: [walkthrough.webm](Assets/walkthrough.webm)
 - Test runs, stored documents and checksum: [EVIDENCE.md](EVIDENCE.md)
@@ -55,7 +55,7 @@ flowchart TD
 - Reports are sent in the order of time. An earlier report must be finished before the next one, because its open amounts are carried over.
 - New design documents, monitoring reports and VVB reports can be saved as a draft. A correction is sent in one go.
 - A returned document opens again with all answers filled in. The old version stays visible as "Revised".
-- A positive opinion is refused while an item does not meet the requirements or a request is open.
+- A positive opinion is refused while an item does not meet the requirements, has no conclusion, or a request is open, and when the misstatement is above the materiality threshold.
 
 ## Calculation
 
@@ -66,7 +66,7 @@ One math block calculates the design document and one the monitoring report, wit
 - **From sample to total:** surveys give a mean per unit (animals, manure shares, fuel per household and day). The policy multiplies these means by the technology-days of all units in the activity database. Shares of manure are shares of the manure of the target population; usage rates are shares of the surveyed units of a cohort.
 - **Sampling:** the policy tests the 90/10 rule and uses the conservative 90 % bound when it is not met. The usage rate is tested for each calendar year and technology. Student t is exact for up to 10 samples; above that a series is used.
 - **Carry-over:** a negative balance and the embodied emissions already deducted are taken from the last report by the policy. Nobody types them again.
-- **Checks:** misspelled names, missing rows and years, negative values, shares above 1, missing standard deviations and fuel values that differ from Annex 2 without a source are found. The document is refused with a message that names the table and the row.
+- **Checks:** misspelled names, missing rows and years, rows listed twice, numbers written like 01.5, negative values, shares above 1, missing standard deviations and fuel values that differ from Annex 2 without a source are found. The document is refused with a message that names the table and the row.
 - **Scripts:** short scripts look up the downward adjustment factor, check the tables, carry open amounts from one report to the next, link documents and set a status. They contain no equation of the methodology.
 
 | Choice in the methodology | In the policy |
@@ -139,8 +139,11 @@ The design document follows the Gold Standard template "Project Design Document"
 ## Checked by the VVB, not by the policy
 
 - Sample sizes, means and standard deviations are typed in from the survey records. The policy does not see the records.
-- Technology-days and units commissioned come from the activity database. The policy refuses more commissioned units than the table of embodied emissions has, but not fewer.
+- Technology-days and units commissioned come from the activity database. The policy refuses more commissioned units, or more digesters in use, than the table of embodied emissions has, but not fewer. After a renewal or transition older units may be missing in the table; the VVB checks them.
 - Transport above 200 km with AWMS Method 1 is a declaration of the developer (5.2.3.2).
+- An overlap with another carbon project and legal disputes (A.5.1) are described in the design document; the methodology does not forbid them.
+- The materiality threshold itself; the methodology names no value.
+- Dates are compared with each other, not with the date of today, because the invented test projects end after today.
 - The validity of a positive list and the age of the data on common practice (6.7.2) are described in the design document.
 
 ## How open points of the methodology were read
@@ -188,7 +191,7 @@ Project A has two digester models, which are two technologies in the policy. In 
 The policy was tested in two ways, both in Guardian's dry-run mode:
 
 - **Browser run:** the forms of project A were filled in and submitted through the web interface by a scripted browser, from the registration of the VVB to the issue of GSVERs.
-- **API run:** both projects were sent through the Guardian API, with 16 faulty documents that must be refused.
+- **API run:** both projects were sent through the Guardian API, with 32 faulty documents that must be refused.
 
 [EVIDENCE.md](EVIDENCE.md) lists every step, the version of Guardian and the checksum of the policy file. The numbers calculated by Guardian are equal to the independent calculation.
 

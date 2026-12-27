@@ -120,3 +120,4 @@ The policy checks the period, the tables and the last report, calculates the red
 | Please correct the document: another report of this project already covers days of this period | Correct the start and the end of the period |
 | Validation failed: Checked 1 condition across 1 source | The period is outside the crediting period, or the verified amount is not the amount of the monitoring report. The details name the value |
 | Please correct the report: the opinion is positive although ... | Close the open requests, or give a negative opinion |
+| Please correct the report: the table of findings has ... open request(s) | Write "Closed" as status when a request is closed. Only forward action requests (FAR) may stay open |

@@ -30,7 +30,7 @@ token_standard: fungible
 registry_status: none
 sdg_alignment: [13]
 sector: agriculture
-guardian_version_min: 3.8.0
+guardian_version_min: 3.8.1
 roles:
   - Gold Standard
   - Project Developer

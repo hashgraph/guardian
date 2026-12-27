@@ -1,6 +1,6 @@
 # Trace table
 
-Every equation, default value and condition of GS4GG PAA M400-10 v2.0 and the place where the policy uses it. Page numbers are those printed in the methodology document (they are equal to the PDF pages).
+The equations, default values and conditions of GS4GG PAA M400-10 v2.0 that the policy uses, and the place where it uses them. Page numbers are those printed in the methodology document (they are equal to the PDF pages).
 
 The names in the column "Formula" are the names in the math blocks `pdd_calculation` (estimate, design document) and `mr_calculation` (monitoring report). Both blocks hold the same formulas.
 
@@ -124,7 +124,12 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | Fuel values of Annex 2 (Table A2.1, Table A2.2) | Table A2.1 (p. 98), Table A2.2 (p. 99) | Compared by the name of the fuel, whole words; other values need a source that names the fuel |
 | Scale limits (Section 1, Table 1) | Table 1 | Reductions per 365 days are compared in the design document and in every report, the thermal energy per year in the design document |
 | Crediting period of at most five years | GS4GG requirements | Refused if longer; the calendar years and their days must be those of the period |
-| No issuance twice for the same days | GS4GG requirements | A report that overlaps with another report of the same project is refused |
+| No issuance twice for the same days | GS4GG requirements | A report that overlaps with another report of the same project is refused, and a renewal that starts before the end of the earlier crediting period |
+| No unit and no amount counted twice (3.2.9.1) | 3.2.9.1 (p. 11) | The same area, fuel, animal type, age cohort or metered amount twice in a table is refused; so is the same technology with shared assets as another project at the location |
+| Embodied emissions of all digesters in use (9.3) | 9.3 (p. 46) | For a new activity the technology-days of a year must not need more digesters than the table of embodied emissions has |
+| Other stoves still in use (BGTA 46) | BGTA 46 (p. 89) | The kitchen test must then have a fuel other than biogas, or other devices are entered |
+| Calibration of the instruments (BGTA 36 to 41) | BGTA 36 (p. 81), BGTA 37 (p. 82), BGTA 38 (p. 82), BGTA 39 (p. 83), BGTA 40 (p. 84), BGTA 41 (p. 85) | "No measuring instruments used" is refused with metered data; excluded data need a description of the gap |
+| Items of a positive VVB report | GS4GG report templates | Each item needs a conclusion. "Not applicable" is possible only for reversal risk, forward requests, design changes, energy and transport, Hawthorne effect and calibration. The misstatement must not be above the materiality threshold |
 
 ## 4. Parameters of the methodology
 
