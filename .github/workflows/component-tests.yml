@@ -226,6 +226,24 @@ jobs:
         env:
           CI: true
 
+      - name: Indexer frontend build and unit tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          pushd indexer-interfaces
+          yarn run build
+          popd
+          pushd indexer-common
+          yarn run build
+          popd
+          pushd indexer-frontend
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npx ng test --watch=false
+          popd
+        env:
+          CI: true
+
       # Tests of the workflow helper scripts and of the e2e helpers, and the linter on the Cypress
       # suites. e2e-tests is not a workspace; the Cypress binary is not needed for any of them.
       # Runs after a failed Lint or Test too, so their failures do not hide these.
