@@ -1,0 +1,99 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/add_report_bnt/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "VCS-DEV-modeled-fire-increas",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "y_years": 1,
+        "buffer_pct": 20,
+        "animal_years": [
+            {
+                "category": "sheep",
+                "t": 1,
+                "pn_c_t": 300,
+                "w_c_t": 46
+            },
+            {
+                "category": "pigs",
+                "t": 1,
+                "pn_c_t": 25,
+                "w_c_t": 62
+            }
+        ],
+        "stratum_years": [
+            {
+                "stratum": "A",
+                "t": 1,
+                "pa_m_t": 5000,
+                "pffreq_m_t": 0.5
+            }
+        ],
+        "head_days_off_t": [
+            9000
+        ],
+        "station_monitoring": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "awpb_m_j_0": 1200,
+                "awpb_m_j_y": 1000,
+                "wd_m_j": 0.7
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "awpb_m_j_0": 1500,
+                "awpb_m_j_y": 1300,
+                "wd_m_j": 0.72
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "awpb_m_j_0": 1000,
+                "awpb_m_j_y": 900,
+                "wd_m_j": 0.68
+            }
+        ],
+        "station_years": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "t": 1,
+                "apb_j_m_t": 2100,
+                "apb_j_m_f": 900
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "t": 1,
+                "apb_j_m_t": 2300,
+                "apb_j_m_f": 1000
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "t": 1,
+                "apb_j_m_t": 1900,
+                "apb_j_m_f": 800
+            }
+        ],
+        "stratum_model_runs": [
+            {
+                "stratum": "A",
+                "mod_delta_soc_m": 0.3,
+                "sd_mod_delta_soc_m": 0.05,
+                "n_model_runs": 500
+            }
+        ],
+        "mcr_t": [
+            5000.0
+        ],
+        "sd_mcr_t": [
+            800.0
+        ],
+        "n_mc_runs": 1000
+    },
+    "ref": "<PROJECT_CREDENTIAL_SUBJECT_ID>"
+}'

@@ -1,0 +1,232 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/add_report_bnt/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "VCS-DEV-measured-fire-decrea",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2028-12-31",
+        "y_years": 2,
+        "buffer_pct": 20,
+        "animal_years": [
+            {
+                "category": "cattle",
+                "t": 1,
+                "pn_c_t": 150,
+                "w_c_t": 255
+            },
+            {
+                "category": "cattle",
+                "t": 2,
+                "pn_c_t": 140,
+                "w_c_t": 260
+            },
+            {
+                "category": "donkeys",
+                "t": 1,
+                "pn_c_t": 20,
+                "w_c_t": 150
+            },
+            {
+                "category": "donkeys",
+                "t": 2,
+                "pn_c_t": 18,
+                "w_c_t": 152
+            }
+        ],
+        "stratum_years": [
+            {
+                "stratum": "A",
+                "t": 1,
+                "pa_m_t": 2000,
+                "pffreq_m_t": 0.2
+            },
+            {
+                "stratum": "A",
+                "t": 2,
+                "pa_m_t": 2000,
+                "pffreq_m_t": 0.3
+            },
+            {
+                "stratum": "B",
+                "t": 1,
+                "pa_m_t": 1000,
+                "pffreq_m_t": 0.1
+            },
+            {
+                "stratum": "B",
+                "t": 2,
+                "pa_m_t": 1000,
+                "pffreq_m_t": 0.0
+            }
+        ],
+        "head_days_off_t": [
+            0,
+            0
+        ],
+        "station_monitoring": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0153,
+                "bulk_m_j_t": 1.3,
+                "awpb_m_j_0": 800,
+                "awpb_m_j_y": 850,
+                "wd_m_j": 0.6
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0162,
+                "bulk_m_j_t": 1.3,
+                "awpb_m_j_0": 900,
+                "awpb_m_j_y": 980,
+                "wd_m_j": 0.65
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0143,
+                "bulk_m_j_t": 1.3,
+                "awpb_m_j_0": 700,
+                "awpb_m_j_y": 760,
+                "wd_m_j": 0.55
+            },
+            {
+                "stratum": "A",
+                "station": "A-4",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0152,
+                "bulk_m_j_t": 1.3,
+                "awpb_m_j_0": 850,
+                "awpb_m_j_y": 900,
+                "wd_m_j": 0.62
+            },
+            {
+                "stratum": "B",
+                "station": "B-1",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0122,
+                "bulk_m_j_t": 1.4,
+                "awpb_m_j_0": 400,
+                "awpb_m_j_y": 420,
+                "wd_m_j": 0.5
+            },
+            {
+                "stratum": "B",
+                "station": "B-2",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0132,
+                "bulk_m_j_t": 1.4,
+                "awpb_m_j_0": 450,
+                "awpb_m_j_y": 470,
+                "wd_m_j": 0.52
+            },
+            {
+                "stratum": "B",
+                "station": "B-3",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0112,
+                "bulk_m_j_t": 1.4,
+                "awpb_m_j_0": 380,
+                "awpb_m_j_y": 400,
+                "wd_m_j": 0.48
+            }
+        ],
+        "station_years": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "t": 1,
+                "apb_j_m_t": 3100,
+                "apb_j_m_f": 1500
+            },
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "t": 2,
+                "apb_j_m_t": 3200,
+                "apb_j_m_f": 1600
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "t": 1,
+                "apb_j_m_t": 3300,
+                "apb_j_m_f": 1700
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "t": 2,
+                "apb_j_m_t": 3400,
+                "apb_j_m_f": 1650
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "t": 1,
+                "apb_j_m_t": 2900
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "t": 2,
+                "apb_j_m_t": 3000
+            },
+            {
+                "stratum": "A",
+                "station": "A-4",
+                "t": 1,
+                "apb_j_m_t": 3500
+            },
+            {
+                "stratum": "A",
+                "station": "A-4",
+                "t": 2,
+                "apb_j_m_t": 3600
+            },
+            {
+                "stratum": "B",
+                "station": "B-1",
+                "t": 1,
+                "apb_j_m_t": 2600,
+                "apb_j_m_f": 1400
+            },
+            {
+                "stratum": "B",
+                "station": "B-1",
+                "t": 2,
+                "apb_j_m_t": 2700
+            },
+            {
+                "stratum": "B",
+                "station": "B-2",
+                "t": 1,
+                "apb_j_m_t": 2800
+            },
+            {
+                "stratum": "B",
+                "station": "B-2",
+                "t": 2,
+                "apb_j_m_t": 2900
+            },
+            {
+                "stratum": "B",
+                "station": "B-3",
+                "t": 1,
+                "apb_j_m_t": 2400
+            },
+            {
+                "stratum": "B",
+                "station": "B-3",
+                "t": 2,
+                "apb_j_m_t": 2500
+            }
+        ]
+    },
+    "ref": "<PROJECT_CREDENTIAL_SUBJECT_ID>"
+}'

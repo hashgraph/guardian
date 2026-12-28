@@ -1,0 +1,88 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/add_report_bnt/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "VCS-DEV-measured-grazing-liv",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2028-12-31",
+        "y_years": 2,
+        "buffer_pct": 20,
+        "animal_years": [
+            {
+                "category": "cattle",
+                "t": 1,
+                "pn_c_t": 80,
+                "w_c_t": 300
+            },
+            {
+                "category": "cattle",
+                "t": 2,
+                "pn_c_t": 70,
+                "w_c_t": 310
+            }
+        ],
+        "stratum_years": [
+            {
+                "stratum": "A",
+                "t": 1,
+                "pa_m_t": 1000
+            },
+            {
+                "stratum": "A",
+                "t": 2,
+                "pa_m_t": 1000
+            }
+        ],
+        "head_days_off_t": [
+            50,
+            0
+        ],
+        "station_monitoring": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0203,
+                "bulk_m_j_t": 1.2
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0213,
+                "bulk_m_j_t": 1.2
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0193,
+                "bulk_m_j_t": 1.2
+            },
+            {
+                "stratum": "A",
+                "station": "A-4",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0202,
+                "bulk_m_j_t": 1.2
+            },
+            {
+                "stratum": "A",
+                "station": "A-5",
+                "depth_m_j_t": 30,
+                "soc_pct_m_j_t": 0.0224,
+                "bulk_m_j_t": 1.2
+            }
+        ],
+        "lm_t": [
+            5.0,
+            4.0
+        ],
+        "ulm_t": [
+            20.0,
+            20.0
+        ]
+    },
+    "ref": "<PROJECT_CREDENTIAL_SUBJECT_ID>"
+}'

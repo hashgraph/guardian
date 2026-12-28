@@ -1,0 +1,55 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/add_report_bnt/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "VCS-DEV-measured-uncertainty",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "y_years": 1,
+        "buffer_pct": 20,
+        "animal_years": [
+            {
+                "category": "cattle",
+                "t": 1,
+                "pn_c_t": 50,
+                "w_c_t": 285
+            }
+        ],
+        "stratum_years": [
+            {
+                "stratum": "A",
+                "t": 1,
+                "pa_m_t": 800
+            }
+        ],
+        "head_days_off_t": [
+            0
+        ],
+        "station_monitoring": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "depth_m_j_t": 20,
+                "soc_pct_m_j_t": 0.0182,
+                "bulk_m_j_t": 1.25,
+                "soc_m_j_v": 45.2
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "depth_m_j_t": 20,
+                "soc_pct_m_j_t": 0.0201,
+                "bulk_m_j_t": 1.25
+            }
+        ],
+        "mcr_t": [
+            1100.0
+        ],
+        "sd_mcr_t": [
+            1500.0
+        ],
+        "n_mc_runs": 101
+    },
+    "ref": "<PROJECT_CREDENTIAL_SUBJECT_ID>"
+}'
