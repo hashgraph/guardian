@@ -2370,11 +2370,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@langchain/classic@npm:1.0.67":
-  version: 1.0.67
-  resolution: "@langchain/classic@npm:1.0.67"
+"@langchain/classic@npm:1.0.68":
+  version: 1.0.68
+  resolution: "@langchain/classic@npm:1.0.68"
   dependencies:
-    "@langchain/openai": "npm:1.9.0"
+    "@langchain/openai": "npm:1.9.1"
     "@langchain/textsplitters": "npm:1.0.2"
     handlebars: "npm:^4.7.10"
     js-yaml: "npm:^5.5.0"
@@ -2384,7 +2384,7 @@ __metadata:
     yaml: "npm:^2.9.1"
     zod: "npm:^4.6.6"
   peerDependencies:
-    "@langchain/core": ^1.5.6
+    "@langchain/core": ^1.5.7
     cheerio: "*"
     peggy: ^5.1.1
     typeorm: "*"
@@ -2398,7 +2398,7 @@ __metadata:
       optional: true
     typeorm:
       optional: true
-  checksum: 10c0/bca399cab324fc14a5b72dd81b23a201021bea0389edc5b7c4649948784ff38ea1cf0e6c0af94ba80e95d3fa8d6fe6e99285cc42238c58a972bffa98a8cc1c6d
+  checksum: 10c0/726a0762091b126eca82cc2387c69cc0e8d555ebe7f33c1e8de0cf8b246ae5d902973647c096a907e650e12a7dd1d33688965f5a9a7b48a6e1aca38fa8665889
   languageName: node
   linkType: hard
 
@@ -2804,9 +2804,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@langchain/core@npm:1.5.6":
-  version: 1.5.6
-  resolution: "@langchain/core@npm:1.5.6"
+"@langchain/core@npm:1.5.7":
+  version: 1.5.7
+  resolution: "@langchain/core@npm:1.5.7"
   dependencies:
     "@cfworker/json-schema": "npm:^4.1.4"
     "@standard-schema/spec": "npm:^1.1.0"
@@ -2815,7 +2815,7 @@ __metadata:
     mustache: "npm:^4.2.0"
     p-queue: "npm:^6.6.2"
     zod: "npm:^4.6.6"
-  checksum: 10c0/b9ad3257e8c0104aae7ad4a78ff5ad60e73a106110e8b94b29c87b5cb42b973a43d6eec7711aab71b8f229b582afe7760d08baedd5a4d747d539938b586f7eb5
+  checksum: 10c0/93cdb424a5f91a362e99f213cb07ad8f0118f4b03edaddd19ae4ccd55d4448f5ecc503f39793052ef457569577d13852e72600de720cd71494888212815d0b4b
   languageName: node
   linkType: hard
 
@@ -2832,16 +2832,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@langchain/openai@npm:1.9.0":
-  version: 1.9.0
-  resolution: "@langchain/openai@npm:1.9.0"
+"@langchain/openai@npm:1.9.1":
+  version: 1.9.1
+  resolution: "@langchain/openai@npm:1.9.1"
   dependencies:
     js-tiktoken: "npm:^1.0.12"
     openai: "npm:^7.47.0"
     zod: "npm:^4.6.6"
   peerDependencies:
-    "@langchain/core": ^1.5.6
-  checksum: 10c0/ced1193811761b68adc465c530499b17b07ada383cd2ca38c32e614b8919c7b45b620bac32a8a9e7cc7bbc25a5bae32faa7463b5eeb42dbbea74b5144544284a
+    "@langchain/core": ^1.5.7
+  checksum: 10c0/2a572aa2f54f493cb47097dbd0e679658b0f87b47e7f417a4d463175285ebad90ce03a554217ae72c68bb2ae2f93a68e4b184a4a102b4acc2693b10536f5c58b
   languageName: node
   linkType: hard
 
@@ -6099,10 +6099,10 @@ __metadata:
   dependencies:
     "@guardian/common": "workspace:*"
     "@guardian/interfaces": "workspace:*"
-    "@langchain/classic": "npm:1.0.67"
+    "@langchain/classic": "npm:1.0.68"
     "@langchain/community": "npm:1.1.29"
-    "@langchain/core": "npm:1.5.6"
-    "@langchain/openai": "npm:1.9.0"
+    "@langchain/core": "npm:1.5.7"
+    "@langchain/openai": "npm:1.9.1"
     "@langchain/textsplitters": "npm:1.0.2"
     "@types/node": "npm:24.19.5"
     dotenv: "npm:^16.6.1"
