@@ -82,7 +82,7 @@
             <p-tabpanel [value]="2">
                 @if (tree) {
                 <div class="schema-tree-container">
-                    <p-organizationChart [value]="[tree.root]">
+                    <p-organizationChart [value]="[tree.root]" [collapsible]="true">
                         <ng-template let-node pTemplate="default">
                             <div (click)="openSchema(node.data.id)" style="cursor: pointer;">
                                 <div class="schema-circle" [ngStyle]="{ 'background-color': node.data.color }"></div>

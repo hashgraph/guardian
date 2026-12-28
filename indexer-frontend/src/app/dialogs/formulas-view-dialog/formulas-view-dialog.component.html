@@ -14,8 +14,8 @@
 
     <p-tabs [value]="0">
         <p-tablist>
-            <p-tab [value]="0">{{ 'details.formula.tabs.formulas' | transloco }}</p-tab>
-            <p-tab [value]="1">{{ 'details.formula.tabs.files' | transloco }}</p-tab>
+            <p-tab [value]="0" (keydown.escape)="onClose()">{{ 'details.formula.tabs.formulas' | transloco }}</p-tab>
+            <p-tab [value]="1" (keydown.escape)="onClose()">{{ 'details.formula.tabs.files' | transloco }}</p-tab>
         </p-tablist>
         <p-tabpanels>
         <p-tabpanel [value]="0">

@@ -49,6 +49,12 @@ describe('AppComponent', () => {
     const navigation = () =>
         firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
 
+    const distanceToMiddle = (iconElement: Element, fieldElement: Element) => {
+        const field = fieldElement.getBoundingClientRect();
+        const icon = iconElement.getBoundingClientRect();
+        return icon.top + icon.height / 2 - field.top - field.height / 2;
+    };
+
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [...appConfig.providers, provideHttpClientTesting()]
@@ -109,6 +115,23 @@ describe('AppComponent', () => {
         expect(icon.top).toBeGreaterThanOrEqual(field.top);
         expect(icon.bottom).toBeLessThanOrEqual(field.bottom);
     });
+
+    it('keeps the search icon in the middle of the field in the header', () => {
+        const search = page.querySelector('.header-nav-search')!;
+
+        expect(distanceToMiddle(search.querySelector('.pi-search')!, search.querySelector('input')!)).toBeCloseTo(0, 1);
+    });
+
+    for (const url of ['/', '/search', '/priority-queue']) {
+        it(`keeps the search icon in the middle of the field on ${url}`, async () => {
+            await router.navigateByUrl(url);
+            fixture.detectChanges();
+
+            const field = page.querySelector('router-outlet + * p-iconField')!;
+
+            expect(distanceToMiddle(field.querySelector('.pi-search')!, field)).toBeCloseTo(0, 1);
+        });
+    }
 
     it('searches from the header', async () => {
         const opened = navigation();

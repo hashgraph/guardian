@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { CheckboxModule } from 'primeng/checkbox';
 import { FormsModule } from '@angular/forms';
 import { SchemaField, Schema } from '@indexer/interfaces';
 import { TextareaModule } from 'primeng/textarea';
@@ -42,14 +41,12 @@ const GEO_JSON_MAX_ROWS = 10;
         NgIf,
         NgFor,
         NgTemplateOutlet,
-        DatePipe,
         JsonPipe,
-        CheckboxModule,
         FormsModule,
         TextareaModule,
         TableViewerComponent,
     ],
-    providers: [{ provide: DialogService, useClass: IndexerDialogService }],
+    providers: [DatePipe, { provide: DialogService, useClass: IndexerDialogService }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchemaFormViewComponent {
@@ -72,7 +69,8 @@ export class SchemaFormViewComponent {
     constructor(
         private dialogService: DialogService,
         private changeDetector: ChangeDetectorRef,
-        private artifacts: ArtifactsService
+        private artifacts: ArtifactsService,
+        private datePipe: DatePipe
     ) { }
 
     isBooleanView(item: boolean | any): string {
@@ -158,7 +156,7 @@ export class SchemaFormViewComponent {
             if (field.isArray && field.isRef) {
                 item.fields = field.fields;
                 let value = [];
-                if (this.values && this.values[item.name]) {
+                if (Array.isArray(this.values?.[item.name])) {
                     value = this.values[item.name];
                 }
 
@@ -179,6 +177,14 @@ export class SchemaFormViewComponent {
 
     isDateTime(item: SchemaField): boolean {
         return item.type === 'string' && item.format === 'date-time';
+    }
+
+    getDateTime(value: any): any {
+        try {
+            return this.datePipe.transform(value, 'medium');
+        } catch {
+            return value;
+        }
     }
 
     isBoolean(item: SchemaField): boolean {

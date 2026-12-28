@@ -29,7 +29,11 @@
         <div class="sub-tabs" (click)="onSubTabClick($event)">
             <div>
                 <p-selectButton [options]="tabOptions" (onOptionClick)="onSubTabSelect($event)" [(ngModel)]="selectedStatIndex" [unselectable]="true" optionLabel="label"
-                    optionValue="value" />
+                    optionValue="value">
+                    <ng-template #item let-item>
+                        <span class="p-togglebutton-label">{{ item.label | transloco }}</span>
+                    </ng-template>
+                </p-selectButton>
             </div>
         </div>
     }

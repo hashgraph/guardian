@@ -42,8 +42,7 @@ export class IndexedDbRegistryService {
             return;
         }
 
-        meta.dbPromise = this.open(dbName, meta);
-        await meta.dbPromise;
+        await this.connect(dbName, meta);
     }
 
     async getDB<T = unknown>(dbName: string): Promise<IDBPDatabase<T>> {
@@ -52,26 +51,13 @@ export class IndexedDbRegistryService {
             throw new Error(`DB "${dbName}" is not registered`);
         }
 
-        if (meta.dbPromise) {
-            try {
-                const oldDb = await meta.dbPromise;
-                oldDb.close();
-            } catch(err) {
-                console.warn(`[IndexedDB] Failed to close "${dbName}", but continuing…`, err);
-            }
-            meta.dbPromise = undefined;
-        }
-
-        meta.dbPromise = this.open(dbName, meta);
-
         try {
-            return await meta.dbPromise as IDBPDatabase<T>;
+            return await this.connect(dbName, meta) as IDBPDatabase<T>;
         } catch (error: any) {
             if (error instanceof DOMException &&
                 (error.name === 'InvalidStateError' || error.name === 'VersionError')) {
                 console.warn(`[IndexedDB] Re-opening "${dbName}" after error ${error.name}`);
-                meta.dbPromise = this.open(dbName, meta);
-                return await meta.dbPromise as IDBPDatabase<T>;
+                return await this.connect(dbName, meta) as IDBPDatabase<T>;
             }
             throw error;
         }
@@ -89,6 +75,19 @@ export class IndexedDbRegistryService {
         return this.getDB(db).then(conn => conn.delete(store, key));
     }
 
+    private connect(dbName: string, meta: DbMeta) {
+        if (!meta.dbPromise) {
+            const connection = this.open(dbName, meta);
+            meta.dbPromise = connection;
+            connection.catch(() => {
+                if (meta.dbPromise === connection) {
+                    meta.dbPromise = undefined;
+                }
+            });
+        }
+        return meta.dbPromise;
+    }
+
     private open(dbName: string, meta: DbMeta) {
         return openDB(dbName, meta.version, {
             upgrade(db) {
@@ -97,6 +96,9 @@ export class IndexedDbRegistryService {
                         db.createObjectStore(name, opts);
                     }
                 });
+            },
+            terminated() {
+                meta.dbPromise = undefined;
             },
         });
     }

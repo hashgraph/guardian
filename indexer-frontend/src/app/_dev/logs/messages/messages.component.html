@@ -6,16 +6,18 @@
                 <input pInputText id="timestamp" placeholder="1706817538.066128662" (input)="onInput($event)">
             </div>
             <div class="filter guardian-input-container">
-                <label for="type">Type</label>
-                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
+                <label id="type-label" (click)="typeSelect.focus()">Type</label>
+                <p-select #typeSelect class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
+                    ariaLabelledBy="type-label"
                     [options]="types" [(ngModel)]="type" (onChange)="onFilter()" [appendTo]="'body'"
                     [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
                 </p-select>
             </div>
             <div class="filter guardian-input-container">
-                <label for="status">Status</label>
-                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
+                <label id="status-label" (click)="statusSelect.focus()">Status</label>
+                <p-select #statusSelect class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
+                    ariaLabelledBy="status-label"
                     [options]="statuses" [(ngModel)]="status" (onChange)="onFilter()" [appendTo]="'body'"
                     [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
@@ -57,9 +59,11 @@
         </div>
         <div class="table-paginator">
             <span>Items per page:</span>
-            <p-paginator [totalRecords]="total" [rows]="pageSize" [rowsPerPageOptions]="[5, 10, 20, 25, 100]"
+            <p-paginator [totalRecords]="total" [first]="pageIndex * pageSize" [rows]="pageSize"
+                [rowsPerPageOptions]="[5, 10, 20, 25, 100]"
                 [showPageLinks]="false" [showCurrentPageReport]="true"
                 [currentPageReportTemplate]="total ? '{first} – {last} of {totalRecords}' : '0 of {totalRecords}'"
+                [pt]="{ current: { 'aria-live': 'polite' } }"
                 (onPageChange)="onPage($event)" />
         </div>
     </div>

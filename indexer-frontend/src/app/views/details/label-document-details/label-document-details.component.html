@@ -170,7 +170,8 @@
                                                                                             [value]="option.value" 
                                                                                             [(ngModel)]="score.value"
                                                                                             [inputId]="option.id"
-                                                                                            readonly="true"
+                                                                                            [disabled]="true"
+                                                                                            [autofocus]="false"
                                                                                         ></p-radioButton>
                                                                                     </div>
                                                                                     <label class="option-name" [for]="option.id">

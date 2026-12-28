@@ -1,7 +1,7 @@
 import { Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
-import { DialogService } from 'primeng/dynamicdialog';
+import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { Table, TableModule } from 'primeng/table';
@@ -49,6 +49,8 @@ export class MessagesComponent {
 
     @ViewChild(Table) table!: Table;
 
+    private dialogRef: DynamicDialogRef | null = null;
+
     public status: string = '';
     public type: string = '';
     public timestamp: string = '';
@@ -65,6 +67,7 @@ export class MessagesComponent {
     }
 
     ngOnDestroy(): void {
+        this.dialogRef?.close();
     }
 
     private loadData() {
@@ -138,6 +141,7 @@ export class MessagesComponent {
     }
 
     public onFilter() {
+        this.pageIndex = 0;
         this.loadData();
     }
 
@@ -149,6 +153,7 @@ export class MessagesComponent {
         }
         if (this.timestamp !== value) {
             this.timestamp = value;
+            this.pageIndex = 0;
             this.loadData();
         }
     }
@@ -160,12 +165,12 @@ export class MessagesComponent {
         } catch (error) {
             data = buffer;
         }
-        this.dialogService.open(DataDialog, {
+        this.dialogRef = this.dialogService.open(DataDialog, {
             showHeader: false,
             dismissableMask: true,
             width: '1000px',
             contentStyle: { padding: '0' },
             data: { data },
-        });
+        }) || this.dialogRef;
     }
 }

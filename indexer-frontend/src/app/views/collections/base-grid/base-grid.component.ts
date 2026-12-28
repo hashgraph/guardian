@@ -96,7 +96,10 @@ export abstract class BaseGridComponent {
                 if (params.keywords) {
                     try {
                         const keywords = JSON.parse(params.keywords);
-                        if (Array.isArray(keywords)) {
+                        if (
+                            Array.isArray(keywords) &&
+                            JSON.stringify(keywords) !== JSON.stringify(this.keywords.value)
+                        ) {
                             this.keywords.patchValue(keywords);
                         }
                         // tslint:disable-next-line:no-empty

@@ -322,7 +322,7 @@ export abstract class BaseDetailsComponent {
     }
 
     protected getFirstDocument() {
-        return this.first._ipfs[0];
+        return this.first?._ipfs?.[0];
     }
 
     protected setRelationships(result: Relationships): void {

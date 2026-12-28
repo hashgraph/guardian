@@ -96,7 +96,8 @@ const pages: DetailsPage[] = [
             changes,
             relationships,
             raw
-        ]
+        ],
+        labelsWithoutItem: ['Raw data']
     },
     {
         title: 'module',
@@ -355,23 +356,21 @@ describe('Tabs of the detail pages', () => {
                 }
             });
 
-            if (!onlyRow) {
-                for (const tab of tabs) {
-                    it(`opens ${tab.label} from the address`, async () => {
-                        await open(`${url}?tab=${tab.name}`);
+            for (const tab of tabs) {
+                it(`opens ${tab.label} from the address`, async () => {
+                    await open(`${url}?tab=${tab.name}`);
 
-                        expectOpen(tab);
-                        expect(router.url).toBe(`${url}?tab=${tab.name}`);
-                    });
-                }
+                    expectOpen(tab);
+                    expect(router.url).toBe(`${url}?tab=${tab.name}`);
+                });
+            }
 
-                for (const name of ['unknown', ...(absentNames || [])]) {
-                    it(`opens the first tab when the address asks for "${name}"`, async () => {
-                        await open(`${url}?tab=${name}`);
+            for (const name of ['unknown', ...(absentNames || [])]) {
+                it(`opens the first tab when the address asks for "${name}"`, async () => {
+                    await open(`${url}?tab=${name}`);
 
-                        expectOpen(tabs[0]);
-                    });
-                }
+                    expectOpen(tabs[0]);
+                });
             }
 
             if (labelsWithoutItem) {
@@ -392,6 +391,44 @@ describe('Tabs of the detail pages', () => {
             }
         });
     }
+
+    it('finishes the loading of a label document when only the raw data is known', async () => {
+        result = withoutItem();
+        await start('getLabelDocument');
+        await harness.navigateByUrl('/label-documents/1');
+
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(tabLabels()).toEqual(['Raw data']);
+        }, { timeout: 3000 });
+        expectOpen(raw);
+    });
+
+    it('closes and opens the branches of the schema tree with the arrows', async () => {
+        const node = (label: string, children: any[] = []) => ({ label, data: { id: label }, expanded: true, children });
+        result = withItem();
+        await start('getSchema');
+        TestBed.inject(EntitiesService).getSchemaTree = () =>
+            of({ root: node('Root', [node('Left', [node('Leaf')]), node('Right')]) }) as any;
+        await open('/schemas/1?tab=tree');
+        const boxes = () => Array.from(harness.routeNativeElement!.querySelectorAll<HTMLElement>('.p-organizationchart-node'));
+        const box = (label: string) => boxes().find((item) => item.textContent!.trim() === label)!;
+        const arrow = (label: string) => box(label).querySelector<HTMLElement>('.p-organizationchart-node-toggle-button');
+        const visible = () => boxes()
+            .filter((item) => getComputedStyle(item).visibility === 'visible')
+            .map((item) => item.textContent!.trim());
+
+        expect(['Root', 'Left', 'Leaf', 'Right'].filter((label) => arrow(label))).toEqual(['Root', 'Left']);
+
+        arrow('Left')!.click();
+        harness.detectChanges();
+        expect(visible()).toEqual(['Root', 'Left', 'Right']);
+
+        arrow('Left')!.click();
+        harness.detectChanges();
+        expect(visible()).toEqual(['Root', 'Left', 'Leaf', 'Right']);
+        expect(router.url).toBe('/schemas/1?tab=tree');
+    });
 
     it('keeps the other parameters of the address and adds no step to the browser history', async () => {
         result = withItem();
@@ -429,6 +466,72 @@ describe('Tabs of the detail pages', () => {
             expect(buttons).not.toContain(document.activeElement);
         });
     }
+
+    const openAnswers = async () => {
+        const config = {
+            children: [{
+                id: '1',
+                type: 'rules',
+                name: 'Rules',
+                title: 'Rules',
+                tag: 'Rules',
+                config: {
+                    variables: [],
+                    scores: [{
+                        id: 'score',
+                        type: 'number',
+                        description: 'Is the project complete?',
+                        relationships: [],
+                        options: [{ description: 'Yes', value: 1 }, { description: 'No', value: 2 }]
+                    }],
+                    formulas: []
+                }
+            }]
+        };
+        result = {
+            ...withItem({ documents: ['{"id":"1","verifiableCredential":[{"credentialSubject":[{}]},{"credentialSubject":[{}]},{"credentialSubject":[{"score":"No"}]}]}'] }),
+            label: { analytics: { config: { name: 'Label', config } } }
+        };
+        await start('getLabelDocument');
+        await open('/label-documents/1?tab=view');
+
+        const answers = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('p-radioButton input'));
+        expect(answers.length).toBe(2);
+        return answers;
+    };
+
+    it('gives the focus to no answer when the view of a label document opens', async () => {
+        const answers = await openAnswers();
+
+        expect(answers.filter((item) => item.hasAttribute('autofocus'))).toEqual([]);
+        expect(answers).not.toContain(document.activeElement);
+    });
+
+    it('shows the saved answer of a label document and does not let it change', async () => {
+        const answers = await openAnswers();
+        const chosen = () => Array.from(harness.routeNativeElement!.querySelectorAll('.option-container'))
+            .filter((option) => option.querySelector('.p-radiobutton-checked'))
+            .map((option) => option.textContent!.trim());
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(chosen()).toEqual(['No']);
+        });
+
+        answers[0].click();
+        harness.routeNativeElement!.querySelector<HTMLElement>('.option-name')!.click();
+        harness.detectChanges();
+
+        expect(chosen()).toEqual(['No']);
+        expect(answers.map((item) => item.disabled)).toEqual([true, true]);
+    });
+
+    it('does not show the hand over the answers of a label document', async () => {
+        await openAnswers();
+        const parts = Array.from(harness.routeNativeElement!.querySelectorAll('.option-container, .option-checkbox, .option-name'));
+
+        expect(parts.length).toBe(6);
+        expect(parts.filter((part) => getComputedStyle(part).cursor === 'pointer')).toEqual([]);
+    });
 
     it('keeps the height of the switch between the JSON and the form', async () => {
         result = withItem();

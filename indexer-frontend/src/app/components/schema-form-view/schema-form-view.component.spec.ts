@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { from, map, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { EntitiesService } from '@services/entities.service';
 import { ArtifactsService } from '@services/artifacts.service';
+import { GzipService } from '@services/gzip.service';
 import { SchemaFormViewComponent } from './schema-form-view.component';
 
 describe('SchemaFormViewComponent', () => {
@@ -18,6 +19,23 @@ describe('SchemaFormViewComponent', () => {
             format: undefined,
             ...overrides,
         };
+    }
+
+    function renderForm(fields: any[], values: any, analytics?: any): HTMLElement {
+        TestBed.configureTestingModule({
+            imports: [SchemaFormViewComponent],
+            providers: [
+                { provide: EntitiesService, useValue: {} },
+                { provide: ArtifactsService, useValue: {} },
+            ],
+        });
+        const fixture = TestBed.createComponent(SchemaFormViewComponent);
+        fixture.componentRef.setInput('fields', fields);
+        fixture.componentRef.setInput('values', values);
+        fixture.componentRef.setInput('analytics', analytics);
+        fixture.componentInstance.ngOnChanges();
+        fixture.detectChanges();
+        return fixture.nativeElement;
     }
 
     describe('isRichText', () => {
@@ -353,20 +371,7 @@ describe('SchemaFormViewComponent', () => {
             });
 
             function render(field: any, values: any, fileAnalytics: any = analytics): HTMLElement {
-                TestBed.configureTestingModule({
-                    imports: [SchemaFormViewComponent],
-                    providers: [
-                        { provide: EntitiesService, useValue: {} },
-                        { provide: ArtifactsService, useValue: {} },
-                    ],
-                });
-                const fixture = TestBed.createComponent(SchemaFormViewComponent);
-                fixture.componentRef.setInput('fields', [field]);
-                fixture.componentRef.setInput('values', values);
-                fixture.componentRef.setInput('analytics', fileAnalytics);
-                fixture.componentInstance.ngOnChanges();
-                fixture.detectChanges();
-                return fixture.nativeElement;
+                return renderForm([field], values, fileAnalytics);
             }
 
             it('should show a single geo value as a plain field, not as a nested form', () => {
@@ -408,6 +413,173 @@ describe('SchemaFormViewComponent', () => {
                 expect(textareas.length).toBe(2);
                 expect(textareas.every((textarea) => !textarea.closest('.form-field-group'))).toBe(true);
             });
+        });
+    });
+
+    describe('lists', () => {
+        const text = (name: string) => ({
+            name, description: name, type: 'string', isArray: false, isRef: false,
+        });
+
+        const flags = { name: 'flags', description: 'Flags', type: 'boolean', isArray: true, isRef: false };
+
+        const nested = (name: string, fields: any[], isArray = true) => ({
+            name, description: name, type: '#nested', isArray, isRef: true, fields,
+        });
+
+        const inputs = (element: Element) =>
+            Array.from(element.querySelectorAll('input')).map((input) => input.value);
+
+        const words = (element: Element) =>
+            Array.from(element.querySelectorAll('.boolean-show')).map((item) => item.textContent?.trim());
+
+        it('should show the data of every nested schema in a list', () => {
+            const element = renderForm(
+                [nested('people', [text('person'), text('phone')])],
+                { people: [{ person: 'Ann', phone: '123' }, { person: 'Bob', phone: '456' }] }
+            );
+
+            expect(inputs(element)).toEqual(['Ann', '123', 'Bob', '456']);
+        });
+
+        it('should show lists, words and a map inside of a nested list', () => {
+            const point = { type: 'Point', coordinates: [36, -1] };
+            const map = {
+                name: 'location', description: 'Location', type: '#GeoJSON', customType: 'geo',
+                isArray: false, isRef: true, fields: [],
+            };
+            const element = renderForm(
+                [nested('sites', [nested('people', [text('person')]), flags, map])],
+                { sites: [{ people: [{ person: 'Ann' }, { person: 'Bob' }], flags: [true], location: point }, {}] }
+            );
+
+            expect(inputs(element)).toEqual(['Ann', 'Bob']);
+            expect(words(element)).toEqual(['true']);
+            const areas = Array.from(element.querySelectorAll<HTMLTextAreaElement>('textarea.geo-field-json'));
+            expect(areas.map((area) => JSON.parse(area.value))).toEqual([point]);
+        });
+
+        for (const wrong of ['old', 5, true, { person: 'old' }]) {
+            it(`should show all other fields when a nested list is ${JSON.stringify(wrong)}`, () => {
+                const map = {
+                    name: 'places', description: 'Places', type: '#GeoJSON', customType: 'geo',
+                    isArray: true, isRef: true, fields: [],
+                };
+                const element = renderForm(
+                    [nested('rows', [nested('people', [text('person')]), map, text('data')]), text('after')],
+                    {
+                        rows: [
+                            { people: wrong, places: wrong, data: 'first' },
+                            { people: [{ person: 'Ann' }], data: 'second' },
+                        ],
+                        after: 'end',
+                    }
+                );
+
+                expect(inputs(element)).toEqual(['first', 'Ann', 'second', 'end']);
+                expect(element.querySelector('textarea')).toBeNull();
+            });
+        }
+
+        it('should show nothing for an empty or a missing nested list', () => {
+            const field = nested('people', [text('person')]);
+
+            expect(inputs(renderForm([field], { people: [] }))).toEqual([]);
+            TestBed.resetTestingModule();
+            expect(inputs(renderForm([field], {}))).toEqual([]);
+        });
+
+        it('should show yes and no of a list as words, like a single value', () => {
+            const element = renderForm(
+                [{ ...flags, name: 'single', isArray: false }, flags],
+                { single: false, flags: [true, false, null] }
+            );
+
+            expect(words(element)).toEqual(['false', 'true', 'false', 'Unset']);
+            expect(element.querySelector('p-checkbox, input')).toBeNull();
+        });
+
+        it('should show a wrong date with a time as it is in the document and keep the other fields', () => {
+            const date = (name: string, isArray = false) => ({ ...text(name), format: 'date-time', isArray });
+            const valid = '2025-12-01T10:20:30';
+            const shown = 'Dec 1, 2025, 10:20:30\u202fAM';
+            const element = renderForm(
+                [
+                    date('single'), date('correct'), date('empty'), date('dates', true),
+                    nested('rows', [date('date'), date('dates', true), text('data')]),
+                    nested('row', [date('date')], false),
+                    text('after'),
+                ],
+                {
+                    single: 'invalid',
+                    correct: valid,
+                    empty: '',
+                    dates: ['01.12.2025 25:00', valid, null],
+                    rows: [
+                        { date: 'soon', dates: ['later', valid], data: 'first' },
+                        { date: valid, data: 'second' },
+                    ],
+                    row: { date: 'never' },
+                    after: 'end',
+                }
+            );
+
+            expect(inputs(element)).toEqual([
+                'invalid', shown, '',
+                '01.12.2025 25:00', shown, '',
+                'soon', 'later', shown, 'first',
+                shown, 'second',
+                'never',
+                'end',
+            ]);
+        });
+
+        it('should show the data of every table, at the top and in a nested list', async () => {
+            const table = { name: 'table', description: 'Table', type: 'string', customType: 'table', isArray: false, isRef: false };
+            const ids = Array.from({ length: 100 }, (_, index) => `file-${index}`);
+            const value = (id: string) => JSON.stringify({ type: 'table', cid: id });
+            const getFileBlob = vi.fn((id: string) => from(
+                new Response(new Blob([id]).stream().pipeThrough(new CompressionStream('gzip'))).blob()
+            ).pipe(map((body) => ({ body }))));
+            const gunzipToText = (file: Blob) =>
+                new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+            TestBed.configureTestingModule({
+                imports: [SchemaFormViewComponent],
+                providers: [
+                    { provide: EntitiesService, useValue: {} },
+                    { provide: ArtifactsService, useValue: { getFileBlob } },
+                    { provide: GzipService, useValue: { gunzipToText } },
+                ],
+            });
+            const fixture = TestBed.createComponent(SchemaFormViewComponent);
+            fixture.componentRef.setInput('fields', [table, nested('rows', [table])]);
+            fixture.componentRef.setInput('values', {
+                table: value(ids[0]),
+                rows: ids.slice(1).map((id) => ({ table: value(id) })),
+            });
+            fixture.componentRef.setInput('analytics', { tableFiles: Object.fromEntries(ids.map((id) => [id, id])) });
+            fixture.detectChanges();
+            const element: HTMLElement = fixture.nativeElement;
+            const texts = (selector: string) =>
+                Array.from(element.querySelectorAll(selector)).map((item) => item.textContent?.trim());
+
+            await vi.waitFor(() => {
+                fixture.detectChanges();
+                expect(texts('.table-viewer__cell--data').length + texts('.table-viewer__error').length).toBe(ids.length);
+            }, { timeout: 10000 });
+
+            expect(texts('.table-viewer__error')).toEqual([]);
+            expect(texts('.table-viewer__cell--data')).toEqual(ids);
+            expect(getFileBlob).toHaveBeenCalledTimes(ids.length);
+        });
+
+        it('should not reload the page when Enter is pressed in a field', () => {
+            const form = renderForm([text('person')], { person: 'Ann' }).querySelector('form')!;
+            const submit = new Event('submit', { cancelable: true });
+
+            form.dispatchEvent(submit);
+
+            expect(submit.defaultPrevented).toBe(true);
         });
     });
 });

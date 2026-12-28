@@ -166,12 +166,8 @@ export class TokenDetailsComponent extends BaseDetailsComponent {
     protected override onNavigate(): void { }
 
     protected override getTabIndex(name: string): number {
-        if (this.target) {
-            const tabIndex = this.tabs.findIndex((item) => item === name);
-            return tabIndex >= 0 ? tabIndex : 0;
-        } else {
-            return 0;
-        }
+        const tabIndex = this.tabs.findIndex((item) => item === name);
+        return tabIndex >= 0 ? tabIndex : 0;
     }
 
     protected override getTabName(index: number): string {

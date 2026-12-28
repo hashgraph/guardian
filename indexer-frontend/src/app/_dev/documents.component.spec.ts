@@ -49,6 +49,8 @@ describe('DocumentsComponent', () => {
         field.dispatchEvent(new Event('input'));
     };
 
+    const range = () => page.querySelector('.p-paginator-current')?.textContent?.trim();
+
     beforeEach(() => {
         requests = [];
         dialogs = [];
@@ -73,7 +75,10 @@ describe('DocumentsComponent', () => {
                 {
                     provide: DialogService,
                     useValue: {
-                        open: (component: any, config: any) => dialogs.push({ component, config })
+                        open: (component: any, config: any) => {
+                            dialogs.push({ component, config });
+                            return null;
+                        }
                     }
                 }
             ]
@@ -163,6 +168,73 @@ describe('DocumentsComponent', () => {
 
         type('1706817538.066128662');
         expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20, timestamp: '1706817538.066128662' });
+    });
+
+    for (const [field, label] of [['type', 'Type'], ['action', 'Action'], ['status', 'Status']]) {
+        it(`names the filter "${label}" and gives it the focus after a click on its name`, () => {
+            const filter = page.querySelector<HTMLElement>(`#${field}`)!;
+            const name = document.getElementById(filter.getAttribute('aria-labelledby')!)!;
+            expect(name.textContent).toBe(label);
+
+            name.click();
+
+            expect(document.activeElement).toBe(filter);
+        });
+    }
+
+    it('announces the new range of rows', () => {
+        const range = page.querySelector('.p-paginator-current')!;
+        expect(range.getAttribute('aria-live')).toBe('polite');
+
+        click('.p-paginator-next');
+
+        expect(page.querySelector('.p-paginator-current')).toBe(range);
+        expect(range.textContent?.trim()).toBe('21 – 40 of 345');
+    });
+
+    for (const [field, label, value] of [
+        ['type', 'Policy', 'Policy'],
+        ['action', 'create-vc-document', 'create-vc-document'],
+        ['status', 'ISSUE', 'ISSUE']
+    ]) {
+        it(`goes back to the first page after a new choice in "${field}"`, async () => {
+            click('.p-paginator-last');
+
+            await choose(field, label);
+
+            expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20, [field]: value });
+            expect(range()).toBe('1 – 20 of 345');
+        });
+    }
+
+    it('goes back to the first page after a new timestamp, also when nothing is found', () => {
+        click('.p-paginator-next');
+
+        total = 0;
+        type('1706817538.066128662');
+        fixture.detectChanges();
+        expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20, timestamp: '1706817538.066128662' });
+        expect(range()).toBe('0 of 0');
+
+        total = 345;
+        type('');
+        fixture.detectChanges();
+        expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20 });
+        expect(range()).toBe('1 – 20 of 345');
+    });
+
+    it('keeps the page and the range together when the page size changes', async () => {
+        click('.p-paginator-next');
+        click('.p-paginator-next');
+        click('.p-paginator p-select');
+        await fixture.whenStable();
+        Array.from(document.querySelectorAll<HTMLElement>('.p-select-option'))
+            .find((option) => option.textContent?.trim() === '10')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(lastRequest()).toEqual({ pageIndex: 4, pageSize: 10 });
+        expect(range()).toBe('41 – 50 of 345');
     });
 
     it('opens the options, the links and the files in the dialog', () => {

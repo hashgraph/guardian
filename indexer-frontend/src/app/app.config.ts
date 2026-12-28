@@ -43,6 +43,11 @@ export const appConfig: ApplicationConfig = {
                     },
                     darkModeSelector: false
                 }
+            },
+            pt: {
+                chip: {
+                    removeIcon: { tabindex: null, 'aria-hidden': true }
+                }
             }
         }),
         provideEchartsCore({ echarts: () => import('echarts') }),

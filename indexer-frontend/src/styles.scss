@@ -188,7 +188,22 @@ a {
 }
 
 .p-inputicon {
+    margin-top: -6px;
     font-size: 12px;
+}
+
+.p-autocomplete-chip-item,
+.p-autocomplete-chip {
+    max-width: 100%;
+}
+
+.p-autocomplete-chip .p-chip-label {
+    min-width: 0;
+    overflow: auto;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .p-textarea {

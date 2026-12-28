@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { SchemaFormViewComponent } from '@components/schema-form-view/schema-form-view.component';
 import { EntitiesService } from '@services/entities.service';
 import { SettingsService } from '@services/settings.service';
+import { LogsService } from '../_dev/services/logs.service';
 import { appConfig } from '../app.config';
 import en from '../../assets/i18n/en.json';
 import { TableDialogComponent } from './table-dialog/table-dialog.component';
@@ -59,6 +60,14 @@ describe('Dialogs of the pages', () => {
                         getContract: () => of(details),
                         getVcDocument: () => of(details),
                         getVcComments: () => of({ items: [], total: 0 })
+                    }
+                },
+                {
+                    provide: LogsService,
+                    useValue: {
+                        getMessages: () => of({ items: [{ message: 'e30=' }], total: 1 }),
+                        getDocumentFilters: () => of(null),
+                        getDocuments: () => of({ items: [{ options: {}, files: [], documents: [] }], total: 1 })
                     }
                 }
             ]
@@ -116,6 +125,39 @@ describe('Dialogs of the pages', () => {
         button('Close').click();
         await expectClosed();
     });
+
+    it('closes the formulas with Escape while a tab has the focus', async () => {
+        const form = TestBed.createComponent(SchemaFormViewComponent).componentInstance;
+
+        for (const index of [0, 1]) {
+            form.showFormulas({});
+            await expectShown();
+            const tab = dialog()!.querySelectorAll<HTMLElement>('p-tab')[index];
+            tab.click();
+            tab.focus();
+            expect(document.activeElement).toBe(tab);
+
+            tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+            await expectClosed();
+        }
+    });
+
+    for (const [url, column] of [['/messages', 'td.column-message'], ['/documents', 'td.column-options']]) {
+        it(`closes the text of ${url} when the user leaves the page`, async () => {
+            const harness = await RouterTestingHarness.create();
+            await harness.navigateByUrl(url);
+            const text = harness.routeNativeElement!.querySelector<HTMLElement>(column)!;
+            text.click();
+            text.click();
+            await expectShown();
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+            await harness.navigateByUrl('/contracts/1');
+
+            await expectClosed();
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        });
+    }
 
     it('shows a table and closes with "Close"', async () => {
         TestBed.inject(DialogService).open(TableDialogComponent, {
