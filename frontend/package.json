@@ -62,7 +62,7 @@
     "@types/papaparse": "5.5.3",
     "@types/textarea-caret": "3.0.4",
     "@vitest/browser-playwright": "4.1.12",
-    "playwright": "1.65.0",
+    "playwright": "1.66.1",
     "typescript": "~5.9.3",
     "vitest": "4.1.12"
   },
