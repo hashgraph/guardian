@@ -1,0 +1,51 @@
+{
+ "_label": "Synthetic: CTEC back-calculation with the downward adjustment, first crediting year",
+ "_synthetic": true,
+ "_working": "BE_unadj=344.48; BE_adj=2x18/5x43.06=310.03200000000004; PE=142.54000000000002; BE_adj,min=344.48-(344.48-142.54000000000002)x0.05=334.38300000000004; BE_final=min=310.03200000000004; ER=(310.03200000000004-142.54000000000002)x0.95=159.1174",
+ "_expected": {
+  "be_unadj_y1": 344.48,
+  "be_adj_y1": 310.03200000000004,
+  "be_adj_min_y1": 334.38300000000004,
+  "be_final_y1": 310.03200000000004,
+  "be_y": 344.48,
+  "pe_y": 142.54000000000002,
+  "er_y": 159.1174
+ },
+ "project_type": "ctec",
+ "ctec_baseline": "back_calculation",
+ "ctec_project": "tracked",
+ "electricity": "none",
+ "downward_adjustment": "required",
+ "le_y": 0.05,
+ "year": 2027,
+ "first_year": 2027,
+ "baseline_fuels": [
+  {
+   "fuel": "fuelwood",
+   "fnrb_i": 0.3,
+   "ef_base_i_co2": 112.0,
+   "ef_base_i_nonco2": 9.46,
+   "ef_i_upstream": 0.0,
+   "sc_b_i": 20.0,
+   "sc_b_i_lower95": 18.0,
+   "tpc_b_i": 1.0
+  }
+ ],
+ "project_fuels": [
+  {
+   "fuel": "lpg",
+   "project_technology": true,
+   "fnrb_j": 1.0,
+   "ef_proj_j_co2": 63.1,
+   "ef_proj_j_nonco2": 0.17,
+   "ef_j_upstream": 8.0,
+   "sc_p_j": 5.0,
+   "tec_proj_j_h_y": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ]
+  }
+ ]
+}

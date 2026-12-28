@@ -1,0 +1,57 @@
+{
+ "_label": "Synthetic: CTEC, back-calculation baseline, tracked off-grid electric stove (solar mini-grid with diesel backup), Eq. 11",
+ "_synthetic": true,
+ "_working": "tEC_offgrid=4x125000=500000 kWh (Eq. 11); tEC=500000x3.6e-6=1.7999999999999998 (Eq. 8); EC_d-base=1.7999999999999998x1x20/2.5=14.4 (Eq. 3); BE=14.4x43.06=620.0640000000001 (Eq. 2); PE_elec=1e-6x500000x(0.75x0+0.25x800)=100.0 (Eq. 9); PE=100.0 (Eq. 7); ER=(620.0640000000001-100.0)x0.95=494.06080000000003 (Eq. 16)",
+ "_expected": {
+  "tec_proj_offgrid_y": 500000.0,
+  "tec_proj_j_y": 1.7999999999999998,
+  "ec_d_base_i_y": 14.4,
+  "pe_elec_y": 100.0,
+  "be_y": 620.0640000000001,
+  "pe_y": 100.0,
+  "er_y": 494.06080000000003
+ },
+ "project_type": "ctec",
+ "ctec_baseline": "back_calculation",
+ "ctec_project": "tracked",
+ "electricity": "offgrid",
+ "downward_adjustment": "not_required",
+ "le_y": 0.05,
+ "tec_proj_offgrid_h_y": [
+  125000.0,
+  125000.0,
+  125000.0,
+  125000.0
+ ],
+ "offgrid_sources": [
+  {
+   "source": "solar mini-grid",
+   "f_k_y": 0.75,
+   "ef_proj_offgrid_k": 0.0
+  },
+  {
+   "source": "diesel genset (backup)",
+   "f_k_y": 0.25,
+   "ef_proj_offgrid_k": 800.0
+  }
+ ],
+ "baseline_fuels": [
+  {
+   "fuel": "fuelwood",
+   "fnrb_i": 0.3,
+   "ef_base_i_co2": 112.0,
+   "ef_base_i_nonco2": 9.46,
+   "ef_i_upstream": 0.0,
+   "sc_b_i": 20.0,
+   "tpc_b_i": 1.0
+  }
+ ],
+ "project_fuels": [
+  {
+   "fuel": "electricity (off-grid)",
+   "electric": true,
+   "project_technology": true,
+   "sc_p_j": 2.5
+  }
+ ]
+}

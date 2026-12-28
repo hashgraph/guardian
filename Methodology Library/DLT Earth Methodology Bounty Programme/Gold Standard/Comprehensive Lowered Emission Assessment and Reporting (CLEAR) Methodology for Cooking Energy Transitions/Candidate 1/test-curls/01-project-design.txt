@@ -1,0 +1,39 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp_project_description_form/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_title": "Synthetic CLEAR project",
+        "project_id": "CLEAR-DEV-01",
+        "project_description": "Synthetic project for testing the CLEAR policy",
+        "host_country": "KE",
+        "crediting_period_start": "2027-01-01",
+        "crediting_period_end": "2033-12-31",
+        "project_type": "ctec",
+        "ctec_baseline": "back_calculation",
+        "ctec_project": "tracked",
+        "electricity": "none",
+        "downward_adjustment": "not_required",
+        "attest_app_1": true,
+        "attest_app_2": true,
+        "attest_app_3": true,
+        "attest_app_4": true,
+        "attest_app_5": true,
+        "attest_app_6": true,
+        "attest_app_7": true,
+        "attest_app_8": true,
+        "attest_app_9": true,
+        "attest_app_10": true,
+        "attest_app_11": true,
+        "attest_app_12": true,
+        "attest_app_13": true,
+        "attest_app_14": true,
+        "attest_app_15": true,
+        "attest_app_16": true,
+        "attest_app_17": true,
+        "attest_app_18": true,
+        "attest_app_19": true,
+        "attest_app_20": true
+    },
+    "ref": null
+}'

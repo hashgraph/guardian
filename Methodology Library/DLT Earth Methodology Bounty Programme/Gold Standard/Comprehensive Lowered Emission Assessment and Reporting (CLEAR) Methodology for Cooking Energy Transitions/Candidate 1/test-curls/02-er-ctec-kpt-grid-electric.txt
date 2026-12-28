@@ -1,0 +1,54 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp_er_form/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "CLEAR-DEV-04",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "downward_adjustment": "not_required",
+        "project_type": "ctec",
+        "ctec_baseline": "kpt",
+        "ctec_project": "kpt",
+        "electricity": "grid",
+        "le_y": 0.02,
+        "ef_proj_grid": 700.0,
+        "tdl_y": 0.1,
+        "tec_proj_grid_h_y": [
+            100000.0,
+            100000.0,
+            100000.0,
+            100000.0,
+            100000.0
+        ],
+        "baseline_fuels": [
+            {
+                "fuel": "fuelwood",
+                "fnrb_i": 0.3,
+                "ef_base_i_co2": 112.0,
+                "ef_base_i_nonco2": 9.46,
+                "ef_i_upstream": 0.0,
+                "ec_base_kpt_i": 0.01
+            }
+        ],
+        "project_fuels": [
+            {
+                "fuel": "electricity",
+                "electric": true,
+                "project_technology": true,
+                "tec_proj_kpt_j": 0.001,
+                "tec_proj_kpt_j_project": 0.001
+            },
+            {
+                "fuel": "fuelwood (stacked)",
+                "fnrb_j": 0.3,
+                "ef_proj_j_co2": 112.0,
+                "ef_proj_j_nonco2": 9.46,
+                "ef_j_upstream": 0.0,
+                "tec_proj_kpt_j": 0.002,
+                "electric": false
+            }
+        ]
+    },
+    "ref": null
+}'

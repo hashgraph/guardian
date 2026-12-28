@@ -1,0 +1,46 @@
+{
+ "_label": "Synthetic: CTEC, back-calculation baseline, tracked LPG, no electricity",
+ "_synthetic": true,
+ "_working": "tEC=4x0.5=2.0; EC_d-base=2.0x1x20/5=8.0; BE=8.0x43.06=344.48; PE=2.0x(63.1+0.17)+2.0x8=142.54000000000002; ER=(344.48-142.54000000000002)x0.95=191.843",
+ "_expected": {
+  "tec_proj_j_y": 2.0,
+  "ec_d_base_i_y": 8.0,
+  "be_y": 344.48,
+  "pe_y": 142.54000000000002,
+  "er_y": 191.843
+ },
+ "project_type": "ctec",
+ "ctec_baseline": "back_calculation",
+ "ctec_project": "tracked",
+ "electricity": "none",
+ "downward_adjustment": "not_required",
+ "le_y": 0.05,
+ "baseline_fuels": [
+  {
+   "fuel": "fuelwood",
+   "fnrb_i": 0.3,
+   "ef_base_i_co2": 112.0,
+   "ef_base_i_nonco2": 9.46,
+   "ef_i_upstream": 0.0,
+   "sc_b_i": 20.0,
+   "tpc_b_i": 1.0
+  }
+ ],
+ "project_fuels": [
+  {
+   "fuel": "lpg",
+   "project_technology": true,
+   "fnrb_j": 1.0,
+   "ef_proj_j_co2": 63.1,
+   "ef_proj_j_nonco2": 0.17,
+   "ef_j_upstream": 8.0,
+   "sc_p_j": 5.0,
+   "tec_proj_j_h_y": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ]
+  }
+ ]
+}

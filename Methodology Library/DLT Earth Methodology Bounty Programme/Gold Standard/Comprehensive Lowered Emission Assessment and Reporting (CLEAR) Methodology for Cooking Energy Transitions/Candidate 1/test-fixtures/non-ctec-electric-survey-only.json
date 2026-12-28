@@ -1,0 +1,63 @@
+{
+ "_label": "Synthetic: non-CTEC, global default charcoal baseline, grid and off-grid electricity, HE fixed at 75%",
+ "_synthetic": true,
+ "_working": "PTD=1328.1; scale=14.514754098360655; EC_base=0.14514754098360655; BE=14.485724590163937; grid=1741.7704918032787 kWh; offgrid=435.44262295081967 kWh; PE_elec=1.1194042265275708; PE=4.460984317436662 (HE=0.75); ER=(14.485724590163937-4.460984317436662)x0.9=9.022266245454547",
+ "_expected": {
+  "ptd_h_psi_y": 1328.1,
+  "ec_proj_grid_y": 1741.7704918032787,
+  "ec_proj_offgrid_y": 435.44262295081967,
+  "pe_elec_y": 1.1194042265275708,
+  "he_ind": 0.75,
+  "be_y": 14.485724590163937,
+  "pe_y": 4.460984317436662,
+  "er_y": 9.022266245454547
+ },
+ "project_type": "non_ctec",
+ "non_ctec_baseline": "global_default",
+ "hawthorne": "kpt_and_survey_only",
+ "electricity": "both",
+ "le_y": 0.1,
+ "cd": 366,
+ "year": 2028,
+ "h_s": 4.0,
+ "psi_y": 0.95,
+ "days_y_h": [
+  366,
+  366,
+  300,
+  366
+ ],
+ "ef_proj_grid": 500.0,
+ "tdl_y": 0.12,
+ "ec_proj_grid_kpt_y": 120.0,
+ "ec_proj_offgrid_kpt_y": 30.0,
+ "offgrid_sources": [
+  {
+   "source": "solar mini-grid",
+   "f_k_y": 0.7,
+   "ef_proj_offgrid_k": 40.0
+  },
+  {
+   "source": "diesel genset",
+   "f_k_y": 0.3,
+   "ef_proj_offgrid_k": 900.0
+  }
+ ],
+ "baseline_fuels": [
+  {
+   "fuel": "charcoal",
+   "fnrb_i": 0.4,
+   "ef_base_i_co2": 112.0,
+   "ef_base_i_nonco2": 25.0,
+   "ef_i_upstream": 30.0,
+   "ntec_base_i_y": 0.01
+  }
+ ],
+ "project_fuels": [
+  {
+   "fuel": "electricity",
+   "electric": true,
+   "project_technology": true
+  }
+ ]
+}

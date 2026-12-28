@@ -1,0 +1,55 @@
+{
+ "_label": "Synthetic: CTEC, KPT baseline and project, grid-electric stove with stacked wood",
+ "_synthetic": true,
+ "_working": "tEC=500000x3.6e-6=1.7999999999999998; EQ_base=0.010x43.06/0.001=430.6; BE=775.0799999999999; EQ_proj=0.002x43.06/0.001=86.12; PE_elec=1e-6x500000x700/0.9=388.88888888888886; PE=543.9048888888889; ER=(775.0799999999999-543.9048888888889)x0.98=226.55160888888884",
+ "_expected": {
+  "eq_base": 430.6,
+  "eq_proj": 86.12,
+  "pe_elec_y": 388.88888888888886,
+  "be_y": 775.0799999999999,
+  "pe_y": 543.9048888888889,
+  "er_y": 226.55160888888884
+ },
+ "project_type": "ctec",
+ "ctec_baseline": "kpt",
+ "ctec_project": "kpt",
+ "electricity": "grid",
+ "downward_adjustment": "not_required",
+ "le_y": 0.02,
+ "ef_proj_grid": 700.0,
+ "tdl_y": 0.1,
+ "tec_proj_grid_h_y": [
+  100000.0,
+  100000.0,
+  100000.0,
+  100000.0,
+  100000.0
+ ],
+ "baseline_fuels": [
+  {
+   "fuel": "fuelwood",
+   "fnrb_i": 0.3,
+   "ef_base_i_co2": 112.0,
+   "ef_base_i_nonco2": 9.46,
+   "ef_i_upstream": 0.0,
+   "ec_base_kpt_i": 0.01
+  }
+ ],
+ "project_fuels": [
+  {
+   "fuel": "electricity",
+   "electric": true,
+   "project_technology": true,
+   "tec_proj_kpt_j": 0.001,
+   "tec_proj_kpt_j_project": 0.001
+  },
+  {
+   "fuel": "fuelwood (stacked)",
+   "fnrb_j": 0.3,
+   "ef_proj_j_co2": 112.0,
+   "ef_proj_j_nonco2": 9.46,
+   "ef_j_upstream": 0.0,
+   "tec_proj_kpt_j": 0.002
+  }
+ ]
+}
