@@ -78,6 +78,16 @@ describe('AppComponent', () => {
         });
     }
 
+    it('keeps the space around the entries of a menu', async () => {
+        button(en.header.accounts).click();
+        await expectLinks(menus[en.header.accounts]);
+
+        for (const link of links()) {
+            expect(parseFloat(getComputedStyle(link).paddingLeft)).toBeGreaterThan(0);
+            expect(parseFloat(getComputedStyle(link).paddingTop)).toBeGreaterThan(0);
+        }
+    });
+
     it('opens the chosen page and closes the menu', async () => {
         const opened = navigation();
         button(en.header.others).click();
@@ -88,6 +98,16 @@ describe('AppComponent', () => {
 
         expect(router.url).toBe('/topics');
         await expectLinks([]);
+    });
+
+    it('keeps the search icon at the left end of the field', () => {
+        const field = page.querySelector('.header-nav-search input')!.getBoundingClientRect();
+        const icon = page.querySelector('.header-nav-search .pi-search')!.getBoundingClientRect();
+
+        expect(icon.left).toBeGreaterThanOrEqual(field.left);
+        expect(icon.left - field.left).toBeLessThan(20);
+        expect(icon.top).toBeGreaterThanOrEqual(field.top);
+        expect(icon.bottom).toBeLessThanOrEqual(field.bottom);
     });
 
     it('searches from the header', async () => {

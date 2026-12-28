@@ -1,8 +1,6 @@
 .table {
     display: flex;
     flex-direction: column;
-    font-family: var(--font-family);
-    font-feature-settings: var(--font-feature-settings, normal);
     font-weight: 400;
     height: 100%;
 
@@ -111,4 +109,8 @@
 .text-multiline {
   white-space: normal;
   word-break: break-word;
+}
+
+p-checkbox.p-disabled {
+    pointer-events: auto;
 }

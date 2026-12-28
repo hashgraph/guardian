@@ -430,6 +430,17 @@ describe('Tabs of the detail pages', () => {
         });
     }
 
+    it('keeps the height of the switch between the JSON and the form', async () => {
+        result = withItem();
+        await start('getVcDocument');
+        await open('/vc-documents/1?tab=document');
+
+        const row = harness.routeNativeElement!.querySelector<HTMLElement>('.document-view-options')!;
+
+        expect(row.offsetHeight).toBe(50);
+        expect(row.querySelector<HTMLElement>('p-selectButton')!.offsetHeight).toBe(31);
+    });
+
     it('switches the tabs next to the map without touching the address', async () => {
         TestBed.overrideComponent(VcDocumentDetailsComponent, {
             remove: { imports: [ProjectLocationsComponent] },

@@ -33,12 +33,3 @@
     display: flex;
     gap: 5px;
 }
-
-::ng-deep {
-    .p-chips {
-        width: 100%;
-        .p-chips-multiple-container {
-            width: 100%;
-        }
-    }
-}

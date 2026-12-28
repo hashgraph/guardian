@@ -16,6 +16,10 @@ export const GuardianPreset = definePreset(Aura, {
             900: '{blue.900}',
             950: '{blue.950}'
         },
+        formField: {
+            paddingY: '0.75rem',
+            borderRadius: '{border.radius.lg}'
+        },
         colorScheme: {
             light: {
                 primary: {
@@ -34,9 +38,11 @@ export const GuardianPreset = definePreset(Aura, {
                 formField: {
                     background: 'var(--guardian-background)',
                     borderColor: 'var(--guardian-border-color)',
+                    hoverBorderColor: 'var(--primary-color)',
                     color: 'var(--guardian-font-color)',
                     placeholderColor: 'var(--guardian-grid-color)',
-                    iconColor: 'var(--guardian-grid-color)'
+                    iconColor: 'var(--guardian-grid-color)',
+                    shadow: 'none'
                 },
                 text: {
                     color: 'var(--guardian-font-color)',
@@ -66,6 +72,27 @@ export const GuardianPreset = definePreset(Aura, {
                         focusColor: 'var(--guardian-font-color)'
                     }
                 }
+            }
+        }
+    },
+    components: {
+        button: {
+            root: {
+                borderRadius: '{border.radius.md}'
+            },
+            colorScheme: {
+                light: {
+                    outlined: {
+                        primary: {
+                            borderColor: '{primary.color}'
+                        }
+                    }
+                }
+            }
+        },
+        selectbutton: {
+            root: {
+                borderRadius: '{border.radius.md}'
             }
         }
     }
