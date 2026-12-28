@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, Input, NgZone, OnChanges, OnDestroy } from '@angular/core';
-import { DialogService, DynamicDialogModule } from 'primeng/dynamicdialog';
+import { DialogService } from 'primeng/dynamicdialog';
 import { ColDef } from 'ag-grid-community';
 import { ButtonModule } from 'primeng/button';
 import { firstValueFrom } from 'rxjs';
@@ -17,7 +17,7 @@ import {DB_NAME, STORES_NAME} from "../../constants";
 @Component({
     selector: 'app-table-viewer',
     standalone: true,
-    imports: [CommonModule, ButtonModule, DynamicDialogModule],
+    imports: [CommonModule, ButtonModule],
     templateUrl: './table-viewer.component.html',
     styleUrls: ['./table-viewer.component.scss'],
     providers: [DialogService]

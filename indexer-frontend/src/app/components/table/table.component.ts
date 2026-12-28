@@ -1,10 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { TableModule } from 'primeng/table';
-import { PaginatorModule } from 'primeng/paginator';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ButtonModule } from 'primeng/button';
-import { CommonModule, DatePipe, NgStyle, NgTemplateOutlet } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { PaginatorComponent } from '@components/paginator/paginator.component';
 import { TagModule } from 'primeng/tag';
 import { RouterModule } from '@angular/router';
@@ -78,8 +77,7 @@ export interface CheckBoxColumn extends BaseColumn {
     standalone: true,
     imports: [
         CommonModule,
-        TableModule,
-        PaginatorModule,
+        FormsModule,
         TranslocoModule,
         ProgressSpinnerModule,
         ButtonModule,

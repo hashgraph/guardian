@@ -1,10 +1,8 @@
-import { CommonModule } from '@angular/common';
 import {
     ChangeDetectorRef,
     Component,
     ElementRef,
     Input,
-    TemplateRef,
     ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +14,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 @Component({
     selector: 'app-stat-card',
     standalone: true,
-    imports: [CommonModule, ChartModule, SelectButtonModule, FormsModule, TranslocoModule],
+    imports: [ChartModule, SelectButtonModule, FormsModule, TranslocoModule],
     templateUrl: './stat-card.component.html',
     styleUrl: './stat-card.component.scss',
 })

@@ -493,18 +493,6 @@
     color: #008d0c;
 }
 
-.mat-expansion-panel-header.mat-expanded {
-    height: 40px;
-}
-
-.mat-expansion-panel-spacing {
-    margin: 8px 0;
-}
-
-.mat-expansion-panel-header {
-    height: 40px;
-}
-
 .legend {
     display: flex;
     width: 100%;
@@ -677,31 +665,6 @@
     display: block;
 }
 
-.cdk-column-lvl {
-    max-width: 60px;
-}
-
-.cdk-column-left_index {
-    max-width: 60px;
-}
-
-.cdk-column-right_index {
-    max-width: 60px;
-}
-
-.cdk-column-permission_rate {
-    max-width: 105px;
-}
-
-.cdk-column-order_rate,
-.cdk-column-index_rate,
-.cdk-column-prop_rate,
-.cdk-column-event_rate,
-.cdk-column-artifacts_rate,
-.cdk-column-total_rate {
-    max-width: 90px;
-}
-
 .scroll {
     margin-left: 30px;
     height: 16px;
@@ -744,8 +707,8 @@
     }
 }
 
-.table .mat-header-cell,
-.table .mat-cell {
+.table .table-header-cell,
+.table .table-cell {
     padding: 4px 8px;
     min-width: 30px;
     max-width: 185px;
@@ -760,11 +723,11 @@
     width: 100%;
 }
 
-.mat-row {
+.table-row {
     display: table-row;
 }
 
-.mat-header-cell {
+.table-header-cell {
     font-size: 14px;
     text-align: left;
 }
@@ -820,10 +783,6 @@
     padding: 10px;
     box-sizing: border-box;
     box-shadow: 0px 3px 1px -2px rgb(0 0 0 / 8%), 0px 2px 2px 0px rgb(0 0 0 / 8%), 0px 1px 5px 0px rgb(0 0 0 / 6%);
-}
-
-.merge-options::ng-deep .mat-form-field-appearance-outline .mat-form-field-infix {
-    padding: 10px 0 10px 0;
 }
 
 .merge-lvl {

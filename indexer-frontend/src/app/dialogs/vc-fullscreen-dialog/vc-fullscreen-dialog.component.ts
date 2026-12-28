@@ -1,10 +1,5 @@
 import { Component, ElementRef } from '@angular/core';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { FormulaFiles, FormulaItem, FormulasTree, SchemaItem } from '../../models/formula-tree';
-import { TreeListData, TreeListItem, TreeListView } from '../../models/tree-list';
-import { MathLiveComponent } from '@components/math-live/math-live.component';
-import { TabViewModule } from 'primeng/tabview';
-import { TranslocoModule } from '@jsverse/transloco';
 import { SchemaFormViewComponent } from '@components/schema-form-view/schema-form-view.component';
 import { CommentsComponent } from '@components/comments/comments.component';
 
@@ -14,8 +9,6 @@ import { CommentsComponent } from '@components/comments/comments.component';
     templateUrl: './vc-fullscreen-dialog.component.html',
     styleUrls: ['./vc-fullscreen-dialog.component.scss'],
     imports: [
-        TranslocoModule,
-        TabViewModule,
         SchemaFormViewComponent,
         CommentsComponent
     ]

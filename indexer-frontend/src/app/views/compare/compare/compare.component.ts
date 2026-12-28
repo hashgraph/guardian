@@ -1,8 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AnalyticsService } from '@services/analytics.service';
-import { FormsModule } from '@angular/forms';
-import { DropdownModule } from 'primeng/dropdown';
 import { CommonModule } from '@angular/common';
 import { ComparePolicyComponent } from '../compare-policy/compare-policy/compare-policy.component';
 import { MergeLevel } from '@indexer/common';
@@ -20,7 +18,7 @@ enum ItemType {
     standalone: true,
     templateUrl: './compare.component.html',
     styleUrls: ['./compare.component.scss'],
-    imports: [FormsModule, DropdownModule, CommonModule, ComparePolicyComponent]
+    imports: [CommonModule, ComparePolicyComponent]
 })
 export class CompareComponent implements OnInit {
     @Input() messageId!: string;

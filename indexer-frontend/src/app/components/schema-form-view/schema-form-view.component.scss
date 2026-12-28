@@ -19,10 +19,6 @@ form {
     margin-bottom: 10px;
 }
 
-.form-field mat-form-field {
-    width: 100%;
-}
-
 .form-field-group,
 .form-field-array {
     display: block;
@@ -92,14 +88,6 @@ form {
     margin: 0 auto;
 }
 
-:host .mat-input-element {
-    font-size: 18px;
-}
-
-:host ::ng-deep mat-radio-button {
-    margin-right: 20px;
-}
-
 .form-field-array-item>.form-field-group {
     padding-left: 40px;
 }
@@ -127,10 +115,6 @@ form {
     width: auto;
     display: block;
     max-height: 300px;
-}
-
-:host mat-form-field {
-    cursor: not-allowed;
 }
 
 .image-action-buttons {

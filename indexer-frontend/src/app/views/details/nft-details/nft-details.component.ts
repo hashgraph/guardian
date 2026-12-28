@@ -1,10 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LoadingComponent } from '@components/loading/loading.component';
-import { MatTabsModule } from '@angular/material/tabs';
-import { NgxEchartsDirective } from 'ngx-echarts';
-import { MatInputModule } from '@angular/material/input';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
@@ -25,10 +21,6 @@ import { DialogService } from 'primeng/dynamicdialog';
     standalone: true,
     imports: [
         CommonModule,
-        LoadingComponent,
-        MatTabsModule,
-        NgxEchartsDirective,
-        MatInputModule,
         TranslocoModule,
         OverviewFormComponent,
         TabViewModule,

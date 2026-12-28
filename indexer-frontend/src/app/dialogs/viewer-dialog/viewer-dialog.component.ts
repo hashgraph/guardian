@@ -1,6 +1,6 @@
 import {Component} from '@angular/core';
 import {DynamicDialogConfig, DynamicDialogRef} from 'primeng/dynamicdialog';
-import { HederaExplorer, HederaType } from '@components/hedera-explorer/hedera-explorer.component';
+import { HederaExplorer } from '@components/hedera-explorer/hedera-explorer.component';
 import { CommonModule } from '@angular/common';
 
 /**

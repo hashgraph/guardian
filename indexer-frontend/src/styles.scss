@@ -14,6 +14,10 @@ body {
 body {
     margin: 0;
     font-family: var(--font-family-inter);
+
+    &:has(.header-progress-bar) {
+        --progress-bar-height: 24px;
+    }
 }
 
 .page-content {

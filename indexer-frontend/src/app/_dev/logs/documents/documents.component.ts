@@ -1,17 +1,14 @@
 import { Component, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PageEvent } from '@angular/material/paginator';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatTableModule } from '@angular/material/table';
-import { MatSort, Sort } from '@angular/material/sort';
-import { MatSortModule } from '@angular/material/sort';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { Dialog, DialogModule } from '@angular/cdk/dialog';
+import { DropdownModule } from 'primeng/dropdown';
+import { DialogService } from 'primeng/dynamicdialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { Table, TableModule } from 'primeng/table';
 import { DataDialog } from '../data-dialog/data-dialog';
 import { LogsService } from './../../services/logs.service';
+
+const EMPTY_OPTION = { value: null, label: 'None' };
 
 @Component({
     selector: 'app-documents',
@@ -19,15 +16,11 @@ import { LogsService } from './../../services/logs.service';
     styleUrl: './documents.component.scss',
     standalone: true,
     imports: [
-        CommonModule,
-        MatPaginatorModule,
-        MatTableModule,
-        MatSortModule,
-        MatFormFieldModule,
-        MatSelectModule,
-        MatInputModule,
         FormsModule,
-        DialogModule
+        InputTextModule,
+        DropdownModule,
+        TableModule,
+        PaginatorModule
     ]
 })
 export class DocumentsComponent {
@@ -40,23 +33,12 @@ export class DocumentsComponent {
     public orderField: string = '';
     public orderDir: string = '';
 
-    public displayedColumns: string[] = [
-        'topicId',
-        'consensusTimestamp',
-        'type',
-        'action',
-        'status',
-        'options',
-        'links',
-        'files'
-    ];
-
-    @ViewChild(MatSort) sort!: MatSort;
+    @ViewChild(Table) table!: Table;
 
     public filters: any = {
-        actions: [],
-        statuses: [],
-        types: [],
+        actions: [EMPTY_OPTION],
+        statuses: [EMPTY_OPTION],
+        types: [EMPTY_OPTION],
         currentStatus: '',
         currentAction: '',
         currentType: '',
@@ -65,12 +47,8 @@ export class DocumentsComponent {
 
     constructor(
         private logsService: LogsService,
-        private dialog: Dialog
+        private dialogService: DialogService
     ) {
-    }
-
-    ngAfterViewInit() {
-        this.sort?.sortChange.subscribe(this.onSort.bind(this));
     }
 
     ngOnInit() {
@@ -85,9 +63,9 @@ export class DocumentsComponent {
         this.loading = true;
         this.logsService.getDocumentFilters().subscribe({
             next: (filters) => {
-                this.filters.actions = [];
-                this.filters.statuses = [];
-                this.filters.types = [];
+                this.filters.actions = [EMPTY_OPTION];
+                this.filters.statuses = [EMPTY_OPTION];
+                this.filters.types = [EMPTY_OPTION];
                 if (filters) {
                     if (Array.isArray(filters.actions)) {
                         for (const value of filters.actions) {
@@ -172,15 +150,21 @@ export class DocumentsComponent {
         });
     }
 
-    public onPage(pageEvent: PageEvent) {
-        this.pageIndex = pageEvent.pageIndex;
-        this.pageSize = pageEvent.pageSize;
+    public onPage({ page = 0, rows = this.pageSize }: PaginatorState) {
+        this.pageIndex = page;
+        this.pageSize = rows;
         this.loadData();
     }
 
-    public onSort(sortEvent: Sort) {
-        this.orderField = sortEvent.active;
-        this.orderDir = sortEvent.direction
+    public onSort({ field, order }: { field: string; order: number }) {
+        const isThirdClick = this.orderField === field && this.orderDir === 'desc';
+        if (isThirdClick) {
+            this.table.reset();
+            this.orderDir = '';
+        } else {
+            this.orderDir = order > 0 ? 'asc' : 'desc';
+        }
+        this.orderField = field;
         this.loadData();
     }
 
@@ -213,11 +197,12 @@ export class DocumentsComponent {
         } catch (error) {
             data = text;
         }
-        const dialogRef = this.dialog.open<any>(DataDialog, {
+        this.dialogService.open(DataDialog, {
+            showHeader: false,
+            dismissableMask: true,
             width: '1000px',
+            contentStyle: { padding: '0' },
             data: { data },
         });
-
-        dialogRef.closed.subscribe((result) => { });
     }
 }

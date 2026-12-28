@@ -1,5 +1,4 @@
 import { Component, Input } from '@angular/core';
-import { RouterModule } from '@angular/router';
 import { CheckboxButton } from '@components/checkbox-button/checkbox-button.component';
 import { MathLiveComponent } from '@components/math-live/math-live.component';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -12,7 +11,6 @@ import { TabViewModule } from 'primeng/tabview';
     standalone: true,
     imports: [
         TranslocoModule,
-        RouterModule,
         CheckboxButton,
         MathLiveComponent,
         TabViewModule

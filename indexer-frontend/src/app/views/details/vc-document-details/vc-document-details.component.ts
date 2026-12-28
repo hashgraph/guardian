@@ -1,12 +1,8 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LoadingComponent } from '@components/loading/loading.component';
-import { CommentsComponent } from '@components/comments/comments.component';
-import { MatTabsModule } from '@angular/material/tabs';
 import { EChartsOption } from 'echarts';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { MatInputModule } from '@angular/material/input';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { createChart } from '../base-details/relationships-chart.config';
@@ -42,10 +38,7 @@ import { DropdownModule } from 'primeng/dropdown';
     standalone: true,
     imports: [
         CommonModule,
-        LoadingComponent,
-        MatTabsModule,
         NgxEchartsDirective,
-        MatInputModule,
         TranslocoModule,
         TabViewModule,
         TableComponent,
@@ -57,11 +50,9 @@ import { DropdownModule } from 'primeng/dropdown';
         OverviewFormComponent,
         ButtonModule,
         ProjectLocationsComponent,
-        CommentsComponent,
         IconFieldModule,
         InputIconModule,
         InputTextModule,
-        VCFullscreenDialog,
         DropdownModule
     ],
     providers: [DialogService],

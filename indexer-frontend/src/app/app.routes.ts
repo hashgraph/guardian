@@ -59,7 +59,6 @@ export const routes: Routes = [
     { path: 'messages', component: MessagesComponent },
     { path: 'documents', component: DocumentsComponent },
     { path: 'tokens', component: TokensComponent },
-    // { path: 'nfts', component: NftsComponent },
 
     //Home
     { path: '', component: HomeComponent },

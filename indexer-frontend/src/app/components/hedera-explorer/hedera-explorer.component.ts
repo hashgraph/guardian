@@ -1,6 +1,5 @@
 import { Component, Input, SimpleChanges } from '@angular/core';
 import { SettingsService } from '@services/settings.service';
-import { environment } from '../../../environments/environment';
 import { NetworkExplorerSettings } from '@indexer/interfaces';
 
 export enum HederaType {

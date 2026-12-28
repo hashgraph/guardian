@@ -1,16 +1,7 @@
 import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LoadingComponent } from '@components/loading/loading.component';
-import { MatTabsModule } from '@angular/material/tabs';
-import { NgxEchartsDirective } from 'ngx-echarts';
-import { MatInputModule } from '@angular/material/input';
-import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { ButtonModule } from 'primeng/button';
-import { InputTextareaModule } from 'primeng/inputtextarea';
 import { bytesToUtf8, decryptWithKeyDerivedFromString } from '@utils/cryppo';
 
 class List {
@@ -76,16 +67,7 @@ class List {
     ],
     standalone: true,
     imports: [
-        CommonModule,
-        LoadingComponent,
-        MatTabsModule,
-        NgxEchartsDirective,
-        MatInputModule,
-        TranslocoModule,
-        TabViewModule,
         ProgressSpinnerModule,
-        ButtonModule,
-        InputTextareaModule,
     ],
 })
 export class CommentsComponent {

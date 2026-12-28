@@ -1,5 +1,5 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, Inject } from '@angular/core';
+import { Component } from '@angular/core';
+import { DynamicDialogConfig } from 'primeng/dynamicdialog';
 
 export interface DialogData {
     data: string;
@@ -16,9 +16,8 @@ export class DataDialog {
     public text?: string;
 
     constructor(
-        public dialogRef: DialogRef<string>,
-        @Inject(DIALOG_DATA) public data: DialogData,
+        public config: DynamicDialogConfig<DialogData>,
     ) {
-        this.text = data?.data;
+        this.text = config.data?.data;
     }
 }

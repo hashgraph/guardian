@@ -1,18 +1,8 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { MatSortModule } from '@angular/material/sort';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatTableModule } from '@angular/material/table';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { LoadingComponent } from '@components/loading/loading.component';
+import { ReactiveFormsModule } from '@angular/forms';
 import { BaseGridComponent, Filter } from '../base-grid/base-grid.component';
 import { TranslocoModule } from '@jsverse/transloco';
-import { SelectFilterComponent } from '@components/select-filter/select-filter.component';
 import { EntitiesService } from '@services/entities.service';
 import { FiltersService } from '@services/filters.service';
 import { ColumnType, TableComponent } from '@components/table/table.component';
@@ -30,19 +20,8 @@ import { HederaType } from '@components/hedera-explorer/hedera-explorer.componen
     ],
     standalone: true,
     imports: [
-        CommonModule,
-        MatPaginatorModule,
-        MatTableModule,
-        MatSortModule,
-        MatFormFieldModule,
-        MatSelectModule,
-        MatInputModule,
-        FormsModule,
-        MatButtonModule,
-        LoadingComponent,
         TranslocoModule,
         ReactiveFormsModule,
-        SelectFilterComponent,
         TableComponent,
         InputGroupModule,
         InputGroupAddonModule,

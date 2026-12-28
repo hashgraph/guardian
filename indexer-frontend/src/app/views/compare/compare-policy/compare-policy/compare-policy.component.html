@@ -315,11 +315,11 @@
 
                     <div *ngIf="type === 'table'" class="merge-table" [attr.open]="panelOpenState">
                         <div class="merge-table-content">
-                            <p-table *ngIf="blocks" [value]="blocks" class="table mat-table">
+                            <p-table *ngIf="blocks" [value]="blocks" class="table">
                                 <ng-template pTemplate="header">
-                                    <tr class="mat-header-row">
+                                    <tr>
                                         <ng-container *ngFor="let column of columns">
-                                            <th *ngIf="displayedColumns.includes(column.name)" class="mat-header-cell">
+                                            <th *ngIf="displayedColumns.includes(column.name)" class="table-header-cell">
                                                 {{ column.label }}
                                             </th>
                                         </ng-container>
@@ -327,9 +327,9 @@
                                 </ng-template>
 
                                 <ng-template pTemplate="body" let-row>
-                                    <tr class="mat-row" [attr.type]="row.type" [attr.rate]="row.total_rate">
+                                    <tr class="table-row" [attr.type]="row.type" [attr.rate]="row.total_rate">
                                         <ng-container *ngFor="let column of columns">
-                                            <td *ngIf="displayedColumns.includes(column.name)" class="mat-cell">
+                                            <td *ngIf="displayedColumns.includes(column.name)" class="table-cell">
                                                 <ng-container *ngIf="!isObject(row[column.name])">
                                                     {{ row[column.name] }}
                                                 </ng-container>

@@ -1,17 +1,12 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { SearchService } from '@services/search.service';
-import { MatInputModule } from '@angular/material/input';
 import {
     FormControl,
     FormsModule,
     ReactiveFormsModule,
     Validators,
 } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ColumnType, TableComponent } from '@components/table/table.component';
 import { InputTextModule } from 'primeng/inputtext';
@@ -25,13 +20,8 @@ import { SearchItem } from '@indexer/interfaces';
     styleUrl: './search.component.scss',
     standalone: true,
     imports: [
-        CommonModule,
         FormsModule,
-        MatFormFieldModule,
-        MatInputModule,
         ReactiveFormsModule,
-        MatButtonModule,
-        MatProgressSpinnerModule,
         TranslocoModule,
         TableComponent,
         InputTextModule,

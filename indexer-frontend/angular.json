@@ -34,7 +34,6 @@
                             "src/assets"
                         ],
                         "styles": [
-                            "@angular/material/prebuilt-themes/deeppurple-amber.css",
                             "node_modules/primeng/resources/primeng.min.css",
                             "src/styles.scss",
                             "src/variables.scss",
@@ -98,7 +97,6 @@
                             "src/assets"
                         ],
                         "styles": [
-                            "@angular/material/prebuilt-themes/deeppurple-amber.css",
                             "node_modules/primeng/resources/primeng.min.css",
                             "src/styles.scss",
                             "src/variables.scss",
