@@ -6,8 +6,9 @@ import { BaseGridComponent, Filter } from '../base-grid/base-grid.component';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
 import { FiltersService } from '@services/filters.service';
-import { ChipsModule } from 'primeng/chips';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ColumnType, TableComponent } from '@components/table/table.component';
+import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,9 +29,10 @@ import { MessageService } from 'primeng/api';
         CommonModule,
         TranslocoModule,
         TableComponent,
-        ChipsModule,
+        AutoCompleteModule,
         ReactiveFormsModule,
         InputTextModule,
+        ButtonModule,
         InputGroupModule,
         InputGroupAddonModule,
     ],

@@ -7,27 +7,27 @@
             </div>
             <div class="filter guardian-input-container">
                 <label for="type">Type</label>
-                <p-dropdown class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
+                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
                     [options]="filters.types" [(ngModel)]="filters.currentType" (onChange)="onFilter()"
-                    [appendTo]="'body'">
+                    [appendTo]="'body'" [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
-                </p-dropdown>
+                </p-select>
             </div>
             <div class="filter guardian-input-container">
                 <label for="action">Action</label>
-                <p-dropdown class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="action"
+                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="action"
                     [options]="filters.actions" [(ngModel)]="filters.currentAction" (onChange)="onFilter()"
-                    [appendTo]="'body'">
+                    [appendTo]="'body'" [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
-                </p-dropdown>
+                </p-select>
             </div>
             <div class="filter guardian-input-container">
                 <label for="status">Status</label>
-                <p-dropdown class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
+                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
                     [options]="filters.statuses" [(ngModel)]="filters.currentStatus" (onChange)="onFilter()"
-                    [appendTo]="'body'">
+                    [appendTo]="'body'" [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
-                </p-dropdown>
+                </p-select>
             </div>
         </div>
         <div class="table-body">

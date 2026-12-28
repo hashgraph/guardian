@@ -5,7 +5,7 @@ import { BaseGridComponent, Filter } from '../base-grid/base-grid.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
 import { FiltersService } from '@services/filters.service';
-import { ChipsModule } from 'primeng/chips';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -23,7 +23,7 @@ import { HederaType } from '@components/hedera-explorer/hedera-explorer.componen
     imports: [
         TranslocoModule,
         TableComponent,
-        ChipsModule,
+        AutoCompleteModule,
         ReactiveFormsModule,
         InputTextModule,
         InputGroupModule,

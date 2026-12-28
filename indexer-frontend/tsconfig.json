@@ -10,14 +10,13 @@
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
         "skipLibCheck": true,
-        "esModuleInterop": true,
         "sourceMap": true,
         "declaration": false,
+        "isolatedModules": true,
         "experimentalDecorators": true,
-        "moduleResolution": "node",
         "importHelpers": true,
         "target": "ES2022",
-        "module": "ES2022",
+        "module": "preserve",
         "useDefineForClassFields": false,
         "lib": [
             "ES2022",
@@ -36,6 +35,7 @@
         "enableI18nLegacyMessageIdFormat": false,
         "strictInjectionParameters": true,
         "strictInputAccessModifiers": true,
+        "typeCheckHostBindings": true,
         "strictTemplates": true
     }
 }

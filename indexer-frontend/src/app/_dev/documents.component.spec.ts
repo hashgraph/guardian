@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { DialogService } from 'primeng/dynamicdialog';
 import { of } from 'rxjs';
 import { LogsService } from './services/logs.service';
@@ -32,9 +31,9 @@ describe('DocumentsComponent', () => {
     };
 
     const open = async (field: string) => {
-        click(`p-dropdown[inputId="${field}"] .p-dropdown`);
+        click(`p-select[inputId="${field}"]`);
         await fixture.whenStable();
-        return Array.from(document.querySelectorAll<HTMLElement>('.p-dropdown-item'));
+        return Array.from(document.querySelectorAll<HTMLElement>('.p-select-option'));
     };
 
     const choose = async (field: string, label: string) => {
@@ -57,7 +56,6 @@ describe('DocumentsComponent', () => {
         TestBed.configureTestingModule({
             imports: [DocumentsComponent],
             providers: [
-                provideNoopAnimations(),
                 {
                     provide: LogsService,
                     useValue: {
@@ -129,7 +127,7 @@ describe('DocumentsComponent', () => {
         await choose('action', 'None');
 
         expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20 });
-        expect(page.querySelector('p-dropdown[inputId="action"] .p-dropdown-label')?.textContent?.trim()).toBe('');
+        expect(page.querySelector('p-select[inputId="action"] .p-select-label')?.textContent?.trim()).toBe('');
     });
 
     it('sorts a column up, then down, then not at all', () => {

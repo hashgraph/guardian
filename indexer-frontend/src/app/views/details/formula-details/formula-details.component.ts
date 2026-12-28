@@ -4,14 +4,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ButtonModule } from 'primeng/button';
 import {
     OverviewFormComponent,
     OverviewFormField,
 } from '@components/overview-form/overview-form.component';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import CID from 'cids';
 import { FormulaViewComponent } from '@components/formula-view/formula-view.component';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -27,11 +27,11 @@ import { DialogService } from 'primeng/dynamicdialog';
     imports: [
         CommonModule,
         TranslocoModule,
-        TabViewModule,
+        TabsModule,
         ProgressSpinnerModule,
         ButtonModule,
         OverviewFormComponent,
-        InputTextareaModule,
+        TextareaModule,
         FormulaViewComponent
     ],
 })

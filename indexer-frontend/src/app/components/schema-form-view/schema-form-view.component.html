@@ -172,11 +172,12 @@
             [value]="value | json"
             [rows]="getGeoRows(value)"
             readonly
-            pInputTextarea>
+            pTextarea>
         </textarea>
         <div *ngIf="value?.geoFile?.cid" class="geo-field-file">
             <span class="geo-field-file-name">{{ value.geoFile.name }}</span>
             <button
+                pButton
                 class="p-button p-component p-button-outlined"
                 type="button"
                 [disabled]="!getGeoFileId(value.geoFile) || isGeoFileLoading(value.geoFile)"

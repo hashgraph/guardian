@@ -7,14 +7,14 @@ import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { createChart } from '../base-details/relationships-chart.config';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ActivityComponent } from '@components/activity/activity.component';
 import {
     OverviewFormComponent,
     OverviewFormField,
 } from '@components/overview-form/overview-form.component';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import { HederaType } from '@components/hedera-explorer/hedera-explorer.component';
 import { DialogService } from 'primeng/dynamicdialog';
 
@@ -30,11 +30,11 @@ import { DialogService } from 'primeng/dynamicdialog';
         CommonModule,
         NgxEchartsDirective,
         TranslocoModule,
-        TabViewModule,
+        TabsModule,
         ProgressSpinnerModule,
         ActivityComponent,
         OverviewFormComponent,
-        InputTextareaModule,
+        TextareaModule,
     ],
 })
 export class RegistryDetailsComponent extends BaseDetailsComponent {

@@ -7,17 +7,19 @@
             </div>
             <div class="filter guardian-input-container">
                 <label for="type">Type</label>
-                <p-dropdown class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
-                    [options]="types" [(ngModel)]="type" (onChange)="onFilter()" [appendTo]="'body'">
+                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
+                    [options]="types" [(ngModel)]="type" (onChange)="onFilter()" [appendTo]="'body'"
+                    [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
-                </p-dropdown>
+                </p-select>
             </div>
             <div class="filter guardian-input-container">
                 <label for="status">Status</label>
-                <p-dropdown class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
-                    [options]="statuses" [(ngModel)]="status" (onChange)="onFilter()" [appendTo]="'body'">
+                <p-select class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
+                    [options]="statuses" [(ngModel)]="status" (onChange)="onFilter()" [appendTo]="'body'"
+                    [autoOptionFocus]="true" [focusOnHover]="false">
                     <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
-                </p-dropdown>
+                </p-select>
             </div>
         </div>
         <div class="table-body">

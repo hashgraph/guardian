@@ -5,7 +5,7 @@ import { ECElementEvent } from 'echarts';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import {
     OverviewFormComponent,
@@ -42,7 +42,7 @@ export enum TopicType {
     imports: [
         CommonModule,
         TranslocoModule,
-        TabViewModule,
+        TabsModule,
         ProgressSpinnerModule,
         OverviewFormComponent,
         ActivityComponent,

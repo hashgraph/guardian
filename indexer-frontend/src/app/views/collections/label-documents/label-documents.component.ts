@@ -8,7 +8,8 @@ import { FiltersService } from '@services/filters.service';
 import { ColumnType, TableComponent } from '@components/table/table.component';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { ChipsModule } from 'primeng/chips';
+import { InputTextModule } from 'primeng/inputtext';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { HederaType } from '@components/hedera-explorer/hedera-explorer.component';
 
 @Component({
@@ -25,7 +26,8 @@ import { HederaType } from '@components/hedera-explorer/hedera-explorer.componen
         TableComponent,
         InputGroupModule,
         InputGroupAddonModule,
-        ChipsModule
+        InputTextModule,
+        AutoCompleteModule
     ]
 })
 export class LabelDocumentsComponent extends BaseGridComponent {

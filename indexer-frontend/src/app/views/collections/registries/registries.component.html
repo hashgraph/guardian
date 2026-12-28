@@ -6,7 +6,8 @@
                 [pageIndex]="pageIndex" [pageSize]="pageSize" [total]="total" (onPage)="onPage($event)"
                 [sortColumn]="orderField" [sortDirection]="orderDir" (onSort)="onSort($event)">
                 <div class="filters">
-                    <p-chips class="filters__keywords" [formControl]="keywords"
+                    <p-autocomplete class="filters__keywords" [formControl]="keywords" [multiple]="true"
+                        [typeahead]="false" [unique]="false"
                         [placeholder]="'grid.filter.keyword' | transloco" />
                     <div class="field-filters">
                         @for (filter of filters; track $index) {
@@ -24,6 +25,6 @@
     </div>
 
     <div *ngIf="priorityChecked && priorityChecked.length > 0" class="priority-footer">
-        <button class="p-button" (click)="setPriorityDataLoading()">{{ 'grid.send_to_priority' | transloco }}</button>
+        <button pButton (click)="setPriorityDataLoading()">{{ 'grid.send_to_priority' | transloco }}</button>
     </div>
 </div>

@@ -1,13 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 
 @Component({
     selector: 'app-paginator',
     templateUrl: './paginator.component.html',
     standalone: true,
-    imports: [DropdownModule, FormsModule, TranslocoModule],
+    imports: [SelectModule, FormsModule, TranslocoModule],
     styleUrls: ['./paginator.component.scss'],
 })
 export class PaginatorComponent {

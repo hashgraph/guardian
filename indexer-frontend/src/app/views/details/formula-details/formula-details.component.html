@@ -17,21 +17,30 @@
             </div>
         } @else {
             @if (row) {
-                <p-tabView [activeIndex]="tabIndex" (activeIndexChange)="onTab($event)">
+                <p-tabs [value]="tabIndex" (valueChange)="onTab($event)">
+                    <p-tablist>
+                        @if (target) {
+                        <p-tab [value]="0">{{ 'details.formula.tabs.overview' | transloco }}</p-tab>
+                        <p-tab [value]="1">{{ 'details.formula.tabs.view' | transloco }}</p-tab>
+                        <p-tab [value]="2">{{ 'details.formula.tabs.document' | transloco }}</p-tab>
+                        }
+                        <p-tab [value]="target ? 3 : 0">{{ 'details.formula.tabs.raw_data' | transloco }}</p-tab>
+                    </p-tablist>
+                    <p-tabpanels>
                     @if (target) {
-                        <p-tabPanel [header]="'details.formula.tabs.overview' | transloco">
+                        <p-tabpanel [value]="0">
                             <app-overview-form [target]="target" [fields]="overviewFields"></app-overview-form>
-                        </p-tabPanel>
+                        </p-tabpanel>
 
-                        <p-tabPanel [header]="'details.formula.tabs.view' | transloco">
+                        <p-tabpanel [value]="1">
                             @if (formulaData) {
                                 <app-formula-view 
                                     [data]="formulaData"
                                 ></app-formula-view>
                             }
-                        </p-tabPanel>
+                        </p-tabpanel>
 
-                        <p-tabPanel [header]="'details.formula.tabs.document' | transloco">
+                        <p-tabpanel [value]="2">
                             @if (first._ipfs) {
                                 <div class="documents-container">
                                     <div *ngFor="let file of first._ipfs; let i=index" class="document-container">
@@ -45,7 +54,7 @@
                                         </div>
                                         @if (first._ipfsStatus) {
                                             <div class="document-container-group">
-                                                <textarea [value]="file.json" readonly pInputTextarea></textarea>
+                                                <textarea [value]="file.json" readonly pTextarea></textarea>
                                             </div>
                                         }
                                     </div>
@@ -67,22 +76,23 @@
                                                         {{ 'details.documents_not_loaded_message' | transloco }}
                                                     </div>
                                                 }
-                                                <p-button class="document-container-error-btn" [label]="'details.try_load' | transloco" (onClick)="onLoadDocument(first)"/>
+                                                <p-button class="document-container-error-btn" [label]="'details.try_load' | transloco" [buttonProps]="{ autofocus: false }" (onClick)="onLoadDocument(first)"/>
                                             </div>
                                         </div>
                                     }
                                 </div>
                             }
-                        </p-tabPanel>
+                        </p-tabpanel>
                     }
 
-                    <p-tabPanel [header]="'details.formula.tabs.raw_data' | transloco">
+                    <p-tabpanel [value]="target ? 3 : 0">
                         <div class="text-area-container">
-                            <textarea [value]="row | json" readonly pInputTextarea>
+                            <textarea [value]="row | json" readonly pTextarea>
                             </textarea>
                         </div>
-                    </p-tabPanel>
-                </p-tabView>
+                    </p-tabpanel>
+                    </p-tabpanels>
+                </p-tabs>
             } @else {
                 <div>{{ 'details.not_found' | transloco }}</div>
             }

@@ -1,6 +1,6 @@
 <div class="card">
     <p-meterGroup [value]="activity" labelPosition="start">
-        <ng-template pTemplate="label" let-value>
+        <ng-template #label let-value>
             <div class="meter-label">
                 @for (meterItem of value; track $index) {
                 <p-card class="meter-card" (click)="meterItem.click()">
@@ -18,13 +18,13 @@
                 }
             </div>
         </ng-template>
-        <ng-template pTemplate="meter" let-value let-class="class" let-width="size">
+        <ng-template #meter let-value let-class="class" let-width="size">
             <span [class]="class"
                 [style]="{ 'background-color': activityColors.get(value.activity), width: width }"></span>
         </ng-template>
-        <ng-template pTemplate="start">
+        <ng-template #start>
             <div class="meter-start">
-                <span>{{label | transloco}}</span>
+                <span>{{ this.label | transloco }}</span>
                 <span class="font-medium">Total: {{ total }}</span>
             </div>
         </ng-template>

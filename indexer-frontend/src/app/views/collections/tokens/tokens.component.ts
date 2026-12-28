@@ -7,6 +7,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
 import { FiltersService } from '@services/filters.service';
 import { ColumnType, TableComponent } from '@components/table/table.component';
+import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
@@ -29,6 +30,7 @@ import { MessageService } from 'primeng/api';
         TableComponent,
         ReactiveFormsModule,
         InputTextModule,
+        ButtonModule,
         InputGroupModule,
         InputGroupAddonModule
     ],

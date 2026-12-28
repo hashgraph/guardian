@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { AccordionModule } from 'primeng/accordion';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 
 enum ItemType {
     Document = 'document',
@@ -18,7 +18,7 @@ enum ItemType {
     standalone: true,
     templateUrl: './compare-policy.component.html',
     styleUrls: ['./compare-policy.component.scss'],
-    imports: [FormsModule, CommonModule, TableModule, AccordionModule, DropdownModule]
+    imports: [FormsModule, CommonModule, TableModule, AccordionModule, SelectModule]
 })
 export class ComparePolicyComponent implements OnInit {
     @Input('value') value!: any;

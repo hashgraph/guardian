@@ -31,10 +31,10 @@ describe('Indexer rich-text analytics at document entry points', () => {
         component.analytics = { richTextImages: { image: 'grid-image' } };
         component.discussionsKey = new Map();
         component.dialogService = {
-            open: jasmine.createSpy('open').and.returnValue({ onClose: of(null) }),
+            open: vi.fn().mockReturnValue({ onClose: of(null) }),
         };
         component.onOpenComments({ consensusTimestamp: 'discussion-1' });
-        const data = component.dialogService.open.calls.mostRecent().args[1].data;
+        const data = component.dialogService.open.mock.lastCall[1].data;
         expect(data.analytics).toBe(component.analytics);
         expect(data.credentialSubject).toBe(component.first._ipfs[0].credentialSubject);
     });
@@ -45,7 +45,7 @@ describe('Indexer rich-text analytics at document entry points', () => {
             providers: [
                 { provide: EntitiesService, useValue: {} },
                 { provide: ActivatedRoute, useValue: { queryParams: of({}), params: of({ id: '' }) } },
-                { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
+                { provide: Router, useValue: { navigate: vi.fn() } },
             ],
         }).overrideComponent(VcDocumentDetailsComponent, {
             set: {
@@ -88,7 +88,7 @@ describe('Indexer rich-text analytics at document entry points', () => {
             imports: [VCFullscreenDialog],
             providers: [
                 { provide: DynamicDialogConfig, useValue: { data: { analytics, schema: {}, credentialSubject: subject } } },
-                { provide: DynamicDialogRef, useValue: { close: jasmine.createSpy('close') } },
+                { provide: DynamicDialogRef, useValue: { close: vi.fn() } },
                 { provide: DialogService, useValue: {} },
             ],
         }).overrideComponent(VCFullscreenDialog, {

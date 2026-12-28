@@ -24,6 +24,22 @@
     --color-gray-5: #525f6b;
     --color-gray-6: #848fa9;
     --color-error: #d32f2f;
+
+    --primary-color: #4169E2;
+    --button-primary-color-hover: #476ff1;
+
+    --blue-100: var(--p-blue-100);
+    --blue-700: var(--p-blue-700);
+    --surface-0: var(--p-surface-0);
+    --surface-border: var(--p-content-border-color);
+    --text-color-secondary: var(--p-gray-500);
+
+    --guardian-on-primary-color: #FFFFFF;
+    --guardian-font-color: #23252E;
+    --guardian-background: #FFFFFF;
+    --guardian-hover: #F0F3FC;
+    --guardian-grid-color: #848FA9;
+    --guardian-border-color: #E1E7EF;
 }
 
 @media (max-width: 810px) {

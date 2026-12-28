@@ -2,8 +2,12 @@
     <div class="card-title">
         <div class="card-title__label">{{selectedStatData.label | transloco}}</div>
         <div>
-            <p-selectButton [options]="stateOptions" [(ngModel)]="type" [unselectable]="true" optionLabel="label"
-                optionValue="value" />
+            <p-selectButton [options]="stateOptions" [(ngModel)]="type" [unselectable]="true" optionLabel="value"
+                optionValue="value">
+                <ng-template #item let-item>
+                    <i [class]="item.icon"></i>
+                </ng-template>
+            </p-selectButton>
         </div>
     </div>
 

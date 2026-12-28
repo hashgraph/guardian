@@ -6,12 +6,13 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { createChart } from '../base-details/relationships-chart.config';
+import { IndexerDialogService } from '@services/indexer-dialog.service';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ColumnType, TableComponent } from '@components/table/table.component';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SchemaFormViewComponent } from '@components/schema-form-view/schema-form-view.component';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import { Schema } from '@indexer/interfaces';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
 import CID from 'cids';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 
 @Component({
     selector: 'vc-document-details',
@@ -40,11 +41,11 @@ import { DropdownModule } from 'primeng/dropdown';
         CommonModule,
         NgxEchartsDirective,
         TranslocoModule,
-        TabViewModule,
+        TabsModule,
         TableComponent,
         ProgressSpinnerModule,
         SchemaFormViewComponent,
-        InputTextareaModule,
+        TextareaModule,
         SelectButtonModule,
         FormsModule,
         OverviewFormComponent,
@@ -53,9 +54,9 @@ import { DropdownModule } from 'primeng/dropdown';
         IconFieldModule,
         InputIconModule,
         InputTextModule,
-        DropdownModule
+        SelectModule
     ],
-    providers: [DialogService],
+    providers: [{ provide: DialogService, useClass: IndexerDialogService }],
 })
 export class VcDocumentDetailsComponent extends BaseDetailsComponent {
     public chartOption: EChartsOption = createChart();
@@ -548,7 +549,7 @@ export class VcDocumentDetailsComponent extends BaseDetailsComponent {
                 key: this.discussionsKey.get(discussion.consensusTimestamp)
             },
         });
-        dialogRef.onClose.subscribe((result: any) => { });
+        dialogRef?.onClose.subscribe((result: any) => { });
     }
 
     private getDocumentSubject() {

@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { DialogService } from 'primeng/dynamicdialog';
 import { of } from 'rxjs';
 import { LogsService } from './services/logs.service';
@@ -39,9 +38,9 @@ describe('MessagesComponent', () => {
     };
 
     const choose = async (field: string, label: string) => {
-        click(`p-dropdown[inputId="${field}"] .p-dropdown`);
+        click(`p-select[inputId="${field}"]`);
         await fixture.whenStable();
-        const options = Array.from(document.querySelectorAll<HTMLElement>('.p-dropdown-item'));
+        const options = Array.from(document.querySelectorAll<HTMLElement>('.p-select-option'));
         options.find((option) => option.textContent?.trim() === label)?.click();
         fixture.detectChanges();
         await fixture.whenStable();
@@ -54,7 +53,6 @@ describe('MessagesComponent', () => {
         TestBed.configureTestingModule({
             imports: [MessagesComponent],
             providers: [
-                provideNoopAnimations(),
                 {
                     provide: LogsService,
                     useValue: {
@@ -142,7 +140,7 @@ describe('MessagesComponent', () => {
     });
 
     it('asks for the chosen type and forgets it after None', async () => {
-        const shown = () => page.querySelector('p-dropdown[inputId="type"] .p-dropdown-label')?.textContent?.trim();
+        const shown = () => page.querySelector('p-select[inputId="type"] .p-select-label')?.textContent?.trim();
 
         await choose('type', 'Chunk');
         expect(lastRequest()).toEqual({ pageIndex: 0, pageSize: 20, type: 'Chunk' });

@@ -17,29 +17,38 @@
         </div>
         } @else {
         @if (row) {
-        <p-tabView [activeIndex]="tabIndex" (activeIndexChange)="onTab($event)">
+        <p-tabs [value]="tabIndex" (valueChange)="onTab($event)">
+            <p-tablist>
+                @if (target) {
+                <p-tab [value]="0">{{ 'details.registry.tabs.overview' | transloco }}</p-tab>
+                <p-tab [value]="1">{{ 'details.registry.tabs.activity' | transloco }}</p-tab>
+                <p-tab [value]="2">{{ 'details.relationships' | transloco }}</p-tab>
+                }
+                <p-tab [value]="target ? 3 : 0">{{ 'details.registry.tabs.raw_data' | transloco }}</p-tab>
+            </p-tablist>
+            <p-tabpanels>
             @if (target) {
-            <p-tabPanel [header]="'details.registry.tabs.overview' | transloco">
+            <p-tabpanel [value]="0">
                 <app-overview-form [target]="target" [fields]="overviewFields"></app-overview-form>
-            </p-tabPanel>
+            </p-tabpanel>
 
-            <p-tabPanel [header]="'details.registry.tabs.activity' | transloco">
+            <p-tabpanel [value]="1">
                 <app-activity [activity]="activityItems" [total]="totalActivity"></app-activity>
-            </p-tabPanel>
+            </p-tabpanel>
             
-            <p-tabPanel [header]="'details.relationships' | transloco">
+            <p-tabpanel [value]="2">
                 <div echarts [options]="chartOption" class="relationships-chart" (chartClick)="onSelect($event)">
                 </div>
-            </p-tabPanel>
+            </p-tabpanel>
             }
-            <p-tabPanel [header]="'details.registry.tabs.raw_data' | transloco">
+            <p-tabpanel [value]="target ? 3 : 0">
                 <div class="text-area-container">
-                    <textarea [value]="row | json" readonly pInputTextarea>
+                    <textarea [value]="row | json" readonly pTextarea>
                     </textarea>
                 </div>
-            </p-tabPanel>
-
-        </p-tabView>
+            </p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
         } @else {
         <div>{{ 'details.not_found' | transloco }}</div>
         }

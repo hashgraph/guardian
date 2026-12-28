@@ -11,17 +11,19 @@ import {
     Component,
     Input,
 } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { FormsModule } from '@angular/forms';
 import { SchemaField, Schema } from '@indexer/interfaces';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import { DialogService } from 'primeng/dynamicdialog';
 import { FormulasViewDialog } from '../../dialogs/formulas-view-dialog/formulas-view-dialog.component';
 import {TableViewerComponent} from '../table-viewer/table-viewer.component';
 import { isSafeHref, withNewTabLinks } from './rich-text-view';
 import { collectImageReferences, markdownToHtml } from './markdown-view';
 import { ArtifactsService } from '@services/artifacts.service';
+import { IndexerDialogService } from '@services/indexer-dialog.service';
 import { firstValueFrom } from 'rxjs';
 
 const GEO_JSON_MAX_ROWS = 10;
@@ -35,6 +37,7 @@ const GEO_JSON_MAX_ROWS = 10;
     styleUrls: ['./schema-form-view.component.scss'],
     standalone: true,
     imports: [
+        ButtonModule,
         InputTextModule,
         NgIf,
         NgFor,
@@ -43,10 +46,10 @@ const GEO_JSON_MAX_ROWS = 10;
         JsonPipe,
         CheckboxModule,
         FormsModule,
-        InputTextareaModule,
+        TextareaModule,
         TableViewerComponent,
     ],
-    providers: [DialogService],
+    providers: [{ provide: DialogService, useClass: IndexerDialogService }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchemaFormViewComponent {
@@ -348,6 +351,6 @@ export class SchemaFormViewComponent {
             styleClass: 'guardian-dialog',
             data: formulas,
         });
-        dialogRef.onClose.subscribe((result: any) => { });
+        dialogRef?.onClose.subscribe((result: any) => { });
     }
 }

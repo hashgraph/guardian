@@ -8,10 +8,10 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { createChart } from '../base-details/relationships-chart.config';
 import { EntitiesService } from '@services/entities.service';
 import { OverviewFormComponent, OverviewFormField } from '@components/overview-form/overview-form.component';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ColumnType, TableComponent } from '@components/table/table.component';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import { ButtonModule } from 'primeng/button';
 import { IValidatorStep, LabelValidators } from '@indexer/interfaces';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -31,10 +31,10 @@ import { DialogService } from 'primeng/dynamicdialog';
         NgxEchartsDirective,
         TranslocoModule,
         OverviewFormComponent,
-        TabViewModule,
+        TabsModule,
         TableComponent,
         ProgressSpinnerModule,
-        InputTextareaModule,
+        TextareaModule,
         ButtonModule,
         RadioButtonModule,
         FormsModule

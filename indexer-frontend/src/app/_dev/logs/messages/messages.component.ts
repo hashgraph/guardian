@@ -1,6 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { DialogService } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
@@ -16,7 +16,7 @@ import { LogsService } from './../../services/logs.service';
     imports: [
         FormsModule,
         InputTextModule,
-        DropdownModule,
+        SelectModule,
         TableModule,
         PaginatorModule
     ]

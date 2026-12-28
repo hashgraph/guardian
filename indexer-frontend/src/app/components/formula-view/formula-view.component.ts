@@ -4,7 +4,7 @@ import { MathLiveComponent } from '@components/math-live/math-live.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { Formulas } from '../../models/formulas';
 import { Schema } from '@indexer/interfaces';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 
 @Component({
     selector: 'app-formula-view',
@@ -13,7 +13,7 @@ import { TabViewModule } from 'primeng/tabview';
         TranslocoModule,
         CheckboxButton,
         MathLiveComponent,
-        TabViewModule
+        TabsModule
     ],
     templateUrl: './formula-view.component.html',
     styleUrl: './formula-view.component.scss'

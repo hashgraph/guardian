@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
 import { EntitiesService } from '@services/entities.service';
 import { ArtifactsService } from '@services/artifacts.service';
 import { SchemaFormViewComponent } from './schema-form-view.component';
@@ -23,13 +24,13 @@ describe('SchemaFormViewComponent', () => {
 
         it('should recognise a Rich Text field', () => {
             const component = createComponent();
-            expect(component.isRichText(makeField({ customType: 'richText' }))).toBeTrue();
+            expect(component.isRichText(makeField({ customType: 'richText' }))).toBe(true);
         });
 
         it('should not recognise a plain string or another custom type', () => {
             const component = createComponent();
-            expect(component.isRichText(makeField())).toBeFalse();
-            expect(component.isRichText(makeField({ customType: 'table' }))).toBeFalse();
+            expect(component.isRichText(makeField())).toBe(false);
+            expect(component.isRichText(makeField({ customType: 'table' }))).toBe(false);
         });
     });
 
@@ -37,27 +38,27 @@ describe('SchemaFormViewComponent', () => {
 
         it('should not claim a Rich Text field', () => {
             const component = createComponent();
-            expect(component.isInput(makeField({ customType: 'richText' }))).toBeFalse();
+            expect(component.isInput(makeField({ customType: 'richText' }))).toBe(false);
         });
 
         it('should claim a string carrying a custom type it does not know', () => {
             const component = createComponent();
-            expect(component.isInput(makeField({ customType: 'markdown' }))).toBeTrue();
+            expect(component.isInput(makeField({ customType: 'markdown' }))).toBe(true);
         });
 
         it('should still claim a plain string, number and integer', () => {
             const component = createComponent();
-            expect(component.isInput(makeField())).toBeTrue();
-            expect(component.isInput(makeField({ type: 'number' }))).toBeTrue();
-            expect(component.isInput(makeField({ type: 'integer' }))).toBeTrue();
+            expect(component.isInput(makeField())).toBe(true);
+            expect(component.isInput(makeField({ type: 'number' }))).toBe(true);
+            expect(component.isInput(makeField({ type: 'integer' }))).toBe(true);
         });
 
         it('should still refuse the types it refused before', () => {
             const component = createComponent();
-            expect(component.isInput(makeField({ customType: 'table' }))).toBeFalse();
-            expect(component.isInput(makeField({ format: 'date' }))).toBeFalse();
-            expect(component.isInput(makeField({ format: 'time' }))).toBeFalse();
-            expect(component.isInput(makeField({ format: 'date-time' }))).toBeFalse();
+            expect(component.isInput(makeField({ customType: 'table' }))).toBe(false);
+            expect(component.isInput(makeField({ format: 'date' }))).toBe(false);
+            expect(component.isInput(makeField({ format: 'time' }))).toBe(false);
+            expect(component.isInput(makeField({ format: 'date-time' }))).toBe(false);
         });
     });
 
@@ -74,9 +75,9 @@ describe('SchemaFormViewComponent', () => {
 
         it('should open a safe link in a new tab and cancel the default navigation', () => {
             const component = createComponent();
-            const openSpy = spyOn(window, 'open');
+            const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
             const event = clickOn('<a href="https://example.com">link</a>');
-            spyOn(event, 'preventDefault');
+            vi.spyOn(event, 'preventDefault').mockImplementation(() => undefined);
 
             component.onRichTextLinkClick(event);
 
@@ -86,7 +87,7 @@ describe('SchemaFormViewComponent', () => {
 
         it('should not open an unsafe href', () => {
             const component = createComponent();
-            const openSpy = spyOn(window, 'open');
+            const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
             component.onRichTextLinkClick(clickOn('<a href="javascript:alert(1)">link</a>'));
 
@@ -95,7 +96,7 @@ describe('SchemaFormViewComponent', () => {
 
         it('should do nothing when the click is not on a link', () => {
             const component = createComponent();
-            const openSpy = spyOn(window, 'open');
+            const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
             component.onRichTextLinkClick(clickOn('<span>text</span>'));
 
@@ -139,16 +140,16 @@ describe('SchemaFormViewComponent', () => {
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII='
         ), character => character.charCodeAt(0));
 
-        function componentFor(getFileBlob: jasmine.Spy): any {
+        function componentFor(getFileBlob: Mock): any {
             const component = createComponent();
             component.resolvedImages = new Map();
             component.pendingImages = new Map();
             component.hide = {};
             component.analytics = { richTextImages: { [cid]: 'grid-image' } };
             component.artifacts = { getFileBlob };
-            component.changeDetector = { markForCheck: jasmine.createSpy('markForCheck') };
+            component.changeDetector = { markForCheck: vi.fn() };
             component.entitiesService = {
-                getImageByLink: jasmine.createSpy('getImageByLink').and.callFake(() => {
+                getImageByLink: vi.fn().mockImplementation(() => {
                     throw new Error('Unsafe whole-file route was used');
                 }),
             };
@@ -161,13 +162,13 @@ describe('SchemaFormViewComponent', () => {
 
         it('reads a cached image above 1 MB and renders it inline without a file download', async () => {
             const body = new Blob([png, new Uint8Array(2 * 1024 * 1024)], { type: 'text/csv' });
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(of({ body }));
+            const getFileBlob = vi.fn().mockReturnValue(of({ body }));
             const component = componentFor(getFileBlob);
-            const click = spyOn(HTMLAnchorElement.prototype, 'click');
+            const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
             const source = await component.loadImage(reference);
 
             expect(body.size).toBeGreaterThan(1024 * 1024);
-            expect(getFileBlob).toHaveBeenCalledOnceWith('grid-image');
+            expect(getFileBlob).toHaveBeenCalledExactlyOnceWith('grid-image');
             expect(component.entitiesService.getImageByLink).not.toHaveBeenCalled();
             expect(click).not.toHaveBeenCalled();
             const host = document.createElement('div');
@@ -182,7 +183,7 @@ describe('SchemaFormViewComponent', () => {
         });
 
         it('shares a pending image read and reuses the resolved data', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(of({ body: new Blob([png]) }));
+            const getFileBlob = vi.fn().mockReturnValue(of({ body: new Blob([png]) }));
             const component = componentFor(getFileBlob);
             const [first, second] = await Promise.all([
                 component.loadImage(reference), component.loadImage(reference),
@@ -193,48 +194,48 @@ describe('SchemaFormViewComponent', () => {
         });
 
         it('does not fall back when the sync has not prepared the image yet', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob');
+            const getFileBlob = vi.fn();
             const component = componentFor(getFileBlob);
             component.analytics = {};
             expect(await component.loadImage(reference)).toBeNull();
             expect(getFileBlob).not.toHaveBeenCalled();
             expect(component.entitiesService.getImageByLink).not.toHaveBeenCalled();
             component.analytics = { richTextImages: { [cid]: 'grid-image' } };
-            getFileBlob.and.returnValue(of({ body: new Blob([png]) }));
+            getFileBlob.mockReturnValue(of({ body: new Blob([png]) }));
             expect(await component.loadImage(reference)).toContain('data:image/jpeg;base64,');
         });
 
         it('keeps text after a failed fetch and retries on the next field update', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(throwError(() => new Error('404')));
+            const getFileBlob = vi.fn().mockReturnValue(throwError(() => new Error('404')));
             const component = componentFor(getFileBlob);
             expect(await component.loadImage(reference)).toBeNull();
             expect(component.getRichTextValue(markdown)).toContain('Before');
             expect(component.getRichTextValue(markdown)).toContain('src=""');
-            getFileBlob.and.returnValue(of({ body: new Blob([png]) }));
+            getFileBlob.mockReturnValue(of({ body: new Blob([png]) }));
             expect(await component.loadImage(reference)).toContain('data:image/jpeg;base64,');
             expect(getFileBlob).toHaveBeenCalledTimes(2);
         });
 
         it('retries an empty response instead of remembering a broken image forever', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(of({ body: null }));
+            const getFileBlob = vi.fn().mockReturnValue(of({ body: null }));
             const component = componentFor(getFileBlob);
             expect(await component.loadImage(reference)).toBeNull();
-            getFileBlob.and.returnValue(of({ body: new Blob([png]) }));
+            getFileBlob.mockReturnValue(of({ body: new Blob([png]) }));
             expect(await component.loadImage(reference)).not.toBeNull();
         });
 
         it('loads array field images from the shared analytics map', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(of({ body: new Blob([png]) }));
+            const getFileBlob = vi.fn().mockReturnValue(of({ body: new Blob([png]) }));
             const component = componentFor(getFileBlob);
             component.values = { photos: [markdown, markdown] };
             component.update([field('photos', true)]);
             await component.loadImage(reference);
-            expect(getFileBlob).toHaveBeenCalledOnceWith('grid-image');
+            expect(getFileBlob).toHaveBeenCalledExactlyOnceWith('grid-image');
             expect(component.fields[0].list.length).toBe(2);
         });
 
         it('fetches nothing for text or an ordinary IPFS link', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob');
+            const getFileBlob = vi.fn();
             const component = componentFor(getFileBlob);
             component.values = { note: `Just [a file](${reference})` };
             component.update([field('note')]);
@@ -256,11 +257,11 @@ describe('SchemaFormViewComponent', () => {
             return new Response(stream).blob();
         }
 
-        function createDownloadComponent(getFileBlob: jasmine.Spy): any {
+        function createDownloadComponent(getFileBlob: Mock): any {
             const component = createComponent();
             component.loadingGeoFiles = new Set();
             component.geoFileErrors = new Map();
-            component.changeDetector = { markForCheck: jasmine.createSpy('markForCheck') };
+            component.changeDetector = { markForCheck: vi.fn() };
             component.artifacts = { getFileBlob };
             component.analytics = analytics;
             return component;
@@ -268,12 +269,12 @@ describe('SchemaFormViewComponent', () => {
 
         function captureDownload(): { blobs: Blob[]; names: string[] } {
             const result = { blobs: [] as Blob[], names: [] as string[] };
-            spyOn(URL, 'createObjectURL').and.callFake((blob: any) => {
+            vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: any) => {
                 result.blobs.push(blob);
                 return 'blob:geo';
             });
-            spyOn(URL, 'revokeObjectURL');
-            spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+            vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+            vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
                 result.names.push(this.download);
             });
             return result;
@@ -287,7 +288,7 @@ describe('SchemaFormViewComponent', () => {
 
         it('should download a gzipped original through the chunked artifacts endpoint, unzipped, under its own name', async () => {
             const text = '<kml><Placemark/></kml>';
-            const getFileBlob = jasmine.createSpy('getFileBlob').and.returnValue(of({ body: await gzip(text) }));
+            const getFileBlob = vi.fn().mockReturnValue(of({ body: await gzip(text) }));
             const component = createDownloadComponent(getFileBlob);
             const download = captureDownload();
 
@@ -296,14 +297,14 @@ describe('SchemaFormViewComponent', () => {
             expect(getFileBlob).toHaveBeenCalledWith('grid-geo');
             expect(download.names).toEqual(['site.kml']);
             expect(await download.blobs[0].text()).toBe(text);
-            expect(component.isGeoFileLoading(geoValue.geoFile)).toBeFalse();
+            expect(component.isGeoFileLoading(geoValue.geoFile)).toBe(false);
             expect(component.getGeoFileError(geoValue.geoFile)).toBeUndefined();
         });
 
         it('should download a file that is not gzipped as it is', async () => {
             const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x01]);
             const component = createDownloadComponent(
-                jasmine.createSpy('getFileBlob').and.returnValue(of({ body: new Blob([bytes]) }))
+                vi.fn().mockReturnValue(of({ body: new Blob([bytes]) }))
             );
             const download = captureDownload();
 
@@ -315,7 +316,7 @@ describe('SchemaFormViewComponent', () => {
 
         it('should show an error and allow a retry when the file cannot be loaded', async () => {
             const component = createDownloadComponent(
-                jasmine.createSpy('getFileBlob').and.returnValue(throwError(() => new Error('500')))
+                vi.fn().mockReturnValue(throwError(() => new Error('500')))
             );
             const download = captureDownload();
 
@@ -323,11 +324,11 @@ describe('SchemaFormViewComponent', () => {
 
             expect(download.names).toEqual([]);
             expect(component.getGeoFileError(geoValue.geoFile)).toBe('Failed to download the original file.');
-            expect(component.isGeoFileLoading(geoValue.geoFile)).toBeFalse();
+            expect(component.isGeoFileLoading(geoValue.geoFile)).toBe(false);
         });
 
         it('should request nothing without an IPFS file or before the Indexer has saved it', async () => {
-            const getFileBlob = jasmine.createSpy('getFileBlob');
+            const getFileBlob = vi.fn();
             const component = createDownloadComponent(getFileBlob);
 
             await component.downloadGeoFile({ name: 'site.kml', fileId: 'dry-run-only' });
@@ -379,7 +380,7 @@ describe('SchemaFormViewComponent', () => {
                 expect(element.querySelector('.geo-field-file-name')?.textContent?.trim()).toBe('site.kml');
                 const button = element.querySelector('.geo-field-file button') as HTMLButtonElement;
                 expect(button.textContent?.trim()).toBe('Download original file');
-                expect(button.disabled).toBeFalse();
+                expect(button.disabled).toBe(false);
                 expect(element.querySelector('.geo-field-note')).toBeNull();
             });
 
@@ -387,7 +388,7 @@ describe('SchemaFormViewComponent', () => {
                 const element = render(geoField(), { location: geoValue }, {});
                 const button = element.querySelector('.geo-field-file button') as HTMLButtonElement;
 
-                expect(button.disabled).toBeTrue();
+                expect(button.disabled).toBe(true);
                 expect(element.querySelector('.geo-field-note')?.textContent?.trim())
                     .toBe('The file is still being prepared. Refresh the page in a minute.');
             });
@@ -405,7 +406,7 @@ describe('SchemaFormViewComponent', () => {
                 const textareas = Array.from(element.querySelectorAll('textarea.geo-field-json'));
 
                 expect(textareas.length).toBe(2);
-                expect(textareas.every((textarea) => !textarea.closest('.form-field-group'))).toBeTrue();
+                expect(textareas.every((textarea) => !textarea.closest('.form-field-group'))).toBe(true);
             });
         });
     });
