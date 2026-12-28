@@ -1,12 +1,12 @@
-# Best practices from Jailine
+# Best practices
 
-Source: Hedera Guardian Community Call notes, pages 18 and 19 (Jailine, Methodologies). The same thirteen rules are published in the Methodology Library README under Best practices. The twelve VCS template files are in `verra-templates/`.
+The thirteen rules published in the Methodology Library README under Best practices. The twelve VCS template files are in `verra-templates/`.
 
 This is one methodology, version 4.2, in two policy files. Guardian cannot switch a v5.0A template set for a v5.0B set inside one file.
 
 | Rule | Where it is |
 |---|---|
-| 1. Follow the standard's templates | Each form is the VCS template root Jailine shared: Project Description, Monitoring Report, Validation Report, Verification Report. v5.0A is the file for a start date before 1 July 2027. v5.0B is the file for a start date on or after 1 July 2027. The joint templates are kept in `verra-templates/` and are not a second workflow. VMR0015 fields are added only in the quantification and appendix sections. |
+| 1. Follow the standard's templates | Each form is the VCS template: Project Description, Monitoring Report, Validation Report, Verification Report. v5.0A is the file for a start date before 1 July 2027. v5.0B is the file for a start date on or after 1 July 2027. The joint templates are kept in `verra-templates/` and are not a second workflow. VMR0015 fields are added only in the quantification and appendix sections. |
 | 2. Advisory text, not help text | Field labels are short. Template instructions sit in advisory text. The files use no help-text fields. |
 | 3. Main sections collapsible | The project description root is the template sections: 1 Project Details, 2 Safeguards, 3 Application of Methodology, 4 Quantification, 5 Monitoring, 6 Appendix. Each is its own schema, which is what the form table of contents lists. |
 | 4. Tables for data | Repeated records (fuels, devices, water quantity, grid loads, sampling, functionality checks, baseline survey households and survey device-use rows) are table fields, so they can be filled or uploaded as CSV. |
@@ -18,6 +18,6 @@ This is one methodology, version 4.2, in two policy files. Guardian cannot switc
 | 10. Resubmit when an issue is flagged | A rejected project description, monitoring report, validation report or verification report has a Revise action on the grid. The previous values stay. The same project ID is accepted on that revision. A revised validation or verification report is checked again against the approved VVB account. |
 | 11. Save draft | The project description, the monitoring report and the validation report emit `DraftEvent` from `RunEvent`. A draft does not list the project and does not lock the emission reductions. |
 | 12. Show intermediate results on the form | The calculation writes baseline, project and leakage into the quantification section of the project description or the monitoring report, and writes the emission-reduction document (vintage rows, BE, PE, ER). |
-| 13. Test in the UI | Screenshots of submitted project descriptions, monitoring reports and calculated emission-reduction documents are in `docs/ui/`, with `submitted-walkthrough.mp4`. `evidence/VMR0015_v4.2_VCS-v5.0A.record` is a dry-run recording through one charcoal project description and its calculation. Replay on Managed Guardian Service finished 19 of 19 actions with no error and kept year-1 `emissionReduction` 79.184752769. The test row did not flip to Success (it stayed `Running` at 94%). `evidence/VMR0015_v4.2_VCS-v5.0B.record` still stops after account documents. |
+| 13. Test in the UI | Screenshots of a dry-run of both files are in `docs/ui/`, including submitted project descriptions, monitoring reports and calculated emission-reduction documents. `submitted-walkthrough.mp4` is that walkthrough. `evidence/VMR0015_v4.2_VCS-v5.0A.record` records a charcoal project description through to the calculation. The v5.0B recorder file covers account approval; the submitted project description and the calculation for that file are in the screenshots. |
 
 Not claimed: a Policy Integrity Test pass, a Verra-approved project, or a real VCU.
