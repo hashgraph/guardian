@@ -1251,15 +1251,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cortex-js/compute-engine@npm:^0.225.0":
-  version: 0.225.0
-  resolution: "@cortex-js/compute-engine@npm:0.225.0"
+"@cortex-js/compute-engine@npm:^0.237.0":
+  version: 0.237.0
+  resolution: "@cortex-js/compute-engine@npm:0.237.0"
   dependencies:
     "@arnog/colors": "npm:^0.8.0"
     complex.js: "npm:^2.4.3"
   bin:
     epsil: dist/esm-min/cli/epsil.js
-  checksum: 10c0/2e1747006e2393e89afcb0af5128052d8ed14534035456cda9b791de38a25d9810421c096e88a5ffef2a7b35a219766f4dc8b9ddca48b7caacaa794d052d22b7
+  checksum: 10c0/2cb456df997895035e9baf40e82ebbc0e443e65144563c0beac593e504a6401e653052a3f2718b85fa19620bd4e82811b5370acb41004c3c009d4210e17a9585
   languageName: node
   linkType: hard
 
@@ -14226,7 +14226,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "policy-service@workspace:policy-service"
   dependencies:
-    "@cortex-js/compute-engine": "npm:^0.225.0"
+    "@cortex-js/compute-engine": "npm:^0.237.0"
     "@formulajs/formulajs": "npm:4.6.1"
     "@guardian/common": "workspace:*"
     "@guardian/hedera": "workspace:*"
