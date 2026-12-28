@@ -10,7 +10,9 @@ Reviewed file: Candidate 1 at commit `67740d24` (PR #6706).
 
 ## Managed Guardian Service evidence
 
-Dry-run policy `6b31fdd2f9e2b61220a0da11`, status DRY-RUN. Not a mainnet transaction. Re-read on 28 December 2026: the registry report grid is Approved, EG_PJ is 12,000 MWh, emission reductions are 7,188 t, and the verifiable presentation amount is 7,188.
+Dry-run policy `6b31fdd2f9e2b61220a0da11`, status DRY-RUN. Not a mainnet transaction. Re-read on 28 December 2026: the project report grid holds one report with EG_PJ 12,000 MWh and emission reductions 7,188 t (status Waiting for Verification) and a second report with the same dates at status REJECTED. The walk log of that same dry-run records the registry Approve step with grid status Approved and amount 7,188. The registry report grid currently returns 503 Block Unavailable, and the tokens grid is empty. Testnet publish is blocked by the account policy limit (7 policies; discontinued policies cannot be returned to draft or deleted).
+
+Templates: VCS Project Description, Monitoring Report, Validation Report and Verification Report v5.0A. These are the current Verra templates (issued 9 June 2026, last updated 27 October 2026). v5.0B applies to projects with a start date on or after 1 July 2027.
 
 Viewer: https://guardianservice.app/policy-viewer/6b31fdd2f9e2b61220a0da11
 
