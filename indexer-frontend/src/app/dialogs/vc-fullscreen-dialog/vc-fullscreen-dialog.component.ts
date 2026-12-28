@@ -1,4 +1,4 @@
-import { Component, ElementRef } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { SchemaFormViewComponent } from '@components/schema-form-view/schema-form-view.component';
 import { CommentsComponent } from '@components/comments/comments.component';
@@ -14,6 +14,8 @@ import { CommentsComponent } from '@components/comments/comments.component';
     ]
 })
 export class VCFullscreenDialog {
+    @ViewChild(SchemaFormViewComponent) private form?: SchemaFormViewComponent;
+
     public loading = true;
     public title: string;
     public schema: any;
@@ -62,6 +64,7 @@ export class VCFullscreenDialog {
 
     public onLinkField($event: any) {
         setTimeout(() => {
+            this.form?.openField($event);
             this.el.nativeElement
                 ?.querySelector('.form')
                 ?.querySelector(`[field-id="${$event}"]`)

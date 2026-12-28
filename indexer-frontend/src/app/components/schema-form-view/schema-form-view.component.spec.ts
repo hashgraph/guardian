@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { TRANSLOCO_LOADER } from '@jsverse/transloco';
 import { from, map, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { appConfig } from '../../app.config';
+import en from '../../../assets/i18n/en.json';
 import { EntitiesService } from '@services/entities.service';
 import { ArtifactsService } from '@services/artifacts.service';
 import { GzipService } from '@services/gzip.service';
@@ -21,10 +25,12 @@ describe('SchemaFormViewComponent', () => {
         };
     }
 
-    function renderForm(fields: any[], values: any, analytics?: any): HTMLElement {
+    function createForm(fields: any[], values: any, analytics?: any) {
         TestBed.configureTestingModule({
             imports: [SchemaFormViewComponent],
             providers: [
+                ...appConfig.providers,
+                { provide: TRANSLOCO_LOADER, useValue: { getTranslation: () => of(en) } },
                 { provide: EntitiesService, useValue: {} },
                 { provide: ArtifactsService, useValue: {} },
             ],
@@ -35,7 +41,11 @@ describe('SchemaFormViewComponent', () => {
         fixture.componentRef.setInput('analytics', analytics);
         fixture.componentInstance.ngOnChanges();
         fixture.detectChanges();
-        return fixture.nativeElement;
+        return fixture;
+    }
+
+    function renderForm(fields: any[], values: any, analytics?: any): HTMLElement {
+        return createForm(fields, values, analytics).nativeElement;
     }
 
     describe('isRichText', () => {
@@ -430,14 +440,24 @@ describe('SchemaFormViewComponent', () => {
         const inputs = (element: Element) =>
             Array.from(element.querySelectorAll('input')).map((input) => input.value);
 
+        const openRecords = (fixture: ReturnType<typeof createForm>): HTMLElement => {
+            const element: HTMLElement = fixture.nativeElement;
+            const closed = () => element.querySelectorAll<HTMLElement>('.record-toggle[aria-expanded="false"]');
+            while (closed().length) {
+                closed().forEach((record) => record.click());
+                fixture.detectChanges();
+            }
+            return element;
+        };
+
         const words = (element: Element) =>
             Array.from(element.querySelectorAll('.boolean-show')).map((item) => item.textContent?.trim());
 
         it('should show the data of every nested schema in a list', () => {
-            const element = renderForm(
+            const element = openRecords(createForm(
                 [nested('people', [text('person'), text('phone')])],
                 { people: [{ person: 'Ann', phone: '123' }, { person: 'Bob', phone: '456' }] }
-            );
+            ));
 
             expect(inputs(element)).toEqual(['Ann', '123', 'Bob', '456']);
         });
@@ -448,10 +468,10 @@ describe('SchemaFormViewComponent', () => {
                 name: 'location', description: 'Location', type: '#GeoJSON', customType: 'geo',
                 isArray: false, isRef: true, fields: [],
             };
-            const element = renderForm(
+            const element = openRecords(createForm(
                 [nested('sites', [nested('people', [text('person')]), flags, map])],
                 { sites: [{ people: [{ person: 'Ann' }, { person: 'Bob' }], flags: [true], location: point }, {}] }
-            );
+            ));
 
             expect(inputs(element)).toEqual(['Ann', 'Bob']);
             expect(words(element)).toEqual(['true']);
@@ -465,7 +485,7 @@ describe('SchemaFormViewComponent', () => {
                     name: 'places', description: 'Places', type: '#GeoJSON', customType: 'geo',
                     isArray: true, isRef: true, fields: [],
                 };
-                const element = renderForm(
+                const element = openRecords(createForm(
                     [nested('rows', [nested('people', [text('person')]), map, text('data')]), text('after')],
                     {
                         rows: [
@@ -474,7 +494,7 @@ describe('SchemaFormViewComponent', () => {
                         ],
                         after: 'end',
                     }
-                );
+                ));
 
                 expect(inputs(element)).toEqual(['first', 'Ann', 'second', 'end']);
                 expect(element.querySelector('textarea')).toBeNull();
@@ -503,7 +523,7 @@ describe('SchemaFormViewComponent', () => {
             const date = (name: string, isArray = false) => ({ ...text(name), format: 'date-time', isArray });
             const valid = '2025-12-01T10:20:30';
             const shown = 'Dec 1, 2025, 10:20:30\u202fAM';
-            const element = renderForm(
+            const element = openRecords(createForm(
                 [
                     date('single'), date('correct'), date('empty'), date('dates', true),
                     nested('rows', [date('date'), date('dates', true), text('data')]),
@@ -522,7 +542,7 @@ describe('SchemaFormViewComponent', () => {
                     row: { date: 'never' },
                     after: 'end',
                 }
-            );
+            ));
 
             expect(inputs(element)).toEqual([
                 'invalid', shown, '',
@@ -536,6 +556,7 @@ describe('SchemaFormViewComponent', () => {
 
         it('should show the data of every table, at the top and in a nested list', async () => {
             const table = { name: 'table', description: 'Table', type: 'string', customType: 'table', isArray: false, isRef: false };
+            const lists = ['first', 'second', 'third', 'fourth'];
             const ids = Array.from({ length: 100 }, (_, index) => `file-${index}`);
             const value = (id: string) => JSON.stringify({ type: 'table', cid: id });
             const getFileBlob = vi.fn((id: string) => from(
@@ -546,20 +567,25 @@ describe('SchemaFormViewComponent', () => {
             TestBed.configureTestingModule({
                 imports: [SchemaFormViewComponent],
                 providers: [
+                    ...appConfig.providers,
+                    { provide: TRANSLOCO_LOADER, useValue: { getTranslation: () => of(en) } },
                     { provide: EntitiesService, useValue: {} },
                     { provide: ArtifactsService, useValue: { getFileBlob } },
                     { provide: GzipService, useValue: { gunzipToText } },
                 ],
             });
             const fixture = TestBed.createComponent(SchemaFormViewComponent);
-            fixture.componentRef.setInput('fields', [table, nested('rows', [table])]);
+            fixture.componentRef.setInput('fields', [table, ...lists.map((name) => nested(name, [table]))]);
             fixture.componentRef.setInput('values', {
                 table: value(ids[0]),
-                rows: ids.slice(1).map((id) => ({ table: value(id) })),
+                ...Object.fromEntries(lists.map((name, index) => [
+                    name,
+                    ids.slice(1).slice(index * 25, (index + 1) * 25).map((id) => ({ table: value(id) })),
+                ])),
             });
             fixture.componentRef.setInput('analytics', { tableFiles: Object.fromEntries(ids.map((id) => [id, id])) });
             fixture.detectChanges();
-            const element: HTMLElement = fixture.nativeElement;
+            const element = openRecords(fixture);
             const texts = (selector: string) =>
                 Array.from(element.querySelectorAll(selector)).map((item) => item.textContent?.trim());
 
@@ -571,6 +597,314 @@ describe('SchemaFormViewComponent', () => {
             expect(texts('.table-viewer__error')).toEqual([]);
             expect(texts('.table-viewer__cell--data')).toEqual(ids);
             expect(getFileBlob).toHaveBeenCalledTimes(ids.length);
+        });
+
+        describe('records of a list', () => {
+            const people = nested('people', [text('person'), text('phone')]);
+            const values = { people: [{ person: 'Ann', phone: '123' }, { person: 'Bob', phone: '456' }] };
+            const toggles = (element: Element) =>
+                Array.from(element.querySelectorAll<HTMLButtonElement>('.record-toggle'));
+            const actions = (element: Element) =>
+                Array.from(element.querySelectorAll<HTMLButtonElement>('.records-action'));
+            const rows = (element: Element) => toggles(element).map((item) =>
+                ['.record-number', 'b', 'small'].map((name) => item.querySelector(name)?.textContent));
+            const path = (fullPath: string, field: any) => ({ ...field, fullPath });
+
+            it('should be closed rows that open and close with a click', () => {
+                const fixture = createForm([people], values);
+                const element: HTMLElement = fixture.nativeElement;
+
+                expect(rows(element)).toEqual([['1', 'Ann', '123'], ['2', 'Bob', '456']]);
+                expect(element.querySelector('.records-count')!.textContent).toBe('2 items');
+                expect(inputs(element)).toEqual([]);
+
+                toggles(element)[1].click();
+                fixture.detectChanges();
+                expect(inputs(element)).toEqual(['Bob', '456']);
+                expect(toggles(element).map((item) => item.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+
+                toggles(element)[1].click();
+                fixture.detectChanges();
+                expect(inputs(element)).toEqual([]);
+            });
+
+            it('should open and close with the keyboard and not send the form', async () => {
+                const fixture = createForm([people], values);
+                const element: HTMLElement = fixture.nativeElement;
+                const submit = vi.fn();
+                element.addEventListener('submit', submit);
+                toggles(element)[0].focus();
+
+                await userEvent.keyboard('{Enter}');
+                fixture.detectChanges();
+                expect(inputs(element)).toEqual(['Ann', '123']);
+                expect(document.activeElement).toBe(toggles(element)[0]);
+
+                await userEvent.keyboard(' ');
+                fixture.detectChanges();
+                expect(inputs(element)).toEqual([]);
+                expect(submit).not.toHaveBeenCalled();
+            });
+
+            it('should open and close all records of the open page only', () => {
+                const list = nested('people', [text('person')]);
+                const fixture = createForm([list], {
+                    people: Array.from({ length: 30 }, (_, index) => ({ person: `p${index + 1}` })),
+                });
+                const element: HTMLElement = fixture.nativeElement;
+                const turn = (arrow: string) => {
+                    element.querySelector<HTMLElement>(`.table-paginator .pi-angle-${arrow}`)!.click();
+                    fixture.detectChanges();
+                };
+                const press = (index: number) => {
+                    actions(element)[index].click();
+                    fixture.detectChanges();
+                };
+
+                expect(actions(element).map((item) => item.disabled)).toEqual([false, true]);
+                press(0);
+                expect(inputs(element).length).toBe(25);
+
+                turn('right');
+                expect(inputs(element)).toEqual([]);
+                expect(actions(element)[1].disabled).toBe(true);
+                press(0);
+                expect(inputs(element).length).toBe(5);
+                press(1);
+                expect(inputs(element)).toEqual([]);
+
+                turn('left');
+                expect(inputs(element).length).toBe(25);
+            });
+
+            it('should keep the lists inside of a record closed', () => {
+                const fixture = createForm(
+                    [nested('sites', [text('name'), people])],
+                    { sites: [{ name: 'North', ...values }] }
+                );
+                const element: HTMLElement = fixture.nativeElement;
+                expect(element.querySelector('.records-count')!.textContent).toBe('1 item');
+
+                toggles(element)[0].click();
+                fixture.detectChanges();
+
+                expect(inputs(element)).toEqual(['North']);
+                expect(rows(element)).toEqual([['1', 'North', undefined], ['1', 'Ann', '123'], ['2', 'Bob', '456']]);
+            });
+
+            it('should take the text of a row from the first values that can be read', () => {
+                const field = nested('rows', [
+                    text('empty'), { ...text('table'), customType: 'table' }, { ...text('list'), isArray: true },
+                    { ...text('rich'), customType: 'richText' }, { ...text('zero'), type: 'number' },
+                    { ...text('no'), type: 'boolean' }, text('fourth'), text('fifth'),
+                ]);
+                const element = renderForm([field], {
+                    rows: [
+                        {
+                            empty: '', table: '{"type":"table"}', list: ['x'], rich: '# Big\nand **bold**',
+                            zero: 0, no: false, fourth: 'four', fifth: 'five',
+                        },
+                        { empty: { a: 1 }, rich: null },
+                        null,
+                        'old',
+                    ],
+                });
+
+                expect(rows(element)).toEqual([
+                    ['1', 'Big and bold', '0 · false · four'],
+                    ['2', 'rows #2', undefined],
+                    ['3', 'rows #3', undefined],
+                    ['4', 'rows #4', undefined],
+                ]);
+            });
+
+            it('should cut a long text of a row and not make the form wider', () => {
+                const element = renderForm(
+                    [nested('site', [people], false)],
+                    { site: { people: [{ person: 'long '.repeat(500), phone: 'text '.repeat(500) }] } }
+                );
+
+                expect(toggles(element).length).toBe(1);
+                expect(element.querySelector('form')!.scrollWidth).toBe(element.querySelector('form')!.clientWidth);
+            });
+
+            it('should show no count and no buttons for an empty list', () => {
+                expect(renderForm([people], { people: [] }).querySelector('.records-bar')).toBeNull();
+            });
+
+            describe('a link to a field', () => {
+                const phone = path('doc/sites.people.phone', text('phone'));
+                const inner = path('doc/sites.people', nested('people', [phone]));
+                const sites = path('doc/sites', nested('sites', [path('doc/sites.name', text('name')), inner]));
+                const open = (fixture: ReturnType<typeof createForm>) =>
+                    toggles(fixture.nativeElement)
+                        .filter((item) => item.getAttribute('aria-expanded') === 'true')
+                        .map((item) => item.querySelector('b')!.textContent);
+
+                it('should open the first record that has the field, also inside of another record', () => {
+                    const fixture = createForm([sites], {
+                        sites: [
+                            { name: 'North', people: [] },
+                            { name: 'South', people: [{ phone: '1' }, { phone: '2' }] },
+                            { name: 'West', people: [{ phone: '3' }] },
+                        ],
+                    });
+
+                    expect(fixture.componentInstance.openField(phone.fullPath)).toBe(true);
+
+                    expect(open(fixture)).toEqual(['South', '1']);
+                    expect(fixture.nativeElement.querySelectorAll(`[field-id="${phone.fullPath}"]`).length).toBe(1);
+                });
+
+                it('should keep the open record when it already shows the field', () => {
+                    const fixture = createForm([sites], { sites: [{ name: 'North' }, { name: 'South' }] });
+                    toggles(fixture.nativeElement)[1].click();
+                    fixture.detectChanges();
+
+                    expect(fixture.componentInstance.openField('doc/sites.name')).toBe(true);
+                    expect(open(fixture)).toEqual(['South']);
+                });
+
+                it('should go to the page of the record', () => {
+                    const fixture = createForm([sites], {
+                        sites: Array.from({ length: 60 }, (_, index) => ({
+                            name: `s${index + 1}`, people: index === 55 ? [{ phone: '1' }] : [],
+                        })),
+                    });
+
+                    expect(fixture.componentInstance.openField(phone.fullPath)).toBe(true);
+                    expect(open(fixture)).toEqual(['s56', '1']);
+                });
+
+                it('should open nothing when no record has the field', () => {
+                    const fixture = createForm([sites], { sites: [{ name: 'North', people: 'old' }] });
+
+                    expect(fixture.componentInstance.openField(phone.fullPath)).toBe(false);
+                    expect(fixture.componentInstance.openField('doc/other')).toBe(false);
+                    expect(open(fixture)).toEqual([]);
+                });
+            });
+        });
+
+        describe('long lists', () => {
+            const people = (count: number, prefix = 'p') =>
+                Array.from({ length: count }, (_, index) => ({ person: `${prefix}${index + 1}` }));
+            const range = (from: number, to: number) => people(to).slice(from - 1).map((item) => item.person);
+            const list = nested('people', [text('person')]);
+            const report = (element: Element) =>
+                element.querySelector('.table-paginator__pages')?.textContent?.replace(/\s+/g, ' ').trim();
+            const titles = (element: Element) =>
+                Array.from(element.querySelectorAll('.record-text b')).map((item) => item.textContent);
+            const next = (element: Element) =>
+                element.querySelector<HTMLElement>('.table-paginator .pi-angle-right')!.click();
+            const previous = (element: Element) =>
+                element.querySelector<HTMLElement>('.table-paginator .pi-angle-left')!.click();
+
+            it('should show 25 records on a page and reach all of them in their order', () => {
+                const fixture = createForm([list, text('after')], { people: people(60), after: 'end' });
+                const element: HTMLElement = fixture.nativeElement;
+                const indexes = () => Array.from(element.querySelectorAll('[index]')).map((item) => item.getAttribute('index'));
+
+                expect(titles(element)).toEqual(range(1, 25));
+                expect(inputs(element)).toEqual(['end']);
+                expect(report(element)).toBe('1 – 25 of 60');
+
+                next(element);
+                fixture.detectChanges();
+                expect(titles(element)).toEqual(range(26, 50));
+                expect(inputs(openRecords(fixture))).toEqual([...range(26, 50), 'end']);
+                expect(indexes()[0]).toBe('25');
+
+                next(element);
+                fixture.detectChanges();
+                expect(titles(element)).toEqual(range(51, 60));
+                expect(report(element)).toBe('51 – 60 of 60');
+
+                next(element);
+                previous(element);
+                fixture.detectChanges();
+                expect(titles(element)).toEqual(range(26, 50));
+                expect(inputs(element)).toEqual([...range(26, 50), 'end']);
+            });
+
+            it('should show no pages for 25 records', () => {
+                const element = renderForm([list], { people: people(25) });
+
+                expect(titles(element)).toEqual(range(1, 25));
+                expect(element.querySelector('app-paginator')).toBeNull();
+            });
+
+            it('should keep the choice of the page size when all records fit on one page', async () => {
+                const fixture = createForm([list], { people: people(26) });
+                const element: HTMLElement = fixture.nativeElement;
+
+                await userEvent.click(element.querySelector('.table-paginator [role="combobox"]')!);
+                await vi.waitFor(() => expect(document.querySelectorAll('[role="option"]').length).toBe(4));
+                await userEvent.click(document.querySelectorAll('[role="option"]')[2]);
+                fixture.detectChanges();
+
+                expect(titles(element)).toEqual(range(1, 26));
+                expect(report(element)).toBe('1 – 26 of 26');
+            });
+
+            it('should not take the focus when the document opens', async () => {
+                const element = renderForm([list], { people: people(26) });
+                await new Promise((resolve) => setTimeout(resolve));
+
+                const pageSize = element.querySelector('.table-paginator [role="combobox"]')!;
+                expect(pageSize.hasAttribute('autofocus')).toBe(false);
+                expect(document.activeElement).toBe(document.body);
+            });
+
+            it('should turn the pages of every list on its own', () => {
+                const site = nested('sites', [list]);
+                const fixture = createForm([site], { sites: [{ people: people(30, 'a') }, { people: people(30, 'b') }] });
+                const element: HTMLElement = fixture.nativeElement;
+                element.querySelectorAll<HTMLElement>('.record-toggle').forEach((record) => record.click());
+                fixture.detectChanges();
+
+                next(element.querySelectorAll('app-paginator')[1]);
+                fixture.detectChanges();
+
+                expect(titles(element)).toEqual([
+                    'sites #1',
+                    ...people(25, 'a').map((item) => item.person),
+                    'sites #2',
+                    ...people(30, 'b').slice(25).map((item) => item.person),
+                ]);
+            });
+
+            it('should start another document on the first page', () => {
+                const fixture = createForm([list], { people: people(60) });
+                const element: HTMLElement = fixture.nativeElement;
+                next(element);
+                fixture.detectChanges();
+                openRecords(fixture);
+
+                fixture.componentRef.setInput('values', { people: people(30, 'x') });
+                fixture.detectChanges();
+
+                expect(titles(element)).toEqual(people(25, 'x').map((item) => item.person));
+                expect(inputs(element)).toEqual([]);
+                expect(report(element)).toBe('1 – 25 of 30');
+            });
+
+            it('should show a list of a thousand simple values without an error', () => {
+                const values = Array.from({ length: 1000 }, (_, index) => `v${index}`);
+                const element = renderForm([{ ...text('values'), isArray: true }], { values });
+
+                expect(inputs(element)).toEqual(values);
+            });
+
+            it('should show a list of a thousand places without an error', () => {
+                const places = Array.from({ length: 1000 }, (_, index) => ({ type: 'Point', coordinates: [index % 90, 1] }));
+                const element = renderForm([{
+                    name: 'places', description: 'Places', type: '#GeoJSON', customType: 'geo',
+                    isArray: true, isRef: true, fields: [],
+                }], { places });
+
+                expect(element.querySelectorAll('textarea.geo-field-json').length).toBe(1000);
+            });
         });
 
         it('should not reload the page when Enter is pressed in a field', () => {

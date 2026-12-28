@@ -1,4 +1,4 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, getDebugNode } from '@angular/core';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -95,6 +95,29 @@ describe('Dialogs of the pages', () => {
             dialog()!.querySelector(closing)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
             await expectClosed();
         }
+    });
+
+    it('opens a closed record and scrolls to its field when a comment links to it', async () => {
+        const { page } = await openPage('/vc-documents/1');
+        const name = { name: 'name', fullPath: 'doc/people.name', description: 'Name', type: 'string', isArray: false, isRef: false };
+        page.first = { ...page.first, analytics: {}, _ipfs: [{ credentialSubject: { people: [{ name: 'Ann' }, { name: 'Bob' }] } }] };
+        page.schema = {
+            fields: [{ name: 'people', fullPath: 'doc/people', description: 'People', type: '#people', isArray: true, isRef: true, fields: [name] }]
+        };
+        page.onOpenComments({ consensusTimestamp: '2' });
+        await expectShown();
+        const field = () => dialog()!.querySelector<HTMLInputElement>('[field-id="doc/people.name"] input');
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+        expect(dialog()!.querySelectorAll('.record-toggle').length).toBe(2);
+        expect(field()).toBeNull();
+
+        getDebugNode(dialog()!.querySelector('app-comments')!)!.componentInstance.onLinkText({ type: 'field', tag: name.fullPath });
+
+        await vi.waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+        expect(field()!.value).toBe('Ann');
+        expect(scroll.mock.contexts[0]).toBe(field()!.closest('[field-id="doc/people.name"]'));
+        button('Back').click();
+        await expectClosed();
     });
 
     it('shows a discussion of a document and closes with "Back"', async () => {

@@ -1,7 +1,7 @@
 <div class="table-paginator">
     <span>{{ 'grid.paginator.items_per_page' | transloco }}</span>
     <p-select appendTo="body" (onChange)="newOnSize()" [(ngModel)]="pageSize"
-        [options]="pageSizeOptions" [autoOptionFocus]="true" [focusOnHover]="false"></p-select>
+        [options]="pageSizeOptions" [autofocus]="false" [autoOptionFocus]="true" [focusOnHover]="false"></p-select>
     <span class="color-grey-6" class="table-paginator__pages">
         {{ pageNumberMin }} – {{ pageNumberMax }} {{'grid.paginator.of' | transloco}} {{ length }}
     </span>
