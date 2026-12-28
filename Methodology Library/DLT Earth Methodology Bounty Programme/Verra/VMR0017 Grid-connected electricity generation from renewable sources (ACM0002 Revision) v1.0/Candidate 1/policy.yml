@@ -1,6 +1,6 @@
 id: verra-vmr0017-acm0002
 name: VMR0017 grid-connected renewable electricity
-version: 4.10.0
+version: 4.11.0
 description: >
   Guardian policy for Verra VMR0017 v1.0 used with CDM ACM0002 v22.0.
   Grid-connected renewable electricity, not the VMR0015 drinking-water
@@ -24,7 +24,7 @@ tags:
   - global
 standard_body: Verra
 methodology_id: VMR0017
-methodology_version: 4.10.0
+methodology_version: 4.11.0
 token_type: VCU
 token_standard: fungible
 sector: energy

@@ -1,4 +1,4 @@
-# VMR0017 v4.10.0 — resubmission for issue 7708
+# VMR0017 v4.11.0 — resubmission for issue 7708
 
 Guardian policy for Verra VMR0017 v1.0 used with CDM ACM0002 v22.0. This is not the VMR0015 drinking-water methodology. The forms are the VCS v5.0A Project Description, Monitoring Report, Validation Report and Verification Report templates.
 
@@ -29,6 +29,12 @@ Screenshots of the dry-run are in `docs/ui/`. The filled test project (name, inp
 | Second report, same dates | Status REJECTED, mint quantity 0. Comment: overlaps a monitoring period that was already approved. No second mint |
 
 Inputs for the rehabilitation case: EG_facility 60,000 MWh, EG_historical 45,000, sigma 3,000, report year 2030, DATE_BaselineRetrofit 2035, EF_OM = EF_BM = 0.62, hydro, first crediting period.
+
+## What 4.11.0 adds
+
+- The engine sums the monthly CSV table (`field140.eg_mwh`) when it has rows, and falls back to the twelve month fields only when the table is empty.
+- Fuel consumption and BESS release events are also read from their CSV tables when rows are present.
+- The methodology fields and the three tables carry advisory text, not only a field label.
 
 ## What 4.10.0 adds
 
