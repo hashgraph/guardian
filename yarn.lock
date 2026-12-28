@@ -8760,9 +8760,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ethers@npm:6.17.0":
-  version: 6.17.0
-  resolution: "ethers@npm:6.17.0"
+"ethers@npm:6.18.0":
+  version: 6.18.0
+  resolution: "ethers@npm:6.18.0"
   dependencies:
     "@adraffy/ens-normalize": "npm:1.11.1"
     "@noble/curves": "npm:1.2.0"
@@ -8770,8 +8770,8 @@ __metadata:
     "@types/node": "npm:22.7.5"
     aes-js: "npm:4.0.0-beta.5"
     tslib: "npm:2.7.0"
-    ws: "npm:8.21.0"
-  checksum: 10c0/0a75f3b4cedaaddb95ba31fecdfca04202735564e66512f202069dd1a11946e01c310a158e3a1299b994274e9d9fe11db10c6f7997222a28d79dfecb8f1fd162
+    ws: "npm:8.23.1"
+  checksum: 10c0/161e4cae6d22403ba472a8b8bc457c9c956a9ffecd3d6615af6bced9b449083f52ce97dcfa7bb5faff606b065670c94f7e65589d8c233f03159749f56ee83c81
   languageName: node
   linkType: hard
 
@@ -9893,7 +9893,7 @@ __metadata:
     cron: "npm:^4.3.0"
     dotenv: "npm:^16.6.1"
     esmock: "npm:^2.6.7"
-    ethers: "npm:6.17.0"
+    ethers: "npm:6.18.0"
     exceljs: "npm:^4.4.0"
     express: "npm:5.3.0"
     fs-extra: "npm:11.4.1"
@@ -17560,9 +17560,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.21.0":
-  version: 8.21.0
-  resolution: "ws@npm:8.21.0"
+"ws@npm:8.23.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -17571,7 +17571,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/ef4a243476283fc49bc7550966c4af4aa0eef56273837211e700de3b664e08604a760cdddcb5ba43c049140e74ccfec5b0ee0bb439e08c2adf9138902fdde5f9
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
   languageName: node
   linkType: hard
 
