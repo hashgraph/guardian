@@ -11,7 +11,7 @@ Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, 
 | `policy.yml` | Manifest for this version. |
 | `ANSWERS.md` | The four questions on issue 7707. |
 | `docs/FORM_FILLING_GUIDE.md` | Roles, workflow and how to fill the forms. |
-| `docs/ui/` | Screenshots of a dry-run walkthrough of both files, and `walkthrough.mp4` made from those screenshots. The screenshots show account approval and the opened forms. They do not show a submitted project description or a calculation result. |
+| `docs/ui/` | Screenshots of a dry-run walkthrough of both files, `walkthrough.mp4`, and `submitted-walkthrough.mp4`. `50-a-pd-submitted.png` shows a submitted v5.0A project description waiting for approval. `51-a-pd-document.png` and `61-b-pd-document.png` show the submitted project-description documents. `52-a-err-calculated.png` and `62-b-err-calculated.png` show calculated emission-reduction documents, including ex-post `ER_final_total` 83.641685221. `53-a-mr-submitted.png` and `63-b-mr-submitted.png` show submitted monitoring reports. |
 | `evidence/VMR0015_v4.2_VCS-v5.0A.record` | Recorder file for the v5.0A walkthrough. It stops after account documents. Not an integrity-test pass. |
 | `evidence/VMR0015_v4.2_VCS-v5.0B.record` | Recorder file for the v5.0B walkthrough. It stops after account documents. Not an integrity-test pass. |
 | `verra-templates/` | The twelve VCS v5.0A and v5.0B template files these policies were built from. |
@@ -53,4 +53,4 @@ A rejected project description, monitoring report, validation report or verifica
 
 A template section must be completed, or marked not applicable with a justification. Submission of the project description, monitoring report, validation report and verification report is refused when a required section is empty and has no not-applicable justification.
 
-The charcoal methodology-check case is: Q = 1,000,000 L, m = 0.95, X_boil = 0.88, eta_wb = 0.15, Adj_LE = 0.95, one charcoal row with no matching fNRB determination. A local Guardian 3.8.1 run of the previous commit kept year-1 reductions 79.184752769 and, for the full-year ex-post case with period 2027-07-01 to 2028-06-30, ER_final_total 83.641685221. This revision does not change those calculation results. The screenshots in `docs/ui/` still do not show that calculation.
+The charcoal methodology-check case is: Q = 1,000,000 L, m = 0.95, X_boil = 0.88, eta_wb = 0.15, Adj_LE = 0.95, one charcoal row with no matching fNRB determination. A local Guardian 3.8.1 run of the previous commit kept year-1 reductions 79.184752769 and, for the full-year ex-post case with period 2027-07-01 to 2028-06-30, ER_final_total 83.641685221. This revision does not change those calculation results. The calculated emission-reduction documents are shown in `docs/ui/52-a-err-calculated.png` and `docs/ui/62-b-err-calculated.png`.

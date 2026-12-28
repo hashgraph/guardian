@@ -38,7 +38,7 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 
 The screenshots in `docs/ui/` show a dry-run of both files: role choice, account approval, the opened project-description form, section 3.5.1, quantification, and the empty monitoring, validation and verification grids. The short video [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) is those screenshots in order. It is not a separate camera recording.
 
-The recorder files `evidence/VMR0015_v4.2_VCS-v5.0A.record` and `evidence/VMR0015_v4.2_VCS-v5.0B.record` contain account documents only. They do not contain a submitted project description or a calculation result. The package has no screenshot of a submitted project description or of a calculated emission-reduction document. These files are not a Policy Integrity Test result, and they are not a completed issuance.
+The recorder files `evidence/VMR0015_v4.2_VCS-v5.0A.record` and `evidence/VMR0015_v4.2_VCS-v5.0B.record` contain account documents only. They do not contain a submitted project description or a calculation result. Screenshots `docs/ui/51-a-pd-document.png` and `docs/ui/61-b-pd-document.png` show the submitted project-description documents. Screenshots `docs/ui/52-a-err-calculated.png` and `docs/ui/62-b-err-calculated.png` show the calculated emission-reduction documents. The recorder files are not a Policy Integrity Test result, and they are not a completed issuance.
 
 | Variant | What the files show | Files |
 |---|---|---|
