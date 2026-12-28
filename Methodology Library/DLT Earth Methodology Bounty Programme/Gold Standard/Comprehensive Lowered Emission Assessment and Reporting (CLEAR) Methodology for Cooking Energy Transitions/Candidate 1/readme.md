@@ -39,6 +39,8 @@ calculation and VVB reports.
 Candidate 1/
 ├── CLEAR-Aug2025.policy      ← import this into Guardian (built and tested on 3.8.0)
 ├── readme.md                 ← you are here
+├── guide.md                  ← step-by-step walkthrough of a dry run, with screenshots
+├── images/                   ← the guide's screenshots
 ├── methodology-notes.md      ← how the policy reads CLEAR where its text allows more than one reading
 ├── test-curls/               ← sanitised cURL requests: a project design and seven emission reduction documents
 │   └── readme.md
@@ -171,6 +173,9 @@ Import `CLEAR-Aug2025.policy` from file into Guardian (built and tested on
 3.8.0), then publish it as the Standard Registry. The file is an export of the
 tested policy in dry-run mode; it has not been published.
 
+[`guide.md`](guide.md) walks through the policy step by step, with screenshots
+from a dry run.
+
 ## Testing
 
 ### Test cases
@@ -216,6 +221,9 @@ The cases are synthetic. BE_y is before the downward adjustment where it applies
 - **Eq. 6** as printed multiplies by the year difference; the text asks for a
   1% annual reduction. The policy refuses downward-adjustment years after the
   second until the reading is settled.
+- **A refused approval shows no reason on screen.** Guardian 3.8.0 keeps the
+  report waiting and writes the reason to the policy service's log; the registry
+  then rejects the report.
 - **Six open points in all** — see [`methodology-notes.md`](methodology-notes.md).
 - **Synthetic test data.** No real project has gone through the policy yet.
 
