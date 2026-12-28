@@ -2,6 +2,8 @@
 
 Official methodology page: <https://globalgoals.goldstandard.org/in-development/clear-methodology/>
 
-**Be the first to digitize this methodology and win the associated bounty!**
+Candidates proposed for the bounty:
 
-Check the [DLT Earth Methodologies Bounty Programme](https://www.dltearth.com/bounty-programme) to learn how to do it.
+- [Candidate 1](<Candidate 1/readme.md>)
+
+The bounty is still open: check the [DLT Earth Methodologies Bounty Programme](https://www.dltearth.com/bounty-programme) to learn how to take part.

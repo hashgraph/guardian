@@ -190,6 +190,7 @@ Also see CET & CRU (Tymlez) under [Other](<Other>) and US Landfill under [Climat
 - [Gold Standard](<DLT Earth Methodology Bounty Programme/Gold Standard/README.md>)
   - [Animal manure management and biogas use for thermal energy generation (AWMS) v.2.0](<DLT Earth Methodology Bounty Programme/Gold Standard/Animal manure management and biogas use for thermal energy generation (AWMS) v.2.0/README.md>)
   - [Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions](<DLT Earth Methodology Bounty Programme/Gold Standard/Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions/README.md>)
+    - [Candidate 1](<DLT Earth Methodology Bounty Programme/Gold Standard/Comprehensive Lowered Emission Assessment and Reporting (CLEAR) Methodology for Cooking Energy Transitions/Candidate 1/readme.md>)
   - [Emission Reductions from Safe Drinking Water Supply](<DLT Earth Methodology Bounty Programme/Gold Standard/Emission Reductions from Safe Drinking Water Supply/README.md>)
     - [Candidate 1](<DLT Earth Methodology Bounty Programme/Gold Standard/Emission Reductions from Safe Drinking Water Supply/Candidate 1/Gold Standard Methodology – Emission Reductions from Safe Drinking Water V2.0/README.md>)
   - [Methodology for Metered & Measured Energy Cooking Devices 2.0](<DLT Earth Methodology Bounty Programme/Gold Standard/Methodology for Metered & Measured Energy Cooking Devices 2.0/README.md>)

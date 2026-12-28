@@ -1,0 +1,45 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp_er_form/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "CLEAR-DEV-03",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "downward_adjustment": "required",
+        "project_type": "ctec",
+        "ctec_baseline": "back_calculation",
+        "ctec_project": "tracked",
+        "electricity": "none",
+        "le_y": 0.05,
+        "year": 2028,
+        "first_year": 2027,
+        "be_final_y1": 310.03200000000004,
+        "baseline_fuels": [
+            {
+                "fuel": "fuelwood",
+                "fnrb_i": 0.3,
+                "ef_base_i_co2": 112.0,
+                "ef_base_i_nonco2": 9.46,
+                "ef_i_upstream": 0.0,
+                "sc_b_i": 20.0,
+                "sc_b_i_lower95": 18.0,
+                "tpc_b_i": 1.0
+            }
+        ],
+        "project_fuels": [
+            {
+                "fuel": "lpg",
+                "project_technology": true,
+                "fnrb_j": 1.0,
+                "ef_proj_j_co2": 63.1,
+                "ef_proj_j_nonco2": 0.17,
+                "ef_j_upstream": 8.0,
+                "sc_p_j": 5.0,
+                "electric": false,
+                "tec_proj_j_y": 2.0
+            }
+        ]
+    },
+    "ref": null
+}'

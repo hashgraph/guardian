@@ -1,0 +1,47 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp_er_form/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "CLEAR-DEV-06",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "downward_adjustment": "not_required",
+        "project_type": "non_ctec",
+        "non_ctec_baseline": "kpt",
+        "hawthorne": "usage_monitoring",
+        "electricity": "none",
+        "le_y": 0.0,
+        "cd": 365,
+        "h_s": 5.0,
+        "psi_y": 0.9,
+        "days_y_h": [
+            365000
+        ],
+        "ptc_m": 2.0,
+        "ptc_kpt": 2.5,
+        "baseline_fuels": [
+            {
+                "fuel": "fuelwood",
+                "fnrb_i": 0.3,
+                "ef_base_i_co2": 112.0,
+                "ef_base_i_nonco2": 9.46,
+                "ef_i_upstream": 0.0,
+                "ntec_base_i_y": 0.012
+            }
+        ],
+        "project_fuels": [
+            {
+                "fuel": "fuelwood (improved stove)",
+                "project_technology": true,
+                "fnrb_j": 0.3,
+                "ef_proj_j_co2": 112.0,
+                "ef_proj_j_nonco2": 9.46,
+                "ef_j_upstream": 0.0,
+                "ntec_proj_j_y": 0.007,
+                "electric": false
+            }
+        ]
+    },
+    "ref": null
+}'

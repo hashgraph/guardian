@@ -1,0 +1,60 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp_er_form/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_id": "CLEAR-DEV-05",
+        "monitoring_period_start": "2027-01-01",
+        "monitoring_period_end": "2027-12-31",
+        "downward_adjustment": "not_required",
+        "project_type": "non_ctec",
+        "non_ctec_baseline": "global_default",
+        "hawthorne": "kpt_and_survey_only",
+        "electricity": "both",
+        "le_y": 0.1,
+        "cd": 366,
+        "year": 2028,
+        "h_s": 4.0,
+        "psi_y": 0.95,
+        "days_y_h": [
+            366,
+            366,
+            300,
+            366
+        ],
+        "ef_proj_grid": 500.0,
+        "tdl_y": 0.12,
+        "ec_proj_grid_kpt_y": 120.0,
+        "ec_proj_offgrid_kpt_y": 30.0,
+        "offgrid_sources": [
+            {
+                "source": "solar mini-grid",
+                "f_k_y": 0.7,
+                "ef_proj_offgrid_k": 40.0
+            },
+            {
+                "source": "diesel genset",
+                "f_k_y": 0.3,
+                "ef_proj_offgrid_k": 900.0
+            }
+        ],
+        "baseline_fuels": [
+            {
+                "fuel": "charcoal",
+                "fnrb_i": 0.4,
+                "ef_base_i_co2": 112.0,
+                "ef_base_i_nonco2": 25.0,
+                "ef_i_upstream": 30.0,
+                "ntec_base_i_y": 0.01
+            }
+        ],
+        "project_fuels": [
+            {
+                "fuel": "electricity",
+                "electric": true,
+                "project_technology": true
+            }
+        ]
+    },
+    "ref": null
+}'
