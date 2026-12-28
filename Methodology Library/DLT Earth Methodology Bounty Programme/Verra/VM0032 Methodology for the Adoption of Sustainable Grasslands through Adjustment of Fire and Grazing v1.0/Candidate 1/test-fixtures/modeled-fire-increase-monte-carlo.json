@@ -1,0 +1,353 @@
+{
+ "_label": "Synthetic: modeled SOC, more fire, Monte Carlo uncertainty, displaced livestock, 1 year",
+ "_synthetic": true,
+ "_working": "MSOC_m,0=mean(42,39,45)=42; PSOC_eq=mean(48,46,51)=48.3333; PRS=5000x44/12x(48.3333-42)/25=4644.4444; PERWP=44/12x0.45x5000/3x500/1000=1375.0000; LD=9000/(365x325)xPRS=352.3709 (>=5% of NR, not negligible); UPRS=384x0.05/(0.3xsqrt499)=2.8650; UNR=384x800/(5000xsqrt999)=1.9439; UT=3.4622; R=2860.5348",
+ "_expected": {
+  "bem": 52.83783975868531,
+  "bebb": 49.875,
+  "pem_t": 39.46026788864904,
+  "pebb_t": 119.7913043478261,
+  "prs_t": 4644.444444444446,
+  "perwp_t": 1375.0,
+  "ld_t": 352.37091675447857,
+  "nccs_t": 3269.444444444446,
+  "per_t": -56.538732477789836,
+  "uprs_t": 2.8650334786294103,
+  "ule_t": 2.8650334786294103,
+  "unr_t": 1.943875575301118,
+  "ut_t": 3.4622346953838345,
+  "r_t": 2860.534795212178,
+  "r_y": 2860.534795212178,
+  "mbias": 0.0004098360655737472,
+  "aic": 0.6071379122441858
+ },
+ "ref": "urn:uuid:vm0032-fixture-modeled-fire-increase-monte-carlo",
+ "project_id": "VCS-DEV-modeled-fire-increas",
+ "monitoring_period_start": "2027-01-01",
+ "monitoring_period_end": "2027-12-31",
+ "y_years": 1,
+ "buffer_pct": 20,
+ "animal_years": [
+  {
+   "category": "sheep",
+   "t": 1,
+   "pn_c_t": 300,
+   "w_c_t": 46
+  },
+  {
+   "category": "pigs",
+   "t": 1,
+   "pn_c_t": 25,
+   "w_c_t": 62
+  }
+ ],
+ "stratum_years": [
+  {
+   "stratum": "A",
+   "t": 1,
+   "pa_m_t": 5000,
+   "pffreq_m_t": 0.5
+  }
+ ],
+ "head_days_off_t": [
+  9000
+ ],
+ "station_monitoring": [
+  {
+   "stratum": "A",
+   "station": "A-1",
+   "awpb_m_j_0": 1200,
+   "awpb_m_j_y": 1000,
+   "wd_m_j": 0.7
+  },
+  {
+   "stratum": "A",
+   "station": "A-2",
+   "awpb_m_j_0": 1500,
+   "awpb_m_j_y": 1300,
+   "wd_m_j": 0.72
+  },
+  {
+   "stratum": "A",
+   "station": "A-3",
+   "awpb_m_j_0": 1000,
+   "awpb_m_j_y": 900,
+   "wd_m_j": 0.68
+  }
+ ],
+ "station_years": [
+  {
+   "stratum": "A",
+   "station": "A-1",
+   "t": 1,
+   "apb_j_m_t": 2100,
+   "apb_j_m_f": 900
+  },
+  {
+   "stratum": "A",
+   "station": "A-2",
+   "t": 1,
+   "apb_j_m_t": 2300,
+   "apb_j_m_f": 1000
+  },
+  {
+   "stratum": "A",
+   "station": "A-3",
+   "t": 1,
+   "apb_j_m_t": 1900,
+   "apb_j_m_f": 800
+  }
+ ],
+ "stratum_model_runs": [
+  {
+   "stratum": "A",
+   "mod_delta_soc_m": 0.3,
+   "sd_mod_delta_soc_m": 0.05,
+   "n_model_runs": 500
+  }
+ ],
+ "mcr_t": [
+  5000.0
+ ],
+ "sd_mcr_t": [
+  800.0
+ ],
+ "n_mc_runs": 1000,
+ "_sources": [
+  {
+   "document": {
+    "credentialSubject": [
+     {
+      "id": "urn:uuid:vm0032-fixture-modeled-fire-increase-monte-carlo",
+      "project_title": "Synthetic VM0032 project (modeled-fire-increase-monte-carlo)",
+      "project_id": "VCS-DEV-modeled-fire-increas",
+      "project_description": "Synthetic project for testing the VM0032 dev policy",
+      "host_country": "KE",
+      "project_start_date": "2027-01-01",
+      "crediting_period_start": "2027-01-01",
+      "crediting_period_end": "2046-12-31",
+      "soc_approach": "modeled",
+      "fire_change": "increase",
+      "biomass_burning": "calculated",
+      "woody_biomass": "monitored",
+      "livestock_reduction": "no",
+      "uncertainty_route": "monte_carlo",
+      "model_r2": 0.86,
+      "model_ci95_pct": 15,
+      "model_test": {
+       "y_obs_i": [
+        40,
+        38,
+        44,
+        42,
+        39,
+        41
+       ],
+       "y_pred_i": [
+        39.5,
+        38.4,
+        43.2,
+        42.5,
+        38.7,
+        41.6
+       ],
+       "k_model": 2
+      },
+      "animals": [
+       {
+        "category": "sheep",
+        "animal_type": "ruminant",
+        "w_c": 45,
+        "bn_c": 410.89894872344985,
+        "dmef_c": 26.4947651273919,
+        "bem_c": 52.2374052524511,
+        "sebn_c": 14.70740111165441,
+        "ubn_c": 13.744600818330069,
+        "ubem_c": 16.708203124670217
+       },
+       {
+        "category": "pigs",
+        "animal_type": "pig",
+        "w_c": 60,
+        "bn_c": 31.039260969976908,
+        "dmef_c": 4.031510338892416,
+        "bem_c": 0.6004345062342149,
+        "sebn_c": 1.463832898962281,
+        "ubn_c": 18.109704150019077,
+        "ubem_c": 25.95999584748076
+       }
+      ],
+      "censuses": [
+       {
+        "category": "sheep",
+        "census": "census 1",
+        "n_c_i": 400
+       },
+       {
+        "category": "sheep",
+        "census": "census 2",
+        "n_c_i": 450
+       },
+       {
+        "category": "sheep",
+        "census": "census 3",
+        "n_c_i": 380
+       },
+       {
+        "category": "sheep",
+        "census": "census 4",
+        "n_c_i": 420
+       },
+       {
+        "category": "pigs",
+        "census": "census 1",
+        "n_c_i": 30
+       },
+       {
+        "category": "pigs",
+        "census": "census 2",
+        "n_c_i": 35
+       },
+       {
+        "category": "pigs",
+        "census": "census 3",
+        "n_c_i": 28
+       },
+       {
+        "category": "pigs",
+        "census": "census 4",
+        "n_c_i": 32
+       }
+      ],
+      "strata": [
+       {
+        "stratum": "A",
+        "pa_m_b": 5000,
+        "d_eq": 25
+       }
+      ],
+      "stations": [
+       {
+        "stratum": "A",
+        "station": "A-1",
+        "psoc_eq_m_j": 48,
+        "apb_j_m_b": 2000
+       },
+       {
+        "stratum": "A",
+        "station": "A-2",
+        "psoc_eq_m_j": 46,
+        "apb_j_m_b": 2200
+       },
+       {
+        "stratum": "A",
+        "station": "A-3",
+        "psoc_eq_m_j": 51,
+        "apb_j_m_b": 1800
+       }
+      ],
+      "baseline_fire": [
+       {
+        "stratum": "A",
+        "year": "baseline 1",
+        "ffreq_m_by": 0.2
+       },
+       {
+        "stratum": "A",
+        "year": "baseline 2",
+        "ffreq_m_by": 0.3
+       },
+       {
+        "stratum": "A",
+        "year": "baseline 3",
+        "ffreq_m_by": 0.25
+       },
+       {
+        "stratum": "A",
+        "year": "baseline 4",
+        "ffreq_m_by": 0.25
+       }
+      ],
+      "station_baseline_years": [
+       {
+        "stratum": "A",
+        "station": "A-1",
+        "year": "baseline 1",
+        "msoc_m_j_b": 40
+       },
+       {
+        "stratum": "A",
+        "station": "A-1",
+        "year": "baseline 2",
+        "msoc_m_j_b": 41
+       },
+       {
+        "stratum": "A",
+        "station": "A-1",
+        "year": "baseline 3",
+        "msoc_m_j_b": 42
+       },
+       {
+        "stratum": "A",
+        "station": "A-2",
+        "year": "baseline 1",
+        "msoc_m_j_b": 38
+       },
+       {
+        "stratum": "A",
+        "station": "A-2",
+        "year": "baseline 2",
+        "msoc_m_j_b": 39
+       },
+       {
+        "stratum": "A",
+        "station": "A-2",
+        "year": "baseline 3",
+        "msoc_m_j_b": 38.5
+       },
+       {
+        "stratum": "A",
+        "station": "A-3",
+        "year": "baseline 1",
+        "msoc_m_j_b": 44
+       },
+       {
+        "stratum": "A",
+        "station": "A-3",
+        "year": "baseline 2",
+        "msoc_m_j_b": 43
+       },
+       {
+        "stratum": "A",
+        "station": "A-3",
+        "year": "baseline 3",
+        "msoc_m_j_b": 45
+       }
+      ],
+      "attest_app_1": true,
+      "attest_app_2": true,
+      "attest_app_3": true,
+      "attest_app_4": true,
+      "attest_app_5": true,
+      "attest_app_6": true,
+      "attest_app_7": true,
+      "attest_app_8": true,
+      "attest_app_9": true,
+      "attest_app_10": true,
+      "attest_app_11": true,
+      "attest_app_12": true,
+      "attest_app_13": true,
+      "attest_app_14": true,
+      "attest_app_15": true,
+      "attest_app_16": true,
+      "attest_app_17": true,
+      "attest_app_18": true,
+      "attest_app_19": true,
+      "bem": 52.83783975868531,
+      "ubem": 16.52096977691133
+     }
+    ]
+   }
+  }
+ ]
+}

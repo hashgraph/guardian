@@ -1,0 +1,239 @@
+curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/add_project_bnt/blocks' \
+--header 'Authorization: Bearer <YOUR_GUARDIAN_API_TOKEN>' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "document": {
+        "project_title": "Synthetic VM0032 project (measured-fire-decrease-two-strata)",
+        "project_id": "VCS-DEV-measured-fire-decrea",
+        "project_description": "Synthetic project for testing the VM0032 dev policy",
+        "host_country": "KE",
+        "project_start_date": "2027-01-01",
+        "crediting_period_start": "2027-01-01",
+        "crediting_period_end": "2046-12-31",
+        "soc_approach": "measured",
+        "fire_change": "decrease",
+        "biomass_burning": "calculated",
+        "woody_biomass": "monitored",
+        "livestock_reduction": "no",
+        "uncertainty_route": "error_propagation",
+        "animals": [
+            {
+                "category": "cattle",
+                "animal_type": "ruminant",
+                "w_c": 250
+            },
+            {
+                "category": "donkeys",
+                "animal_type": "equid",
+                "w_c": 150
+            }
+        ],
+        "censuses": [
+            {
+                "category": "cattle",
+                "census": "census 1",
+                "n_c_i": 200
+            },
+            {
+                "category": "cattle",
+                "census": "census 2",
+                "n_c_i": 180
+            },
+            {
+                "category": "cattle",
+                "census": "census 3",
+                "n_c_i": 220
+            },
+            {
+                "category": "cattle",
+                "census": "census 4",
+                "n_c_i": 160
+            },
+            {
+                "category": "cattle",
+                "census": "census 5",
+                "n_c_i": 190
+            },
+            {
+                "category": "donkeys",
+                "census": "census 1",
+                "n_c_i": 20
+            },
+            {
+                "category": "donkeys",
+                "census": "census 2",
+                "n_c_i": 25
+            },
+            {
+                "category": "donkeys",
+                "census": "census 3",
+                "n_c_i": 22
+            },
+            {
+                "category": "donkeys",
+                "census": "census 4",
+                "n_c_i": 18
+            }
+        ],
+        "strata": [
+            {
+                "stratum": "A",
+                "pa_m_b": 2000
+            },
+            {
+                "stratum": "B",
+                "pa_m_b": 1000
+            }
+        ],
+        "stations": [
+            {
+                "stratum": "A",
+                "station": "A-1",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.015,
+                "bulk_m_j_0": 1.3,
+                "apb_j_m_b": 3000
+            },
+            {
+                "stratum": "A",
+                "station": "A-2",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.016,
+                "bulk_m_j_0": 1.3,
+                "apb_j_m_b": 3400
+            },
+            {
+                "stratum": "A",
+                "station": "A-3",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.014,
+                "bulk_m_j_0": 1.3,
+                "apb_j_m_b": 2800
+            },
+            {
+                "stratum": "A",
+                "station": "A-4",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.015,
+                "bulk_m_j_0": 1.3,
+                "apb_j_m_b": 3200
+            },
+            {
+                "stratum": "B",
+                "station": "B-1",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.012,
+                "bulk_m_j_0": 1.4,
+                "apb_j_m_b": 2500
+            },
+            {
+                "stratum": "B",
+                "station": "B-2",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.013,
+                "bulk_m_j_0": 1.4,
+                "apb_j_m_b": 2700
+            },
+            {
+                "stratum": "B",
+                "station": "B-3",
+                "depth_m_j_0": 30,
+                "soc_pct_m_j_0": 0.011,
+                "bulk_m_j_0": 1.4,
+                "apb_j_m_b": 2300
+            }
+        ],
+        "baseline_fire": [
+            {
+                "stratum": "A",
+                "year": "baseline 1",
+                "ffreq_m_by": 0.6
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 2",
+                "ffreq_m_by": 0.5
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 3",
+                "ffreq_m_by": 0.7
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 4",
+                "ffreq_m_by": 0.4
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 5",
+                "ffreq_m_by": 0.6
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 6",
+                "ffreq_m_by": 0.5
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 7",
+                "ffreq_m_by": 0.6
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 8",
+                "ffreq_m_by": 0.7
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 9",
+                "ffreq_m_by": 0.5
+            },
+            {
+                "stratum": "A",
+                "year": "baseline 10",
+                "ffreq_m_by": 0.4
+            },
+            {
+                "stratum": "B",
+                "year": "baseline 1",
+                "ffreq_m_by": 0.3
+            },
+            {
+                "stratum": "B",
+                "year": "baseline 2",
+                "ffreq_m_by": 0.2
+            },
+            {
+                "stratum": "B",
+                "year": "baseline 3",
+                "ffreq_m_by": 0.4
+            },
+            {
+                "stratum": "B",
+                "year": "baseline 4",
+                "ffreq_m_by": 0.3
+            }
+        ],
+        "attest_app_1": true,
+        "attest_app_2": true,
+        "attest_app_3": true,
+        "attest_app_4": true,
+        "attest_app_5": true,
+        "attest_app_6": true,
+        "attest_app_7": true,
+        "attest_app_8": true,
+        "attest_app_9": true,
+        "attest_app_10": true,
+        "attest_app_11": true,
+        "attest_app_12": true,
+        "attest_app_13": true,
+        "attest_app_14": true,
+        "attest_app_15": true,
+        "attest_app_16": true,
+        "attest_app_17": true,
+        "attest_app_18": true,
+        "attest_app_19": true
+    },
+    "ref": null
+}'
