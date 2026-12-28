@@ -1,12 +1,12 @@
-import { CommonModule } from '@angular/common';
 import {
     ChangeDetectorRef,
     Component,
+    DestroyRef,
     ElementRef,
     Input,
-    TemplateRef,
     ViewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -16,7 +16,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 @Component({
     selector: 'app-stat-card',
     standalone: true,
-    imports: [CommonModule, ChartModule, SelectButtonModule, FormsModule, TranslocoModule],
+    imports: [ChartModule, SelectButtonModule, FormsModule, TranslocoModule],
     templateUrl: './stat-card.component.html',
     styleUrl: './stat-card.component.scss',
 })
@@ -46,10 +46,17 @@ export class StatCardComponent {
     options: any;
     selectedStatIndex: number = 0;
 
-    constructor(private router: Router, public translocoService: TranslocoService, public cdr: ChangeDetectorRef) { }
+    constructor(private router: Router, public translocoService: TranslocoService, public cdr: ChangeDetectorRef, private destroyRef: DestroyRef) { }
+
+    ngOnInit() {
+        this.translocoService.selectTranslation()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.initChartOptions());
+    }
 
     ngOnChanges() {
         this.initChartConfig();
+        this.initChartOptions();
     }
 
     get selectedStatData() { return this.statData?.[this.selectedStatIndex] };
@@ -96,9 +103,11 @@ export class StatCardComponent {
                     }
                 ]
             }
-            this.tabOptions.push({ value: i, label: this.translocoService.translate(data?.tabLabel || '') });
+            this.tabOptions.push({ value: i, label: data?.tabLabel || '' });
         });
+    }
 
+    initChartOptions() {
         this.options = {
             maintainAspectRatio: true,
             plugins: {

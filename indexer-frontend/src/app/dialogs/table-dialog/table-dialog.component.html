@@ -15,11 +15,12 @@
     </ag-grid-angular>
 
     <div class="modal__footer">
-        <button class="p-button p-component p-button-outlined" (click)="onCancel()">
+        <button pButton class="p-button p-component p-button-outlined" (click)="onCancel()">
             Close
         </button>
 
         <button
+            pButton
             class="p-button p-component p-button-primary"
             *ngIf="!readonly"
             (click)="onSave()">
@@ -34,7 +35,7 @@
             {{ errorMessage }}
         </div>
         <div class="mt-3">
-            <button class="p-button p-component" (click)="onCancel()">
+            <button pButton class="p-button p-component" (click)="onCancel()">
                 OK
             </button>
         </div>

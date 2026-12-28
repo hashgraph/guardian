@@ -3,8 +3,6 @@ import {
     JsonPipe,
     NgFor,
     NgIf,
-    NgSwitch,
-    NgSwitchCase,
     NgTemplateOutlet,
 } from '@angular/common';
 import {
@@ -12,21 +10,25 @@ import {
     ChangeDetectorRef,
     Component,
     Input,
+    QueryList,
+    ViewChildren,
 } from '@angular/core';
-import { InputTextModule } from 'primeng/inputtext';
-import { CheckboxModule } from 'primeng/checkbox';
+import { ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { SchemaField, Schema } from '@indexer/interfaces';
-import { InputTextareaModule } from 'primeng/inputtextarea';
 import { DialogService } from 'primeng/dynamicdialog';
 import { FormulasViewDialog } from '../../dialogs/formulas-view-dialog/formulas-view-dialog.component';
 import {TableViewerComponent} from '../table-viewer/table-viewer.component';
-import { isSafeHref, withNewTabLinks } from './rich-text-view';
+import { PaginatorComponent } from '../paginator/paginator.component';
+import { isSafeHref, richTextToText, withNewTabLinks } from './rich-text-view';
 import { collectImageReferences, markdownToHtml } from './markdown-view';
 import { ArtifactsService } from '@services/artifacts.service';
+import { IndexerDialogService } from '@services/indexer-dialog.service';
 import { firstValueFrom } from 'rxjs';
 
 const GEO_JSON_MAX_ROWS = 10;
+const RECORDS_PAGE_SIZE = 25;
+const RECORD_TEXT_VALUES = 4;
 
 /**
  * Form view by schema
@@ -37,21 +39,16 @@ const GEO_JSON_MAX_ROWS = 10;
     styleUrls: ['./schema-form-view.component.scss'],
     standalone: true,
     imports: [
-        InputTextModule,
+        ButtonModule,
         NgIf,
         NgFor,
-        NgSwitch,
-        NgSwitchCase,
         NgTemplateOutlet,
-        DatePipe,
         JsonPipe,
-        CheckboxModule,
         FormsModule,
-        InputTextareaModule,
-        FormulasViewDialog,
         TableViewerComponent,
+        PaginatorComponent,
     ],
-    providers: [DialogService],
+    providers: [DatePipe, { provide: DialogService, useClass: IndexerDialogService }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchemaFormViewComponent {
@@ -63,8 +60,10 @@ export class SchemaFormViewComponent {
     @Input() formulas?: any;
     @Input('analytics') analytics?: any;
 
+    @ViewChildren(SchemaFormViewComponent) private forms!: QueryList<SchemaFormViewComponent>;
+
     fields: any[] | undefined = [];
-    pageSize: number = 20;
+    readonly recordsPageSizes = [10, 25, 50, 100];
 
     private resolvedImages = new Map<string, string | null>();
     private pendingImages = new Map<string, Promise<string | null>>();
@@ -74,7 +73,8 @@ export class SchemaFormViewComponent {
     constructor(
         private dialogService: DialogService,
         private changeDetector: ChangeDetectorRef,
-        private artifacts: ArtifactsService
+        private artifacts: ArtifactsService,
+        private datePipe: DatePipe
     ) { }
 
     isBooleanView(item: boolean | any): string {
@@ -160,15 +160,123 @@ export class SchemaFormViewComponent {
             if (field.isArray && field.isRef) {
                 item.fields = field.fields;
                 let value = [];
-                if (this.values && this.values[item.name]) {
+                if (Array.isArray(this.values?.[item.name])) {
                     value = this.values[item.name];
                 }
 
                 item.list = value;
+                item.open = new Set<number>();
+                item.paged = value.length > RECORDS_PAGE_SIZE;
+                this.setPage(item, { pageIndex: 0, pageSize: RECORDS_PAGE_SIZE });
             }
             fields.push(item);
         }
         this.fields = fields;
+    }
+
+    setPage(item: any, { pageIndex, pageSize }: { pageIndex: number, pageSize: number }) {
+        const start = pageIndex * pageSize;
+        item.pageIndex = pageIndex;
+        item.pageSize = pageSize;
+        item.page = item.list.slice(start, start + pageSize).map((value: any, position: number) => {
+            const index = start + position;
+            const [title, ...details] = this.getRecordTexts(item.fields, value);
+            return {
+                index,
+                value,
+                title: title ?? `${item.description} #${index + 1}`,
+                details: details.join(' · '),
+            };
+        });
+    }
+
+    private getRecordTexts(fields: SchemaField[] | undefined, value: any): string[] {
+        const texts: string[] = [];
+        for (const field of fields || []) {
+            if (field.isArray || field.isRef || field.hidden || field.customType === 'table' || this.hide[field.name]) {
+                continue;
+            }
+            const fieldValue = value?.[field.name];
+            const text = this.isRichText(field)
+                ? richTextToText(this.getRichTextValue(fieldValue))
+                : typeof fieldValue === 'object' ? '' : String(fieldValue ?? '');
+            if (text) {
+                texts.push(text);
+            }
+            if (texts.length === RECORD_TEXT_VALUES) {
+                break;
+            }
+        }
+        return texts;
+    }
+
+    toggleRecord(item: any, index: number) {
+        if (!item.open.delete(index)) {
+            item.open.add(index);
+        }
+    }
+
+    expandAll(item: any) {
+        item.page.forEach((record: any) => item.open.add(record.index));
+    }
+
+    collapseAll(item: any) {
+        item.page.forEach((record: any) => item.open.delete(record.index));
+    }
+
+    hasOpenRecords(item: any): boolean {
+        return item.page.some((record: any) => item.open.has(record.index));
+    }
+
+    openField(fullPath: string): boolean {
+        if (this.fields?.some((item) => item.fullPath === fullPath) || this.openFieldInForms(fullPath)) {
+            return true;
+        }
+        for (const item of this.fields || []) {
+            if (!item.isArray || !this.isNested(item)) {
+                continue;
+            }
+            const hasField = (value: any) => this.hasField(item.fields, value, fullPath);
+            let index = item.page.find((record: any) => hasField(record.value))?.index ?? -1;
+            if (index < 0) {
+                index = item.list.findIndex(hasField);
+                if (index < 0) {
+                    continue;
+                }
+                this.setPage(item, { pageIndex: Math.floor(index / item.pageSize), pageSize: item.pageSize });
+            }
+            item.open.add(index);
+            this.changeDetector.markForCheck();
+            this.changeDetector.detectChanges();
+            return this.openFieldInForms(fullPath);
+        }
+        return false;
+    }
+
+    private openFieldInForms(fullPath: string): boolean {
+        return this.forms.some((form) => form.openField(fullPath));
+    }
+
+    private hasField(fields: SchemaField[] | undefined, values: any, fullPath: string): boolean {
+        return !!fields?.some((field) => {
+            if (this.hide[field.name]) {
+                return false;
+            }
+            if (field.fullPath === fullPath) {
+                return true;
+            }
+            const value = values?.[field.name];
+            if (!value || !this.isNested(field)) {
+                return false;
+            }
+            return field.isArray
+                ? Array.isArray(value) && value.some((record) => this.hasField(field.fields, record, fullPath))
+                : this.hasField(field.fields, value, fullPath);
+        });
+    }
+
+    private isNested(item: SchemaField): boolean {
+        return item.isRef && item.customType !== 'geo';
     }
 
     isTime(item: SchemaField): boolean {
@@ -181,6 +289,14 @@ export class SchemaFormViewComponent {
 
     isDateTime(item: SchemaField): boolean {
         return item.type === 'string' && item.format === 'date-time';
+    }
+
+    getDateTime(value: any): any {
+        try {
+            return this.datePipe.transform(value, 'medium');
+        } catch {
+            return value;
+        }
     }
 
     isBoolean(item: SchemaField): boolean {
@@ -353,6 +469,6 @@ export class SchemaFormViewComponent {
             styleClass: 'guardian-dialog',
             data: formulas,
         });
-        dialogRef.onClose.subscribe((result: any) => { });
+        dialogRef?.onClose.subscribe((result: any) => { });
     }
 }

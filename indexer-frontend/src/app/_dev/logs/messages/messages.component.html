@@ -1,71 +1,70 @@
 <div>
     <div class="table">
         <div class="table-filters">
-            <div class="filter">
-                <mat-form-field>
-                    <mat-label>Timestamp</mat-label>
-                    <input matInput placeholder="1706817538.066128662" (input)="onInput($event)">
-                </mat-form-field>
+            <div class="filter guardian-input-container">
+                <label for="timestamp">Timestamp</label>
+                <input pInputText id="timestamp" placeholder="1706817538.066128662" (input)="onInput($event)">
             </div>
-            <div class="filter">
-                <mat-form-field>
-                    <mat-label>Type</mat-label>
-                    <mat-select [(value)]="type" (valueChange)="onFilter()">
-                        <mat-option>None</mat-option>
-                        <mat-option value="Message">Message</mat-option>
-                        <mat-option value="Chunk">Chunk</mat-option>
-                    </mat-select>
-                </mat-form-field>
+            <div class="filter guardian-input-container">
+                <label id="type-label" (click)="typeSelect.focus()">Type</label>
+                <p-select #typeSelect class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="type"
+                    ariaLabelledBy="type-label"
+                    [options]="types" [(ngModel)]="type" (onChange)="onFilter()" [appendTo]="'body'"
+                    [autoOptionFocus]="true" [focusOnHover]="false">
+                    <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
+                </p-select>
             </div>
-            <div class="filter">
-                <mat-form-field>
-                    <mat-label>Status</mat-label>
-                    <mat-select [(value)]="status" (valueChange)="onFilter()">
-                        <mat-option>None</mat-option>
-                        <mat-option value="COMPRESSING">Compressing</mat-option>
-                        <mat-option value="COMPRESSED">Compressed</mat-option>
-                        <mat-option value="LOADING">Loading</mat-option>
-                        <mat-option value="LOADED">Loaded</mat-option>
-                        <mat-option value="UNSUPPORTED">Unsupported</mat-option>
-                        <mat-option value="ERROR">Error</mat-option>
-                    </mat-select>
-                </mat-form-field>
+            <div class="filter guardian-input-container">
+                <label id="status-label" (click)="statusSelect.focus()">Status</label>
+                <p-select #statusSelect class="guardian-dropdown" panelStyleClass="guardian-dropdown-panel" inputId="status"
+                    ariaLabelledBy="status-label"
+                    [options]="statuses" [(ngModel)]="status" (onChange)="onFilter()" [appendTo]="'body'"
+                    [autoOptionFocus]="true" [focusOnHover]="false">
+                    <ng-template pTemplate="selectedItem" let-option>{{ option.value ? option.label : '&nbsp;' }}</ng-template>
+                </p-select>
             </div>
         </div>
         <div class="table-body">
-            <table mat-table [dataSource]="items" matSort class="mat-elevation-z8">
-
-                <ng-container matColumnDef="topicId">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Topic Id </th>
-                    <td mat-cell *matCellDef="let element"> {{element.topicId}} </td>
-                </ng-container>
-
-                <ng-container matColumnDef="consensusTimestamp">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Timestamp </th>
-                    <td mat-cell *matCellDef="let element"> {{element.consensusTimestamp}} </td>
-                </ng-container>
-
-                <ng-container matColumnDef="type">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Type </th>
-                    <td mat-cell *matCellDef="let element"> {{element.type}} </td>
-                </ng-container>
-
-                <ng-container matColumnDef="status">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
-                    <td mat-cell *matCellDef="let element"> {{element.status}} </td>
-                </ng-container>
-                <ng-container matColumnDef="message">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Message </th>
-                    <td mat-cell *matCellDef="let element" (click)="onDetails(element.message)"> {{element.__message}} </td>
-                </ng-container>
-                
-                <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-            </table>
+            <p-table [value]="items" [lazy]="true" [lazyLoadOnInit]="false" [resetPageOnSort]="false"
+                [scrollable]="true" scrollHeight="flex" (onSort)="onSort($event)">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th class="column-topicId" pSortableColumn="topicId">
+                            Topic Id <p-sortIcon field="topicId" />
+                        </th>
+                        <th class="column-consensusTimestamp" pSortableColumn="consensusTimestamp">
+                            Timestamp <p-sortIcon field="consensusTimestamp" />
+                        </th>
+                        <th class="column-type" pSortableColumn="type">
+                            Type <p-sortIcon field="type" />
+                        </th>
+                        <th class="column-status" pSortableColumn="status">
+                            Status <p-sortIcon field="status" />
+                        </th>
+                        <th class="column-message" pSortableColumn="message">
+                            Message <p-sortIcon field="message" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-element>
+                    <tr>
+                        <td class="column-topicId">{{element.topicId}}</td>
+                        <td class="column-consensusTimestamp">{{element.consensusTimestamp}}</td>
+                        <td class="column-type">{{element.type}}</td>
+                        <td class="column-status">{{element.status}}</td>
+                        <td class="column-message" (click)="onDetails(element.message)">{{element.__message}}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
         </div>
         <div class="table-paginator">
-            <mat-paginator showFirstLastButtons [length]="total" [pageSize]="pageSize"
-                [pageSizeOptions]="[5, 10, 25, 100]" (page)="onPage($event)"></mat-paginator>
+            <span>Items per page:</span>
+            <p-paginator [totalRecords]="total" [first]="pageIndex * pageSize" [rows]="pageSize"
+                [rowsPerPageOptions]="[5, 10, 20, 25, 100]"
+                [showPageLinks]="false" [showCurrentPageReport]="true"
+                [currentPageReportTemplate]="total ? '{first} – {last} of {totalRecords}' : '0 of {totalRecords}'"
+                [pt]="{ current: { 'aria-live': 'polite' } }"
+                (onPageChange)="onPage($event)" />
         </div>
     </div>
 </div>

@@ -18,20 +18,36 @@
             </div>
         } @else {
             @if (row) {
-                <p-tabView [activeIndex]="tabIndex" (activeIndexChange)="onTab($event)" [hidden]="loading">
+                <p-tabs [value]="tabIndex" (valueChange)="onTab($event)" [hidden]="loading">
+                    <p-tablist>
+                        @if (target) {
+                        <p-tab [value]="0">{{ 'details.overview' | transloco }}</p-tab>
+                        <p-tab [value]="1">{{ 'details.documents' | transloco }}</p-tab>
+                        <p-tab [value]="2">{{ 'details.comments' | transloco }}</p-tab>
+                        <p-tab [value]="3">{{ 'details.history' | transloco }}</p-tab>
+                        <p-tab [value]="4">{{ 'details.relationships' | transloco }}</p-tab>
+                        }
+                        <p-tab [value]="target ? 5 : 0">{{ 'details.raw_data' | transloco }}</p-tab>
+                    </p-tablist>
+                    <p-tabpanels>
                     @if (target) {
-                    <p-tabPanel [header]="'details.overview' | transloco">
+                    <p-tabpanel [value]="0">
                         <app-overview-form [target]="target" [fields]="overviewFields"></app-overview-form>
 
                         @if (geoShapes?.length > 0) {
                             <div class="map-project-container">
                                 <app-project-locations [geoShapes]="geoShapes"></app-project-locations>
                                 <div class="map-sidebar">
-                                    <p-tabView [activeIndex]="tabIndex" [hidden]="loading">
-                                        <p-tabPanel [header]="'details.json' | transloco">
+                                    <p-tabs [value]="tabIndex" [hidden]="loading">
+                                        <p-tablist>
+                                            <p-tab [value]="0">{{ 'details.json' | transloco }}</p-tab>
+                                            <p-tab [value]="1">{{ 'details.table' | transloco }}</p-tab>
+                                        </p-tablist>
+                                        <p-tabpanels>
+                                        <p-tabpanel [value]="0">
                                             <pre [innerHTML]="geoJsonShapes"></pre>
-                                        </p-tabPanel>
-                                        <p-tabPanel [header]="'details.table' | transloco">
+                                        </p-tabpanel>
+                                        <p-tabpanel [value]="1">
                                             <app-table class="collection-container__table"
                                                 [loading]="loading"
                                                 [columns]="geoShapesColumns"
@@ -39,15 +55,16 @@
                                                 [paginator]="false"
                                             >
                                             </app-table>
-                                        </p-tabPanel>
-                                    </p-tabView>
+                                        </p-tabpanel>
+                                        </p-tabpanels>
+                                    </p-tabs>
                                 </div>
                             </div>
                         }
-                    </p-tabPanel>
+                    </p-tabpanel>
                     
                     <ng-container *ngIf="showDocumentVersionsTab; else defaultDocument">
-                        <p-tabPanel [header]="'details.documents' | transloco">
+                        <p-tabpanel [value]="1">
                             <div class="details-document">
                                 <div class="details-document-info">
                                     <div class="document-container-group">
@@ -62,7 +79,7 @@
                                         <div class="document-container-group-header">
                                             {{ 'details.document_version' | transloco }}:
                                         </div>
-                                        <p-dropdown
+                                        <p-select
                                         [options]="versionOptions"
                                         [(ngModel)]="versionsIndex"
                                         (onChange)="onVersionChange($event)"
@@ -70,7 +87,9 @@
                                         class="version-dropdown"
                                         styleClass="guardian-dropdown"
                                         [appendTo]="'body'"
-                                        ></p-dropdown>
+                                        [autoOptionFocus]="true"
+                                        [focusOnHover]="false"
+                                        ></p-select>
                                     </div>
                                 </div>
 
@@ -84,7 +103,10 @@
                                             [(ngModel)]="documentViewOption"
                                             [unselectable]="true"
                                             optionValue="value"
-                                            optionLabel="label">
+                                            optionLabel="value">
+                                            <ng-template #item let-item>
+                                                <i [class]="item.icon"></i>
+                                            </ng-template>
                                         </p-selectButton>
                                     </div>
                                     @if (versions[versionsIndex]._ipfsStatus) {
@@ -93,7 +115,7 @@
                                                 <div class="details-document-view-container">
                                                     <div class="details-document__json">
                                                         <div class="text-area-container">
-                                                            <textarea [value]="versions[versionsIndex]._ipfs[0].json" readonly pInputTextarea>
+                                                            <textarea [value]="versions[versionsIndex]._ipfs[0].json" readonly pTextarea>
                                                         </textarea>
                                                         </div>
                                                     </div>
@@ -128,6 +150,7 @@
                                                     <p-button
                                                         class="document-container-error-btn"
                                                         [label]="'details.try_load' | transloco"
+                                                        [buttonProps]="{ autofocus: false }"
                                                         (onClick)="onLoadDocument(versions[versionsIndex])"/>
                                                 </div>
                                             </div>
@@ -153,17 +176,18 @@
                                                 <p-button
                                                     class="document-container-error-btn"
                                                     [label]="'details.try_load' | transloco"
+                                                    [buttonProps]="{ autofocus: false }"
                                                     (onClick)="onLoadDocument(versions[versionsIndex])"/>
                                             </div>
                                         </div>
                                     }
                                 </div>
                             </div>
-                        </p-tabPanel>
+                        </p-tabpanel>
                     </ng-container>
 
                     <ng-template #defaultDocument>
-                        <p-tabPanel [header]="'details.documents' | transloco">
+                        <p-tabpanel [value]="1">
                             @if (first._ipfs) {
                                 <div class="details-document">
                                     <div class="document-container-group">
@@ -185,7 +209,10 @@
                                                 [(ngModel)]="documentViewOption"
                                                 [unselectable]="true"
                                                 optionValue="value"
-                                                optionLabel="label">
+                                                optionLabel="value">
+                                                <ng-template #item let-item>
+                                                    <i [class]="item.icon"></i>
+                                                </ng-template>
                                             </p-selectButton>
                                         </div>
                                         @if (first._ipfsStatus) {
@@ -194,7 +221,7 @@
                                                     <div class="details-document-view-container">
                                                         <div class="details-document__json">
                                                             <div class="text-area-container">
-                                                                <textarea [value]="first._ipfs[0].json" readonly pInputTextarea>
+                                                                <textarea [value]="first._ipfs[0].json" readonly pTextarea>
                                                             </textarea>
                                                             </div>
                                                         </div>
@@ -229,6 +256,7 @@
                                                         <p-button
                                                             class="document-container-error-btn"
                                                             [label]="'details.try_load' | transloco"
+                                                            [buttonProps]="{ autofocus: false }"
                                                             (onClick)="onLoadDocument(first)"/>
                                                     </div>
                                                 </div>
@@ -254,6 +282,7 @@
                                                     <p-button
                                                         class="document-container-error-btn"
                                                         [label]="'details.try_load' | transloco"
+                                                        [buttonProps]="{ autofocus: false }"
                                                         (onClick)="onLoadDocument(first)"/>
                                                 </div>
                                             </div>
@@ -261,10 +290,10 @@
                                     </div>
                                 </div>
                             }
-                        </p-tabPanel>
+                        </p-tabpanel>
                     </ng-template>
 
-                    <p-tabPanel [header]="'details.comments' | transloco">
+                    <p-tabpanel [value]="2">
                         <div class="comments-header" >
                             <div class="comments-header-item">
                                 <div class="comments-header-item-name">{{ 'details.discussions' | transloco }}</div>
@@ -292,6 +321,7 @@
                                     <p-button 
                                         class="comments-add_key-btn" 
                                         [label]="'details.add_key' | transloco" 
+                                        [buttonProps]="{ autofocus: false }"
                                         (onClick)="onDecryptDiscussion()"/>
                                 </div>
                             </div>
@@ -318,29 +348,31 @@
                                     <p-button 
                                         class="comments-add_key-btn" 
                                         [label]="'details.add_key' | transloco" 
+                                        [buttonProps]="{ autofocus: false }"
                                         (onClick)="onDecryptDiscussion()"/>
                                 </div>
                             </div>
                         }
-                    </p-tabPanel>
+                    </p-tabpanel>
 
-                    <p-tabPanel [header]="'details.history' | transloco">
+                    <p-tabpanel [value]="3">
                         <app-table [columns]="historyColumns" [data]="history" [paginator]="false"
                             [loading]="false"></app-table>
-                    </p-tabPanel>
+                    </p-tabpanel>
 
-                    <p-tabPanel [header]="'details.relationships' | transloco">
+                    <p-tabpanel [value]="4">
                         <div echarts [options]="chartOption" class="relationships-chart" (chartClick)="onSelect($event)">
                         </div>
-                    </p-tabPanel>
+                    </p-tabpanel>
                     }
-                    <p-tabPanel [header]="'details.raw_data' | transloco">
+                    <p-tabpanel [value]="target ? 5 : 0">
                         <div class="text-area-container">
-                            <textarea [value]="row | json" readonly pInputTextarea>
+                            <textarea [value]="row | json" readonly pTextarea>
                             </textarea>
                         </div>
-                    </p-tabPanel>
-                </p-tabView>
+                    </p-tabpanel>
+                    </p-tabpanels>
+                </p-tabs>
             } @else {
                 <div>{{ 'details.not_found' | transloco }}</div>
             }

@@ -3,7 +3,7 @@ import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dy
 import { FormulaFiles, FormulaItem, FormulaItemLink, FormulasTree, SchemaItem } from '../../models/formula-tree';
 import { TreeListData, TreeListItem, TreeListView } from '../../models/tree-list';
 import { MathLiveComponent } from '@components/math-live/math-live.component';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { TranslocoModule } from '@jsverse/transloco';
 
 @Component({
@@ -14,7 +14,7 @@ import { TranslocoModule } from '@jsverse/transloco';
     imports: [
         TranslocoModule,
         MathLiveComponent,
-        TabViewModule
+        TabsModule
     ]
 })
 export class FormulasViewDialog {

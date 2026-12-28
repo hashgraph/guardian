@@ -1,7 +1,5 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component } from '@angular/core';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { MatSort, Sort } from '@angular/material/sort';
-import { PageEvent } from '@angular/material/paginator';
 import { Subscription } from 'rxjs';
 import { FormControl } from '@angular/forms';
 import { Page, PageFilters } from '@indexer/interfaces';
@@ -52,8 +50,6 @@ export class Filter {
     styles: [],
 })
 export abstract class BaseGridComponent {
-    @ViewChild(MatSort) sort!: MatSort;
-
     public loadingData: boolean = true;
     public loadingFilters: boolean = true;
 
@@ -100,7 +96,10 @@ export abstract class BaseGridComponent {
                 if (params.keywords) {
                     try {
                         const keywords = JSON.parse(params.keywords);
-                        if (Array.isArray(keywords)) {
+                        if (
+                            Array.isArray(keywords) &&
+                            JSON.stringify(keywords) !== JSON.stringify(this.keywords.value)
+                        ) {
                             this.keywords.patchValue(keywords);
                         }
                         // tslint:disable-next-line:no-empty
@@ -126,17 +125,13 @@ export abstract class BaseGridComponent {
         });
     }
 
-    ngAfterViewInit(): void {
-        this.sort?.sortChange.subscribe(this.onSort.bind(this));
-    }
-
-    public onPage(pageEvent: PageEvent): void {
+    public onPage(pageEvent: { pageIndex: number; pageSize: number }): void {
         this.pageIndex = pageEvent.pageIndex;
         this.pageSize = pageEvent.pageSize;
         this.updateRequest();
     }
 
-    public onSort(sortEvent: Sort): void {
+    public onSort(sortEvent: { active: string; direction: string }): void {
         this.orderField = sortEvent.active;
         this.orderDir = sortEvent.direction;
         this.updateRequest();

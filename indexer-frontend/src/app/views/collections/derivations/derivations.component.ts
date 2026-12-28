@@ -1,22 +1,7 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { MatSortModule } from '@angular/material/sort';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatTableModule } from '@angular/material/table';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
 import { BaseGridComponent } from '../base-grid/base-grid.component';
-import { TranslocoModule } from '@jsverse/transloco';
-import { PaginatorModule } from 'primeng/paginator';
-import { ChipsModule } from 'primeng/chips';
 import { ColumnType, TableComponent } from '@components/table/table.component';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { InputTextModule } from 'primeng/inputtext';
 import { HederaType } from '@components/hedera-explorer/hedera-explorer.component';
 import { AnalyticsService } from '@services/analytics.service';
 
@@ -29,23 +14,7 @@ import { AnalyticsService } from '@services/analytics.service';
     ],
     standalone: true,
     imports: [
-        CommonModule,
-        MatPaginatorModule,
-        MatTableModule,
-        MatSortModule,
-        MatFormFieldModule,
-        MatSelectModule,
-        MatInputModule,
-        FormsModule,
-        MatButtonModule,
-        TranslocoModule,
         TableComponent,
-        PaginatorModule,
-        ChipsModule,
-        ReactiveFormsModule,
-        InputTextModule,
-        InputGroupModule,
-        InputGroupAddonModule,
     ],
 })
 export class DerivationsComponent extends BaseGridComponent {

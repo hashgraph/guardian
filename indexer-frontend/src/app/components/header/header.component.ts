@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import {
-    ActivatedRoute,
     NavigationEnd,
     Params,
     Router,
@@ -15,7 +14,6 @@ import {
 } from '@angular/forms';
 import { MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
-import { BadgeModule } from 'primeng/badge';
 import { RippleModule } from 'primeng/ripple';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -35,7 +33,6 @@ import { LandingService } from '@services/landing.service';
         ReactiveFormsModule,
         RouterModule,
         MenuModule,
-        BadgeModule,
         RippleModule,
         IconFieldModule,
         InputIconModule,

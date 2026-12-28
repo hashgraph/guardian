@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterModule, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '@components/header/header.component';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
@@ -9,7 +9,6 @@ import { ToastModule } from 'primeng/toast';
     standalone: true,
     imports: [
         RouterOutlet,
-        RouterModule,
         HeaderComponent,
         ToastModule,
     ],

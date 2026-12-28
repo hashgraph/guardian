@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api';
 import { ApiUtils } from './utils';
-import { Page, PageFilters, SearchItem } from '@indexer/interfaces';
+import { Page, SearchItem } from '@indexer/interfaces';
 
 /**
  * Services for working from search.

@@ -17,20 +17,27 @@
         </div>
         } @else {
         @if (row) {
-        <p-tabView [activeIndex]="tabIndex" (activeIndexChange)="onTab($event)">
+        <p-tabs [value]="tabIndex" (valueChange)="onTab($event)">
+            <p-tablist>
+                @if (target) {
+                <p-tab [value]="0">{{ 'details.overview' | transloco }}</p-tab>
+                }
+                <p-tab [value]="target ? 1 : 0">{{ 'details.raw_data' | transloco }}</p-tab>
+            </p-tablist>
+            <p-tabpanels>
             @if (target) {
-            <p-tabPanel [header]="'details.overview' | transloco">
+            <p-tabpanel [value]="0">
                 <app-overview-form [target]="target" [fields]="overviewFields"></app-overview-form>
-            </p-tabPanel>
+            </p-tabpanel>
             }
-            <p-tabPanel [header]="'details.raw_data' | transloco">
+            <p-tabpanel [value]="target ? 1 : 0">
                 <div class="text-area-container">
-                    <textarea [value]="row | json" readonly pInputTextarea>
+                    <textarea [value]="row | json" readonly pTextarea>
                     </textarea>
                 </div>
-            </p-tabPanel>
-
-        </p-tabView>
+            </p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
         } @else {
         <div>{{ 'details.not_found' | transloco }}</div>
         }

@@ -98,6 +98,8 @@
 }
 
 .icon-field {
+    display: inline;
+
     &__input {
         width: 12px;
         transition: width 1s, box-shadow 1s;
@@ -115,7 +117,8 @@
     }
 
     ::ng-deep {
-        .p-input-icon {
+        .p-inputicon {
+            margin-top: -7px;
             font-size: var(--font-size-small-1);
             cursor: pointer;
         }

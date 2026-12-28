@@ -14,6 +14,12 @@ export function isSafeHref(value: string): boolean {
     return ALLOWED_PROTOCOLS.includes(protocol[0].toLowerCase());
 }
 
+export function richTextToText(value: string): string {
+    const inert = document.implementation.createHTMLDocument('');
+    inert.body.innerHTML = value.replace(/<(?=\/?(p|h[1-3]|li|ul|ol|br|td|th|tr)\b)/g, ' <');
+    return (inert.body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
 export function withNewTabLinks(value: unknown): string {
     if (typeof value !== 'string') {
         return '';

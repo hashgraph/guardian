@@ -21,7 +21,7 @@
         font-family: var(--font-family-inter);
         font-size: 14px;
         font-weight: 400;
-        color: #000;
+        color: var(--guardian-font-color, #000);
         padding: 8px 16px;
 
         &:enabled:hover {
@@ -34,7 +34,7 @@
         }
     }
 
-    .p-dropdown {
+    .p-select {
         width: 100%;
     }
 
@@ -58,7 +58,7 @@
     font-family: var(--font-family-inter);
     font-size: 14px;
     font-weight: 400;
-    color: #000;
+    color: var(--guardian-font-color, #000);
 
     &:enabled:hover {
         border-color: var(--guardian-primary-color, #4169E2);

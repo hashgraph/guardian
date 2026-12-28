@@ -1,22 +1,18 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LoadingComponent } from '@components/loading/loading.component';
-import { MatTabsModule } from '@angular/material/tabs';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { MatInputModule } from '@angular/material/input';
 import { BaseDetailsComponent } from '../base-details/base-details.component';
 import { TranslocoModule } from '@jsverse/transloco';
 import { EntitiesService } from '@services/entities.service';
-import { TabViewModule } from 'primeng/tabview';
+import { TabsModule } from 'primeng/tabs';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { ButtonModule } from 'primeng/button';
 import {
     OverviewFormComponent,
     OverviewFormField,
 } from '@components/overview-form/overview-form.component';
 import { ActivityComponent } from '@components/activity/activity.component';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { TextareaModule } from 'primeng/textarea';
 import { createChart } from '../base-details/relationships-chart.config';
 import { EChartsOption } from 'echarts';
 import { CompareComponent } from '@views/compare/compare/compare.component';
@@ -33,17 +29,13 @@ import { DialogService } from 'primeng/dynamicdialog';
     standalone: true,
     imports: [
         CommonModule,
-        LoadingComponent,
-        MatTabsModule,
         NgxEchartsDirective,
-        MatInputModule,
         TranslocoModule,
-        TabViewModule,
+        TabsModule,
         ProgressSpinnerModule,
-        ButtonModule,
         OverviewFormComponent,
         ActivityComponent,
-        InputTextareaModule,
+        TextareaModule,
         CompareComponent,
         DerivationsComponent
     ],
@@ -106,6 +98,11 @@ export class PolicyDetailsComponent extends BaseDetailsComponent {
 
     get showDerivationsTab(): boolean {
         return this.target && this.target?.analytics?.derivationsCount;
+    }
+
+    get visibleTabIndex(): number {
+        const lastTabIndex = 3 + (this.showOriginTab ? 1 : 0) + (this.showDerivationsTab ? 1 : 0);
+        return this.tabIndex > lastTabIndex ? 0 : this.tabIndex;
     }
 
     protected override loadData(): void {

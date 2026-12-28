@@ -36,12 +36,11 @@
 ::ng-deep {
     .map-sidebar {
 
-        .p-tabview .p-tabview-nav li:first-child,
-        .p-tabview .p-tabview-nav li:last-child {
+        .p-tabs .p-tab:first-child {
             padding-left: 16px;
         }
 
-        .p-tabview .p-tabview-panels {
+        .p-tabs .p-tabpanels {
             margin-top: 0;
             padding: 16px;
         }
@@ -101,7 +100,7 @@
             }
         }
 
-        .p-tabview .p-tabview-panels .p-tabview-panel {
+        .p-tabs .p-tabpanel {
             overflow-y: auto;
         }
 
@@ -114,18 +113,6 @@
                 color: #009C2C;
             }
         }
-    }
-
-    .p-tabview .p-tabview-nav li .p-tabview-nav-link {
-        padding: 0;
-    }
-
-    .p-tabview .p-tabview-title {
-        line-height: 46px;
-    }
-
-    .p-tabview-nav {
-        gap: 24px;
     }
 }
 
@@ -182,26 +169,9 @@
         width: 100%;
         display: flex;
 
-        p-chips {
-            width: 480px;
-        }
-
         &::ng-deep {
             input {
                 width: 100%;
-            }
-
-            .p-chips {
-                width: 100%;
-
-                .p-chips-multiple-container {
-                    width: 100%;
-                }
-            }
-
-            p-inputicon {
-                position: relative;
-                top: 2px;
             }
         }
     }
@@ -275,17 +245,5 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        
-        .p-dropdown {
-            border-radius: 6px;
-            
-            box-shadow: none !important;
-            outline: none !important;
-            
-            &:focus {
-                box-shadow: none !important;
-                outline: none !important;
-            }
-        }
     }
 }

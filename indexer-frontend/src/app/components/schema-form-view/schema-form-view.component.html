@@ -19,22 +19,19 @@
                     </div>
 
                     <div *ngIf="isInput(item)" class="example-full-width">
-                        <input [readonly]="true" [value]="item.value" class="p-field-input" pInputText>
+                        <input [readonly]="true" [value]="item.value" class="p-field-input">
                     </div>
 
                     <div *ngIf="isTime(item)" class="example-full-width">
-                        <input [readonly]="true" [value]="item.value" class="p-field-input"
-                            pInputText type="time">
+                        <input [readonly]="true" [value]="item.value" class="p-field-input" type="time">
                     </div>
 
                     <div *ngIf="isDateTime(item)" class="example-full-width">
-                        <input [readonly]="true" [value]="item.value | date: 'medium'" class="p-field-input"
-                            pInputText>
+                        <input [readonly]="true" [value]="getDateTime(item.value)" class="p-field-input">
                     </div>
 
                     <div *ngIf="isDate(item)" appearance="outline" class="example-full-width">
-                        <input [readonly]="true" [value]="item.value" class="p-field-input"
-                            pInputText type="date">
+                        <input [readonly]="true" [value]="item.value" class="p-field-input" type="date">
                     </div>
 
                     <div *ngIf="isBoolean(item)" class="boolean-form-field">
@@ -98,26 +95,23 @@
                             </div>
 
                             <div *ngIf="isInput(item)" class="example-full-width">
-                                <input [readonly]="true" [value]="listItem.value" class="p-field-input" pInputText>
+                                <input [readonly]="true" [value]="listItem.value" class="p-field-input">
                             </div>
 
                             <div *ngIf="isTime(item)" class="example-full-width">
-                                <input [readonly]="true" [value]="listItem.value" class="p-field-input"
-                                    pInputText type="time">
+                                <input [readonly]="true" [value]="listItem.value" class="p-field-input" type="time">
                             </div>
 
                             <div *ngIf="isDateTime(item)" class="example-full-width">
-                                <input [readonly]="true" [value]="listItem.value | date: 'medium'" class="p-field-input"
-                                    pInputText>
+                                <input [readonly]="true" [value]="getDateTime(listItem.value)" class="p-field-input">
                             </div>
 
                             <div *ngIf="isDate(item)" appearance="outline" class="example-full-width">
-                                <input [readonly]="true" [value]="listItem.value" class="p-field-input"
-                                    pInputText type="date">
+                                <input [readonly]="true" [value]="listItem.value" class="p-field-input" type="date">
                             </div>
 
                             <div *ngIf="isBoolean(item)" class="boolean-form-field">
-                                <p-checkbox [(ngModel)]="listItem.value" name="groupname" value="val1"></p-checkbox>
+                                <span class="boolean-show">{{ isBooleanView(listItem.value) }}</span>
                             </div>
 
                             <div class="form-field-postfix" *ngIf="isPostfix(item)">{{item.unit}}</div>
@@ -139,23 +133,37 @@
 
             <div *ngIf="item.isArray && item.isRef && item.customType !== 'geo'" class="form-field-group schema-form-field-array-group">
                 <div class="label-field">{{item.description}}</div>
-                <div *ngFor="let listItem of item.list" class="form-field-array-item"
-                    [attr.index]="item.list.indexOf(listItem)">
-                    <div class="form-field-group">
+                <div *ngIf="item.list.length" class="records-bar">
+                    <span class="records-count">{{ item.list.length }} {{ item.list.length === 1 ? 'item' : 'items' }}</span>
+                    <button type="button" class="records-action" (click)="expandAll(item)">Expand all</button>
+                    <button type="button" class="records-action" [disabled]="!hasOpenRecords(item)"
+                        (click)="collapseAll(item)">Collapse all</button>
+                </div>
+                <div *ngFor="let record of item.page" class="record" [class.record-open]="item.open.has(record.index)"
+                    [attr.index]="record.index">
+                    <button type="button" class="record-toggle" [attr.aria-expanded]="item.open.has(record.index)"
+                        (click)="toggleRecord(item, record.index)">
+                        <i class="pi pi-chevron-right record-arrow" aria-hidden="true"></i>
+                        <span class="record-number">{{ record.index + 1 }}</span>
+                        <span class="record-text">
+                            <b>{{ record.title }}</b>
+                            <small *ngIf="record.details">{{ record.details }}</small>
+                        </span>
+                    </button>
+                    <div *ngIf="item.open.has(record.index)" class="record-body">
                         <app-schema-form-view
-                            *ngSwitchDefault
                             [fields]="item.fields"
                             [private-fields]="hide"
                             [delimiter-hide]="true"
-                            [values]="listItem"
+                            [values]="record.value"
                             [analytics]="analytics"
                         >
                         </app-schema-form-view>
                     </div>
-                    <div class="short-delimiter-container">
-                        <div class="delimiter"></div>
-                    </div>
                 </div>
+                <app-paginator *ngIf="item.paged" [pageIndex]="item.pageIndex" [pageSize]="item.pageSize"
+                    [pageSizeOptions]="recordsPageSizes" [length]="item.list.length"
+                    (page)="setPage(item, $event)"></app-paginator>
             </div>
 
         </div>
@@ -171,12 +179,12 @@
             class="p-field-input geo-field-json"
             [value]="value | json"
             [rows]="getGeoRows(value)"
-            readonly
-            pInputTextarea>
+            readonly>
         </textarea>
         <div *ngIf="value?.geoFile?.cid" class="geo-field-file">
             <span class="geo-field-file-name">{{ value.geoFile.name }}</span>
             <button
+                pButton
                 class="p-button p-component p-button-outlined"
                 type="button"
                 [disabled]="!getGeoFileId(value.geoFile) || isGeoFileLoading(value.geoFile)"

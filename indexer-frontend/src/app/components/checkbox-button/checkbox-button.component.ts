@@ -1,14 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'checkbox-button',
     templateUrl: './checkbox-button.component.html',
     styleUrl: './checkbox-button.component.scss',
     standalone: true,
-    imports: [
-        CommonModule
-    ]
+    imports: []
 })
 export class CheckboxButton {
     @Input('value') value!: boolean;

@@ -2,8 +2,13 @@
     <div class="formula-container">
 
 
-        <p-tabView>
-            <p-tabPanel [header]="'details.formula.tabs.formulas' | transloco">
+        <p-tabs [value]="0">
+            <p-tablist>
+                <p-tab [value]="0">{{ 'details.formula.tabs.formulas' | transloco }}</p-tab>
+                <p-tab [value]="1">{{ 'details.formula.tabs.files' | transloco }}</p-tab>
+            </p-tablist>
+            <p-tabpanels>
+            <p-tabpanel [value]="0">
                 <div class="item-filters">
                     <div class="item-filters-header">Select Type</div>
                     <checkbox-button [(value)]="filters.constant" class="item-filter constant-filter" (change)="onFilter()">Constant</checkbox-button>
@@ -137,9 +142,9 @@
                         </div>
                     }
                 </div>
-            </p-tabPanel>
+            </p-tabpanel>
 
-            <p-tabPanel [header]="'details.formula.tabs.files' | transloco">
+            <p-tabpanel [value]="1">
                 <div class="files-container">
                     @for (file of config.files; track file) {
                         <div class="file-item">
@@ -154,7 +159,8 @@
                         </div>
                     }
                 </div>
-            </p-tabPanel>
-        </p-tabView>
+            </p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
     </div>
 }

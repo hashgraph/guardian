@@ -2,8 +2,12 @@
     <div class="card-title">
         <div class="card-title__label">{{selectedStatData.label | transloco}}</div>
         <div>
-            <p-selectButton [options]="stateOptions" [(ngModel)]="type" [unselectable]="true" optionLabel="label"
-                optionValue="value" />
+            <p-selectButton [options]="stateOptions" [(ngModel)]="type" [unselectable]="true" optionLabel="value"
+                optionValue="value">
+                <ng-template #item let-item>
+                    <i [class]="item.icon"></i>
+                </ng-template>
+            </p-selectButton>
         </div>
     </div>
 
@@ -25,7 +29,11 @@
         <div class="sub-tabs" (click)="onSubTabClick($event)">
             <div>
                 <p-selectButton [options]="tabOptions" (onOptionClick)="onSubTabSelect($event)" [(ngModel)]="selectedStatIndex" [unselectable]="true" optionLabel="label"
-                    optionValue="value" />
+                    optionValue="value">
+                    <ng-template #item let-item>
+                        <span class="p-togglebutton-label">{{ item.label | transloco }}</span>
+                    </ng-template>
+                </p-selectButton>
             </div>
         </div>
     }

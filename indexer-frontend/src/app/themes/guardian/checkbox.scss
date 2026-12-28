@@ -1,29 +1,18 @@
 .guardian-checkbox {
-    .p-checkbox:not(.p-checkbox-disabled) .p-checkbox-box.p-focus {
-        outline: 0 none;
-        outline-offset: 0;
-        box-shadow: none;
-        border-color: var(--guardian-primary-color, #4169E2);
-    }
-
-    .p-checkbox {
+    &.p-checkbox {
         .p-checkbox-box {
+            outline: 0 none;
             border: 2px solid var(--guardian-primary-color, #4169E2);
             border-radius: 2px;
+        }
 
-            &.p-highlight {
-                border-color: var(--guardian-primary-color, #4169E2);
-                background: var(--guardian-primary-color, #4169E2);
-            }
+        &.p-checkbox-checked .p-checkbox-box {
+            background: var(--guardian-primary-color, #4169E2);
         }
     }
 
-    .p-checkbox .p-checkbox-box:not(.p-disabled):not(.p-highlight):hover {
-        border-color: var(--guardian-primary-color, #4169E2);
-    }
-
     &.checkbox-24 {
-        .p-checkbox {
+        &.p-checkbox {
             width: 24px;
             height: 24px;
             line-height: 24px;
@@ -42,40 +31,30 @@
 }
 
 .guardian-radio-button {
-    .p-disabled, .p-component:disabled {
+    &.p-disabled {
         opacity: 1;
         filter: grayscale(1);
     }
 
-    .p-radiobutton:not(.p-radiobutton-disabled) .p-radiobutton-box.p-focus {
-        outline: 0 none;
-        outline-offset: 0;
-        box-shadow: none;
-        border-color: var(--guardian-primary-color, #4169E2);
-    }
-
-    .p-radiobutton .p-radiobutton-box:not(.p-disabled):not(.p-highlight):hover {
-        border-color: var(--guardian-primary-color, #4169E2);
-    }
-
-    .p-radiobutton {
+    &.p-radiobutton {
         .p-radiobutton-box {
-            border-color: var(--guardian-primary-color, #4169E2);
+            outline: 0 none;
+            border: 2px solid var(--guardian-primary-color, #4169E2);
             background: #ffffff;
+        }
+
+        &.p-radiobutton-checked .p-radiobutton-box {
+            background: var(--guardian-primary-color, #4169E2);
 
             .p-radiobutton-icon {
                 background: var(--guardian-primary-color, #4169E2);
                 box-shadow: 0px 0px 0px 2px #ffffff;
             }
-
-            &.p-highlight {
-                background: var(--guardian-primary-color, #4169E2);
-            }
         }
     }
 
     &.radio-button-24 {
-        .p-radiobutton {
+        &.p-radiobutton {
             width: 24px;
             height: 24px;
             line-height: 24px;
@@ -94,7 +73,7 @@
     }
 
     &.radio-button-32 {
-        .p-radiobutton {
+        &.p-radiobutton {
             width: 32px;
             height: 32px;
             line-height: 32px;

@@ -18,30 +18,38 @@
             </div>
         } @else {
             @if (row) {
-                <p-tabView [activeIndex]="tabIndex" (activeIndexChange)="onTab($event)">
-                    <p-tabPanel [header]="'details.overview' | transloco">
+                <p-tabs [value]="tabIndex" (valueChange)="onTab($event)">
+                    <p-tablist>
+                        <p-tab [value]="0">{{ 'details.overview' | transloco }}</p-tab>
+                        <p-tab [value]="1">{{ 'details.history' | transloco }}</p-tab>
+                        <p-tab [value]="2">{{ 'details.labels' | transloco }}</p-tab>
+                        <p-tab [value]="3">{{ 'details.raw_data' | transloco }}</p-tab>
+                    </p-tablist>
+                    <p-tabpanels>
+                    <p-tabpanel [value]="0">
                         <app-overview-form [target]="row" [fields]="overviewFields"></app-overview-form>
-                    </p-tabPanel>
-                    <p-tabPanel [header]="'details.history' | transloco">
+                    </p-tabpanel>
+                    <p-tabpanel [value]="1">
                         <app-table [columns]="historyColumns" [data]="history" [paginator]="false"
                             [loading]="false"></app-table>
-                    </p-tabPanel>
-                    <p-tabPanel [header]="'details.labels' | transloco">
+                    </p-tabpanel>
+                    <p-tabpanel [value]="2">
                         <app-table 
                             [columns]="labelColumns" 
                             [data]="labels" 
                             [paginator]="false"
                             [loading]="false"></app-table>
-                    </p-tabPanel>
-                    <p-tabPanel [header]="'details.raw_data' | transloco">
+                    </p-tabpanel>
+                    <p-tabpanel [value]="3">
                         <div class="text-area-container">
                             <div class="text-area-container">
-                                <textarea [value]="row | json" readonly pInputTextarea>
+                                <textarea [value]="row | json" readonly pTextarea>
                                 </textarea>
                             </div>
                         </div>
-                    </p-tabPanel>
-                </p-tabView>
+                    </p-tabpanel>
+                    </p-tabpanels>
+                </p-tabs>
             } @else {
                 <div>{{ 'details.not_found' | transloco }}</div>
             }

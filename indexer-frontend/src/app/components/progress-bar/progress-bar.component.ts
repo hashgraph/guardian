@@ -3,17 +3,15 @@ import {
     Component,
     ElementRef,
     Input,
-    TemplateRef,
     ViewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 
 @Component({
     selector: 'app-progress-bar',
     standalone: true,
-    imports: [CommonModule, FormsModule, TranslocoModule],
+    imports: [CommonModule, TranslocoModule],
     templateUrl: './progress-bar.component.html',
     styleUrl: './progress-bar.component.scss',
 })

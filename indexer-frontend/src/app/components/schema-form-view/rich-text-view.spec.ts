@@ -25,15 +25,15 @@ describe('rich-text-view', () => {
     describe('isSafeHref', () => {
 
         it('should accept http, https, mailto and a relative target', () => {
-            expect(isSafeHref('https://example.com')).toBeTrue();
-            expect(isSafeHref('http://example.com')).toBeTrue();
-            expect(isSafeHref('mailto:name@example.com')).toBeTrue();
-            expect(isSafeHref('page.html')).toBeTrue();
+            expect(isSafeHref('https://example.com')).toBe(true);
+            expect(isSafeHref('http://example.com')).toBe(true);
+            expect(isSafeHref('mailto:name@example.com')).toBe(true);
+            expect(isSafeHref('page.html')).toBe(true);
         });
 
         it('should refuse a script target and an empty one', () => {
-            expect(isSafeHref('javascript:alert(1)')).toBeFalse();
-            expect(isSafeHref('')).toBeFalse();
+            expect(isSafeHref('javascript:alert(1)')).toBe(false);
+            expect(isSafeHref('')).toBe(false);
         });
     });
 });

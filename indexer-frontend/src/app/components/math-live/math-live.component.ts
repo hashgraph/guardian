@@ -1,5 +1,4 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { MathfieldElement } from 'mathlive';
 import { matrixKeyboard } from './keyboards/matrix-keyboard';
 import { mathKeyboard } from './keyboards/math-keyboard';
@@ -9,9 +8,7 @@ import { mathKeyboard } from './keyboards/math-keyboard';
     templateUrl: './math-live.component.html',
     styleUrl: './math-live.component.scss',
     standalone: true,
-    imports: [
-        CommonModule
-    ]
+    imports: []
 })
 export class MathLiveComponent {
     @ViewChild('mathLiveContent', { static: true }) mathLiveContent!: ElementRef;

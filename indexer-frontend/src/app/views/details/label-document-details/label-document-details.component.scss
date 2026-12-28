@@ -160,16 +160,7 @@
 
         border-radius: 6px;
 
-        &:not([disabled]) {
-            cursor: pointer;
-        }
-
-        &:not([disabled]):hover {
-            background: var(--guardian-hover, #F0F3FC);
-        }
-
         .option-checkbox {
-            cursor: pointer;
             min-height: 40px;
             width: 42px;
             min-width: 42px;
@@ -180,86 +171,11 @@
         }
 
         .option-name {
-            cursor: pointer;
             min-height: 40px;
             width: 100%;
             display: flex;
             justify-content: flex-start;
             align-items: center;
-        }
-    }
-}
-
-.content::ng-deep {
-    .guardian-radio-button {
-        .p-disabled, .p-component:disabled {
-            opacity: 1;
-            filter: grayscale(1);
-        }
-
-        .p-radiobutton:not(.p-radiobutton-disabled) .p-radiobutton-box.p-focus {
-            outline: 0 none;
-            outline-offset: 0;
-            box-shadow: none;
-            border-color: var(--guardian-primary-color, #4169E2);
-        }
-
-        .p-radiobutton .p-radiobutton-box:not(.p-disabled):not(.p-highlight):hover {
-            border-color: var(--guardian-primary-color, #4169E2);
-        }
-
-        .p-radiobutton {
-            .p-radiobutton-box {
-                border-color: var(--guardian-primary-color, #4169E2);
-                background: #ffffff;
-
-                .p-radiobutton-icon {
-                    background: var(--guardian-primary-color, #4169E2);
-                    box-shadow: 0px 0px 0px 2px #ffffff;
-                }
-
-                &.p-highlight {
-                    background: var(--guardian-primary-color, #4169E2);
-                }
-            }
-        }
-
-        &.radio-button-24 {
-            .p-radiobutton {
-                width: 24px;
-                height: 24px;
-                line-height: 24px;
-                padding: 4px;
-
-                .p-radiobutton-box {
-                    width: 16px;
-                    height: 16px;
-
-                    .p-radiobutton-icon {
-                        width: 8px;
-                        height: 8px;
-                    }
-                }
-            }
-        }
-
-        &.radio-button-32 {
-            .p-radiobutton {
-                width: 32px;
-                height: 32px;
-                line-height: 32px;
-                padding: 4px;
-
-                .p-radiobutton-box {
-                    width: 16px;
-                    height: 16px;
-
-                    .p-radiobutton-icon {
-                        width: 8px;
-                        height: 8px;
-                    }
-                }
-            }
         }
     }
 }

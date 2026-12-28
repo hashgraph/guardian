@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../services/api';
@@ -46,11 +46,6 @@ export class LogsService {
         return this.http.get<any>(`${this.url}/messages`, options);
     }
 
-    public getTopics(filters?: IFilters): Observable<any> {
-        const options = this.getOptions(filters);
-        return this.http.get<any>(`${this.url}/topics`, options);
-    }
-
     public getDocuments(filters?: IFilters): Observable<any> {
         const options = this.getOptions(filters);
         return this.http.get<any>(`${this.url}/documents`, options);
@@ -58,15 +53,5 @@ export class LogsService {
 
     public getDocumentFilters(): Observable<any> {
         return this.http.get<any>(`${this.url}/documents/filters`);
-    }
-
-    public getTokens(filters?: IFilters): Observable<any> {
-        const options = this.getOptions(filters);
-        return this.http.get<any>(`${this.url}/tokens`, options);
-    }
-
-    public getNfts(filters?: IFilters): Observable<any> {
-        const options = this.getOptions(filters);
-        return this.http.get<any>(`${this.url}/nfts`, options);
     }
 }

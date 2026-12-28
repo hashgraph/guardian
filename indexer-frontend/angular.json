@@ -19,7 +19,7 @@
             "prefix": "app",
             "architect": {
                 "build": {
-                    "builder": "@angular-devkit/build-angular:application",
+                    "builder": "@angular/build:application",
                     "options": {
                         "outputPath": "dist/indexer-frontend",
                         "index": "src/index.html",
@@ -34,26 +34,40 @@
                             "src/assets"
                         ],
                         "styles": [
-                            "@angular/material/prebuilt-themes/deeppurple-amber.css",
-                            "node_modules/primeng/resources/primeng.min.css",
                             "src/styles.scss",
                             "src/variables.scss",
                             "node_modules/ol/ol.css"
                         ],
-                        "scripts": []
+                        "scripts": [],
+                        "allowedCommonJsDependencies": [
+                            "cids",
+                            "earcut",
+                            "lerc",
+                            "papaparse",
+                            "rbush",
+                            "xml-utils/find-tags-by-name.js",
+                            "xml-utils/get-attribute.js"
+                        ],
+                        "stylePreprocessorOptions": {
+                            "sass": {
+                                "silenceDeprecations": [
+                                    "import"
+                                ]
+                            }
+                        }
                     },
                     "configurations": {
                         "production": {
                             "budgets": [
                                 {
                                     "type": "initial",
-                                    "maximumWarning": "500kb",
-                                    "maximumError": "5mb"
+                                    "maximumWarning": "15mb",
+                                    "maximumError": "60mb"
                                 },
                                 {
                                     "type": "anyComponentStyle",
-                                    "maximumWarning": "2kb",
-                                    "maximumError": "5mb"
+                                    "maximumWarning": "30kb",
+                                    "maximumError": "120kb"
                                 }
                             ],
                             "outputHashing": "all"
@@ -62,12 +76,20 @@
                             "optimization": false,
                             "extractLicenses": false,
                             "sourceMap": true
+                        },
+                        "test": {
+                            "aot": false,
+                            "polyfills": [
+                                "zone.js",
+                                "zone.js/testing",
+                                "zone.js/plugins/vitest-patch"
+                            ]
                         }
                     },
                     "defaultConfiguration": "production"
                 },
                 "serve": {
-                    "builder": "@angular-devkit/build-angular:dev-server",
+                    "builder": "@angular/build:dev-server",
                     "configurations": {
                         "production": {
                             "buildTarget": "indexer-frontend:build:production"
@@ -79,35 +101,53 @@
                     "defaultConfiguration": "development"
                 },
                 "extract-i18n": {
-                    "builder": "@angular-devkit/build-angular:extract-i18n",
+                    "builder": "@angular/build:extract-i18n",
                     "options": {
                         "buildTarget": "indexer-frontend:build"
                     }
                 },
                 "test": {
-                    "builder": "@angular-devkit/build-angular:karma",
+                    "builder": "@angular/build:unit-test",
                     "options": {
-                        "polyfills": [
-                            "zone.js",
-                            "zone.js/testing"
+                        "browsers": [
+                            "ChromiumHeadless"
                         ],
-                        "tsConfig": "tsconfig.spec.json",
-                        "inlineStyleLanguage": "scss",
-                        "assets": [
-                            "src/favicon.ico",
-                            "src/assets"
+                        "buildTarget": "indexer-frontend:build:development,test",
+                        "runner": "vitest",
+                        "runnerConfig": "vitest-base.config.ts",
+                        "setupFiles": [
+                            "src/test-setup.ts"
                         ],
-                        "styles": [
-                            "@angular/material/prebuilt-themes/deeppurple-amber.css",
-                            "node_modules/primeng/resources/primeng.min.css",
-                            "src/styles.scss",
-                            "src/variables.scss",
-                            "node_modules/ol/ol.css"
-                        ],
-                        "scripts": []
+                        "tsConfig": "tsconfig.spec.json"
                     }
                 }
             }
+        }
+    },
+    "schematics": {
+        "@schematics/angular:component": {
+            "type": "component"
+        },
+        "@schematics/angular:directive": {
+            "type": "directive"
+        },
+        "@schematics/angular:service": {
+            "type": "service"
+        },
+        "@schematics/angular:guard": {
+            "typeSeparator": "."
+        },
+        "@schematics/angular:interceptor": {
+            "typeSeparator": "."
+        },
+        "@schematics/angular:module": {
+            "typeSeparator": "."
+        },
+        "@schematics/angular:pipe": {
+            "typeSeparator": "."
+        },
+        "@schematics/angular:resolver": {
+            "typeSeparator": "."
         }
     }
 }

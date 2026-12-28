@@ -3,7 +3,7 @@
     width: 100%;
     height: calc(100vh - 80px);
     overflow: hidden;
-    padding: 14px;
+    padding: calc(14px + var(--progress-bar-height, 0px)) 14px 14px;
     box-sizing: border-box;
 
     .table-filters {
@@ -17,39 +17,40 @@
             height: 60px;
             overflow: hidden;
             margin-right: 20px;
-
-            mat-form-field {
-                width: 100%;
-            }
         }
     }
     .table-body {
         position: relative;
         width: 100%;
-        height: calc(100vh - 230px);
+        height: calc(100vh - 230px - var(--progress-bar-height, 0px));
         overflow: auto;
 
-        .mat-column-topicId {
+        td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .column-topicId {
             width: 200px;
             min-width: 200px;
             max-width: 200px;
         }
-        .mat-column-consensusTimestamp {
+        .column-consensusTimestamp {
             width: 250px;
             min-width: 250px;
             max-width: 250px;
         }
-        .mat-column-type {
+        .column-type {
             width: 250px;
             min-width: 250px;
             max-width: 250px;
         }
-        .mat-column-status {
+        .column-status {
             width: 250px;
             min-width: 250px;
             max-width: 250px;
         }
-        .mat-column-message {
+        .column-message {
             width: calc(100vw - 1000px);
             min-width: calc(100vw - 1000px);
             max-width: calc(100vw - 1000px);
@@ -62,5 +63,19 @@
         height: 60px;
         padding-top: 4px;
         box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        color: var(--text-color-secondary);
+
+        ::ng-deep {
+            p-select {
+                order: -1;
+            }
+
+            .p-paginator-current {
+                margin: 0 32px 0 24px;
+            }
+        }
     }
 }

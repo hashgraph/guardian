@@ -13,7 +13,7 @@ describe('ProjectLocationsComponent geospatial shapes', () => {
     const polygon = { type: 'Polygon', coordinates: [[[34, -3], [38, -3], [38, 1], [34, 1], [34, -3]]] };
 
     function createComponent(): any {
-        const component: any = new ProjectLocationsComponent(jasmine.createSpyObj('Router', ['navigate']));
+        const component: any = new ProjectLocationsComponent({ navigate: vi.fn() } as any);
         component.map = {};
         return component;
     }
@@ -93,7 +93,7 @@ describe('ProjectLocationsComponent shared centers', () => {
     }
 
     it('keeps both coincident markers and lets either document be opened from the cluster', fakeAsync(() => {
-        const router = jasmine.createSpyObj('Router', ['navigate']);
+        const router = { navigate: vi.fn() } as any;
         const component = new ProjectLocationsComponent(router);
         component.projectLocations = [
             { coordinates: '36|-1', projectId: 'document-a' },
@@ -121,7 +121,7 @@ describe('ProjectLocationsComponent shared centers', () => {
     }));
 
     it('leaves ordinary clusters to the existing zoom interaction', () => {
-        const router = jasmine.createSpyObj('Router', ['navigate']);
+        const router = { navigate: vi.fn() } as any;
         const component = new ProjectLocationsComponent(router);
         component.selectCluster([feature('document-a'), feature('document-b', [37, -1])]);
         expect(component.clusterDocumentIds).toEqual([]);
@@ -129,7 +129,7 @@ describe('ProjectLocationsComponent shared centers', () => {
     });
 
     it('does not open document-page shapes without navigation identifiers', () => {
-        const router = jasmine.createSpyObj('Router', ['navigate']);
+        const router = { navigate: vi.fn() } as any;
         const component = new ProjectLocationsComponent(router);
         const shape = new Feature(new Point([0, 0]));
         component.selectCluster([shape, shape]);
@@ -138,15 +138,15 @@ describe('ProjectLocationsComponent shared centers', () => {
     });
 
     it('opens one coincident document directly even if several shapes share its center', () => {
-        const router = jasmine.createSpyObj('Router', ['navigate']);
+        const router = { navigate: vi.fn() } as any;
         const component = new ProjectLocationsComponent(router);
         component.selectCluster([feature('document-a'), feature('document-a')]);
-        expect(router.navigate).toHaveBeenCalledOnceWith(['/vc-documents', 'document-a']);
+        expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/vc-documents', 'document-a']);
         expect(component.clusterDocumentIds).toEqual([]);
     });
 
     it('reopens the same cluster after Close at maximum zoom', fakeAsync(() => {
-        const component = new ProjectLocationsComponent(jasmine.createSpyObj('Router', ['navigate']));
+        const component = new ProjectLocationsComponent({ navigate: vi.fn() } as any);
         component.initMap();
         component.map.getView().setZoom(20);
         const selection = component.map.getInteractions().getArray()

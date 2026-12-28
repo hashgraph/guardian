@@ -12,7 +12,7 @@
             </div>
             <div class="add-to-queue">
                 <input pInputText [formControl]="priorityControl" [placeholder]="'priority_queue.enter_topic_id' | transloco" />
-                <p-button class="add-to-queue-button" [label]="'priority_queue.add_to_queue' | transloco" (onClick)="setPriorityDataLoading()" />
+                <p-button class="add-to-queue-button" [label]="'priority_queue.add_to_queue' | transloco" [buttonProps]="{ autofocus: false }" (onClick)="setPriorityDataLoading()" />
             </div>
         </div>
         <div class="content__table">

@@ -14,9 +14,12 @@
                 (onSort)="onSort($event)"
                 (onPage)="onPage($event)">
                 <div class="filters">
-                    <p-chips 
+                    <p-autocomplete
                         class="filters__keywords" 
                         [formControl]="keywords"
+                        [multiple]="true"
+                        [typeahead]="false"
+                        [unique]="false"
                         [placeholder]="'grid.filter.keyword' | transloco" />
                     <div class="filters__fields">
                         @for (filter of filters; track $index) {
