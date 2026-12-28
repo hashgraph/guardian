@@ -1,9 +1,9 @@
-# Test fixtures — six hand-worked CLEAR cases
+# Test fixtures — seven hand-worked CLEAR cases
 
-Six synthetic cases that between them cover both CTEC baseline options, tracked
-and KPT project emissions, the downward adjustment in its first and second
-crediting year, grid and off-grid electricity, the non-CTEC global default
-baseline, and both Hawthorne options. The numbers are made up but plausible;
+Seven synthetic cases that between them cover both CTEC baseline options,
+tracked and KPT project emissions, the downward adjustment in its first and
+second crediting year, grid and off-grid electricity for CTEC and non-CTEC
+projects (Eq. 11 included), the non-CTEC global default baseline, and both Hawthorne options. The numbers are made up but plausible;
 every expected value was worked by hand from CLEAR's equations, case by case,
 separately from the policy's code.
 
@@ -15,6 +15,7 @@ separately from the policy's code.
 | `ctec-downward-adjustment-year-1` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=none, downward_adjustment=required | 344.4800 | 142.5400 | 159.1174 |
 | `ctec-downward-adjustment-year-2` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=none, downward_adjustment=required | 344.4800 | 142.5400 | 156.1721 |
 | `ctec-kpt-grid-electric` | project_type=ctec, ctec_baseline=kpt, ctec_project=kpt, electricity=grid, downward_adjustment=not_required | 775.0800 | 543.9049 | 226.5516 |
+| `ctec-tracked-offgrid-electric` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=offgrid, downward_adjustment=not_required | 620.0640 | 100.0000 | 494.0608 |
 | `non-ctec-electric-survey-only` | project_type=non_ctec, non_ctec_baseline=global_default, hawthorne=kpt_and_survey_only, electricity=both | 14.4857 | 4.4610 | 9.0223 |
 | `non-ctec-kpt-hawthorne` | project_type=non_ctec, non_ctec_baseline=kpt, hawthorne=usage_monitoring, electricity=none | 2,325.2400 | 1,550.1600 | 775.0800 |
 

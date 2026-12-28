@@ -3,7 +3,7 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/tag/pp
 --header 'Content-Type: application/json' \
 --data-raw '{
     "document": {
-        "project_id": "CLEAR-DEV-06",
+        "project_id": "CLEAR-DEV-07",
         "monitoring_period_start": "2027-01-01",
         "monitoring_period_end": "2027-12-31",
         "downward_adjustment": "not_required",

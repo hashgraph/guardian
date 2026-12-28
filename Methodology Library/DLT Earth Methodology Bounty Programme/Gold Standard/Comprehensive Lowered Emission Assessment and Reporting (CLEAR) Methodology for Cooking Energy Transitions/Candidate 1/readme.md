@@ -40,9 +40,9 @@ Candidate 1/
 ├── CLEAR-Aug2025.policy      ← import this into Guardian (built and tested on 3.8.0)
 ├── readme.md                 ← you are here
 ├── methodology-notes.md      ← how the policy reads CLEAR where its text allows more than one reading
-├── test-curls/               ← sanitised cURL requests: a project design and six emission reduction documents
+├── test-curls/               ← sanitised cURL requests: a project design and seven emission reduction documents
 │   └── readme.md
-└── test-fixtures/            ← six hand-worked test cases and a Node helper that runs them without Guardian
+└── test-fixtures/            ← seven hand-worked test cases and a Node helper that runs them without Guardian
     ├── *.json
     ├── run-fixture.js
     └── readme.md
@@ -95,7 +95,7 @@ one project technology among the project fuels), or a downward-adjustment year
 comes after the second while Eq. 6's reading is open.
 
 Where CLEAR's text allows more than one reading (Eq. 6's year factor, fNRB in
-the project sums, and five smaller points), the reading the policy uses is in
+the project sums, and four smaller points), the reading the policy uses is in
 [`methodology-notes.md`](methodology-notes.md).
 
 ## Method options
@@ -124,23 +124,27 @@ Fields an option does not use are hidden on the forms.
 ## Workflow at a glance
 
 1. The **proponent and the VVB register accounts**; the registry approves both.
-2. The **proponent submits the project design** (method options, the 20
-   applicability conditions) and an **emission reduction document** for a
+2. The **proponent submits the project design** (method options and the 20
+   applicability conditions; `validate_project_applicability` refuses a design
+   with any condition unconfirmed) and an **emission reduction document** for a
    monitoring period; `pp_er_validator` and `pp_er_calcs` run on the document.
 3. The **proponent assigns both to a VVB**, which approves them and files a
    **validation report**.
 4. The **registry approves** the project design, the emission reduction
    document and the validation report.
-5. The **VVB files a verification report** for the monitoring period; the
-   **registry approves it**, and `admin_mint_amount` **mints** the calculated
-   ER_y of the Registry-approved emission reduction document for that project
-   and period, rounded down, to the project's proponent.
+5. The **VVB files a verification report** for the monitoring period. When the
+   **registry approves it**, `admin_mint_check` first confirms that the project
+   and period have a Registry-approved emission reduction document whose ER_y
+   comes to at least one VER, and that no other verification report for them is
+   approved already. Only then is the report marked approved, and
+   `admin_mint_amount` **mints** that ER_y, rounded down, to the project's
+   proponent.
 
 ## Important schemas
 
 | Schema | What it holds |
 |---|---|
-| CLEAR Project Design | Project details, the seven method options, and the 20 applicability conditions |
+| CLEAR Project Design | Project details, the seven method options, and the 20 applicability conditions, all of which must be confirmed |
 | CLEAR Emission Reduction | One monitoring period's inputs — baseline fuels, project fuels, off-grid sources, household and electricity data — and the calculated BE_y, PE_y and ER_y |
 | CLEAR Baseline Fuel, CLEAR Project Fuel, CLEAR Off-grid Source | Table rows of the emission reduction document |
 | CLEAR Validation Report, CLEAR Verification Report | The VVB's reports, with findings tables; the verification report carries the VVB's `verified_emission_reductions` and, once the registry approves it, `ver_issuable`, the mint amount |
@@ -155,8 +159,11 @@ project's proponent when the registry approves a verification report. The
 amount is always the calculated one: `admin_mint_amount` finds the
 Registry-approved emission reduction document for the report's project and
 monitoring period and writes its ER_y, rounded down, to `ver_issuable`, which
-the mint reads. With no such document, or two that disagree, nothing is minted.
-The VVB's `verified_emission_reductions` stays on the report as their statement.
+the mint reads. With no such document, two that disagree, or an ER_y under one
+VER, `admin_mint_check` stops the approval before the report is marked approved,
+and nothing is minted. Each project and monitoring period is minted once: the
+approval of a second verification report for them is refused the same way. The
+VVB's `verified_emission_reductions` stays on the report as their statement.
 
 ## Importing the policy
 
@@ -168,10 +175,10 @@ tested policy in dry-run mode; it has not been published.
 
 ### Test cases
 
-Six synthetic test cases, worked by hand from the equations, cover both CTEC
+Seven synthetic test cases, worked by hand from the equations, cover both CTEC
 baseline options, the downward adjustment in its first and second crediting
-year, grid and off-grid electricity, the global default baseline, and both
-Hawthorne options. See [`test-fixtures/readme.md`](test-fixtures/readme.md).
+year, grid and off-grid electricity for CTEC and non-CTEC projects (Eq. 11
+included), the global default baseline, and both Hawthorne options. See [`test-fixtures/readme.md`](test-fixtures/readme.md).
 
 | Case | Options | BE_y (tCO2e) | PE_y (tCO2e) | ER_y (tCO2e) |
 |---|---|---:|---:|---:|
@@ -179,6 +186,7 @@ Hawthorne options. See [`test-fixtures/readme.md`](test-fixtures/readme.md).
 | `ctec-downward-adjustment-year-1` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=none, downward_adjustment=required | 344.4800 | 142.5400 | 159.1174 |
 | `ctec-downward-adjustment-year-2` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=none, downward_adjustment=required | 344.4800 | 142.5400 | 156.1721 |
 | `ctec-kpt-grid-electric` | project_type=ctec, ctec_baseline=kpt, ctec_project=kpt, electricity=grid, downward_adjustment=not_required | 775.0800 | 543.9049 | 226.5516 |
+| `ctec-tracked-offgrid-electric` | project_type=ctec, ctec_baseline=back_calculation, ctec_project=tracked, electricity=offgrid, downward_adjustment=not_required | 620.0640 | 100.0000 | 494.0608 |
 | `non-ctec-electric-survey-only` | project_type=non_ctec, non_ctec_baseline=global_default, hawthorne=kpt_and_survey_only, electricity=both | 14.4857 | 4.4610 | 9.0223 |
 | `non-ctec-kpt-hawthorne` | project_type=non_ctec, non_ctec_baseline=kpt, hawthorne=usage_monitoring, electricity=none | 2,325.2400 | 1,550.1600 | 775.0800 |
 
@@ -186,27 +194,29 @@ The cases are synthetic. BE_y is before the downward adjustment where it applies
 
 ### What was checked
 
-- **Calculation**: on all six cases the custom logic block agrees with an
+- **Calculation**: on all seven cases the custom logic block agrees with an
   independent Python implementation of the equations, and with the
   hand-worked values.
-- **In Guardian**: all six cases sent through the emission reduction form of
+- **In Guardian**: all seven cases sent through the emission reduction form of
   the policy in dry-run mode on Guardian 3.8.0 gave the hand-worked values.
-- **Dry run, accounts to mint**: the VVB approved the project design and the
-  emission reduction document and filed a validation report; the registry
-  approved all three; the VVB filed a verification report typing 150 VERs, and
-  the registry's approval minted 191 VER tokens to the proponent, the first
-  case's calculated ER_y of 191.843 rounded down, not the typed figure (20 mint
-  and 20 transfer transactions).
+- **Dry run, accounts to mint**: the project design form refused a design with
+  one applicability condition unconfirmed; the VVB approved the complete project
+  design and the emission reduction document and filed a validation report; the
+  registry approved all three; the VVB filed a verification report typing 150
+  VERs, and the registry's approval minted 191 VER tokens to the proponent, the
+  first case's calculated ER_y of 191.843 rounded down, not the typed figure (20
+  mint and 20 transfer transactions).
+- **Refused approvals**: the registry's approval of a second verification report
+  for the same project and period, and of a report for a period with no approved
+  emission reduction document, stopped before either report was marked approved;
+  nothing more was minted.
 
 ## Known gaps and open decisions
 
-- **The 20 applicability conditions** are confirmation fields on the project
-  design; nothing yet refuses a design with one left unconfirmed.
 - **Eq. 6** as printed multiplies by the year difference; the text asks for a
   1% annual reduction. The policy refuses downward-adjustment years after the
   second until the reading is settled.
-- **Seven open points in all** — see [`methodology-notes.md`](methodology-notes.md).
-- **Eq. 11** (CTEC off-grid electricity) has no test case yet.
+- **Six open points in all** — see [`methodology-notes.md`](methodology-notes.md).
 - **Synthetic test data.** No real project has gone through the policy yet.
 
 ## References

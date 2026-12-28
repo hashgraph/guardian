@@ -16,8 +16,9 @@ project fuel's tracked energy as the Eq. 8 total.
 | `ctec-downward-adjustment-year-1` | `02-er-ctec-downward-adjustment-year-1.txt` | `CLEAR-DEV-02` | 159.1174 |
 | `ctec-downward-adjustment-year-2` | `02-er-ctec-downward-adjustment-year-2.txt` | `CLEAR-DEV-03` | 156.1721 |
 | `ctec-kpt-grid-electric` | `02-er-ctec-kpt-grid-electric.txt` | `CLEAR-DEV-04` | 226.5516 |
-| `non-ctec-electric-survey-only` | `02-er-non-ctec-electric-survey-only.txt` | `CLEAR-DEV-05` | 9.0223 |
-| `non-ctec-kpt-hawthorne` | `02-er-non-ctec-kpt-hawthorne.txt` | `CLEAR-DEV-06` | 775.0800 |
+| `ctec-tracked-offgrid-electric` | `02-er-ctec-tracked-offgrid-electric.txt` | `CLEAR-DEV-05` | 494.0608 |
+| `non-ctec-electric-survey-only` | `02-er-non-ctec-electric-survey-only.txt` | `CLEAR-DEV-06` | 9.0223 |
+| `non-ctec-kpt-hawthorne` | `02-er-non-ctec-kpt-hawthorne.txt` | `CLEAR-DEV-07` | 775.0800 |
 
 The project design is for `CLEAR-DEV-01`, whose options match the first case.
 To take another case to the mint, submit a project design with that case's
@@ -63,4 +64,7 @@ VVB's DID.
 The mint issues the calculated ER_y of the Registry-approved emission reduction
 document for the report's project and monitoring period, rounded down, to the
 proponent of the report's `project_id`; the VVB's `verified_emission_reductions`
-stays on the report as their statement.
+stays on the report as their statement. The approval is refused, before the
+report is marked approved, when the project and period have no Registry-approved
+emission reduction document or another verification report for them is approved
+already.
