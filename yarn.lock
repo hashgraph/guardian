@@ -218,9 +218,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@aws-sdk/client-secrets-manager@npm:3.1193.0":
-  version: 3.1193.0
-  resolution: "@aws-sdk/client-secrets-manager@npm:3.1193.0"
+"@aws-sdk/client-secrets-manager@npm:3.1197.0":
+  version: 3.1197.0
+  resolution: "@aws-sdk/client-secrets-manager@npm:3.1197.0"
   dependencies:
     "@aws-sdk/core": "npm:^3.982.2"
     "@aws-sdk/credential-provider-node": "npm:^3.973.2"
@@ -230,7 +230,7 @@ __metadata:
     "@smithy/node-http-handler": "npm:^4.14.2"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/aa79af36ade27d6b0c7e05f6a50cbcc23841ccd7144aeccbaf5f162412f0bde32d556a529b8eb494374cbe236e69568c30b1f143d7392a7e400b1686c1d37e74
+  checksum: 10c0/3bfa230c94a36cf13e1b702034df860bd963acd9b2e23be8eb2de1cb1b2648d059681abbd3034528d19a68e00f8e19ebb4f31d8614615e2a976add4ef6c0b453
   languageName: node
   linkType: hard
 
@@ -1619,7 +1619,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@guardian/common@workspace:common"
   dependencies:
-    "@aws-sdk/client-secrets-manager": "npm:3.1193.0"
+    "@aws-sdk/client-secrets-manager": "npm:3.1197.0"
     "@azure/identity": "npm:^4.10.0"
     "@azure/keyvault-secrets": "npm:^4.9.0"
     "@digitalbazaar/credentials-context": "npm:3.2.0"
