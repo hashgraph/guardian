@@ -47,6 +47,8 @@ the equations on four hand-worked test cases.
 Candidate 1/
 ├── VM0032-v1.0.policy        ← import this into Guardian (built and tested on 3.8.0)
 ├── readme.md                 ← you are here
+├── guide.md                  ← step-by-step walkthrough of a dry run, with screenshots
+├── images/                   ← the guide's screenshots
 ├── methodology-notes.md      ← how the policy reads VM0032 where its text allows more than one reading
 ├── test-curls/               ← sanitised cURL requests: a project and its monitoring report per test case
 │   └── readme.md
@@ -192,6 +194,9 @@ page before that proponent's first mint. A dry run does not need this step.
 Import `VM0032-v1.0.policy` from file into Guardian (built and tested on 3.8.0),
 then publish it as the Standard Registry. The file is an export of the tested
 policy in dry-run mode; it has not been published.
+
+[`guide.md`](guide.md) walks through the policy step by step, with screenshots
+from a dry run.
 
 ## Testing
 
