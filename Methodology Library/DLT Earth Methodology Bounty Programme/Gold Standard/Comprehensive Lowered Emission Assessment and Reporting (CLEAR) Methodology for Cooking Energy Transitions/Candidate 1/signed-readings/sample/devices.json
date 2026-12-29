@@ -1,0 +1,26 @@
+[
+  {
+    "device_id": "synthetic-meter-1",
+    "household_id": "household-1",
+    "supply": "offgrid",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7uKOHrGWUuY9c/Pyka4ST2OrgC9x\nXFF/tor+sFSj3ZA/ICatqBja9OPlDh1ZEXHkP+NI72hNoyDbzIP37JctMg==\n-----END PUBLIC KEY-----\n"
+  },
+  {
+    "device_id": "synthetic-meter-2",
+    "household_id": "household-2",
+    "supply": "offgrid",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAERVL+ib/hqU9bhRwze/jaCBgmNYSt\nCWf1N0wBvuDNFko7PbmjWlOs5VoMa2WPDdWLpNAo1C8UcgjpP0QPU4JYAg==\n-----END PUBLIC KEY-----\n"
+  },
+  {
+    "device_id": "synthetic-meter-3",
+    "household_id": "household-3",
+    "supply": "offgrid",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEANxNvuJfe1HPJlRR49tT3PYdJMcaMj47aXzDPLV97QJo=\n-----END PUBLIC KEY-----\n"
+  },
+  {
+    "device_id": "synthetic-meter-4",
+    "household_id": "household-4",
+    "supply": "offgrid",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGCLDjB5hVeESq7VSMHrFW5TKe5Xno87mo1nF3br6D+k=\n-----END PUBLIC KEY-----\n"
+  }
+]
