@@ -16,7 +16,7 @@ change, and a project without signing meters can ignore this folder.
 signed-readings/
 ├── readme.md
 ├── check-readings.js      ← checks the readings and totals them per household
-├── test.js                ← 34 tests, including changed, deleted and repeated readings
+├── test.js                ← 37 tests, including changed, deleted and repeated readings
 ├── make-sample.js         ← makes the synthetic sample again, with new keys
 └── sample/
     ├── devices.json       ← four meters: household, supply and public key (PEM, `BEGIN PUBLIC KEY`)
@@ -25,7 +25,8 @@ signed-readings/
 
 ## Try it
 
-You need Node 18 or later, and no packages or Guardian instance.
+You need Node 18 or later (18.1 for the tests), and no packages or Guardian
+instance.
 
 ```bash
 node check-readings.js sample/devices.json sample/readings.ndjson 2027-01-01 2027-12-31
@@ -62,21 +63,30 @@ meter can use the format.
 - a sequence number that is missing between two readings, or used twice
 - a time that does not move forward, or a register that falls
 - the same key on two meters, however the key is encoded
-- a device list entry with a private key, or with an id that is not text
-- a meter whose `calibration_due` date is before the end of the period
+- a device list entry with a private key, with anything after its one public
+  key, or with an id that is not text
+- a meter whose `calibration_due` date is before the end of the period, or
+  before its `calibrated_at` date
 - a meter with fewer than two readings in the period, or with no reading within
   24 hours of the period's start or end (`--max-edge-hours` changes the limit)
 
-If anything fails, it lists every problem and prints no totals. It counts only
-the energy between the first and last reading inside the period, so up to 24
-hours at each end can go uncounted. That is at most 48 hours, or about 0.55% of
-a 365-day period and 6.7% of a 30-day one.
+If anything fails, it lists the problems it found and prints no totals. It
+counts only the energy between the first and last reading inside the period, so
+up to 24 hours at each end can go uncounted. That is at most 48 hours, or about
+0.55% of a 365-day period and 6.7% of a 30-day one.
+
+The limit is on time, not on energy. The script cannot know that a first or
+last reading was left out, so energy used in those hours is not counted however
+much it is. When the meters read exactly at the period's start and end, as the
+sample does, run with `--max-edge-hours 0` and nothing can go uncounted. The
+output states the limit that was used.
 
 ## Calibration details (optional)
 
 A device list entry can carry four more fields. The script checks their form
-and refuses a meter whose calibration runs out before the period ends. It does
-not read the certificate or work out an uncertainty.
+and refuses a meter whose stated calibration runs out before the period ends.
+It does not read the certificate or work out an uncertainty, so the details
+are only as good as the check a VVB makes of the certificate.
 
 | Field | What it holds |
 |---|---|
@@ -87,12 +97,18 @@ not read the certificate or work out an uncertainty.
 
 ## How a VVB can use it
 
-1. Get the device list and compare its public keys with the installed meters.
+1. Get the device list and compare it with your own record of the installed
+   meters, in both directions: every key belongs to the meter in that
+   household, and no installed meter is left out.
 2. Check each meter's `household_id` and `supply` in the list. Neither is
    signed, and `supply` decides whether a household's energy counts as grid or
    off-grid.
-3. Run the script yourself on the readings for the monitoring period.
+3. Run the script yourself on the readings for the monitoring period, with the
+   edge limit you accept.
 4. Compare the printed arrays with the emission reduction document.
+5. Check the document's other energy inputs. The arrays are not the only way
+   in: if a project fuel carries its own `tec_proj_j_y`, the policy uses that
+   value and not the arrays. It should be empty or agree with them.
 
 ## Limits
 
@@ -101,7 +117,8 @@ not read the certificate or work out an uncertainty.
 - **A signature does not prove that a meter is accurate.** It shows which meter
   sent a reading and that the reading did not change. See the next section.
 - **The device list is trusted.** Someone must check that each key belongs to
-  the meter in that household.
+  the meter in that household. The script cannot see a meter that was left out
+  of the list together with its readings.
 - **Times come from the meter's own clock.**
 - **A replaced or reset meter needs a new `device_id`.** The old and new meters
   then each need readings near the edges of the period, so a change of meter
@@ -110,14 +127,17 @@ not read the certificate or work out an uncertainty.
 
 ## Accuracy and uncertainty
 
-The script gives one total per household and no uncertainty. A VVB that needs
-one can build it from the calibration details and the standards below. Two
-things are worth keeping apart, as the GUM does:
+The script gives one total per household and supply, and no uncertainty. A VVB
+that needs one can build it from the calibration details and the standards
+below. Three things are worth keeping apart:
 
-- An error that stays the same in every reading, such as a meter that reads 1%
-  high or the uncounted hours at the edges of the period, does not shrink when
-  readings or households are added up.
-- Random scatter between readings does shrink as more of them are added.
+- Each total is the difference between two register readings, so its
+  uncertainty comes from those two readings. Readings in between do not
+  reduce it.
+- An error that meters share, such as one calibration offset across a batch,
+  does not average out when households are added up.
+- Uncounted hours at the edges of the period are a gap in coverage, not a
+  measurement error. Bound them with `--max-edge-hours`.
 
 Where to look these up:
 
@@ -133,3 +153,6 @@ Where to look these up:
   meters for AC active energy, classes 0,5, 1 and 2.
 - [IEC 62053-41:2021](https://webstore.iec.ch/en/publication/32643), static
   meters for DC energy, classes 0,5 and 1.
+
+The two IEC standards cover type tests of a meter design. They do not give the
+uncertainty of one installed meter.

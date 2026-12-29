@@ -103,7 +103,7 @@ test('refuses one P-256 key on three meters in three encodings', () => {
         return { ...x, signature: crypto.sign('sha256', Buffer.from(signedText(x)), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
     }));
     // Each encoding verifies on its own, so only the key comparison stands in the way.
-    assert.deepStrictEqual(run([d[1]], r.slice(2, 4)).document, { tec_proj_grid_h_y: [1] });
+    d.forEach((one, i) => assert.deepStrictEqual(run([one], r.slice(2 * i, 2 * i + 2)).document, { tec_proj_grid_h_y: [1] }));
     const result = run(d, r);
     assert.strictEqual(result.problems.filter((p) => /same key/.test(p)).length, 2);
     assert.strictEqual(result.document, undefined);
@@ -111,8 +111,11 @@ test('refuses one P-256 key on three meters in three encodings', () => {
 
 refuses('a private key in the device list', (d) => {
     d[0].public_key_pem = crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
-}, /must be a PEM public key/);
-refuses('a key that is not text', (d) => { d[0].public_key_pem = { key: d[0].public_key_pem }; }, /must be a PEM public key/);
+}, /must be one PEM public key/);
+refuses('a private key after the public key', (d) => {
+    d[0].public_key_pem += crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
+}, /must be one PEM public key/);
+refuses('a key that is not text', (d) => { d[0].public_key_pem = { key: d[0].public_key_pem }; }, /must be one PEM public key/);
 refuses('a household id that is a number', (d) => { d[0].household_id = 100; }, /entry 1: device_id or household_id/);
 refuses('a device id that is a number', () => {
     const { d, r } = ownMeter([[1, A, 0], [2, Z, 1000]]);
@@ -123,6 +126,8 @@ refuses('a device list entry that is not an object', (d) => { d.push(null); }, /
 refuses('a device list that is not an array', () => ({ d: { devices } }), /must be a JSON array/);
 refuses('a meter whose calibration runs out in the period', () => ownMeter([[1, A, 0], [2, Z, 1000]], { calibration_due: '2027-12-30' }), /calibration ran out on 2027-12-30/);
 refuses('a calibration date that does not exist', () => ownMeter([[1, A, 0], [2, Z, 1000]], { calibration_due: '2027-02-30' }), /calibration_due must be a date/);
+refuses('a calibration dated after it runs out', () => ownMeter([[1, A, 0], [2, Z, 1000]], { calibrated_at: '2029-01-01', calibration_due: '2027-12-31' }), /calibrated_at is later/);
+refuses('a reading whose device id is not text', (d, r) => { r[0].device_id = { toString: 0 }; }, /reading 1: device .* is not in the device list/);
 refuses('a calibration certificate hash that is not SHA-256', () => ownMeter([[1, A, 0], [2, Z, 1000]], { cal_cert_sha256: 'abc' }), /cal_cert_sha256/);
 
 test('accepts a meter with calibration details that cover the period', () => {
@@ -133,7 +138,7 @@ test('accepts a meter with calibration details that cover the period', () => {
 });
 
 test('refuses an edge limit that is not a finite number', () => {
-    for (const limit of [Infinity, NaN, -1, '24']) assert.match(run(devices, readings, limit).problems.join(), /max-edge-hours/);
+    for (const limit of [Infinity, NaN, -1, '24', 1e308, 8785]) assert.match(run(devices, readings, limit).problems.join(), /max-edge-hours/);
 });
 
 test('the command line refuses bad input with status 2 and no totals', () => {

@@ -5,7 +5,7 @@
 //
 // The dates are the form's monitoring_period_start and monitoring_period_end (YYYY-MM-DD, both days included, UTC).
 // It prints the kWh arrays the form takes (tec_proj_grid_h_y, tec_proj_offgrid_h_y). If any check fails it prints
-// every problem, no totals, and exits with status 2. It needs Node 18 or later and no packages.
+// the problems it found, no totals, and exits with status 2. It needs Node 18 or later and no packages.
 
 const fs = require('fs');
 const crypto = require('crypto');
@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const PUBLIC_PEM = /^\s*-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\s]+-----END PUBLIC KEY-----\s*$/;
 const HOUR = 3600 * 1000;
 
 // The exact text a device signs, as UTF-8.
@@ -31,9 +32,9 @@ const isId = (value) => typeof value === 'string' && ID.test(value);
 const parseDay = (value) => (typeof value === 'string' ? parseTime(`${value}T00:00:00Z`) : NaN);
 
 function loadKey(pem) {
-    // A private key would also load here, and it must never be in a device list.
-    if (typeof pem !== 'string' || !pem.trimStart().startsWith('-----BEGIN PUBLIC KEY-----')) {
-        throw new Error('public_key_pem must be a PEM public key (BEGIN PUBLIC KEY)');
+    // A private key would also load here, and it must never be in a device list. Nothing may follow the one public key.
+    if (typeof pem !== 'string' || !PUBLIC_PEM.test(pem)) {
+        throw new Error('public_key_pem must be one PEM public key (BEGIN PUBLIC KEY) and nothing else');
     }
     const key = crypto.createPublicKey(pem);
     const curve = (key.asymmetricKeyDetails || {}).namedCurve;
@@ -62,6 +63,9 @@ function calibrationProblem(d, periodEndDay) {
     if (d.accuracy_class !== undefined && !(typeof d.accuracy_class === 'string' && d.accuracy_class.trim() && d.accuracy_class.length <= 128)) {
         return 'accuracy_class must be a short text';
     }
+    if (d.calibrated_at !== undefined && d.calibration_due !== undefined && parseDay(d.calibrated_at) > parseDay(d.calibration_due)) {
+        return 'calibrated_at is later than calibration_due';
+    }
     if (d.calibration_due !== undefined && parseDay(d.calibration_due) < periodEndDay) {
         return `the calibration ran out on ${d.calibration_due}, before the period end`;
     }
@@ -75,7 +79,7 @@ function checkReadings(deviceList, readings, periodStart, periodEnd, maxEdgeHour
     const start = parseDay(periodStart);
     const end = parseDay(periodEnd) + 24 * HOUR;
     if (!(start < end)) return { problems: ['the monitoring period is not valid'] };
-    if (!Number.isFinite(maxEdgeHours) || maxEdgeHours < 0) return { problems: ['--max-edge-hours must be a number, zero or more'] };
+    if (!Number.isFinite(maxEdgeHours) || maxEdgeHours < 0 || maxEdgeHours > 24 * 366) return { problems: ['--max-edge-hours must be a number from 0 to 8784'] };
 
     const devices = new Map();
     const fingerprints = new Map();
@@ -114,7 +118,7 @@ function checkReadings(deviceList, readings, periodStart, periodEnd, maxEdgeHour
     readings.forEach((r, i) => {
         const at = `reading ${i + 1}`;
         const device = r && typeof r.device_id === 'string' ? devices.get(r.device_id) : undefined;
-        if (!device) { problems.push(`${at}: device ${r && r.device_id} is not in the device list`); return; }
+        if (!device) { problems.push(`${at}: device ${JSON.stringify(r && r.device_id)} is not in the device list`); return; }
         const where = `${at} (${r.device_id}, seq ${r.seq})`;
         if (!Number.isSafeInteger(r.seq) || r.seq < 0 || !Number.isSafeInteger(r.register_wh) || r.register_wh < 0
             || Number.isNaN(parseTime(r.read_at))) {
@@ -143,12 +147,14 @@ function checkReadings(deviceList, readings, periodStart, periodEnd, maxEdgeHour
         if (first.time - start > maxEdgeHours * HOUR) problems.push(`device ${d.device_id}: no reading within ${maxEdgeHours} h of the period start`);
         if (end - last.time > maxEdgeHours * HOUR) problems.push(`device ${d.device_id}: no reading within ${maxEdgeHours} h of the period end`);
         const sums = totals[d.supply];
-        sums.set(d.household_id, (sums.get(d.household_id) || 0) + (last.wh - first.wh));
+        const sum = (sums.get(d.household_id) || 0) + (last.wh - first.wh);
+        if (!Number.isSafeInteger(sum)) problems.push(`device ${d.device_id}: the household total is too large to add up exactly`);
+        sums.set(d.household_id, sum);
     }
     if (devices.size === 0) problems.push('there are no usable devices');
     if (problems.length) return { problems };
 
-    const result = { problems, households: {}, document: {} };
+    const result = { problems, max_edge_hours: maxEdgeHours, households: {}, document: {} };
     for (const supply of ['grid', 'offgrid']) {
         if (!totals[supply].size) continue;
         const rows = [...totals[supply]].sort(([a], [b]) => (a < b ? -1 : 1));
@@ -178,14 +184,15 @@ if (require.main === module) {
     }
     let result;
     try {
-        result = checkReadings(JSON.parse(fs.readFileSync(args[0], 'utf8')), readNdjson(args[1]), args[2], args[3], maxEdgeHours);
+        const files = [JSON.parse(fs.readFileSync(args[0], 'utf8')), readNdjson(args[1])];
+        result = checkReadings(...files, args[2], args[3], maxEdgeHours);
     } catch (e) {
-        result = { problems: [`a file could not be read as JSON: ${e.message}`] };
+        result = { problems: [`the input could not be read: ${e.message}`] };
     }
     if (result.problems.length) {
         console.error(`REFUSED: ${result.problems.length} problem(s)`);
         result.problems.forEach((p) => console.error(`- ${p}`));
         process.exit(2);
     }
-    console.log(JSON.stringify({ households: result.households, document: result.document }, null, 2));
+    console.log(JSON.stringify({ max_edge_hours: result.max_edge_hours, households: result.households, document: result.document }, null, 2));
 }
