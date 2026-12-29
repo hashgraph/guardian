@@ -16,10 +16,10 @@ change, and a project without signing meters can ignore this folder.
 signed-readings/
 ├── readme.md
 ├── check-readings.js      ← checks the readings and totals them per household
-├── test.js                ← 21 tests, including changed, deleted and repeated readings
+├── test.js                ← 34 tests, including changed, deleted and repeated readings
 ├── make-sample.js         ← makes the synthetic sample again, with new keys
 └── sample/
-    ├── devices.json       ← four meters: household, supply and public key
+    ├── devices.json       ← four meters: household, supply and public key (PEM, `BEGIN PUBLIC KEY`)
     └── readings.ndjson    ← 13 monthly readings per meter, one JSON object per line
 ```
 
@@ -59,27 +59,47 @@ meter can use the format.
 ## What the script refuses
 
 - a signature that does not match, or a meter that is not in the device list
-- a sequence number that is missing or used twice
+- a sequence number that is missing between two readings, or used twice
 - a time that does not move forward, or a register that falls
-- the same key on two meters
+- the same key on two meters, however the key is encoded
+- a device list entry with a private key, or with an id that is not text
+- a meter whose `calibration_due` date is before the end of the period
 - a meter with fewer than two readings in the period, or with no reading within
   24 hours of the period's start or end (`--max-edge-hours` changes the limit)
 
 If anything fails, it lists every problem and prints no totals. It counts only
-the energy between the first and last reading inside the period.
+the energy between the first and last reading inside the period, so up to 24
+hours at each end can go uncounted. That is at most 48 hours, or about 0.55% of
+a 365-day period and 6.7% of a 30-day one.
+
+## Calibration details (optional)
+
+A device list entry can carry four more fields. The script checks their form
+and refuses a meter whose calibration runs out before the period ends. It does
+not read the certificate or work out an uncertainty.
+
+| Field | What it holds |
+|---|---|
+| `accuracy_class` | The meter's class, such as `IEC 62053-21 class 1` |
+| `calibrated_at` | The date of the last calibration, such as `2026-11-15` |
+| `calibration_due` | The date the calibration runs out |
+| `cal_cert_sha256` | The SHA-256 of the calibration certificate, in lower-case hex |
 
 ## How a VVB can use it
 
 1. Get the device list and compare its public keys with the installed meters.
-2. Run the script on the readings for the monitoring period.
-3. Compare the printed arrays with the emission reduction document.
+2. Check each meter's `household_id` and `supply` in the list. Neither is
+   signed, and `supply` decides whether a household's energy counts as grid or
+   off-grid.
+3. Run the script yourself on the readings for the monitoring period.
+4. Compare the printed arrays with the emission reduction document.
 
 ## Limits
 
 - **Guardian does not run this check.** It happens outside the policy, and
   nothing in the policy records that it was done.
-- **A signature does not prove that a meter is accurate.** Calibration still
-  applies.
+- **A signature does not prove that a meter is accurate.** It shows which meter
+  sent a reading and that the reading did not change. See the next section.
 - **The device list is trusted.** Someone must check that each key belongs to
   the meter in that household.
 - **Times come from the meter's own clock.**
@@ -87,3 +107,29 @@ the energy between the first and last reading inside the period.
   then each need readings near the edges of the period, so a change of meter
   partway through is refused and must be handled by hand.
 - **The sample is synthetic.** No field data has been through the script.
+
+## Accuracy and uncertainty
+
+The script gives one total per household and no uncertainty. A VVB that needs
+one can build it from the calibration details and the standards below. Two
+things are worth keeping apart, as the GUM does:
+
+- An error that stays the same in every reading, such as a meter that reads 1%
+  high or the uncounted hours at the edges of the period, does not shrink when
+  readings or households are added up.
+- Random scatter between readings does shrink as more of them are added.
+
+Where to look these up:
+
+- [JCGM 100:2008](https://www.bipm.org/en/doi/10.59161/jcgm100-2008e), the Guide
+  to the expression of uncertainty in measurement (GUM), free from BIPM. The
+  [JCGM publications page](https://www.bipm.org/en/committees/jc/jcgm/publications)
+  has its supplements, including JCGM 101:2008 on the Monte Carlo method.
+- The [NIST Uncertainty Machine](https://uncertainty.nist.gov/), a free tool
+  that applies both.
+- [ISO/IEC 17025:2017](https://www.iso.org/standard/66912.html), for the
+  competence of calibration laboratories.
+- [IEC 62053-21:2020](https://webstore.iec.ch/en/publication/28660), static
+  meters for AC active energy, classes 0,5, 1 and 2.
+- [IEC 62053-41:2021](https://webstore.iec.ch/en/publication/32643), static
+  meters for DC energy, classes 0,5 and 1.

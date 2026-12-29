@@ -12,6 +12,7 @@ const crypto = require('crypto');
 
 const ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
+const SHA256 = /^[0-9a-f]{64}$/;
 const HOUR = 3600 * 1000;
 
 // The exact text a device signs, as UTF-8.
@@ -26,7 +27,14 @@ function parseTime(text) {
     return !Number.isNaN(ms) && new Date(ms).toISOString().replace('.000Z', 'Z') === text ? ms : NaN;
 }
 
+const isId = (value) => typeof value === 'string' && ID.test(value);
+const parseDay = (value) => (typeof value === 'string' ? parseTime(`${value}T00:00:00Z`) : NaN);
+
 function loadKey(pem) {
+    // A private key would also load here, and it must never be in a device list.
+    if (typeof pem !== 'string' || !pem.trimStart().startsWith('-----BEGIN PUBLIC KEY-----')) {
+        throw new Error('public_key_pem must be a PEM public key (BEGIN PUBLIC KEY)');
+    }
     const key = crypto.createPublicKey(pem);
     const curve = (key.asymmetricKeyDetails || {}).namedCurve;
     if (key.asymmetricKeyType === 'ed25519') return { key, algorithm: 'Ed25519' };
@@ -43,41 +51,69 @@ function signatureIsValid(device, reading) {
         : crypto.verify('sha256', data, { key: device.key, dsaEncoding: 'ieee-p1363' }, signature);
 }
 
+// The optional calibration fields. A meter whose calibration runs out before the period ends is refused.
+function calibrationProblem(d, periodEndDay) {
+    for (const field of ['calibrated_at', 'calibration_due']) {
+        if (d[field] !== undefined && Number.isNaN(parseDay(d[field]))) return `${field} must be a date such as 2027-12-31`;
+    }
+    if (d.cal_cert_sha256 !== undefined && !(typeof d.cal_cert_sha256 === 'string' && SHA256.test(d.cal_cert_sha256))) {
+        return 'cal_cert_sha256 must be 64 lower-case hex characters';
+    }
+    if (d.accuracy_class !== undefined && !(typeof d.accuracy_class === 'string' && d.accuracy_class.trim() && d.accuracy_class.length <= 128)) {
+        return 'accuracy_class must be a short text';
+    }
+    if (d.calibration_due !== undefined && parseDay(d.calibration_due) < periodEndDay) {
+        return `the calibration ran out on ${d.calibration_due}, before the period end`;
+    }
+    return null;
+}
+
 function checkReadings(deviceList, readings, periodStart, periodEnd, maxEdgeHours = 24) {
     const problems = [];
-    const start = parseTime(`${periodStart}T00:00:00Z`);
-    const end = parseTime(`${periodEnd}T00:00:00Z`) + 24 * HOUR;
+    if (!Array.isArray(deviceList)) return { problems: ['the device list must be a JSON array'] };
+    if (!Array.isArray(readings)) return { problems: ['the readings must be a list'] };
+    const start = parseDay(periodStart);
+    const end = parseDay(periodEnd) + 24 * HOUR;
     if (!(start < end)) return { problems: ['the monitoring period is not valid'] };
-    if (!(maxEdgeHours >= 0)) return { problems: ['--max-edge-hours must be zero or more'] };
+    if (!Number.isFinite(maxEdgeHours) || maxEdgeHours < 0) return { problems: ['--max-edge-hours must be a number, zero or more'] };
 
     const devices = new Map();
     const fingerprints = new Map();
-    for (const d of deviceList) {
-        if (!ID.test(d.device_id || '') || !ID.test(d.household_id || '')) {
-            problems.push(`device ${d.device_id}: device_id or household_id is missing or not valid`);
-            continue;
+    deviceList.forEach((d, i) => {
+        if (d === null || typeof d !== 'object' || Array.isArray(d)) {
+            problems.push(`device list entry ${i + 1}: not a JSON object`);
+            return;
         }
-        if (devices.has(d.device_id)) { problems.push(`device ${d.device_id}: listed twice`); continue; }
+        // Ids must be text: the number 100 and the text "100" would otherwise count as two households.
+        if (!isId(d.device_id) || !isId(d.household_id)) {
+            problems.push(`device list entry ${i + 1}: device_id or household_id is missing or not valid`);
+            return;
+        }
+        if (devices.has(d.device_id)) { problems.push(`device ${d.device_id}: listed twice`); return; }
         if (d.supply !== 'grid' && d.supply !== 'offgrid') {
             problems.push(`device ${d.device_id}: supply must be grid or offgrid`);
-            continue;
+            return;
         }
+        const calibration = calibrationProblem(d, end - 24 * HOUR);
+        if (calibration) { problems.push(`device ${d.device_id}: ${calibration}`); return; }
         let loaded;
         try { loaded = loadKey(d.public_key_pem); } catch (e) {
             problems.push(`device ${d.device_id}: ${e.message}`);
-            continue;
+            return;
         }
-        const print = crypto.createHash('sha256').update(loaded.key.export({ type: 'spki', format: 'der' })).digest('hex');
+        // Compare the key's coordinates, not its encoding: one P-256 key has compressed, uncompressed and hybrid encodings.
+        const { kty, crv, x, y } = loaded.key.export({ format: 'jwk' });
+        const print = JSON.stringify([kty, crv, x, y || '']);
         if (fingerprints.has(print)) {
             problems.push(`device ${d.device_id}: has the same key as ${fingerprints.get(print)}`);
         }
         fingerprints.set(print, d.device_id);
         devices.set(d.device_id, { ...d, ...loaded, readings: new Map() });
-    }
+    });
 
     readings.forEach((r, i) => {
         const at = `reading ${i + 1}`;
-        const device = devices.get(r && r.device_id);
+        const device = r && typeof r.device_id === 'string' ? devices.get(r.device_id) : undefined;
         if (!device) { problems.push(`${at}: device ${r && r.device_id} is not in the device list`); return; }
         const where = `${at} (${r.device_id}, seq ${r.seq})`;
         if (!Number.isSafeInteger(r.seq) || r.seq < 0 || !Number.isSafeInteger(r.register_wh) || r.register_wh < 0
@@ -132,12 +168,20 @@ if (require.main === module) {
     const args = process.argv.slice(2);
     let maxEdgeHours = 24;
     const flag = args.indexOf('--max-edge-hours');
-    if (flag >= 0) maxEdgeHours = Number(args.splice(flag, 2)[1]);
+    if (flag >= 0) {
+        const value = args.splice(flag, 2)[1];
+        maxEdgeHours = /^\d+(\.\d+)?$/.test(value || '') ? Number(value) : NaN;
+    }
     if (args.length !== 4) {
         console.error('Usage: node check-readings.js <devices.json> <readings.ndjson> <period start> <period end> [--max-edge-hours N]');
         process.exit(1);
     }
-    const result = checkReadings(JSON.parse(fs.readFileSync(args[0], 'utf8')), readNdjson(args[1]), args[2], args[3], maxEdgeHours);
+    let result;
+    try {
+        result = checkReadings(JSON.parse(fs.readFileSync(args[0], 'utf8')), readNdjson(args[1]), args[2], args[3], maxEdgeHours);
+    } catch (e) {
+        result = { problems: [`a file could not be read as JSON: ${e.message}`] };
+    }
     if (result.problems.length) {
         console.error(`REFUSED: ${result.problems.length} problem(s)`);
         result.problems.forEach((p) => console.error(`- ${p}`));
