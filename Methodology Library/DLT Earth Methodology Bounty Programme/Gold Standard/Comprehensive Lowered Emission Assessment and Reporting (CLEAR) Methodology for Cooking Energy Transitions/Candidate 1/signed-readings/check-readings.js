@@ -1,4 +1,4 @@
-// check-readings.js — checks signed meter readings and totals them per household for the CLEAR emission reduction form.
+// check-readings.js: checks signed meter readings and totals them per household for the CLEAR emission reduction form.
 //
 // Usage:
 //   node check-readings.js <devices.json> <readings.ndjson> <period start> <period end> [--max-edge-hours N]

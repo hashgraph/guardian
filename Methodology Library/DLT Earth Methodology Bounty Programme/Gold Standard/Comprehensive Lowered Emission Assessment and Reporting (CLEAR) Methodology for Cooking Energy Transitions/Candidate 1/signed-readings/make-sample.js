@@ -1,4 +1,4 @@
-// make-sample.js — writes the synthetic sample: four household meters, 13 monthly readings each, 125,000 kWh per meter.
+// make-sample.js: writes the synthetic sample: four household meters, 13 monthly readings each, 125,000 kWh per meter.
 //
 // Usage: node make-sample.js
 //

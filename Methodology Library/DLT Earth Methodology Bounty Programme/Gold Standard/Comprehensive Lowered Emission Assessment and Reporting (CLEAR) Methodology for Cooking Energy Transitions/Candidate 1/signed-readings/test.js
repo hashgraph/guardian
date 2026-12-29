@@ -1,4 +1,4 @@
-// test.js — run with: node --test test.js
+// test.js: run with: node --test test.js
 
 const test = require('node:test');
 const assert = require('node:assert');
