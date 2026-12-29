@@ -16,6 +16,8 @@ Inputs: Q = 1,000,000 L (option 1), P_y = 10,000, m = 0.95, X_boil = 0.88, eta_w
 
 The block flags the missing determination and does not credit the typed 1.0. With a matching determination it flags that the typed 1.0 differs from 0.62 and uses 0.62.
 
+The declared output `creditedBE` is `fnBE(QPW, m, X_boil, SEC, fnFuel(BL, EF_CO2, fNRB, EF_nonCO2), Adj_LE)`. For a fuel with no section 9.2 determination, fNRB is 0, so that formula is the block output. The charcoal row is that case: baseline 84.851419435, reductions 79.184752769 after project emissions 5.666666667. When the fuel has its own determination, `fnFuel` uses that source value (0.62 in the second row) and that total replaces the fNRB = 0 output.
+
 ## Each equation
 
 | Equation | Inputs | Hand | Block |
