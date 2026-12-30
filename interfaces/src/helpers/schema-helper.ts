@@ -832,8 +832,13 @@ export class SchemaHelper {
             return root;
         };
         for (const dependency of dependencies) {
-            const a = (dependency.on || []).join('.');
-            const b = (dependency.field || []).join('.');
+            const on = dependency?.on || [];
+            const field = dependency?.field || [];
+            if (!Array.isArray(on) || !Array.isArray(field)) {
+                continue;
+            }
+            const a = on.join('.');
+            const b = field.join('.');
             for (const key of [a, b]) {
                 if (!parent.has(key)) {
                     parent.set(key, key);
@@ -847,6 +852,67 @@ export class SchemaHelper {
             .map(find);
         const triggerGroups = new Set(groups(triggerArrays));
         return groups(targetArrays).some((group) => triggerGroups.has(group));
+    }
+
+    /**
+     * Whether a condition row reads through repeatable fields, and whether a repeatable link
+     * ties them to the condition's targets, so that the condition is decided entry by entry.
+     * @param schema
+     * @param condition
+     * @param predicate one row of the condition's `if`
+     * @param resolveFields fields of a reference field whose own `fields` are not attached
+     */
+    public static getPredicateArrayContext(
+        schema: Schema | null,
+        condition: SchemaCondition,
+        predicate: SchemaFieldPredicate,
+        resolveFields?: (hop: SchemaField) => SchemaField[] | undefined
+    ): { crossesArray: boolean; linked: boolean } {
+        const path = predicate?.fieldPath?.length > 1 ? predicate.fieldPath : [predicate?.field?.name];
+        const triggerArrays = SchemaHelper.getConditionPathArrays(schema?.fields, path, resolveFields);
+        if (!triggerArrays.length) {
+            return { crossesArray: false, linked: false };
+        }
+        const targetArrays = [...(condition.thenTargets ?? []), ...(condition.elseTargets ?? [])]
+            .flatMap((target) => SchemaHelper.getConditionPathArrays(schema?.fields, target.fieldPath, resolveFields));
+        return {
+            crossesArray: true,
+            linked: SchemaHelper.isLinkedArrayPair(schema?.arrayDependencies, triggerArrays, targetArrays)
+        };
+    }
+
+    /**
+     * `contains` only means anything against an array (the field itself, or a repeatable field
+     * on its path), and a stored 'each' only on a path through repeatable fields; evaluation
+     * already reads a stale `contains` as equals - see `testPredicateValue`. This does the same
+     * cleanup at the data level, so a stored condition doesn't keep a comparator that no longer matches its
+     * field's current type (and so it doesn't silently reactivate if the field is ever toggled
+     * back to an array with a value nobody re-checked).
+     * A comparator on a path whose repeatable fields a link decides entry by entry is dropped
+     * too: that condition always reads one entry at a time.
+     * @param schema
+     * @param resolveFields fields of a reference field whose own `fields` are not attached
+     */
+    public static resetStaleComparators(
+        schema: Schema,
+        resolveFields?: (hop: SchemaField) => SchemaField[] | undefined
+    ): void {
+        for (const condition of schema.conditions ?? []) {
+            for (const predicate of SchemaHelper.getConditionTriggerPredicates(condition.ifCondition)) {
+                if (!predicate || predicate.comparator === undefined) {
+                    continue;
+                }
+                const { crossesArray, linked } = SchemaHelper.getPredicateArrayContext(schema, condition, predicate, resolveFields);
+                const isArrayField = !!(predicate.field?.isArray && !predicate.field?.isRef);
+                if (
+                    linked ||
+                    (predicate.comparator === 'contains' && !isArrayField && !crossesArray) ||
+                    (predicate.comparator === 'equals' && !crossesArray)
+                ) {
+                    delete predicate.comparator;
+                }
+            }
+        }
     }
 
     /**

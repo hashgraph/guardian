@@ -190,3 +190,96 @@ describe('each through two repeatable levels with an empty inner list', () => {
         assert.equal(outerNode.items.properties.mid.minItems, 1);
     });
 });
+
+describe('SchemaHelper.resetStaleComparators', () => {
+    const list = (name, fields) => field(name, { isRef: true, isArray: true, type: `#${name}`, fields });
+    const single = (name, fields) => field(name, { isRef: true, type: `#${name}`, fields });
+    const answer = field('answer');
+    const tags = field('tags', { isArray: true });
+    const value = field('value');
+    const link = (on, target) => ({ on: on.split('.'), field: target.split('.'), kind: 'array' });
+    const row = (path, leaf, comparator) => ({
+        field: leaf, fieldValue: 'Yes', fieldPath: path.split('.'), ...(comparator ? { comparator } : {}),
+    });
+    const lists = () => [list('groups', [answer]), list('answers', [answer, tags]), list('params', [value]), list('other', [answer])];
+    const links = [link('groups', 'answers'), link('groups', 'params')];
+    const run = (ifCondition, over = {}, resolve) => {
+        const target = over.target ?? 'params.value';
+        const targets = target ? [{ field: value, fieldPath: target.split('.') }] : [];
+        const schema = {
+            fields: over.fields ?? lists(), arrayDependencies: over.links ?? links,
+            conditions: [{
+                ifCondition, thenFields: [], elseFields: [],
+                thenTargets: over.inElse ? [] : targets, elseTargets: over.inElse ? targets : [],
+            }],
+        };
+        SchemaHelper.resetStaleComparators(schema, resolve);
+        return SchemaHelper.getConditionTriggerPredicates(ifCondition).map((predicate) => predicate.comparator);
+    };
+    const cleaned = [undefined];
+
+    for (const comparator of ['contains', 'equals']) {
+        it(`drops ${comparator} when a link ties the trigger list to the target list`, () => {
+            assert.deepEqual(run(row('answers.answer', answer, comparator)), cleaned);
+            assert.deepEqual(run(row('answers.answer', answer, comparator), { inElse: true }), cleaned);
+        });
+        it(`keeps ${comparator} without a link, with an unlinked target or without cross targets`, () => {
+            const kept = [comparator];
+            assert.deepEqual(run(row('answers.answer', answer, comparator), { links: [] }), kept);
+            assert.deepEqual(run(row('answers.answer', answer, comparator), { target: 'other.answer' }), kept);
+            assert.deepEqual(run(row('answers.answer', answer, comparator), { target: '' }), kept);
+        });
+        it(`drops ${comparator} on a plain field that no list holds`, () => {
+            assert.deepEqual(run({ field: answer, fieldValue: 'Yes', comparator }, { fields: [answer] }), cleaned);
+        });
+    }
+    it('drops the comparator from a list that is the source of the link', () => {
+        assert.deepEqual(run(row('groups.answer', answer, 'contains')), cleaned);
+    });
+    it('follows a chain of links', () => {
+        const chain = [link('groups', 'answers'), link('answers', 'params')];
+        assert.deepEqual(run(row('groups.answer', answer, 'contains'), { links: chain }), cleaned);
+    });
+    it('decides every row of an AND or OR on its own', () => {
+        for (const operator of ['AND', 'OR']) {
+            const rows = [row('answers.answer', answer, 'contains'), row('other.answer', answer, 'contains')];
+            assert.deepEqual(run({ [operator]: rows }), [undefined, 'contains']);
+        }
+    });
+    it('drops contains from a field with several answers inside a linked list', () => {
+        assert.deepEqual(run(row('answers.tags', tags, 'contains')), cleaned);
+    });
+    it('keeps contains and drops each on a field with several answers outside lists', () => {
+        const several = (comparator) => ({ field: tags, fieldValue: 'Yes', comparator });
+        assert.deepEqual(run(several('contains'), { fields: [tags] }), ['contains']);
+        assert.deepEqual(run(several('equals'), { fields: [tags] }), cleaned);
+    });
+    it('uses only the links of the schema itself', () => {
+        const box = { ...single('box', lists()), arrayDependencies: links };
+        const over = { fields: [box], links: [], target: 'box.params.value' };
+        assert.deepEqual(run(row('box.answers.answer', answer, 'contains'), over), ['contains']);
+    });
+    it('reads the fields of a reference through the resolver', () => {
+        const box = single('box', []);
+        const over = { fields: [box], links: [link('box.answers', 'box.params')], target: 'box.params.value' };
+        const resolve = (hop) => hop.type === '#box' ? lists() : undefined;
+        assert.deepEqual(run(row('box.answers.answer', answer, 'contains'), over, resolve), cleaned);
+    });
+    it('skips a broken link and still uses the correct ones', () => {
+        const broken = [null, 'groups', ...['groups', 5, true, { 0: 'groups' }].flatMap((value) => [
+            { ...links[0], on: value }, { ...links[0], field: value }
+        ])];
+        for (const item of broken) {
+            assert.deepEqual(run(row('answers.answer', answer, 'contains'), { links: [item, links[1]] }), ['contains']);
+            assert.deepEqual(run(row('answers.answer', answer, 'contains'), { links: [item, ...links] }), cleaned);
+        }
+    });
+    it('changes nothing when there is no comparator or no condition', () => {
+        assert.deepEqual(run(row('answers.answer', answer)), [undefined]);
+        for (const conditions of [undefined, [], [{ ifCondition: null }]]) {
+            const schema = { fields: [], conditions };
+            SchemaHelper.resetStaleComparators(schema);
+            assert.deepEqual(schema, { fields: [], conditions });
+        }
+    });
+});

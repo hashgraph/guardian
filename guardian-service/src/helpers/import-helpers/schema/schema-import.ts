@@ -330,7 +330,11 @@ export class SchemaImport {
 
         const allSchemas: Schema[] = [];
         for (const item of schemas) {
-            allSchemas.push(new Schema(item, true));
+            const schema = new Schema(item, true);
+            if (this.mode !== ImportMode.VIEW) {
+                SchemaHelper.resetStaleComparators(schema);
+            }
+            allSchemas.push(schema);
         }
         for (const item of toolSchemas) {
             allSchemas.push(new Schema(item, true));

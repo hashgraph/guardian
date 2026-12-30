@@ -2573,7 +2573,7 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
 
     private buildSaveDocuments(schemas: Schema[], saving: boolean): void {
         for (const schema of schemas) {
-            if (saving) { this._resetStaleComparators(schema); }
+            if (saving) { SchemaHelper.resetStaleComparators(schema, hop => this._schemaByIri.get(hop.type)?.fields); }
             const fields = !saving && this.isDrilling && schema.iri === this.currentDrilledSchemaIri
                 ? this.drillCurrentFields : schema.fields;
             const userFields = Array.isArray(fields) ? fields : [];
@@ -5182,49 +5182,8 @@ export class SchemasConfigurationComponent implements OnInit, DoCheck, OnDestroy
 
     // ── IF operator / rows ───────────────────────────────────────────────────
 
-    /**
-     * `contains` only means anything against an array (the field itself, or a repeatable field
-     * on its path); the backend/eval/compile layers already self-correct a stale `contains` to
-     * plain equals rather than staying permanently unsatisfiable - see
-     * SchemaHelper.testPredicateValue. This does the same cleanup at the data level, on save,
-     * so the stored condition doesn't keep carrying a comparator that no longer matches its
-     * field's current type (and so it doesn't silently reactivate if the field is ever toggled
-     * back to an array with a value nobody re-checked).
-     * A comparator on a path whose repeatable fields a link decides entry by entry is dropped
-     * too: that condition always reads one entry at a time.
-     */
-    private _resetStaleComparators(schema: Schema): void {
-        for (const cond of schema.conditions ?? []) {
-            const ic = cond.ifCondition as any;
-            if (!ic) { continue; }
-            const predicates: any[] = 'AND' in ic ? ic.AND : ('OR' in ic ? ic.OR : [ic]);
-            for (const p of predicates ?? []) {
-                if (!p || p.comparator === undefined) { continue; }
-                const { crossesArray, linked } = this._rowArrayContext(schema, cond, p);
-                const isArrayField = !!(p.field?.isArray && !p.field?.isRef);
-                if (linked) {
-                    delete p.comparator;
-                } else if (p.comparator === 'contains' && !isArrayField && !crossesArray) {
-                    delete p.comparator;
-                } else if (p.comparator === 'equals' && !crossesArray) {
-                    // Stored 'each' only has a meaning on a path through repeatable fields.
-                    delete p.comparator;
-                }
-            }
-        }
-    }
-
     private _rowArrayContext(schema: Schema | null, cond: SchemaCondition, row: any): { crossesArray: boolean; linked: boolean } {
-        const path: string[] = row?.fieldPath?.length > 1 ? row.fieldPath : [row?.field?.name];
-        const resolveFields = (hop: SchemaField) => this._schemaByIri.get(hop.type)?.fields;
-        const triggerArrays = SchemaHelper.getConditionPathArrays(schema?.fields ?? [], path, resolveFields);
-        if (!triggerArrays.length) { return { crossesArray: false, linked: false }; }
-        const targetArrays = [...(cond.thenTargets ?? []), ...(cond.elseTargets ?? [])]
-            .flatMap(target => SchemaHelper.getConditionPathArrays(schema?.fields ?? [], target.fieldPath ?? [], resolveFields));
-        return {
-            crossesArray: true,
-            linked: SchemaHelper.isLinkedArrayPair(schema?.arrayDependencies ?? [], triggerArrays, targetArrays),
-        };
+        return SchemaHelper.getPredicateArrayContext(schema, cond, row, hop => this._schemaByIri.get(hop.type)?.fields);
     }
 
     private readonly _arrayContexts = new WeakMap<SchemaCondition, (row: any) => { crossesArray: boolean; linked: boolean }>();

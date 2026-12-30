@@ -2154,6 +2154,63 @@ describe('SchemasConfigurationComponent', () => {
         });
     });
 
+    describe('comparators of conditions on repeatable lists', () => {
+
+        function createListsComponent(comparator: string, linked: boolean): any {
+            const answer = makeField({ name: 'answer' });
+            const value = makeField({ name: 'value' });
+            const list = (name: string, field: any) => ({
+                schema: makeSchema({ id: `${name}-entry`, fields: [field] }),
+                field: makeField({ name, type: `#${name}-entry`, isRef: true, isArray: true }),
+            });
+            const lists = [list('groups', makeField({ name: 'title' })), list('answers', answer), list('params', value)];
+            const report = makeSchema({ id: 'report', fields: lists.map((item) => item.field) });
+            const link = (target: string) => ({ on: ['groups'], field: [target], kind: 'array' });
+            report.arrayDependencies = linked ? [link('answers'), link('params')] : [];
+            report.conditions = [{
+                ifCondition: { field: answer, fieldValue: 'Yes', fieldPath: ['answers', 'answer'], comparator },
+                thenFields: [],
+                elseFields: [],
+                thenTargets: [{ field: value, fieldPath: ['params', 'value'] }],
+            }];
+            return createComponent({
+                schemas: [report, ...lists.map((item) => item.schema)], selectedSchema: report, dirtyIds: ['report'],
+            });
+        }
+
+        it('are dropped on save when the lists are linked', () => {
+            for (const comparator of ['contains', 'equals']) {
+                const component = createListsComponent(comparator, true);
+                component.saveAll();
+                expect(component.updated.length).toBe(1);
+                expect(component.updated[0].conditions[0].ifCondition.comparator).toBeUndefined();
+            }
+        });
+
+        it('are kept on save when the lists are not linked', () => {
+            for (const comparator of ['contains', 'equals']) {
+                const component = createListsComponent(comparator, false);
+                component.saveAll();
+                expect(component.updated[0].conditions[0].ifCondition.comparator).toBe(comparator);
+            }
+        });
+
+        it('are kept while the documents are only validated', () => {
+            const component = createListsComponent('contains', true);
+            component.buildSaveDocuments(component.schemas, false);
+            expect(component.selectedSchema.conditions[0].ifCondition.comparator).toBe('contains');
+        });
+
+        it('tell the IF editor whether a row reads linked lists', () => {
+            for (const linked of [true, false]) {
+                const component = createListsComponent('contains', linked);
+                component._arrayContexts = new WeakMap();
+                const condition = component.selectedSchema.conditions[0];
+                expect(component.arrayContextFor(condition)(condition.ifCondition)).toEqual({ crossesArray: true, linked });
+            }
+        });
+    });
+
     describe('saveAll resolving a new unsaved schema', () => {
 
         function newSchemaComponent(state: any): any {
