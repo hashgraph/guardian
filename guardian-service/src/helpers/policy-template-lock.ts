@@ -52,7 +52,14 @@ export async function withPolicyTemplateLock<T>(
         return await fn();
     }
 
-    const col = db.collection(LOCK_COLLECTION);
+    return withPolicyLease(db, LOCK_COLLECTION, policyId, new PolicyTemplateLockedError(policyId), fn);
+}
+
+/** Serialize operations across replicas. Callers use separate collections for independent operations. */
+export async function withPolicyLease<T>(
+    db: Db, collection: string, policyId: string, busy: Error, fn: () => Promise<T>
+): Promise<T> {
+    const col = db.collection(collection);
     const token = `${hostname()}-${process.pid}-${randomUUID()}`;
 
     const acquired = await col.findOneAndUpdate(
@@ -77,10 +84,10 @@ export async function withPolicyTemplateLock<T>(
     });
 
     if (!acquired) {
-        throw new PolicyTemplateLockedError(policyId);
+        throw busy;
     }
 
-    // Keep the lease fresh for a long-running apply. unref() so a pending renewal
+    // Keep the lease fresh for a long-running operation. unref() so a pending renewal
     // can never hold the process open by itself.
     const heartbeat = setInterval(() => {
         col.updateOne(

@@ -86,8 +86,33 @@ export class TokenImport {
     }
 
     private async saveTokens(tokensObject: Token[]) {
-        const dataBaseServer = new DatabaseServer();
-        await dataBaseServer.saveMany(Token, tokensObject);
+        // VIEW tokens are non-drafts and may have no policyId, so removing a
+        // partial VIEW policy does not necessarily remove its imported tokens.
+        if (this.mode === ImportMode.VIEW && tokensObject.length) {
+            // saveMany can update by Guardian ID, while the unique index uses
+            // Hedera tokenId. Check both before allowing any write.
+            const pending = new Map(tokensObject.map(token => [token.tokenId, token]));
+            const ids = new Set(tokensObject.map(token => token.id));
+            if (pending.size !== tokensObject.length || ids.size !== tokensObject.length) {
+                throw new Error('Duplicate tokens in remote policy.');
+            }
+            const existing = await DatabaseServer.getTokens({
+                $or: [{ tokenId: { $in: [...pending.keys()] } }, { id: { $in: [...ids] } }]
+            });
+            for (const row of existing) {
+                const token = pending.get(row.tokenId);
+                if (!token || row.id !== token.id || row.draftToken !== false || row.owner || row.creator ||
+                    (row.policyId ?? null) !== (token.policyId ?? null)) {
+                    throw new Error(`Token ${row.tokenId} is already in use by a different token record.`);
+                }
+                pending.delete(row.tokenId);
+            }
+            tokensObject = [...pending.values()];
+        }
+        if (tokensObject.length) {
+            const dataBaseServer = new DatabaseServer();
+            await dataBaseServer.saveMany(Token, tokensObject);
+        }
     }
 
     private needSupplyKey(token: any): boolean {

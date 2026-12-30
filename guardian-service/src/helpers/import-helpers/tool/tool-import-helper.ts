@@ -16,9 +16,17 @@ import { importTag } from '../tag/tag-import-helper.js';
 import { SchemaImportExportHelper } from '../schema/schema-import-helper.js';
 import { ImportToolMap, ImportToolResult, ImportToolResults } from './tool-import.interface.js';
 import { resolveToolOverrides } from './tool-override-resolver.js';
+import { matchesToolReference, verifyLocalViewTool, verifyViewToolArchive } from './verify-local-view-tool.js';
 
 // backstop only - `visited` is what catches cycles
 const MAX_TOOL_IMPORT_DEPTH = 32;
+
+// Scoped to one approval. A child ZIP often contains only a message ID and
+// hash, even when the policy also includes the child's full configuration.
+interface ViewTools {
+    definitions: Map<string, Partial<PolicyTool>>;
+    resolved: Map<string, PolicyTool>;
+}
 
 export async function getToolSchemas(tools: PolicyTool[]): Promise<{ name: string; iri: string }[]> {
     const toolsSchemas = await DatabaseServer.getSchemas(
@@ -78,14 +86,12 @@ export async function getToolSchemas(tools: PolicyTool[]): Promise<{ name: strin
  */
 export async function importSubTools(
     hederaAccount: IRootConfig,
-    messages: {
-        name?: string,
-        messageId?: string
-    }[],
+    messages: Partial<PolicyTool>[],
     user: IOwner,
     notifier: INotificationStep,
     userId: string | null,
-    visited: Set<string> = new Set<string>()
+    visited: Set<string> = new Set<string>(),
+    viewPolicy: boolean | ViewTools = false
 ): Promise<ImportToolResults> {
     notifier.start();
 
@@ -97,27 +103,44 @@ export async function importSubTools(
     const errors: any[] = [];
     const tools: any[] = [];
     notifier.setEstimate(messages.length);
-    let index = 0;
+    const view: ViewTools | undefined = viewPolicy === true ? {
+        definitions: new Map(messages.filter(m => m?.config && m.messageId).map(m => [m.messageId, m])),
+        resolved: new Map()
+    } : viewPolicy || undefined;
     for (const message of messages) {
         try {
             const step = notifier.addStep(`${message.name || '-'}`);
+            const definition = view?.definitions.get(message.messageId);
+            const ref = definition && !message.config && matchesToolReference(message, definition)
+                ? definition : message;
+            const cached = view?.resolved.get(message.messageId);
+            if (cached && !visited.has(message.messageId) && matchesToolReference(ref, cached) &&
+                visited.size + (cached.tools?.length ?? 0) < MAX_TOOL_IMPORT_DEPTH) {
+                step.start();
+                step.complete();
+                tools.push(cached);
+                continue;
+            }
             const importResult = await importToolByMessage(
                 hederaAccount,
                 message.messageId,
                 user,
                 step,
                 userId,
-                visited
+                visited,
+                view ? { ref, view } : undefined
             );
             if (importResult.tool) {
                 tools.push(importResult.tool);
+                if (!importResult.errors?.length) {
+                    view?.resolved.set(message.messageId, importResult.tool);
+                }
             }
             if (importResult.errors) {
                 for (const error of importResult.errors) {
                     errors.push(error);
                 }
             }
-            index++;
         } catch (error) {
             // Keep the underlying cause. Flattening every failure to 'Invalid
             // tool' makes a transient IPFS/Hedera error undiagnosable - the real
@@ -150,7 +173,8 @@ export async function importToolByMessage(
     user: IOwner,
     notifier: INotificationStep,
     userId: string | null,
-    visited: Set<string> = new Set<string>()
+    visited: Set<string> = new Set<string>(),
+    resolution?: { ref: Partial<PolicyTool>, view: ViewTools }
 ): Promise<ImportToolResult> {
     // <-- Steps
     const STEP_LOAD_FILE = 'Load tool file';
@@ -199,7 +223,11 @@ export async function importToolByMessage(
     visited.add(messageId);
 
     try {
-    const message = await messageServer
+    const viewReference = resolution?.ref;
+    let verified = viewReference
+        ? await verifyLocalViewTool(messageServer, viewReference, userId)
+        : null;
+    const message = verified?.publication ?? await messageServer
         .getMessage<ToolMessage>({
             messageId,
             loadIPFS: true,
@@ -212,12 +240,35 @@ export async function importToolByMessage(
     if (message.action !== MessageAction.PublishTool) {
         throw new Error('Invalid Message Action');
     }
-    if (!message.document) {
+    if (!verified && !message.document) {
         throw new Error('File in body is empty');
     }
 
-    const oldTool = await DatabaseServer.getTool({ messageId });
+    let oldTool = verified?.tool ?? await DatabaseServer.getTool({ messageId });
     if (oldTool) {
+        // A successful download must not revive a local row that failed verification.
+        if (viewReference && !verified) {
+            verified = await verifyLocalViewTool(messageServer, viewReference, userId, message);
+            if (!verified) {
+                throw new Error(`Existing tool ${messageId} does not match the published archive.`);
+            }
+            oldTool = verified.tool;
+        }
+        if (verified) {
+            const nested = await importSubTools(
+                hederaAccount, verified.children, user, notifier, userId, visited, resolution.view
+            );
+            if (nested.errors.length) {
+                notifier.complete();
+                return { tool: null, errors: nested.errors };
+            }
+            if (nested.tools.length) {
+                oldTool = { ...oldTool, tools: flattenToolReferences(nested.tools) } as PolicyTool;
+            }
+            if (verified.missingSchemas.length) {
+                await saveToolSchemas(verified.missingSchemas, message);
+            }
+        }
         if (
             oldTool.hash === message.hash &&
             oldTool.owner === message.owner
@@ -251,10 +302,27 @@ export async function importToolByMessage(
     notifier.completeStep(STEP_LOAD_FILE);
 
     notifier.startStep(STEP_PARSE_FILE);
-    const components = await ToolImportExport.parseZipFile(message.document);
+    let components: Omit<IToolComponents, 'tools'> & { tools: Partial<PolicyTool>[] };
+    if (viewReference) {
+        const checked = await verifyViewToolArchive(viewReference, message, message.document);
+        if (!checked) {
+            throw new Error(`Tool ${messageId} does not match its publication, policy or parent reference.`);
+        }
+        components = { ...checked.archive, tools: checked.children, schemas: checked.missingSchemas };
+    } else {
+        components = await ToolImportExport.parseZipFile(message.document);
+    }
 
     // Import Tools
-    const toolsResults = await importSubTools(hederaAccount, components.tools, user, notifier, userId, visited);
+    const toolsResults = await importSubTools(
+        hederaAccount, components.tools, user, notifier, userId, visited, resolution?.view
+    );
+    // A cached parent would take the oldTool shortcut on retry, hiding the
+    // failed child. Stop before saving any ancestor in the VIEW import path.
+    if (viewReference && toolsResults.errors.length) {
+        notifier.complete();
+        return { tool: null, errors: toolsResults.errors };
+    }
 
     // saved after the recursion: a blob written before it is orphaned by anything
     // that throws in between, with no reference and no cleanup path
@@ -274,27 +342,14 @@ export async function importToolByMessage(
     components.tool.messageId = message.id;
     components.tool.status = ModuleStatus.PUBLISHED;
 
-    await updateToolConfig(components.tool);
+    await updateToolConfig(components.tool, viewReference ? toolsResults.tools : undefined);
     components.tool.contentFileId = contentFileId;
     const result = await DatabaseServer.createTool(components.tool);
     notifier.completeStep(STEP_PARSE_FILE);
 
     notifier.startStep(STEP_IMPORT_SCHEMAS);
-    if (Array.isArray(components.schemas)) {
-        const schemaObjects = []
-
-        for (const schema of components.schemas) {
-            const schemaObject = DatabaseServer.createSchema(schema);
-            components.tool.creator = message.owner;
-            components.tool.owner = message.owner;
-            components.tool.topicId = message.topicId.toString();
-            schemaObject.status = SchemaStatus.PUBLISHED;
-            schemaObject.category = SchemaCategory.TOOL;
-
-            schemaObjects.push(schemaObject);
-        }
-
-        await DatabaseServer.saveSchemas(schemaObjects);
+    if (components.schemas?.length) {
+        await saveToolSchemas(components.schemas, viewReference ? message : undefined);
     }
 
     const toolTags = components.tags?.filter((t: any) => t.entity === TagType.Tool) || [];
@@ -359,13 +414,51 @@ export async function importToolByMessage(
     }
 }
 
+/** File pointers and database identities in a published ZIP belong to its publisher. */
+async function saveToolSchemas(schemas: IToolComponents['schemas'], viewMessage?: ToolMessage) {
+    const rows = schemas.map(schema => {
+        const data = { ...schema };
+        if (viewMessage) {
+            delete data._id;
+            delete data.id;
+            delete data.documentFileId;
+            delete data.contextFileId;
+            delete data._documentFileId;
+            delete data._contextFileId;
+            delete data.contentDocumentFileId;
+            delete data.contentContextFileId;
+            data.topicId = viewMessage.topicId.toString();
+        }
+        const row = DatabaseServer.createSchema(data);
+        row.status = SchemaStatus.PUBLISHED;
+        row.category = SchemaCategory.TOOL;
+        return row;
+    });
+    await DatabaseServer.saveSchemas(rows);
+}
+
+/** Build the persisted list from the verified graph, including transitive dependencies. */
+export function flattenToolReferences(tools: PolicyTool[]) {
+    const result = new Map<string, Pick<PolicyTool, 'name' | 'version' | 'messageId' | 'topicId'>>();
+    for (const tool of tools) {
+        for (const { name, version, messageId, topicId } of [tool, ...(tool.tools ?? [])]) {
+            result.set(messageId, {
+                messageId, topicId,
+                ...(name !== undefined && name !== null && { name }),
+                ...(version !== undefined && version !== null && { version })
+            });
+        }
+    }
+    return [...result.values()];
+}
+
 /**
  * Check and update config file
  * @param tool
  *
  * @returns tool
  */
-export async function updateToolConfig(tool: PolicyTool): Promise<PolicyTool> {
+export async function updateToolConfig(tool: PolicyTool, verifiedChildren?: PolicyTool[]): Promise<PolicyTool> {
     tool.config = tool.config || {};
     tool.config.permissions = tool.config.permissions || [];
     tool.config.children = tool.config.children || [];
@@ -376,6 +469,10 @@ export async function updateToolConfig(tool: PolicyTool): Promise<PolicyTool> {
     tool.config.outputEvents = tool.config.outputEvents || [];
     tool.config.innerEvents = tool.config.innerEvents || [];
 
+    if (verifiedChildren) {
+        tool.tools = flattenToolReferences(verifiedChildren);
+        return tool;
+    }
     const toolIds = new Set<string>()
     findSubTools(tool.config, toolIds, true);
     const tools = await DatabaseServer.getTools({

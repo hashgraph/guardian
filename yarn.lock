@@ -9897,6 +9897,7 @@ __metadata:
     exceljs: "npm:^4.4.0"
     express: "npm:5.3.0"
     fs-extra: "npm:11.4.1"
+    ipfs-unixfs-importer: "npm:^9.0.4"
     jszip: "npm:3.10.2"
     mathjs: "npm:^15.2.0"
     mocha: "npm:10.8.2"

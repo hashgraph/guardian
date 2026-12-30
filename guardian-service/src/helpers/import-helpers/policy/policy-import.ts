@@ -43,6 +43,7 @@ import { TopicConfig } from '@guardian/hedera/topic';
 import { TopicHelper } from '@guardian/hedera/topic-helper';
 import { PolicyRecordMessage } from '@guardian/hedera/message/policy-record-message';
 import { SchemaTemplateMessage } from '@guardian/hedera/message/schema-template-message';
+import { MessageLoadError } from '@guardian/hedera/message/message-load.error';
 import { ImportMode } from '../common/import.interface.js';
 import { ImportFormulaResult, ImportPolicyError, ImportPolicyOptions, ImportPolicyResult, ImportTestResult } from './policy-import.interface.js';
 import { ImportSchemaMap, ImportSchemaResult } from '../schema/schema-import.interface.js';
@@ -60,6 +61,13 @@ import { importArtifactsByFiles } from '../artifact/artifact-import-helper.js';
 import { FilterObject, ObjectId } from '@mikro-orm/mongodb';
 import { publishSystemSchemasPackage } from '../schema/schema-publish-helper.js';
 import { bindImportedConnections } from './policy-import-connections.js';
+
+class ToolDependencyError extends MessageLoadError {
+    constructor(messageId: string, errors: ImportPolicyError[]) {
+        super('ToolDependencyError', 422,
+            `Failed to import policy: ${PolicyImportExportHelper.errorsMessage(errors)}`, messageId);
+    }
+}
 
 export class PolicyImport {
     private readonly mode: ImportMode;
@@ -207,49 +215,38 @@ export class PolicyImport {
             }, null, null);
             await DatabaseServer.saveTopic(this.topicRow.toObject());
         } else if (this.mode === ImportMode.VIEW) {
-            this.topicRow = new TopicConfig({
-                type: TopicType.PolicyTopic,
-                name: policy.name || TopicType.PolicyTopic,
-                description: policy.topicDescription || TopicType.PolicyTopic,
-                owner: user.owner,
-                policyId: policy.id,
-                policyUUID: policy.uuid,
-                topicId: policy.topicId
-            }, null, null);
-            await DatabaseServer.saveTopic(this.topicRow.toObject());
-
-            const restoreTopic = new TopicConfig({
-                type: TopicType.RestoreTopic,
-                name: TopicType.RestoreTopic,
-                description: TopicType.RestoreTopic,
-                owner: user.owner,
-                policyId: policy.id,
-                policyUUID: policy.uuid,
-                topicId: policy.restoreTopicId
-            }, null, null);
-            await DatabaseServer.saveTopic(restoreTopic.toObject());
-
-            const actionsTopic = new TopicConfig({
-                type: TopicType.ActionsTopic,
-                name: TopicType.ActionsTopic,
-                description: TopicType.ActionsTopic,
-                owner: user.owner,
-                policyId: policy.id,
-                policyUUID: policy.uuid,
-                topicId: policy.actionsTopicId
-            }, null, null);
-            await DatabaseServer.saveTopic(actionsTopic.toObject());
-
-            const recordsTopic = new TopicConfig({
-                type: TopicType.RecordsTopic,
-                name: TopicType.RecordsTopic,
-                description: TopicType.RecordsTopic,
-                owner: user.owner,
-                policyId: policy.id,
-                policyUUID: policy.uuid,
-                topicId: policy.recordsTopicId
-            }, null, null);
-            await DatabaseServer.saveTopic(recordsTopic.toObject());
+            // An interrupted approval can leave any prefix of these four topics.
+            const topics = [
+                [TopicType.PolicyTopic, policy.topicId],
+                [TopicType.RestoreTopic, policy.restoreTopicId],
+                [TopicType.ActionsTopic, policy.actionsTopicId],
+                [TopicType.RecordsTopic, policy.recordsTopicId]
+            ] as const;
+            for (const [type, topicId] of topics) {
+                if (!topicId) {
+                    continue;
+                }
+                const primary = type === TopicType.PolicyTopic;
+                const topic = new TopicConfig({
+                    type,
+                    topicId,
+                    name: primary ? policy.name || type : type,
+                    description: primary ? policy.topicDescription || type : type,
+                    owner: user.owner,
+                    policyId: policy.id,
+                    policyUUID: policy.uuid
+                });
+                const existing = await DatabaseServer.getTopicById(topicId);
+                if (!existing) {
+                    await DatabaseServer.saveTopic(topic.toObject());
+                } else if (existing.type !== type || existing.owner !== user.owner ||
+                    existing.policyId !== policy.id || existing.policyUUID !== policy.uuid) {
+                    throw new Error(`Topic ${topicId} is already in use by another policy or owner.`);
+                }
+                if (primary) {
+                    this.topicRow = topic;
+                }
+            }
         } else {
             if (versionOfTopicId) {
                 this.topicRow = await TopicConfig.fromObject(
@@ -344,6 +341,24 @@ export class PolicyImport {
             step.complete();
         } else if (this.mode === ImportMode.VIEW) {
             step.start();
+            // Older attempts saved the read-only system schemas before inserting tokens.
+            const existing = await DatabaseServer.getSchemas({
+                topicId: this.topicRow.topicId,
+                category: SchemaCategory.POLICY,
+                readonly: true,
+                owner: user.owner,
+                status: SchemaStatus.VIEW
+            }, { fields: ['iri', 'messageId'] });
+            const publications = new Map(existing.map(row => [row.iri, row.messageId]));
+            systemSchemas = systemSchemas.filter(schema => {
+                if (!publications.has(schema.iri)) {
+                    return true;
+                }
+                if (publications.get(schema.iri) !== schema.messageId) {
+                    throw new Error(`System schema ${schema.iri} is already in use by a different publication.`);
+                }
+                return false;
+            });
             this.schemasResult = await SchemaImportExportHelper.importSystemSchema(
                 systemSchemas,
                 user,
@@ -391,7 +406,10 @@ export class PolicyImport {
         const { toolsMapping, preResolvedTools, toolsToImport } = await resolveToolOverrides(tools, metadata);
         this.toolsMapping = toolsMapping;
 
-        this.toolsResult = await importSubTools(this.root, toolsToImport, user, step, userId);
+        this.toolsResult = await importSubTools(
+            this.root, toolsToImport, user, step, userId, new Set(),
+            this.mode === ImportMode.VIEW && !toolsMapping.length
+        );
         this.toolsResult.tools = [...preResolvedTools, ...this.toolsResult.tools];
 
         for (const toolMapping of this.toolsMapping) {
@@ -959,7 +977,10 @@ export class PolicyImport {
         userId: string | null
     ) {
         step.start();
-        await PolicyImportExportHelper.updatePolicyComponents(policy, logger, userId);
+        await PolicyImportExportHelper.updatePolicyComponents(
+            policy, logger, userId,
+            this.mode === ImportMode.VIEW && !this.toolsMapping.length ? this.toolsResult.tools : undefined
+        );
         step.complete();
     }
 
@@ -1111,9 +1132,14 @@ export class PolicyImport {
         // Steps -->
 
         this.notifier.addStep(STEP_RESOLVE_ACCOUNT, 1);
+        if (this.mode === ImportMode.VIEW) {
+            this.notifier.addStep(STEP_IMPORT_TOOLS, 10);
+        }
         this.notifier.addStep(STEP_RESOLVE_TOPIC, 1);
         this.notifier.addStep(STEP_PUBLISH_SYSTEM_SCHEMAS, 30, true);
-        this.notifier.addStep(STEP_IMPORT_TOOLS, 10);
+        if (this.mode !== ImportMode.VIEW) {
+            this.notifier.addStep(STEP_IMPORT_TOOLS, 10);
+        }
         this.notifier.addStep(STEP_RESOLVE_SCHEMA_TEMPLATE, 1);
         this.notifier.addStep(STEP_IMPORT_TOKENS, 2);
         this.notifier.addStep(STEP_IMPORT_SCHEMAS, 50);
@@ -1130,6 +1156,19 @@ export class PolicyImport {
             userId
         );
         await this.dataPreparation(policy, user, additionalPolicyConfig);
+        const importTools = () => this.importTools(
+            tools, user, metadata, this.notifier.getStep(STEP_IMPORT_TOOLS), userId
+        );
+        if (this.mode === ImportMode.VIEW) {
+            if (!policy.id || !policy.topicId) {
+                throw new Error('A remote policy requires a policy ID and topic ID.');
+            }
+            // Resolve the entire dependency tree before writing any policy-owned records.
+            await importTools();
+            if (this.toolsResult.errors.length) {
+                throw new ToolDependencyError(policy.messageId, this.toolsResult.errors);
+            }
+        }
         await this.createPolicyTopic(
             policy,
             user,
@@ -1145,13 +1184,9 @@ export class PolicyImport {
             this.notifier.getStep(STEP_PUBLISH_SYSTEM_SCHEMAS),
             userId
         );
-        await this.importTools(
-            tools,
-            user,
-            metadata,
-            this.notifier.getStep(STEP_IMPORT_TOOLS),
-            userId
-        );
+        if (this.mode !== ImportMode.VIEW) {
+            await importTools();
+        }
         await this.resolveSchemaTemplates(
             metadata,
             policy,

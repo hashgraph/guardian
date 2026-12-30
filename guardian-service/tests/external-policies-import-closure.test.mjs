@@ -47,8 +47,24 @@ let store;
 
 const fakeNotifier = {
     addStep() { return fakeNotifier; }, start() {}, startStep() {}, completeStep() {},
-    complete() {}, fail(msg) { store.notifierFailures.push(msg); },
+    complete() {}, fail(msg, code) { store.notifierFailures.push(msg); store.failureCode = code; },
     result(r) { store.notifierResults.push(r); }, getStep() { return fakeNotifier; },
+};
+
+// Model the unique _id and conditional takeover used by the production Mongo lease.
+const leases = {
+    async findOneAndUpdate({ _id }, { $set }) {
+        if (store.claimError) throw store.claimError;
+        const held = store.claims.get(_id);
+        if (held && held.expiresAt > new Date()) {
+            throw Object.assign(new Error('duplicate lock'), { code: 11000 });
+        }
+        store.claims.set(_id, $set);
+        return $set;
+    },
+    async updateOne({ _id, holder }, { $set }) {
+        if (store.claims.get(_id)?.holder === holder) Object.assign(store.claims.get(_id), $set);
+    }
 };
 
 function makeDatabaseServer() {
@@ -72,9 +88,12 @@ function makeDatabaseServer() {
 before(async function () {
     this.timeout(120000);
 
+    const connection = { getDb: () => ({ collection: () => leases }) };
+    const driver = { getConnection: () => connection };
     const loaded = await loadAPI('../dist/api/external-policies.service.js', 'externalPoliciesAPI', {
         '@guardian/common': {
             DatabaseServer: makeDatabaseServer(),
+            DataBaseHelper: { orm: { em: { getDriver: () => driver } } },
             NewNotifier: { empty: () => fakeNotifier, create: async () => fakeNotifier },
             // Default harness RunFunctionAsync swallows throws; record them so the
             // async handler's failure path is assertable.
@@ -104,6 +123,7 @@ before(async function () {
                 async loadPolicyMessage() { return { policy: {}, tools: [], schemas: [] }; },
                 async importPolicy() {
                     store.importCalls++;
+                    await store.onImport?.();
                     return { policy: store.importedPolicy, errors: store.importErrors };
                 },
                 // Delegate to the REAL implementation. A hand-written stub here
@@ -134,6 +154,7 @@ beforeEach(() => {
         updated: [],
         assigned: [],
         importCalls: 0,
+        claims: new Map(),
         importErrors: [],
         importedPolicy: { id: 'policy-1', status: 'VIEW' },
         startViewCalls: [],
@@ -293,5 +314,73 @@ describe('@unit APPROVE_EXTERNAL_POLICY_ASYNC does not approve a partial import 
             0
         );
         assert.deepEqual(store.deleteViewCalls, []);
+    });
+});
+
+describe('remote policy approval lease', () => {
+    const request = { messageId: MESSAGE_ID, owner: OWNER };
+    for (const asyncFirst of [false, true]) {
+        it(`serializes ${asyncFirst ? 'async then sync' : 'sync then async'} even before a policy exists`, async () => {
+            const started = Promise.withResolvers();
+            const finish = Promise.withResolvers();
+            store.onImport = async () => {
+                started.resolve();
+                if (store.importCalls === 1) await finish.promise;
+            };
+            const sync = () => handlers[M.APPROVE_EXTERNAL_POLICY](request);
+            const background = () => handlers[M.APPROVE_EXTERNAL_POLICY_ASYNC]({ ...request, task: {} });
+            const first = asyncFirst ? background() : sync();
+            await started.promise;
+            try {
+                if (asyncFirst) {
+                    const other = await sync();
+                    assert.equal(other.code, 409);
+                    assert.include(other.error, 'already running');
+                } else {
+                    await background();
+                    await flushAsync();
+                    assert.equal(store.failureCode, 409);
+                    assert.include(store.notifierFailures[0].message, 'already running');
+                }
+                assert.equal(store.importCalls, 1);
+                assert.isEmpty(store.updated);
+            } finally {
+                finish.resolve();
+                await first;
+                await flushAsync();
+            }
+            assert.lengthOf(store.updated, 1);
+            assert.isNull(store.claims.get(MESSAGE_ID).holder);
+        });
+    }
+
+    it('does not run an unlocked import if Mongo fails to grant the lease', async () => {
+        store.claimError = new Error('Mongo unavailable');
+        const result = await handlers[M.APPROVE_EXTERNAL_POLICY](request);
+        assert.equal(result.error, 'Mongo unavailable');
+        assert.equal(store.importCalls, 0);
+        assert.isEmpty(store.updated);
+    });
+
+    it('recovers an expired lease and never releases a successor’s lease', async () => {
+        const key = MESSAGE_ID;
+        store.claims.set(key, { holder: 'expired', expiresAt: new Date(0) });
+        store.onImport = async () => {
+            assert.notEqual(store.claims.get(key).holder, 'expired');
+            store.claims.set(key, { holder: 'successor', expiresAt: new Date(Date.now() + 60_000) });
+            throw new Error('interrupted');
+        };
+        assert.equal((await handlers[M.APPROVE_EXTERNAL_POLICY](request)).error, 'interrupted');
+        assert.equal(store.claims.get(key).holder, 'successor');
+    });
+
+    it('allows a retry after failure and isolates a different message ID', async () => {
+        store.claims.set('another-id', { holder: 'other', expiresAt: new Date(Date.now() + 60_000) });
+        store.onImport = async () => { throw new Error('interrupted'); };
+        assert.equal((await handlers[M.APPROVE_EXTERNAL_POLICY](request)).error, 'interrupted');
+        store.onImport = null;
+        assert.isTrue((await handlers[M.APPROVE_EXTERNAL_POLICY](request)).body);
+        assert.equal(store.importCalls, 2);
+        assert.equal(store.claims.get('another-id').holder, 'other');
     });
 });
