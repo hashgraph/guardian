@@ -1,6 +1,6 @@
 # Sub-calculations
 
-All methodology calculations execute inside the ex-ante and ex-post math blocks of both policy files (`pp_err_calculation_pd_vcs_ex_ante` and `pp_err_calculation_mr_vcs_ex_post`). Guardian 3.8.1 `MathEngine.validate()` accepts every declared formula in both blocks. The block helper `FX(name, args)` invokes each declared formula directly with no duplicated JavaScript equation and no silent fallback: if a declared formula is missing or evaluates to a non-finite value, the calculation throws.
+All methodology calculations execute inside the ex-ante and ex-post math blocks of both policy files (`pp_err_calculation_pd_vcs_ex_ante` and `pp_err_calculation_mr_vcs_ex_post`). Guardian 3.8.1 `MathEngine.validate()` accepts every declared formula in both blocks. Every methodology equation—including TOOL30 Option 2 (`fnFNRB2Val`), fossil-fuel `COEF` (`fnCOEFAmass`, `fnCOEFAvol`, `fnCOEFB`), `PE_FF` (`fnPEFFRow`), `PE_EC` (`fnPEEC`, `fnHSPP`, `fnEFSPP`), and ex-post ex-ante pro-rating and variance (`fnProRate`, `fnPctDiff`)—executes through the declared formula engine via `FX(name, args)` and `SV(name)` with zero JavaScript fallback anywhere: if a declared formula or scope variable is missing or evaluates to a non-finite value, the calculation throws.
 
 Hand values were calculated independently and verified against live Guardian 3.8.1 API outputs.
 
@@ -67,3 +67,22 @@ Source: the public Verra registry workbook `VCS ERS 3599 04JUL2022-31DEC2023.xls
 | Reductions, t CO2e | 231,421.4058395072 | 231,421.4058395072 |
 
 This project was registered on 25 September 2023 under AMS-III.AV version 08. VMR0015 was published on 31 October 2025. The workbook uses `m = 1`, `X_boil = 1`, `SEC = 3,574.8 kJ/L`, `fNRB = 0.6522`, `EF = 85.7 t CO2/TJ`, and a 5 percent leakage rounded up per batch. Those are not the VMR0015 equations. The match above is a check of the real workbook. It is not a VMR0015 result, and it was not minted.
+## Public-registry real-data test run (VCS 5771)
+
+> **Notice:** This is an independent technical test run against public registry data to verify end-to-end Guardian execution; it is not an issuance claim.
+
+- **Public project:** VCS 5771 — *Thirst for Life: A Clean Water Initiative* (South Africa), Verra Registry: https://registry.verra.org/app/projectDetail/VCS/5771
+- **Source inputs (public ex-post monitoring workbook):** 2,877 active water filters over an 87-day monitoring period (`2025-08-21` to `2025-11-15`), `Q_PW,y = 9,161.5 L/filter-yr`, sum of 2,877 operational filter-years `= 347.657534247`, total eligible water `Q_PW = 3,185,064.5 L`, `m = 1`, `X_boil = 1`, `eta_wb = 0.1`, `SEC = 3,574.8 kJ/L`, `EF_CO2 = 112 t/TJ`, `EF_nonCO2 = 9.46 t/TJ`, `Adj_LE = 0.95`, `PE = 0`, and TOOL30 Option 2 raw `fNRB = 0.6789` × `0.74` = `0.502386`.
+
+| Metric | Public workbook (`ER_Calculation` / `ER Summary`) | Guardian v5.0A live API (`VCS-5771-FINAL`) | Notes |
+|---|---:|---:|---|
+| Per-filter annual `BE` (t CO2e) | 2.044971612 | 2.044971612 (`5,883.383327003 / 2,877`) | Exact match; includes `Adj_LE = 0.95` |
+| Ex-post 87-day `BE_y` (t CO2e) | 710.949788145 (summary: 710) | 710.949788145 | Exact match to 9 decimal places |
+| Ex-post `PE_y` (t CO2e) | 0 | 0 | Exact match |
+| Ex-post `LE_y` (t CO2e) | 35.547489407 (summary: 36) | 0 | See explanation below |
+| Ex-post `ER_y` / `ER_final_total` (t CO2e) | 675.402298738 (summary: 674) | 710.949788145 | Difference is solely the extra 5% `LE` line |
+| Dry-run VCU issuance | — | Status `Issued`, minted `710` (`floor(710.949788145)`) | Verified in Guardian Trust Chain |
+
+**Explanation of the `LE` difference:** The public workbook includes `Adj_LE = 0.95` inside per-filter `BE` (`2.044971612 t/filter`, giving `710.949788145 t` across 347.657534247 filter-years) and also deducts a separate 5% leakage line (`35.547489407 t`, rounded to `36`), yielding `675.402298738 t` (summary `710 - 36 = 674`). Under VMR0015 v1.0 Eq.(1), `Adj_LE = 0.95` is applied once inside `BE_y` with `LE_y = 0`, so Guardian outputs `BE_y = ER_final_total = 710.949788145 t` and mints `710` VCUs.
+
+UI evidence from the live Guardian dry-run is stored in `docs/ui/90-a-vcs5771-pd.png`, `docs/ui/91-a-vcs5771-err.png`, `docs/ui/92-a-vcs5771-vcu-issued.png`, and `docs/ui/93-a-vcs5771-token-grid.png`.

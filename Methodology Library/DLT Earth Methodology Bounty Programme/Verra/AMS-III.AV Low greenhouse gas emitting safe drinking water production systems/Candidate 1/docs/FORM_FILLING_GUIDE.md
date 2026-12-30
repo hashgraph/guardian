@@ -36,7 +36,7 @@ Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on
 
 ## UI evidence in this package
 
-The screenshots in `docs/ui/` show a dry-run of both files: role choice, account approval, the opened project-description form, section 3.5.1, quantification, and the empty monitoring, validation and verification grids. The short video [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) is those screenshots in order. It is not a separate camera recording.
+The screenshots in `docs/ui/` show a dry-run of both files: role choice, account approval, the opened project-description form, section 3.5.1, quantification, and the empty monitoring, validation and verification grids. The videos [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) and [docs/ui/submitted-walkthrough.mp4](ui/submitted-walkthrough.mp4) compile the UI captures in sequence (including the clean v5.0A/v5.0B charcoal submissions and the VCS 5771 public-registry test run in `90-a` through `93-a`). They are not separate camera recordings.
 
 The recorder files `evidence/VMR0015_v4.2_VCS-v5.0A.record` and `evidence/VMR0015_v4.2_VCS-v5.0B.record` contain the accounts, the charcoal project description with its year-1 calculation, and the rejection of that project. Each replays to integrity total 100. Screenshots `docs/ui/51-a-pd-document.png` and `docs/ui/61-b-pd-document.png` show the submitted project-description documents. Screenshots `docs/ui/52-a-err-calculated.png` and `docs/ui/62-b-err-calculated.png` show the calculated emission-reduction documents. Screenshots `docs/ui/54-a-vcu-issued.png` and `docs/ui/64-b-vcu-issued.png` show the registry Issue VCUs grid for each file with status `Issued` and verified reductions 83.641685221 t CO2e, from which 83 VCUs are minted.
 
