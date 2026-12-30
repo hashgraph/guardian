@@ -94,3 +94,43 @@ v5.0B, the trust-chain view with token amount 83:
 - **v5.0B issuance:** [80-b-dry-run.png](ui/80-b-dry-run.png), [81-b-351-regulatory.png](ui/81-b-351-regulatory.png), [82-b-listing.png](ui/82-b-listing.png), [83-b-calculation.png](ui/83-b-calculation.png), [84-b-mr.png](ui/84-b-mr.png), [85-b-verification.png](ui/85-b-verification.png), [86-b-vcu-issued.png](ui/86-b-vcu-issued.png), [87-b-token-grid-83.png](ui/87-b-token-grid-83.png)
 - **VCS 5771 public-registry test run (not an issuance claim):** [90-a-vcs5771-pd.png](ui/90-a-vcs5771-pd.png), [91-a-vcs5771-err.png](ui/91-a-vcs5771-err.png), [92-a-vcs5771-vcu-issued.png](ui/92-a-vcs5771-vcu-issued.png), [93-a-vcs5771-token-grid.png](ui/93-a-vcs5771-token-grid.png)
 - **Videos:** [issuance-walkthrough.mp4](ui/issuance-walkthrough.mp4), [subcalculations.mp4](ui/subcalculations.mp4), [submitted-walkthrough.mp4](ui/submitted-walkthrough.mp4), [walkthrough.mp4](ui/walkthrough.mp4)
+
+## Testnet publication evidence
+
+Both policy variants were imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
+
+### Published policies and tokens
+
+| Variant | Version | Status | Policy ID | Policy Topic (HashScan) | Message ID | Token ID (HashScan) | Token Type | Mirror-Node Supply | PP Account Balance |
+|---|---|---|---|---|---|---|---|---|---|
+| VCS v5.0A | `4.2.0` | `PUBLISH` | `6b353defd4d9839fac32225b` | [`0.0.12099959`](https://hashscan.io/testnet/topic/0.0.12099959) | `1798651408.350151104` | [`0.0.12099968`](https://hashscan.io/testnet/token/0.0.12099968) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `83` | `83` |
+| VCS v5.0B | `4.2.1` | `PUBLISH` | `6b353fb3d4d9839fac323760` | [`0.0.12100029`](https://hashscan.io/testnet/topic/0.0.12100029) | `1798651859.550861104` | [`0.0.12100037`](https://hashscan.io/testnet/token/0.0.12100037) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `83` | `83` |
+
+### Roles exercised on testnet
+
+- **Standard Registry (`Administrator`):** `0.0.12046651` — imported and published both policies, assigned users, approved accounts, listed and registered project descriptions, approved validation, monitoring, and verification reports, and executed VCU issuance.
+- **Project Proponent:** `0.0.12099949` — associated both HTS tokens, selected role, registered account, submitted project descriptions, monitoring reports, and VCU requests, and received `83` minted NFTs per variant.
+- **VVB:** `0.0.12099950` — selected role, registered account, approved project descriptions and monitoring reports, and submitted validation and verification reports.
+
+### Published workflow figures (API output)
+
+- **Reference case (both v5.0A `PD-CHAR-V50A-003` / `MR-CHAR-V50A-2028-3` and v5.0B `PD-CHAR-V50B-002` / `MR-CHAR-V50B-2028-2`):**
+  - Ex-ante ERR: `creditedBaseline = 84.8514194352`, `projectEmissions = 5.6666666667`, `emissionReduction = 79.1847527685` tCO2e.
+  - Ex-post ERR: `BE_total = 89.308351888`, `PE_total = 5.666666667`, `ER_final_total = 83.641685221` tCO2e.
+  - Minted and transferred on Hedera testnet: `83` VCU NFTs per variant (VP hashes `GYAVCowD1T1xtmXye7ZMuVp7sMRsKTbrAPZqh3qBKRZi` for v5.0A and `BYXT549XPotr2hLMJ6wv3kXPBvXado5884BoXizYHssJ` for v5.0B), confirmed via `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12099968` and `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12100037`.
+
+### Verra templates and Guardian methodology best practices
+
+- All 12 Verra VCS v5.0A and v5.0B template files are included in `verra-templates/` (4 active forms per variant plus 4 joint templates retained as reference files).
+- Calculations use readable declared formulas with no JavaScript fallback, template advisory text is preserved, repeating records use tables with CSV upload, and multi-section forms use collapsible sections.
+
+### Published-mode UI screenshots and walkthrough
+
+- **Walkthrough video:** [vmr0015-testnet-walkthrough.mp4](ui/vmr0015-testnet-walkthrough.mp4)
+- [testnet-01-published-policies.png](ui/testnet-01-published-policies.png) — Guardian Policies list showing VMR0015 v5.0A (`4.2.0`) and v5.0B (`4.2.1`) in `Published` status.
+- [testnet-02-a-pp-pd-mr-err.png](ui/testnet-02-a-pp-pd-mr-err.png) — Project Proponent view on published v5.0A showing calculated Ex-Ante and Ex-Post Emission Reductions (ERR).
+- [testnet-03-a-vvb-val-ver.png](ui/testnet-03-a-vvb-val-ver.png) — VVB view on published v5.0A showing the VCS Validation/Verification Report workflow.
+- [testnet-04-a-sr-vcu-issued-vp.png](ui/testnet-04-a-sr-vcu-issued-vp.png) — Standard Registry `Issue VCUs` view on published v5.0A showing `VER-CHAR-V50A-003` (`ER verified = 83.641685221`, `Issued`).
+- [testnet-04b-a-sr-vps.png](ui/testnet-04b-a-sr-vps.png) — Standard Registry `VPs` view on published v5.0A showing the minted VP hash and TrustChain link.
+- [testnet-05-b-sr-vcu-issued-vp.png](ui/testnet-05-b-sr-vcu-issued-vp.png) — Standard Registry view on published v5.0B (`v4.2.1`).
+- [testnet-06-tokens-onchain.png](ui/testnet-06-tokens-onchain.png) — Guardian Hedera Tokens page showing live testnet tokens `0.0.12099968` (v5.0A) and `0.0.12100037` (v5.0B).
