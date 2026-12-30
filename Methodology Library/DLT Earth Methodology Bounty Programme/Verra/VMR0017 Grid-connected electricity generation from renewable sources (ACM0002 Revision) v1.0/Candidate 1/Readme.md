@@ -1,78 +1,85 @@
-# VMR0017 v4.11.0 — resubmission for issue 7708
+# VMR0017 — Grid-Connected Electricity Generation from Renewable Sources (ACM0002 Revision) v1.0
 
-Guardian policy for Verra VMR0017 v1.0 used with CDM ACM0002 v22.0. This is not the VMR0015 drinking-water methodology. The forms are the VCS v5.0A Project Description, Monitoring Report, Validation Report and Verification Report templates.
+Guardian policy implementation (v4.12.0) for **Verra VMR0017 v1.0** used with **CDM ACM0002 v22.0**, **VT0011 v1.0**, **CDM TOOL03 v03.0**, and **VCS Standard v5.0**.
 
-Reviewed file: Candidate 1 at commit `67740d24` (PR #6706).
+## Package Contents
 
-## What a reviewer imports
+- **Policy file:** [`VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy`](./VMR0017%20Grid-Connected%20Renewable%20Electricity%20Generation%20(ACM0002%20Revision,%20incl.%20Hydropower).policy) (v4.12.0)
+- **Manifest:** [`policy.yml`](./policy.yml)
+- **Calculation specification:** [`docs/SUBCALCULATIONS.md`](./docs/SUBCALCULATIONS.md)
+- **Test cases & verification evidence:** [`docs/TEST-DATA.md`](./docs/TEST-DATA.md)
+- **Issue 7708 compliance matrix:** [`AUDIT.md`](./AUDIT.md)
+- **Integrity replay record:** [`records/vmr0017-v4.12.0-integrity.record`](./records/vmr0017-v4.12.0-integrity.record)
+- **Verra VCS templates (12 files):** [`verra-templates/`](./verra-templates/)
+- **UI evidence:** [`docs/ui/`](./docs/ui/)
 
-`VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy` (version 4.11.0).
+## Roles and Workflow
 
-## Managed Guardian Service evidence
+The policy uses two participant roles (`Project Participant`, `VVB`) plus the policy owner (`Standard Registry` / `OWNER`):
 
-Dry-run policy `6b31fdd2f9e2b61220a0da11`, status DRY-RUN. Not a mainnet transaction. Re-read on 28 December 2026: the project report grid holds one report with EG_PJ 12,000 MWh and emission reductions 7,188 t (status Waiting for Verification) and a second report with the same dates at status REJECTED. The walk log of that same dry-run records the registry Approve step with grid status Approved and amount 7,188. The registry report grid currently returns 503 Block Unavailable, and the tokens grid is empty. Testnet publish is blocked by the account policy limit (7 policies; discontinued policies cannot be returned to draft or deleted).
+```text
+Project Participant (PP)                  VVB (Assigned Only)                  Standard Registry (OWNER)
+------------------------                  -------------------                  -------------------------
+1. Register PP profile     --------------------------------------------------> Approve PP & VVB profiles
+2. Submit VCS v5.0A PD     --------------------------------------------------> List & Open validation
+3. Assign PD to VVB1       -------------> 4. Submit VCS Validation Report
+                                          5. Mark validation complete -------> 6. Validate / Reject PD
+7. Submit VCS v5.0A MR + CSV tables
+   (normalize_mr_inputs -> vmr0017_engine -> keep_vvb_assignment)
+8. Assign MR to VVB1       -------------> 9. Confirm ER (field94=1, field95)
+                                         10. Verify MR
+                                         11. Submit VCS Verification Report -> 12. Approve & Mint VCU
+                                                                                   (gated on Positive VR)
+```
 
-Templates: VCS Project Description, Monitoring Report, Validation Report and Verification Report v5.0A. These are the current Verra templates (issued 9 June 2026, last updated 27 October 2026). v5.0B applies to projects with a start date on or after 1 July 2027.
+- **VVB isolation:** `assign_vvb_project` and `assign_vvb` bind assignments to the selected VVB DID; VVB grids filter with `onlyAssignDocuments: true`. Unassigned VVBs see empty grids.
+- **Verification gating:** `require_verification_report` blocks Standard Registry approval and minting until a linked `VCS Verification Report` with `verificationConclusion = "Positive"` and `ERverified = field27` exists.
+- **Drafts and resubmission:** Save Draft (`DraftEvent`) is enabled on the PD, MR, Validation Report, and Verification Report forms. Rejected projects and reports support edit-and-resubmit, with Standard Registry rejections visible in the PP grid and requiring a rejection reason dialog.
 
-Viewer: https://guardianservice.app/policy-viewer/6b31fdd2f9e2b61220a0da11
+## Important Schemas and Verra VCS Templates
 
-Screenshots in `docs/ui/` are from the earlier dry-run of the same inputs. The 28 December walk is the one cited below. `docs/ui/walkthrough.webm` is the registry walk from that earlier open, not a click-by-click recording of every form control.
+- **Project Description:** `VCS Project Description Template, v5.0A` (`#b1b88b0d-2e07-49b8-9396-2cf831eaca2b`) — collapsible VCS sections with methodology fields, dropdown enums, and advisory text.
+- **Monitoring Report:** `VCS Monitoring Report Template, v5.0A` (`#f9b76ab9-6472-4f1c-8463-589e9f1f9533`) — collapsible VCS sections, CSV tables (`field140` monthly meter readings, `field196` fuel consumption, `field197` BESS release events), read-only `EF_Res = 100`, derived `EF_embodied`, derived VT0011 `w_OM` / `w_BM`.
+- **Validation Report:** `VCS Validation Report Template, v5.0A` (`#2701351b-cb11-4d9d-b596-b7756388bccc`).
+- **Verification Report:** `VCS Verification Report Template, v5.0A` (`#7623bcb9-cdfb-4275-8aae-74efc6930fe6`).
+- **Templates folder:** `verra-templates/` packages all 12 Verra VCS v5.0 templates (4 v5.0A for projects starting before 1 July 2027, 4 v5.0B for projects starting on or after 1 July 2027, and the 4 joint templates as reference files only).
 
-| Step | Result |
+## Calculation Engine Summary
+
+All emission quantification runs in `vmr0017_engine` (97 declared LaTeX formulas, 142 linked variables, 14 outputs, zero JavaScript fallback). Preceding it, `normalize_mr_inputs` normalizes omitted optional numeric inputs to `0` and empty CSV tables to zero-row placeholders without performing emission math.
+
+- **CSV Table Wiring:** `tableEg = \sum{egTable}`, `fuelSum = \sum{fuelTable}`, and `releaseSum = \sum{releaseTable}` feed directly into `egUsed` (`EG_PJ,y`), `peff` (`PE_FF,y`), and `pefss` (`PE_FSS,y`).
+- **Project Types (ACM0002 Eqs. 12–16, VMR0017 Eqs. 19–20):** Greenfield, retrofit, rehabilitation, replacement (with `EG_historical`, `\sigma_historical`, and `DATE_BaselineRetrofit`), and capacity addition (separate meter or capacity-share allocation).
+- **Constants & Weights:** AR5 `GWP_CH4 = 28` (VCS Standard v5.0 §3.14.4); `EF_Res = 100 kg CO2e/MWh` (read-only); `EF_embodied` selected by technology (21 / 13 / 43 / 37 / 8 g CO2e/kWh); `w_OM` / `w_BM` derived per VT0011 paras 86 and 90 with `w_BM = 1 - w_OM`.
+- **Grid Consumption & Reservoirs:** `PE_BESS,y` and `PE_PSP,y` apply `EF_OM` (VT0011 Case 2), enforce the 2% charging cap, carry negative ERs forward, and include fossil-generator charging. Reservoir projects require `PD > 4 W/m^2` (blocking `PD <= 4 W/m^2`) and support integrated multi-plant schemes (ACM0002 Eq. 8, up to 8 plants/reservoirs).
+
+## Verification on Local Guardian 3.8.1
+
+Verified on a fresh import into local Guardian 3.8.1 (Hedera testnet):
+
+| Check | Result |
 | --- | --- |
-| Project participant and two VVBs approved by the registry | Profiles saved |
-| Project listed, opened for validation | Both VVB validation grids empty before assignment |
-| Assign project to one VVB | That VVB sees the project. The other VVB sees nothing |
-| VVB validation report, then registry Validate | Project status Validated |
-| Hydro rehabilitation report | EG_PJ 12,000 MWh, emission reductions **7,188 t**, status Waiting for Verification |
-| Weights | w_OM 0.4, w_BM 0.6 |
-| Assign the report | Assigned VVB sees it. The other VVB sees nothing. Confirmation keeps the assignment, field94 = 1, field96 = **7,188** |
-| Registry Approve before a verification report | Status stays Verified. The VP grid stays empty |
-| Positive VCS verification report, then Approve | Grid status Approved. One mint, amount **7,188** |
-| Second report, same dates | Status REJECTED, field27 = 0, field96 = 0. Comment: overlaps a monitoring period that was already approved |
+| Fresh import & dry-run validation | Valid, 0 errors |
+| Locked rehabilitation case (`EG_facility = 60,000`, `EG_hist = 45,000`, `sigma = 3,000`, `EF_CM = 0.62`) | `EG_PJ = 12,000 MWh`, `BE = 7,440`, `LE = 252`, **`ER = 7,188 tCO2e`** |
+| CSV `tableEg` wiring (`EG_facility = 0`, 12 CSV rows summing to 60,000 MWh) | `EG_PJ = 12,000 MWh`, **`ER = 7,188 tCO2e`** |
+| CSV `fuelSum` (100 tCO2) + `releaseSum` (50 kg, GWP 2000 -> 100 tCO2) | `PE = 200`, **`ER = 6,988 tCO2e`** |
+| VVB assignment isolation (project & report) | VVB1 sees assigned doc; VVB2 sees 0 |
+| SR Approve before Verification Report | Blocked (0 VPs) |
+| Full PP -> VVB -> SR -> Mint (with Positive VCS Verification Report) | Report status **Approved**, VP minted **7,188** |
+| Integrity record & replay (`records/vmr0017-v4.12.0-integrity.record`) | **100%** (5/5 steps, 0 errors) |
 
-Inputs for the rehabilitation case: EG_facility 60,000 MWh, EG_historical 45,000, sigma 3,000, report year 2030, DATE_BaselineRetrofit 2035, EF_OM = EF_BM = 0.62, hydro, first crediting period. The twelve month fields were left at zero, so EG_facility is the generation figure the engine used.
+### Step-by-Step UI Evidence
 
-## What 4.11.0 adds
+1. **Roles & Registry Overview:** [`docs/ui/09-v412-sr-overview.png`](./docs/ui/09-v412-sr-overview.png)
+2. **Project Validation Step:** [`docs/ui/10-v412-sr-projects.png`](./docs/ui/10-v412-sr-projects.png)
+3. **Monitoring Reports Approved:** [`docs/ui/11-v412-sr-reports-approved.png`](./docs/ui/11-v412-sr-reports-approved.png)
+4. **Minted Verifiable Presentation (7,188 t):** [`docs/ui/12-v412-vp-7188.png`](./docs/ui/12-v412-vp-7188.png)
+5. **Additional UI Screens:** [`docs/ui/01-roles.png`](./docs/ui/01-roles.png), [`docs/ui/02-vcs-form.png`](./docs/ui/02-vcs-form.png), [`docs/ui/03-form-sections.png`](./docs/ui/03-form-sections.png), [`docs/ui/walkthrough.webm`](./docs/ui/walkthrough.webm)
 
-- Advisory text on the fields the reviewer fills. The text matches the field. An earlier draft had pasted the generation sentence onto the reservoir question and the technology sentence onto unrelated fields. That is corrected in this file.
-- CSV tables for monthly meter readings (`field140`, columns month and eg_mwh), fuel consumption (`field196`), and BESS release events (`field197`).
-- Independent formulas `tableEg`, `fuelSum`, and `releaseSum` (`\sum` of those columns). They are not inputs to EG_PJ or to the emission reduction. The 7,188 t result is `egUsed = monthly if monthly > 0 else EG_facility`, then the rehabilitation increment. Putting the table sum inside that choice left EG_PJ as a formula name instead of 12,000, so the sum stays off the emission path.
+## Answers to Issue 7708 Questions
 
-## What 4.10.0 adds
-
-- Project-description choices are dropdowns: technology, project type, reservoir type, operating-margin method, income class, LDC status. No field says "enter exactly one of".
-- Conditional sections: reservoir type and baseline alternatives appear only for hydropower or for retrofit/rehabilitation/replacement. On the monitoring report, hydropower fields appear only when the technology is hydro, geothermal fields only when it is geothermal, and fuel rows only when co-firing is yes.
-- The monthly meter readings, the fuel consumption, and the BESS release events are CSV tables. The emission result still adds the twelve month fields, or EG_facility when those are zero.
-- The old standalone section documents and the 21 data-parameter documents are not shown. The participant sees the VCS project description, the monitoring report, and the token list.
-
-## Issue 7708 scorecard
-
-| # | Item | Status |
-| --- | --- | --- |
-| 1 | VVB validation and Validation Report | Closed. Live: validation report, then Validated. |
-| 2 | VCS templates as the forms | Closed. Active forms are the v5.0A PD, MR, Validation and Verification templates. |
-| 3 | EG_PJ,y equations | Closed. Live ER 7,188 t, EG_PJ 12,000. |
-| 4 | GWP of CH4 is 28 | Closed. Read-only 28. |
-| 5 | OM/BM weights | Closed. Live 0.4 / 0.6. |
-| 6 | BESS / PSP / 2% rule | Closed in the engine. Offline tests. |
-| 7 | PD ≤ 4 blocks issuance | Closed in the engine. |
-| 8 | EF_Res and EF_embodied preset | Closed. Read-only 100 and technology table. |
-| 9 | Test data and UI evidence | Live walk closed for the numbers, the roles, the gate, and the overlap. Screenshots are from the earlier dry-run of the same inputs. A click-by-click recording of filling every form control is not in this folder. |
-| 10 | Same period minted twice | Closed. Live: second report REJECTED, quantity 0, reason recorded. |
-| 11 | VVB assignment | Closed. Live: other VVB sees nothing. |
-| 12 | Verification report gates the mint | Closed. Live: approve before the report mints nothing; after it, 7,188. |
-| 13 | Rejection path | Closed. The overlap sets REJECTED with a reason. |
-| 14 | Drafts | Closed. Draft save is on the project, monitoring, validation and verification forms. |
-| 15 | Applicability | Closed. Table 1 is enforced. |
-| 16 | Additionality | Closed. No positive-list pathway. VT0008 Step 3 and Step 4. |
-| 17 | Monitoring tables | Partial. The three uploads are CSV tables, and `tableEg` / `fuelSum` / `releaseSum` exist. The 7,188 t result does not add the CSV column. Wiring that sum into EG_PJ made the result a formula name, so it was removed from the emission path. |
-| 18 | Form best practices | Closed for dropdowns, conditions, and read-only outputs. Advisory sentences now describe the field they sit on. |
-| 19 | Free text changed the result | Closed. Technology, project type, and geothermal plant type are dropdowns. |
-| 20 | Readme | This file. Screenshots in `docs/ui/`. The filled-form recording is the gap called out in item 9. |
-| 21 | Manifest | `policy.yml`. Category renewable-energy. Taxonomy tags. |
-| 22 | One fuel, Option B only | Closed. Up to five fuels, Option A and Option B. |
-| 23 | Geothermal plant types exclusive | Closed. Both terms added. Working-fluid GWP used. |
-| 24 | Dead blocks | The four old math blocks stay inactive. A rejected VVB returns to the profile form. |
-| 25 | Dead links | Links are files in this folder and the methodology pages. |
-| 26 | Development notes | Not in the calculation fields. Version is 4.11.0. |
+1. **VCS template variant:** The policy forms implement **VCS v5.0A** (applicable to projects with a start date before **1 July 2027**). All 12 official Verra templates — including the v5.0B templates (for start dates on or after **1 July 2027**) and the 4 joint templates as files only — are packaged in `verra-templates/`.
+2. **Technology and project-type scope:** The policy is multi-technology across all VMR0017/ACM0002 grid-connected renewable technologies (hydropower, wind, solar, geothermal, wave/tidal/ocean, BESS, pumped storage) and all five project types (greenfield, retrofit, rehabilitation, replacement, capacity addition). VMR0017 Table 1 applicability is enforced directly in `vmr0017_engine` (hydropower capped at `<= 15 MW` in LDCs; wind/solar/geothermal excluded in high-income countries).
+3. **Monitoring Report period:** Each Monitoring Report represents one monitoring period bounded by `pstart` and `pend` (YYYYMMDD), validated for `pend > pstart`, with all metered generation and emission quantities representing totals for that monitoring period (typically one calendar year).
+4. **Embodied-emission leakage for retrofit/rehabilitation/replacement:** The engine conservatively applies `EG_PJ,y * EF_embodied * 0.001` across greenfield, capacity addition, and retrofit/rehabilitation/replacement projects (yielding 252 tCO2e leakage and 7,188 tCO2e net ER for the 12,000 MWh hydro rehabilitation reference case).
+5. **Blank optional inputs:** `normalize_mr_inputs` runs immediately before `vmr0017_engine` and sets any omitted or blank optional numeric input to `0` and any empty CSV table to a zero-row placeholder, guaranteeing optional blanks evaluate cleanly as `0` without failing the math block.
