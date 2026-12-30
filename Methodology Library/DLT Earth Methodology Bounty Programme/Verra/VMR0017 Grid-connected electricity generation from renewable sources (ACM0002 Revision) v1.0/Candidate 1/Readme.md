@@ -12,7 +12,7 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
 - **Best-practices conformance:** `docs/BEST_PRACTICES.md`
 - **Compliance matrix:** `AUDIT.md`
-- **Methodology PDFs & Excel calculation datasets:** `methodology/` (`VMR0017-v1.0.pdf`, cited UNFCCC CDM tools `TOOL01`/`TOOL03`/`TOOL05`/`TOOL07`/`TOOL32`, cited Verra VCS tools `VT0008`/`VT0010`/`VT0011`, and Excel datasets `VMR0017-Rehab-Case-Dataset.xlsx` & `VMR0017-VCS1774-Dataset.xlsx`)
+- **Methodology PDFs & Excel calculation datasets:** `methodology/` (`VMR0017-v1.0.pdf`, `ACM0002-v22.0.pdf`, cited UNFCCC CDM tools `TOOL01`/`TOOL03`/`TOOL05`/`TOOL07`/`TOOL32`, cited Verra VCS tools `VT0008`/`VT0009`/`VT0010`/`VT0011`, and Excel datasets `VMR0017-Rehab-Case-Dataset.xlsx` & `VMR0017-VCS1774-Dataset.xlsx`)
 - **Integrity records:** `records/vmr0017-v4.12.0-integrity.record` (v5.0A, 100%) and `records/vmr0017-v4.12.1-v5.0B-integrity.record` (v5.0B, 100%)
 - **Official Verra VCS v5.0 templates (12 files):** `verra-templates/` (4 v5.0A, 4 v5.0B, and 4 joint templates packaged as reference files)
 - **UI walkthrough evidence:** `docs/ui/` (screenshots `09`–`21` and `vmr0017-v4.12.0-walkthrough.mp4`)
@@ -61,7 +61,7 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 | --- | --- |
 | Fresh import & dry-run validation | Valid, 0 errors |
 | Locked rehabilitation case (`EG_facility=60,000`, `EG_hist=45,000`, `sigma=3,000`, `EF_CM=0.62`) | `EG_PJ=12,000`, `BE=7,440`, `LE=252`, `ER=7,188 tCO2e`, VP minted `7188` |
-| Real public registry test run — [VCS 1774 (Bokhol 20.03 MW Solar PV, Senegal, LDC, MR7 2024)](https://registry.verra.org/app/projectDetail/VCS/1774) | `EG_PJ=40,808`, `BE=27,741.2784`, `PE=0`, `LE=1,754.744` (VMR0017 Table 2 Solar PV), `ER=25,986.5344 tCO2e`, VP minted `25986` (test run on public registry data, not an issuance claim) |
+| Real public registry test run — [VCS 1774 (Bokhol 20.03 MW Solar PV, Senegal, LDC, MR7 2024)](https://registry.verra.org/app/projectDetail/VCS/1774) | `EG_PJ=40,808`, `BE=27,741.2784`, `PE=0`, `LE=1,754.744` (VMR0017 s9.1 EF_embodied table Solar PV), `ER=25,986.5344 tCO2e`, VP minted `25986` (test run on public registry data, not an issuance claim) |
 | Live duplicate-period rejection (exact `20300101–20301231` & partial `20300601–20310531` after approval) | Both `REJECTED` (`ER=0`, `mintGate=0`, comment: overlapping approved period; no second VP minted) |
 | CSV table wiring (`tableEg`, `fuelSum`, `releaseSum`) | Verified: `tableEg=60,000 -> ER=7,188`; `fuelSum=100 + releaseSum=50 kg -> PE=200, ER=6,988` |
 | VVB assignment isolation & pre-VR mint block | `VVB1=1, VVB2=0` on project and report; SR Approve before Positive VR blocked (`0 VPs`) |
@@ -154,6 +154,9 @@ To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure m
 
 ## Methodology Source PDFs & Excel Calculation Datasets
 
+- `methodology/README.md` — Source list with official URLs and versions for every PDF in this folder
+- `methodology/ACM0002-v22.0.pdf` — CDM ACM0002 v22.0 (VMR0017 must be used with ACM0002 v22.0)
+- `methodology/Verra-VT0009-v1.0.pdf` — Verra VCS Tool VT0009 v1.0 (Combined Baseline and Additionality Assessment)
 - `methodology/VMR0017-v1.0.pdf` — Official Verra VCS Methodology VMR0017 v1.0 (23 April 2026)
 - `methodology/CDM-TOOL07-v7.0.pdf` — UNFCCC CDM TOOL07 v7.0 (Emission factor for an electricity system)
 - `methodology/CDM-TOOL03-v3.0.pdf` — UNFCCC CDM TOOL03 v3.0 (Project or leakage CO2 emissions from fossil fuel combustion)

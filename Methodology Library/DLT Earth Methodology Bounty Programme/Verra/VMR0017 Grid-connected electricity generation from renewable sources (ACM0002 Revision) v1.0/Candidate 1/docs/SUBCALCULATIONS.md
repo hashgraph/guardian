@@ -15,7 +15,7 @@ All methodology emission quantification executes inside `vmr0017_engine` using d
 ## Declared Formula Architecture (`vmr0017_engine`)
 
 1. **CSV Table Aggregations:** `tableEg = \sum{egTable}` (`field140.eg_mwh`), `fuelSum = \sum{fuelTable}` (`field196.tco2`), `releaseSum = \sum{releaseTable}` (`field197.mass_kg`).
-2. **Baseline Electricity (`EG_PJ,y`):** Greenfield (`egUsed`), Capacity Addition (separate meter or Eq. 20 capacity-share `egUsed * capAdd / (capAdd + capEx)`), Retrofit / Rehabilitation / Replacement (ACM0002 Eqs. 12–16: 5-year historical mean `histmean`, sample standard deviation `sigma`, `DATE_BaselineRetrofit` gate `before`, `incr = max(0, egUsed - histmean - sigma)`).
+2. **Baseline Electricity (`EG_PJ,y`):** Greenfield (`egUsed`), Capacity Addition (separately metered `EG_PJ_Add`, or, when the added units are not separately metered, the capacity-share apportionment `egUsed * capAdd / (capAdd + capEx)`), Retrofit / Rehabilitation / Replacement (ACM0002 Eqs. 12–16: 5-year historical mean `histmean`, sample standard deviation `sigma`, `DATE_BaselineRetrofit` gate `before`, `incr = max(0, egUsed - histmean - sigma)`).
 3. **Combined Margin Emission Factor (`EF_grid,CM,y`):** VT0011 paras 86 & 90 weights (`w_OM = 1.0` for LDC; `0.5 / 0.4 / 0.3` for wind/solar across CP1/CP2/CP3; `0.4 / 0.25` for other technologies; `w_BM = 1 - w_OM`; `efcm = wom * efom + wbm * efbm`).
 4. **Project Emissions (`PE_y`):**
    - `PE_FF,y`: CSV `fuelSum` or TOOL03 Option B (5 fuel terms) + Option A (5 carbon-mass terms `m * w_C * 44/12`).
@@ -23,14 +23,14 @@ All methodology emission quantification executes inside `vmr0017_engine` using d
    - `PE_HP,y`: Reservoir power density `PD = (Cap_PJ - Cap_BL) / (A_PJ - A_BL)` including 8-plant integrated hydro (ACM0002 Eq. 8); `PD <= 4 W/m^2` blocked (`applicable = 0`); `4 < PD <= 10` uses read-only `EF_Res = 100 kg CO2e/MWh`; `PD > 10` yields `0`.
    - `PE_BESS,y` & `PE_PSP,y`: `EC * EF_OM * (1 + TDL)` (VT0011 Case 2 `EF_OM`), plus fossil-generator charging `fossilmwh * efom` and 2% charging-cap gate (`blocked`).
    - `PE_FSS,y`: Fire-suppression release (`releaseSum` or `massfss + rel2 + rel3`) divided by 1,000 times `gwpfss`.
-5. **Leakage Emissions (`LE_y`):** `EG_PJ,y * EF_embodied * 0.001` per VMR0017 Table 2 (21 hydro, 13 wind, 43 solar PV, 37 geothermal, 8 marine, or `efother`).
+5. **Leakage Emissions (`LE_y`):** `EG_PJ,y * EF_embodied * 0.001` per VMR0017 s9.1 EF_embodied table (21 hydro, 13 wind, 43 solar PV, 37 geothermal, 8 marine, or `efother`).
 6. **Emission Reductions, Carryover & Mint Gate:** `raw = BE - PE - LE`, `net = raw - priorneg`, `ER_y = applicable * (1 - blocked) * max(0, net)`, negative-ER carryover `carry`, and VVB confirmation tolerance `mintGate`.
 
 ## Equations Outside Runtime MR Calculation (Ex-Ante / External Tools)
 
 The following upstream methodology derivations occur ex-ante in validated PD workbooks or national grid tools and enter the MR as verified inputs:
 - **VT0011 / TOOL07 plant-level dispatch derivation of `EF_grid,OM,y` and `EF_grid,BM,y`** from national power-plant fuel/generation datasets.
-- **VT0008 / TOOL01 ex-ante additionality** (investment / barrier analysis) documented in the VCS PD.
+- **VT0008 / TOOL01 ex-ante additionality** (regulatory surplus, investment analysis and common practice; barrier analysis is not applicable under VMR0017) documented in the VCS PD.
 - **TOOL03 Option B `NCV * EF_CO2` decomposition** (entered as combined fuel emission factor `fuelef` or pre-multiplied CSV `tco2`).
 
 ## Design Questions Addressed

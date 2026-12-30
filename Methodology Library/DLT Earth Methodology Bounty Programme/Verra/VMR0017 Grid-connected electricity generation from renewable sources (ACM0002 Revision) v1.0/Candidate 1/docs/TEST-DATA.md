@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-All runs below were executed on fresh imports of `VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy` (`v4.12.0`) on local Guardian 3.8.1 (Hedera testnet).
+The runs in sections 1 to 4 were executed on fresh imports of the v5.0A policy `VMR0017_v4.12.0_VCS-v5.0A.policy` (`v4.12.0`) on local Guardian 3.8.1 (Hedera testnet). Section 5 covers the published v5.0B policy `VMR0017_v4.12.1_VCS-v5.0B.policy` (`v4.12.1`).
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -17,8 +17,8 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 | Grid emission factor (`EF_grid,CM,y`) | 0.6798 tCO2/MWh | 0.6798 tCO2/MWh (`w_OM=1, w_BM=0`, LDC) | Identical fixed CM factor |
 | Baseline emissions (`BE_y`) | 27,741 tCO2e (rounded) | 27,741.2784 tCO2e | +0.2784 tCO2e (unrounded float vs integer rounding) |
 | Project emissions (`PE_y`) | 0 tCO2e | 0 tCO2e | Identical |
-| Leakage emissions (`LE_y`) | 0 tCO2e | 1,754.744 tCO2e | +1,754.744 tCO2e: **VMR0017 Table 2 embodied emissions for Solar PV (`43 kgCO2e/MWh`)**, absent in ACM0002 v16 |
-| Net Emission Reductions (`ER_y`) | 27,741 tCO2e | 25,986.5344 tCO2e | -1,754.4656 tCO2e (fully explained by VMR0017 Table 2 leakage + 0.2784 rounding) |
+| Leakage emissions (`LE_y`) | 0 tCO2e | 1,754.744 tCO2e | +1,754.744 tCO2e: **VMR0017 s9.1 EF_embodied table embodied emissions for Solar PV (`43 kgCO2e/MWh`)**, absent in ACM0002 v16 |
+| Net Emission Reductions (`ER_y`) | 27,741 tCO2e | 25,986.5344 tCO2e | -1,754.4656 tCO2e (fully explained by VMR0017 s9.1 EF_embodied table leakage + 0.2784 rounding) |
 | Applicability (`applicable`) | Eligible (ACM0002) | `1` (Eligible under VMR0017 Table 1) | Senegal UN LDC, greenfield Solar PV |
 | Minted VP / Token amount | 27,741 VCUs (issued) | **25,986** (VP `6b3539a732cc542949c5e283`) | Integer token truncation of `25,986.5344` |
 
@@ -34,7 +34,7 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 | 6A (BESS 1%) | VT0011 Case 2 `EF_OM=0.9`, `TDL=0.20`, 500 MWh | `PE=540`, **`ER=28,410`** |
 | 6B (BESS 3% > 2% cap) | Same as 6A with 1,500 MWh | `PE=1,620`, **`ER=0`** (blocked by 2% cap) |
 | 7 (Reservoir `PD=3 <= 4`) | 12 MW / 4 km^2 | `applicable=0`, **`ER=0`** (blocked) |
-| 8 (Capacity Addition Eq. 20) | Shared meter `capAdd=5`, `capEx=10`, `EG=30,000` | `EG_PJ=10,000`, **`ER=5,990`** |
+| 8 (Capacity addition, capacity-share apportionment) | Shared meter `capAdd=5`, `capEx=10`, `EG=30,000` | `EG_PJ=10,000`, **`ER=5,990`** |
 | 9A (Item 10 Exact Duplicate) | Resubmit `20300101–20301231` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
 | 9B (Item 10 Partial Overlap) | Submit `20300601–20310531` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
 | 10 (Verra Hydro Table 1 Cap) | Public Verra ACM0002 Hydro MR (`FileID=78157`: 96 MW, 1.21 km^2, 290,997 MWh, `EF_CM=0.616`) | `BE=179,254.152`, `PE_HP=0` (`PD=79.34 > 10`), `LE=6,110.937`, **`applicable=0, ER=0`** (enforces VMR0017 Table 1 `<= 15 MW` hydro cap) |
