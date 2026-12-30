@@ -48,3 +48,16 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 
 - **Walkthrough video:** `docs/ui/vmr0017-v4.12.0-walkthrough.mp4`
 - **Screenshots:** `docs/ui/13-pp-projects-both.png` through `docs/ui/21-sr-trustchain-25986.png` (plus `09`–`12`).
+
+
+## 5. VCS v5.0B Published Hedera Testnet Run & PP Token Recipient Verification (`v4.12.1`)
+
+- **Policy file:** `VMR0017_v4.12.1_VCS-v5.0B.policy` (published Policy ID `6b35641b3309a3a60c2ee476`, version `4.12.1`, topic `0.0.12101485`, instance topic `0.0.12101493`, token `0.0.12101491`)
+- **Date-range applicability guard (dry-run):** Pre-1-July-2027 PD (`2027-06-30`) refused by `check_pd_start_date` (`0` projects saved); post-1-July-2027 PD (`2027-07-01`) accepted (`1` project saved).
+- **Published Rehab Hydro case (`MP-2027-REHAB-V50B-2`):** `EG_PJ = 12,000 MWh`, `BE = 7,440 tCO2e`, `PE = 0`, `LE = 252 tCO2e`, `ER = 7,188 tCO2e`, `applicable = 1`.
+- **Mirror-node token recipient check:**
+  - Token supply (`/api/v1/tokens/0.0.12101491`): `total_supply = "7188"`
+  - Project Participant `0.0.12099949` (`/api/v1/accounts/0.0.12099949/tokens?token.id=0.0.12101491`): **`balance = 7188`**
+  - Standard Registry treasury `0.0.12046651`: **`balance = 0`**
+- **Integrity record & replay:** `records/vmr0017-v4.12.1-v5.0B-integrity.record` — **`total: 100`** (`index: 5, count: 5, error: null`).
+- **Excel calculation datasets:** `methodology/VMR0017-Rehab-Case-Dataset.xlsx` and `methodology/VMR0017-VCS1774-Dataset.xlsx` reproduce every intermediate and final output (`BE`, `PE`, `LE`, `ER`, minted VCUs) with live spreadsheet formulas.

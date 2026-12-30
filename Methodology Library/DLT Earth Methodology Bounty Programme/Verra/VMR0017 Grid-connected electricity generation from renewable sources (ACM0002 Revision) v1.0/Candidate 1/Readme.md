@@ -4,12 +4,16 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 
 ## Policy Package Contents
 
-- **Policy file:** `VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy` (`version: 4.12.0`)
+- **Policy files (two-file VCS v5.0 split):**
+  - `VMR0017_v4.12.0_VCS-v5.0A.policy` (`version: 4.12.0`, `policyTag: VMR0017-v4.12-v5.0A`) — for projects with start date **before 1 July 2027** (`< 2027-07-01`).
+  - `VMR0017_v4.12.1_VCS-v5.0B.policy` (`version: 4.12.1`, `policyTag: VMR0017-v4.12-v5.0B`) — for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`).
 - **Manifest:** `policy.yml`
 - **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
+- **Best-practices conformance:** `docs/BEST_PRACTICES.md`
 - **Compliance matrix:** `AUDIT.md`
-- **Integrity record:** `records/vmr0017-v4.12.0-integrity.record`
+- **Methodology PDFs & Excel calculation datasets:** `methodology/` (`VMR0017-v1.0.pdf`, cited UNFCCC CDM tools `TOOL01`/`TOOL03`/`TOOL05`/`TOOL07`/`TOOL32`, cited Verra VCS tools `VT0008`/`VT0010`/`VT0011`, and Excel datasets `VMR0017-Rehab-Case-Dataset.xlsx` & `VMR0017-VCS1774-Dataset.xlsx`)
+- **Integrity records:** `records/vmr0017-v4.12.0-integrity.record` (v5.0A, 100%) and `records/vmr0017-v4.12.1-v5.0B-integrity.record` (v5.0B, 100%)
 - **Official Verra VCS v5.0 templates (12 files):** `verra-templates/` (4 v5.0A, 4 v5.0B, and 4 joint templates packaged as reference files)
 - **UI walkthrough evidence:** `docs/ui/` (screenshots `09`–`21` and `vmr0017-v4.12.0-walkthrough.mp4`)
 
@@ -119,3 +123,45 @@ The policy was imported fresh into Guardian 3.8.1 and published to the Hedera te
 - `docs/ui/testnet-04-sr-reports-approved.png` — Standard Registry workflow view on published `v4.12.0`.
 - `docs/ui/testnet-05-sr-vps-minted.png` — Standard Registry `VPs` grid showing both minted VPs (`7188` and `25986`).
 - `docs/ui/testnet-06-token-trustchain.png` — Guardian Hedera Tokens page showing live testnet token `0.0.12100462`.
+
+
+### Published VCS v5.0B Policy, Token & Project Participant Balance Verification (`v4.12.1`)
+
+To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure minted VCUs transfer directly to the **Project Participant's Hedera account** (rather than remaining in the Standard Registry treasury), both policy variants include:
+- **Date-range applicability guards** (`check_pd_start_date` on PD submission and date checks inside `normalize_mr_inputs` on MR submission): v5.0A rejects start dates `>= 2027-07-01`; v5.0B rejects start dates `< 2027-07-01`.
+- **Direct Project Participant token delivery:** `reassign_report` sets `actor: "owner"` (preserving PP ownership when VVB signs the verified report), `require_verification_report` attaches `pp_project_owner_source` to preserve the PP's DID and `relayerAccount`, and `sr_save_approved_report` routes directly to `vmr0017_er_gate -> mintToken` while `sr_reassign_approved_report` archives the SR copy in parallel.
+
+| Field | Value |
+|---|---|
+| Policy File | `VMR0017_v4.12.1_VCS-v5.0B.policy` |
+| Policy ID | `6b35641b3309a3a60c2ee476` |
+| Version / Status | `4.12.1` / `PUBLISH` |
+| Policy Topic | [`0.0.12101485`](https://hashscan.io/testnet/topic/0.0.12101485) |
+| Instance Topic | [`0.0.12101493`](https://hashscan.io/testnet/topic/0.0.12101493) |
+| Token ID | [`0.0.12101491`](https://hashscan.io/testnet/token/0.0.12101491) (`VCU VMR0017`, `FUNGIBLE_COMMON`) |
+| Rehab Case MR Output | `EG_PJ = 12,000 MWh`, `BE = 7,440 tCO2e`, `PE = 0`, `LE = 252 tCO2e`, `ER = 7,188 tCO2e` (`MP-2027-REHAB-V50B-2`, start date `2027-07-01`) |
+| Minted VP | Message ID `1798663069.139790272`, Amount `7,188`, `owner = PP DID`, `relayerAccount = 0.0.12099949` |
+| Mirror-Node Token Supply | `7,188` (`https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12101491`) |
+| Mirror-Node PP Balance (`0.0.12099949`) | **`7,188`** (`https://testnet.mirrornode.hedera.com/api/v1/accounts/0.0.12099949/tokens?token.id=0.0.12101491`) |
+| Mirror-Node SR Treasury Balance (`0.0.12046651`) | **`0`** (all minted VCUs transferred to the Project Participant) |
+| Integrity Record & Replay | `records/vmr0017-v4.12.1-v5.0B-integrity.record` — **100%** (5/5 steps, 0 errors) |
+
+#### Published VCS v5.0B UI Screenshots
+
+- `docs/ui/v50b-testnet-01-policies.png` — Guardian Policies list showing `VMR0017` VCS v5.0B (`4.12.1`) in `Published` status.
+- `docs/ui/v50b-testnet-02-mr-7188.png` — Standard Registry Monitoring Reports view on published `v4.12.1` showing approved/verified Rehab MR.
+- `docs/ui/v50b-testnet-03-vp-mint-7188.png` — Standard Registry `VPs` view showing `7,188` minted VCUs (`3NLXNU7zJ9vNXtNaHMwVRNRqvj39AvP3GXTTsyzAMpeH`).
+
+## Methodology Source PDFs & Excel Calculation Datasets
+
+- `methodology/VMR0017-v1.0.pdf` — Official Verra VCS Methodology VMR0017 v1.0 (23 April 2026)
+- `methodology/CDM-TOOL07-v7.0.pdf` — UNFCCC CDM TOOL07 v7.0 (Emission factor for an electricity system)
+- `methodology/CDM-TOOL03-v3.0.pdf` — UNFCCC CDM TOOL03 v3.0 (Project or leakage CO2 emissions from fossil fuel combustion)
+- `methodology/CDM-TOOL05-v3.0.pdf` — UNFCCC CDM TOOL05 v3.0 (Baseline, project and/or leakage emissions from electricity consumption)
+- `methodology/CDM-TOOL01-v7.0.0.pdf` — UNFCCC CDM TOOL01 v7.0.0 (Demonstration and assessment of additionality)
+- `methodology/CDM-TOOL32-v4.0.pdf` — UNFCCC CDM TOOL32 v4.0 (Positive lists of technologies)
+- `methodology/Verra-VT0008-v1.0.pdf` — Verra VCS Tool VT0008 v1.0 (Additionality Assessment)
+- `methodology/Verra-VT0010-v1.1.pdf` — Verra VCS Tool VT0010 v1.1 (Emissions from Electricity Consumption and Generation)
+- `methodology/Verra-VT0011-v1.0.pdf` — Verra VCS Tool VT0011 v1.0 (Electricity System Emission Factors)
+- `methodology/VMR0017-Rehab-Case-Dataset.xlsx` — Excel workbook with live formulas for the Rehabilitation Hydropower case (`EG_PJ=12,000`, `BE=7,440`, `PE=0`, `LE=252`, `ER=7,188`)
+- `methodology/VMR0017-VCS1774-Dataset.xlsx` — Excel workbook with live formulas for the VCS 1774 Bokhol Solar PV public-registry test run (`EG_PJ=40,808`, `BE=27,741.2784`, `LE=1,754.744`, `ER=25,986.5344`, `25,986` VCUs)
