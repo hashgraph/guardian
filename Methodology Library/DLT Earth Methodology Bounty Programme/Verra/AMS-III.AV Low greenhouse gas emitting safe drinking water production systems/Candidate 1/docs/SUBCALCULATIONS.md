@@ -86,3 +86,6 @@ This project was registered on 25 September 2023 under AMS-III.AV version 08. VM
 **Explanation of the `LE` difference:** The public workbook includes `Adj_LE = 0.95` inside per-filter `BE` (`2.044971612 t/filter`, giving `710.949788145 t` across 347.657534247 filter-years) and also deducts a separate 5% leakage line (`35.547489407 t`, rounded to `36`), yielding `675.402298738 t` (summary `710 - 36 = 674`). Under VMR0015 v1.0 Eq.(1), `Adj_LE = 0.95` is applied once inside `BE_y` with `LE_y = 0`, so Guardian outputs `BE_y = ER_final_total = 710.949788145 t` and mints `710` VCUs.
 
 UI evidence from the live Guardian dry-run is stored in `docs/ui/90-a-vcs5771-pd.png`, `docs/ui/91-a-vcs5771-err.png`, `docs/ui/92-a-vcs5771-vcu-issued.png`, and `docs/ui/93-a-vcs5771-token-grid.png`.
+
+
+**Published testnet run:** The same VCS 5771 inputs were run on the published v5.0A policy (`6b353defd4d9839fac32225b`) on Hedera testnet as project `VCS-5771-PUBLISHED`. The API returned ex-post `BE = 710.9497881450714` and `ER_final_total = 710.949788145` tCO2e, and `710` VCU NFTs were minted to the Project Proponent. Token [`0.0.12099968`](https://hashscan.io/testnet/token/0.0.12099968) supply rose from `83` to `793` on the mirror node. Details and screenshots are in [FORM_FILLING_GUIDE.md](FORM_FILLING_GUIDE.md#vcs-5771-published-run-on-testnet-v50a).

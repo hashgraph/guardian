@@ -134,3 +134,26 @@ Both policy variants were imported fresh into Guardian 3.8.1 and published to th
 - [testnet-04b-a-sr-vps.png](ui/testnet-04b-a-sr-vps.png) — Standard Registry `VPs` view on published v5.0A showing the minted VP hash and TrustChain link.
 - [testnet-05-b-sr-vcu-issued-vp.png](ui/testnet-05-b-sr-vcu-issued-vp.png) — Standard Registry view on published v5.0B (`v4.2.1`).
 - [testnet-06-tokens-onchain.png](ui/testnet-06-tokens-onchain.png) — Guardian Hedera Tokens page showing live testnet tokens `0.0.12099968` (v5.0A) and `0.0.12100037` (v5.0B).
+
+
+### VCS 5771 published run on testnet (v5.0A)
+
+The public-registry VCS 5771 case was run end to end on the published v5.0A policy (`6b353defd4d9839fac32225b`, version `4.2.0`) with the same Standard Registry, Project Proponent and VVB testnet accounts, using the same inputs as the dry-run in [SUBCALCULATIONS.md](SUBCALCULATIONS.md).
+
+| Step | Document | Result |
+|---|---|---|
+| Project description | `VCS-5771-PUBLISHED` (`6b355096806e3be126e3abce`) | Registered |
+| Ex-ante ERR | — | `BE = 5883.383327003271`, `PE = 0`, `ER = 5883.383327003271` tCO2e |
+| Ex-post ERR | `MR-VCS-5771-PUBLISHED` (`6b3550cb806e3be126e3ac09`) | `BE = 710.9497881450714`, `PE = 0`, `ER_final_total = 710.949788145` tCO2e |
+| VCU request | `VER-VCS-5771-PUBLISHED` (`6b3550ee806e3be126e3ac2d`) | `ER verified = 710.949788145`, `Issued` |
+| Mint | VP `ADT5wyY3i2mSue63HYZYR2y54mgz1UvXYeFsmB4qeZjh` | `710` VCU NFTs minted and transferred to the Project Proponent |
+
+- The ex-post `BE` of `710.949788145` matches the public monitoring workbook. Equations were not changed for this run.
+- Token [`0.0.12099968`](https://hashscan.io/testnet/token/0.0.12099968): mirror-node total supply rose from `83` to `793`, and the Project Proponent account `0.0.12099949` holds `793`.
+- VP message `1798656251.472623411` on the instance topic [`0.0.12099969`](https://hashscan.io/testnet/topic/0.0.12099969) (sequence `88`).
+- Screenshots (published mode):
+  - [testnet-94-a-vcs5771-pd.png](ui/testnet-94-a-vcs5771-pd.png) — Project Proponent view of the `VCS-5771-PUBLISHED` project description.
+  - [testnet-95-a-vcs5771-err.png](ui/testnet-95-a-vcs5771-err.png) — Emission reductions (ERR) with the VCS 5771 ex-post row, `BE total = 710.949788145`.
+  - [testnet-96-a-vcs5771-vcu-issued.png](ui/testnet-96-a-vcs5771-vcu-issued.png) — Standard Registry `Issue VCUs` view, `VER-VCS-5771-PUBLISHED` with `ER verified = 710.949788145`, `Issued`.
+  - [testnet-97-a-vcs5771-vps.png](ui/testnet-97-a-vcs5771-vps.png) — Standard Registry `VPs` view with both minted VP hashes.
+  - [testnet-98-a-vcs5771-trustchain.png](ui/testnet-98-a-vcs5771-trustchain.png) — Trust chain of the VCS 5771 VP: token `0.0.12099968`, recipient `PPTestnet1`, token amount `710`, minted `710 / 710`, transferred `710 / 710`.
