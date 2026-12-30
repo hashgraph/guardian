@@ -19,12 +19,17 @@ and add the evidence references the form asks for: `baseline_emissions.bkpt_refe
 From this folder:
 
 ```
-node check-local.js ../SMEC-v4.0.policy                                    # package structure and engine refusals
+node check-local.js ../SMEC-v4.0.policy                                    # package structure, official template fields and engine refusals
 node run-fixture.js ../calculation/pp_er_calcs.js T1_optB_shortlived_2026.json   # one fixture, policy engine
 python3 run-fixtures.py                                                    # all fixtures, Python reference
 python3 ../calculation/smec_calc.py T1_optB_shortlived_2026.json           # print one Python result
 node extract-engine.js ../SMEC-v4.0.policy /tmp/pp_er_calcs.js             # extract the engine from the package
 ```
+
+## Maps
+
+- `parameter-map.md`: the 23 SMEC parameters and where the policy records them.
+- `template-map.md`: every line of the official PDD v2.0, Monitoring Report v2.0 and VVB report templates, with its form field or the reason it is left out. `check-local.js` checks that each field exists.
 
 ## Cases
 

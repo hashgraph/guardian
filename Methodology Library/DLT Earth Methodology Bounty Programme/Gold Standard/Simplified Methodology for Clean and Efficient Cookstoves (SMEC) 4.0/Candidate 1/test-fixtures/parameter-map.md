@@ -1,15 +1,15 @@
 # SMEC v4.0 parameter map
 
-The 23 parameters of SMEC v4.0 section 12 onwards, by their number in the methodology, and where the policy records them. ER means the emission-reduction form.
+The 23 parameters of SMEC v4.0 section 12 onwards, by their number in the methodology, and where the policy records them. ER means the emission-reduction form. The PDD also records parameters 7 to 15 ex ante in B.4.1, parameters fixed ex ante in B.7.5 and monitored parameters in B.8.1; the calculation uses only the ER values.
 
 | SMEC # | Parameter | Where it is entered | Use in the calculation |
 |---|---|---|---|
-| 1 | Activity technology and thermal efficiency | PDD Section B, *SMEC Device GS*; validation checklist | PDD check against the 20/25/30% floors |
-| 2 | Double counting among activity participants | PDD Section A (A.5) | None |
-| 3 | Double counting with other mitigation actions | PDD Section A (A.5); validation checklist, including the J-REDD+ declaration | None |
+| 1 | Activity technology and thermal efficiency | PDD B.7.5, *Activity device*; validation checklist | PDD check against the 20/25/30% floors |
+| 2 | Double counting among activity participants | PDD A.5.3; ownership in A.4.2 | None |
+| 3 | Double counting with other mitigation actions | PDD A.5.3, including the J-REDD+ declaration; validation checklist | None |
 | 4 | Indoor air pollution assessment | *SMEC IAP Assessment GS* | None |
-| 5 | Regulatory framework analysis | PDD Sections A and B, free text | None |
-| 6 | Expected technical life | PDD Section B, *SMEC Device GS*; ER `leakage.tech_lifetime_yrs` | Decides whether Eq. 14 is allowed |
+| 5 | Regulatory framework analysis | PDD B.5.2 | None |
+| 6 | Expected technical life | PDD B.7.5, *Activity device*; ER `leakage.tech_lifetime_yrs` | Decides whether Eq. 14 is allowed |
 | 7 | Baseline Scenario Survey results | ER `baseline_emissions.baseline_survey_ref` | None |
 | 8 | EF_fuel,CO2 | Applied by the policy, reported in `emission_reduction.ef_co2` | Eq. 1, 4, 11 |
 | 9 | EF_fuel,non-CO2 | Applied by the policy, reported in `emission_reduction.ef_nonco2` | Eq. 1, 4, 11 |

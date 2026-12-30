@@ -60,14 +60,11 @@ check(erSchema && !erSchema.document.required.includes('methodology_method'), 'M
 
 const mrSchema = schemas['#4ed9d3c8-67b9-464a-a133-f0a3f62c0fab'];
 check(mrSchema && !mrSchema.document.required.includes('baseline_emission_tech'), 'MR required leftover removed');
-check(mrSchema && mrSchema.document.properties.section_a && mrSchema.document.properties.section_l, 'MR v2.0 sections present');
+
 
 const pdd = schemas['#4e080c66-054c-41ba-acc3-0f840202c01d'];
-check(pdd && pdd.document.properties.section_a && pdd.document.properties.section_f && pdd.document.properties.key_information, 'PDD uses collapsible v2.0 sections');
 const pddKey = schemas[pdd && pdd.document.properties.key_information && pdd.document.properties.key_information.$ref];
 check(pddKey && JSON.stringify(pddKey.document.properties.project_scale.enum) === JSON.stringify(['Micro Scale']), 'PDD scale limited to micro');
-const pddF = schemas['#e1010001-4e08-4c66-8a01-00000000000f'];
-check(pddF && pddF.document.properties.f3_environmental_risks && pddF.document.properties.f6_safeguard_monitoring, 'PDD F.3-F.6 present');
 check(erSchema && erSchema.document.properties.baseline_consistency_check, 'consistency check linked on ER');
 check(erSchema && erSchema.document.properties.scenario_pair_table, 'scenario pair CSV table present');
 check(engine && engine.expression.includes('consistencyCheck'), '20% consistency gate present');
@@ -91,10 +88,11 @@ const blocks = [];
 (function walk(b) { blocks.push(b); (b.children || []).forEach(walk); })(policy.config);
 const tags = new Set(blocks.map((b) => b.tag));
 const policyText = JSON.stringify(policy);
-const props = (iri) => (schemas[iri] && schemas[iri].document.properties) || {};
+const conditions = (s) => (s.document.allOf || []).map((n) => (n.then && n.then.properties) || {});
+const props = (iri) => (schemas[iri] ? Object.assign({}, ...conditions(schemas[iri]), schemas[iri].document.properties) : {});
 
 for (const [iri, s] of Object.entries(schemas)) {
-  const usedBySchema = Object.entries(schemas).some(([other, o]) => other !== iri && JSON.stringify(o.document.properties).includes(iri));
+  const usedBySchema = Object.entries(schemas).some(([other, o]) => other !== iri && JSON.stringify(props(other)).includes(iri));
   check(usedBySchema || policyText.includes(iri), `schema "${s.name}" is not referenced`);
   const own = Object.entries(s.document.properties).filter(([k]) => !SYSTEM.includes(k));
   const order = own.map(([, v]) => JSON.parse(v.$comment || '{}').orderPosition);
@@ -105,6 +103,40 @@ for (const [iri, s] of Object.entries(schemas)) {
     check(SYSTEM.includes(r) || !v || !v.readOnly, `schema "${s.name}" requires ${r}, which no form can fill`);
   }
 }
+// Guardian rewrites each condition at import so that its fields are allowed only for that condition's value.
+// A field named by two conditions, or by a condition and the plain fields, can then never be filled in.
+for (const s of Object.values(schemas)) {
+  const conditional = conditions(s).flatMap((p) => Object.keys(p));
+  for (const k of new Set(conditional)) {
+    const once = conditional.filter((x) => x === k).length === 1 && !s.document.properties[k];
+    check(once, `schema "${s.name}" sets conditions on ${k} that Guardian cannot keep`);
+  }
+}
+
+// ---------- official Gold Standard templates ----------
+const forms = {
+  'Project design document': '#4e080c66-054c-41ba-acc3-0f840202c01d',
+  'Monitoring report': '#4ed9d3c8-67b9-464a-a133-f0a3f62c0fab',
+  'Validation report': 'GS Validation Report',
+  'Verification report': 'GS Verification Report',
+};
+const templateMap = fs.readFileSync(path.join(__dirname, 'template-map.md'), 'utf8').split(/^## /m).slice(1);
+for (const [title, ref] of Object.entries(forms)) {
+  const root = schemas[ref] ? ref : (Object.values(schemas).find((s) => s.name === ref) || {}).iri;
+  const lines = (templateMap.find((t) => t.startsWith(title)) || '').split('\n').filter((l) => /\| `/.test(l));
+  check(lines.length > 50, `template map has the section "${title}"`);
+  for (const line of lines) {
+    const field = line.match(/\| `([\w.]+)` \|/)[1];
+    let iri = root;
+    let found = null;
+    for (const key of field.split('.')) {
+      found = props(iri)[key];
+      iri = found && (found.$ref || (found.items && found.items.$ref));
+    }
+    check(found, `${title}: the form has no field ${field}`);
+  }
+}
+
 for (const word of ['california', 'mecd', 'de_minimis', 'transition_mode', 'gap_rule', 'Daily MRV']) {
   const hit = Object.values(schemas).find((s) => JSON.stringify(s).toLowerCase().includes(word.toLowerCase()));
   check(!hit && !policyText.toLowerCase().includes(word.toLowerCase()), `leftover "${word}"${hit ? ` in ${hit.name}` : ''}`);

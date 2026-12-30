@@ -6,83 +6,503 @@ curl --location 'https://<YOUR_GUARDIAN_HOST>/api/v1/policies/<POLICY_ID>/blocks
         "gsid": "GS-SMEC-001",
         "project_title": "SMEC Example Wood Stove Programme (SYNTHETIC FIXTURE)",
         "key_information": {
-            "first_submission_date": "2026-01-15",
-            "pdd_version": "1.0",
-            "project_developer": "Example Developer",
             "host_countries": "Example Country",
-            "activity_type": "Community Service Activity",
+            "project_developer": "Example Developer",
+            "date_of_listing": "2026-01-15",
+            "pdd_version": "1.0",
+            "pdd_completion_date": "2026-01-10",
             "project_scale": "Micro Scale",
-            "methodology_applied": "Simplified Methodology for Clean and Efficient Cookstoves v4.0",
-            "product_requirements": "GHG Emissions Reduction & Sequestration",
             "project_cycle": "Regular",
-            "sdg_contributions": [{ "sdg_number": 13, "sdg_name": "Climate Action" }, { "sdg_number": 7, "sdg_name": "Affordable and Clean Energy" }],
-            "project_contact_info": {
-                "org_name": "Example Developer",
-                "org_country": "Example Country",
-                "contact_person": "Example Contact"
-            },
-            "mitigation_activity_type": "Emission reduction",
-            "project_impact_summary": "Efficient wood cookstoves replace traditional stoves.",
-            "transition_details": []
+            "mitigation_activity_type": "Emission reductions activity",
+            "activity_type": "Community Services Activity",
+            "methodology_applied": "Simplified Methodology for Clean and Efficient Cookstoves v4.0",
+            "product_requirements": [
+                "GHG Emissions Reduction & Sequestration"
+            ]
+        },
+        "project_impact_summary": {
+            "er_crediting_period": "1st crediting period",
+            "er_annual_average": 620,
+            "er_per_technology": [
+                {
+                    "technology": "Efficient wood cookstove",
+                    "annual_average": 0.62
+                }
+            ],
+            "sd_summary": "Climate action, clean energy and health.",
+            "safeguarding_summary": "One risk identified, with a mitigation plan.",
+            "gender_certification": "Gender sensitive (mandatory)",
+            "gs_policy": "Yes",
+            "gs_empowerment": "Yes",
+            "gs_harassment": "Yes",
+            "gs_monitoring": "Yes",
+            "gs_fair_pay": "Yes",
+            "gs_consultation": "Yes",
+            "gs_feedback": "Yes",
+            "stakeholder_summary": "Two rounds held. No open comments.",
+            "benefit_sharing": "Yes",
+            "benefit_sharing_summary": "Stoves are sold below cost."
         },
         "section_a": {
-            "a1_purpose_description": "Distribute efficient wood cookstoves.",
-            "a2_location": "Example Country",
-            "a3_technologies": "Efficient wood cookstove",
-            "a31_eligibility": "Meets SMEC applicability.",
-            "a32_double_counting": "No overlap with other programmes.",
-            "a33_technologies_detail": "Single improved wood stove model.",
-            "a4_scale": "Micro scale, below 10,000 tCO2e per year",
-            "a41_eligibility": "Primary fuel share above 90 percent.",
-            "a42_scale_demonstration": "Ex-ante ER below 10,000 tCO2e.",
-            "a43_legal_title": "Developer holds title.",
-            "a51_legal_title": "Developer holds title to the ERs.",
-            "a52_double_counting": "No other issuance.",
-            "a53_double_claiming": "No other claims.",
-            "a6_legal_compliance": "Complies with host-country law.",
-            "a7_official_development": "No ODA diversion."
+            "a1_project_overview": "Distribute 1,000 efficient wood cookstoves to households that cook on traditional stoves.",
+            "a2_location": {
+                "host_country": "Example Country",
+                "region": "Example Region",
+                "city": "Example Town",
+                "coordinates": "0.0000, 0.0000 (example)",
+                "map_reference": "example-map.png"
+            },
+            "a3": {
+                "a31_current_technologies": "Three-stone fires burning wood.",
+                "a32_project_technologies": "Single-pot improved wood stove, 35% thermal efficiency.",
+                "a33_existing_project": "No"
+            },
+            "a4": {
+                "a41_capital_secured": "Yes",
+                "a41_funding_source": "Equity",
+                "a41_public_funding": "No",
+                "a41_no_oda_diversion": "NA",
+                "a41_government_support": "No",
+                "a41_operational_funding": "Yes",
+                "a41_sustainability_plan": "Yes",
+                "a41_other_revenue": "Yes",
+                "a41_other_revenue_details": "Stove sales.",
+                "a42_rightful_owner": "Yes",
+                "a42_multiple_claims": "No",
+                "a42_legal_title": "Each user signs a carbon title waiver at sale.",
+                "a42_law_compliance": "Yes",
+                "a42_law_compliance_details": "No host-country restriction on private ownership.",
+                "a43_benefit_sharing": "Carbon revenue lowers the stove price."
+            },
+            "a5": {
+                "a51_eligible_type": "Yes",
+                "a51_eligible_type_justification": "Energy-efficient cookstoves.",
+                "a51_one_host_country": "Yes",
+                "a51_area_defined": "Yes",
+                "a51_boundary_identified": "Yes",
+                "a51_area_overlap": "No",
+                "a51_licences": "Yes",
+                "a51_licences_details": "Business licence held.",
+                "a51_credit_rights": "Yes",
+                "a51_credit_rights_details": "Title waivers held.",
+                "a51_contacts_provided": "Yes",
+                "a51_legal_disputes": "No",
+                "a51_scale_demonstration": "Ex ante estimate of 620 tCO2e per year, below 10,000.",
+                "a52_host_country_criteria": "Not on an Article 6 negative list.",
+                "a53_double_counting": "No other programme covers these stoves. Each stove has a unique serial number.",
+                "a53_participants": "Users, the manufacturer and retailers are notified of the ownership claim.",
+                "a53_jredd": "No J-REDD+ programme overlaps. Declaration of Non-Overlap attached."
+            },
+            "a6_national_policies": "Supports the clean cooking target of the national energy plan.",
+            "a7": {
+                "a71_start_date": "2026-01-01",
+                "a71_details": "Date of first stove order.",
+                "a72_operational_lifetime": "10 years, with stove replacement",
+                "a73_crediting_period": {
+                    "start_date": "2026-01-01",
+                    "end_date": "2030-12-31",
+                    "duration": "5 years",
+                    "renewal_frequency": "Every 5 years, twice at most",
+                    "further_details": "First crediting period."
+                }
+            }
         },
         "section_b": {
-            "b1_methodology_reference": "SMEC v4.0",
-            "b2_applicability": "Primary fuel share above 90 percent; traditional baseline stove.",
-            "project_boundary": [{
-                "pb_source_name": "Baseline wood combustion",
-                "pb_ghg_type": "CO2",
-                "pb_scenario": "Baseline scenario",
-                "pb_included": true
-            }],
-            "b4_baseline_scenario": "Traditional wood stove",
-            "b51_prior_consideration": "Carbon finance considered before start.",
-            "b52_ongoing_financial": "Not applicable at first issuance.",
-            "sdg_outcomes": [{ "sdg_number": "13 Climate Action" }, { "sdg_number": "7 Affordable and Clean Energy" }],
-            "b61_methodological_choices": "Option B MSL baseline.",
-            "b63_ex_ante_estimation": "Ex-ante ER estimated below 10,000 tCO2e.",
-            "baseline_fuel_taxonomy": [{
-                "fuel_type": "Wood",
-                "fuel_group": "Non-renewable biomass",
-                "is_non_renewable_biomass": true
-            }],
-            "primary_fuel_share": 0.95,
-            "baseline_stove_type": "traditional_stove",
-            "b6_non_permanence": "SMEC 12: No control.",
-            "b7_ex_ante_er": 620,
-            "b8_monitoring_plan": "Annual usage survey and biennial P-KPT.",
-            "b71_monitoring_parameters": [{ "parameter_name": "N_p,y" }],
-            "common_practice_f": 0.10
+            "b1_methodologies": [
+                {
+                    "title": "Simplified Methodology for Clean and Efficient Cookstoves",
+                    "version": "4.0",
+                    "source": "Gold Standard"
+                }
+            ],
+            "b1_host_country_references": [
+                {
+                    "document": "National energy plan",
+                    "version": "2025"
+                }
+            ],
+            "b2_applicability": [
+                {
+                    "document": "SMEC v4.0",
+                    "requirement": "3.2.1 Micro scale",
+                    "justification": "620 tCO2e per year."
+                },
+                {
+                    "document": "SMEC v4.0",
+                    "requirement": "3.2.2 Wood or charcoal above 90%, traditional stove",
+                    "justification": "95% wood, three-stone fire."
+                },
+                {
+                    "document": "SMEC v4.0",
+                    "requirement": "3.2.3 Minimum thermal efficiency",
+                    "justification": "35%, above the 25% floor."
+                }
+            ],
+            "b3": {
+                "b31_project_boundary": "Kitchens of the participating households and the fuelwood supply area.",
+                "b32_baseline_sources": [
+                    {
+                        "source_name": "Baseline wood combustion",
+                        "gas": "CO2",
+                        "included": "Included"
+                    },
+                    {
+                        "source_name": "Baseline wood combustion",
+                        "gas": "CH4",
+                        "included": "Included"
+                    },
+                    {
+                        "source_name": "Baseline wood combustion",
+                        "gas": "N2O",
+                        "included": "Included"
+                    }
+                ],
+                "b33_project_sources": [
+                    {
+                        "source_name": "Activity wood combustion",
+                        "gas": "CO2",
+                        "included": "Included"
+                    },
+                    {
+                        "source_name": "Activity wood combustion",
+                        "gas": "CH4",
+                        "included": "Included"
+                    },
+                    {
+                        "source_name": "Activity wood combustion",
+                        "gas": "N2O",
+                        "included": "Included"
+                    }
+                ]
+            },
+            "b4": {
+                "b41_baseline_scenario": "Continued cooking with wood on traditional stoves.",
+                "primary_fuel_share": 0.95,
+                "baseline_stove_type": "traditional_stove",
+                "baseline_fuel_taxonomy": [
+                    {
+                        "fuel_type": "Wood",
+                        "fuel_group": "Non-renewable biomass",
+                        "is_non_renewable_biomass": true
+                    }
+                ],
+                "smec_baseline": {
+                    "baseline_option": "option_b_msl",
+                    "fuel_type": "wood",
+                    "hn_b": 4.5
+                },
+                "b42_bau_scenario": "BAU equals the uncertainty-adjusted baseline (SMEC Eq. 6)."
+            },
+            "b5": {
+                "b51_applicability": "Applicable",
+                "b51_prior_consideration": "Carbon finance considered before the start date.",
+                "b52_regulatory_surplus": "No law requires efficient stoves.",
+                "b53_lock_in": "Exempt: technical lifetime of 3 years.",
+                "b54_approach": "Financial additionality",
+                "b54_smec_route": "Positive List (Annex 4)",
+                "b54_demonstration": "Meets the geographic, scale and policy criteria of Annex 4.",
+                "common_practice_f": 0.1,
+                "common_practice_justification": "One in ten similar activities.",
+                "b56_ongoing_financial": "Not applicable at first issuance."
+            },
+            "b6": {
+                "b6_applicability": "Not applicable",
+                "b6_justification": "SMEC section 12.1.3: \"No Control\".",
+                "b6_risk_guidelines": "No"
+            },
+            "b7": {
+                "b711_bau": "BAU_y = BE_unc,y = 2477.367 tCO2e.",
+                "b712_baseline": "BE_y = 2229.63 tCO2e.",
+                "b713_annual_difference": "Delta_y = 247.737 tCO2e.",
+                "b714_downward_adjustment": "DAF of 0.10 (test value).",
+                "b72_project_emissions": "AE_y = 1506.703 tCO2e.",
+                "b731_leakage_sources": "Embodied and market leakage.",
+                "b732_leakage_avoided": "The 2% market default and the embodied factor are deducted.",
+                "b733_leakage_emissions": "LE_y = 31.459 tCO2e.",
+                "b74_calculation": "ER_y = ((BE_y - AE_y) x HE_ind) - LE_y = 619.176 tCO2e.",
+                "b7_ex_ante_er": 620,
+                "b75_fixed_parameters": [
+                    {
+                        "parameter_id": "SMEC 14",
+                        "parameter_name": "fNRB,y",
+                        "description": "Fraction of non-renewable biomass",
+                        "unit": "Fraction",
+                        "equations": "Eq. 1, 4, 11",
+                        "purpose": [
+                            "Baseline emissions/removals",
+                            "Project emissions/removals"
+                        ],
+                        "value": "0.80",
+                        "source_type": "Other sources",
+                        "source_reference": "Test value",
+                        "method": "Approved fNRB tool or default",
+                        "comments": "Synthetic"
+                    },
+                    {
+                        "parameter_id": "SMEC 12",
+                        "parameter_name": "P_MSL,capita",
+                        "description": "Minimum service level, wood",
+                        "unit": "t per person per year",
+                        "equations": "Eq. 3",
+                        "purpose": [
+                            "Baseline emissions/removals"
+                        ],
+                        "value": "0.50",
+                        "source_type": "Other sources",
+                        "source_reference": "SMEC v4.0 section 7.3.4"
+                    }
+                ],
+                "device": {
+                    "device_type": "Improved wood stove",
+                    "stove_model": "Example Stove 1",
+                    "fuel_class": "wood_other",
+                    "thermal_efficiency_pct": 35,
+                    "efficiency_test_ref": "Test report 1",
+                    "expected_technical_life_yrs": 3,
+                    "replacement_measures": "Replacement with the same model at year 3."
+                },
+                "b76_years": 5,
+                "b76_annual_estimates": [
+                    {
+                        "year": "Year 1",
+                        "baseline": 2229.63,
+                        "project": 1506.703,
+                        "leakage": 31.459,
+                        "reductions": 619.176
+                    }
+                ],
+                "b76_annual_average": 619.176
+            },
+            "b8": {
+                "b81_monitored_parameters": [
+                    {
+                        "parameter_id": "SMEC 17",
+                        "parameter_name": "N_p,y",
+                        "description": "Operational activity stoves",
+                        "unit": "Stoves",
+                        "equations": "Eq. 1, 4, 11",
+                        "purpose": [
+                            "Baseline emissions/removals",
+                            "Project emissions/removals"
+                        ],
+                        "value": "1000",
+                        "source": "Sales record database",
+                        "method": "SMEC v4.0 section 14",
+                        "responsible": "Example Developer",
+                        "instrument_applicable": "Not applicable",
+                        "intervals": "Annual",
+                        "qa_qc": "Second reviewer checks 10% of records"
+                    },
+                    {
+                        "parameter_id": "SMEC 18",
+                        "parameter_name": "U_p,y",
+                        "description": "Usage rate",
+                        "unit": "Fraction",
+                        "equations": "Eq. 1, 4, 11",
+                        "purpose": [
+                            "Baseline emissions/removals",
+                            "Project emissions/removals"
+                        ],
+                        "value": "0.92",
+                        "source": "Annual usage survey",
+                        "method": "SMEC v4.0 section 14",
+                        "responsible": "Example Developer",
+                        "instrument_applicable": "Not applicable",
+                        "intervals": "Annual",
+                        "qa_qc": "Second reviewer checks 10% of records"
+                    },
+                    {
+                        "parameter_id": "SMEC 20",
+                        "parameter_name": "P_p,mean,y",
+                        "description": "Mean activity fuel",
+                        "unit": "t per household per year",
+                        "equations": "Eq. 9, 11",
+                        "purpose": [
+                            "Baseline emissions/removals",
+                            "Project emissions/removals"
+                        ],
+                        "value": "1.3",
+                        "source": "P-KPT",
+                        "method": "SMEC v4.0 section 14",
+                        "responsible": "Example Developer",
+                        "instrument_applicable": "Applicable",
+                        "intervals": "Every two years",
+                        "qa_qc": "Second reviewer checks 10% of records",
+                        "instrument_type": "Weighing scale",
+                        "instrument_accuracy": "0.01 kg",
+                        "instrument_calibration": "Check against a reference weight",
+                        "instrument_calibration_frequency": "12 months",
+                        "instrument_location": "Sampled households"
+                    }
+                ],
+                "b82_sampling_plan": "At least 50 households per age group for the usage survey, and P-KPT every two years.",
+                "b83_management_system": "Field records are entered in one database and checked monthly.",
+                "b84_applicability": "Not applicable"
+            }
         },
         "section_c": {
-            "c11_project_start_date": "2026-01-01",
-            "c12_operational_lifetime": "10 years",
-            "c21_crediting_start_date": "2026-01-01",
-            "c22_crediting_length": "5 years"
+            "c1": {
+                "c1_risks_identified": "Yes",
+                "c1_mitigation_strategy": "Yes",
+                "c1_digital_tool": "No",
+                "c1_table_applicable": "Yes",
+                "c1_risk_table": [
+                    {
+                        "principle": "3 Community Health, Safety and Working Conditions",
+                        "risks": "Burns from hot surfaces",
+                        "indicators": "Reported burns or injuries"
+                    }
+                ]
+            },
+            "c2": {
+                "c2_applicable": "Yes",
+                "c21_monitored": [
+                    {
+                        "indicator": "Reported burns or injuries",
+                        "risk": "Burns from hot surfaces",
+                        "principle": "3 Community Health, Safety and Working Conditions",
+                        "baseline": "Open fires in most homes",
+                        "method": "Annual survey question",
+                        "responsible": "Example Developer",
+                        "frequency": "Annual",
+                        "qa_qc": "Follow-up call for each report"
+                    }
+                ]
+            }
+        },
+        "section_d": {
+            "d1": {
+                "d111_policy": "Follows the national gender strategy.",
+                "d111_empowerment": "Women are trained as sales agents.",
+                "d112_harassment": "Code of conduct for field staff.",
+                "d112_monitoring": "Complaints line with a named contact.",
+                "d112_fair_pay": "Equal commission for all agents.",
+                "d113_participation": "Separate meetings for women.",
+                "d113_feedback": "Phone and in-person feedback.",
+                "d12_applicable": "No"
+            },
+            "d2": {
+                "d2_parameters_established": "Yes",
+                "d21_sensitive": [
+                    {
+                        "indicator": "Share of women among trained users",
+                        "issue": "Women do most of the cooking",
+                        "baseline": "No training offered",
+                        "method": "Attendance records",
+                        "responsible": "Example Developer",
+                        "frequency": "Annual",
+                        "qa_qc": "Records checked by the field manager",
+                        "use_of_results": "Training times change if attendance is low"
+                    }
+                ]
+            }
+        },
+        "section_e": {
+            "e1": {
+                "e1_three_sdgs": "Yes",
+                "e1_monitoring_plan": "Yes",
+                "e1_digital_tool": "No"
+            },
+            "e2": {
+                "e2_table_applicable": "Yes",
+                "e21_sdg_contribution": [
+                    {
+                        "sdg": "13 Climate Action",
+                        "host_country_priority": "Mandatory",
+                        "indicator": "tCO2e reduced"
+                    },
+                    {
+                        "sdg": "7 Affordable and Clean Energy",
+                        "host_country_priority": "Yes",
+                        "indicator": "Stoves in use"
+                    },
+                    {
+                        "sdg": "3 Good Health and Well-being",
+                        "host_country_priority": "Yes",
+                        "indicator": "Kitchen smoke exposure"
+                    }
+                ],
+                "e22_development_plan": "Supports the clean cooking target."
+            },
+            "e31_parameters": [
+                {
+                    "parameter_name": "Emission reductions",
+                    "sdg": "13 Climate Action",
+                    "description": "Emission reductions",
+                    "unit": "tCO2e",
+                    "annual_values": [
+                        {
+                            "year": "Year 1",
+                            "baseline_value": "0",
+                            "project_value": "620",
+                            "net_benefit": "620"
+                        }
+                    ],
+                    "source_type": "Measured",
+                    "method": "Annual survey"
+                },
+                {
+                    "parameter_name": "Stoves in use",
+                    "sdg": "7 Affordable and Clean Energy",
+                    "description": "Stoves in use",
+                    "unit": "Stoves",
+                    "annual_values": [
+                        {
+                            "year": "Year 1",
+                            "baseline_value": "0",
+                            "project_value": "920",
+                            "net_benefit": "920"
+                        }
+                    ],
+                    "source_type": "Measured",
+                    "method": "Annual survey"
+                },
+                {
+                    "parameter_name": "Households with less smoke",
+                    "sdg": "3 Good Health and Well-being",
+                    "description": "Households with less smoke",
+                    "unit": "Households",
+                    "annual_values": [
+                        {
+                            "year": "Year 1",
+                            "baseline_value": "0",
+                            "project_value": "920",
+                            "net_benefit": "920"
+                        }
+                    ],
+                    "source_type": "Measured",
+                    "method": "Annual survey"
+                }
+            ]
         },
         "section_f": {
-            "f1_safeguards": "Safeguarding principles assessed.",
-            "f2_safeguard_risks": "No material safeguard risks identified.",
-            "f3_environmental_risks": "Reduced fuelwood harvest.",
-            "f4_social_risks": "No displacement.",
-            "f5_human_rights": "No human-rights risks identified.",
-            "f6_safeguard_monitoring": "Annual safeguard review."
+            "f1_scope": "Local meeting and a feedback round.",
+            "f2_invited": "Users, local authorities, women and youth groups, and NGOs.",
+            "f3_modalities": "In person, with a two-month comment period.",
+            "f4_comments": "Users asked for spare parts.",
+            "f5_consideration": "Spare parts are stocked at two shops.",
+            "f6_grievance": [
+                {
+                    "method": "Continuous Input / Grievance Expression Process Book (mandatory)",
+                    "details": "Kept at the field office."
+                },
+                {
+                    "method": "GS Contact (mandatory): help@goldstandard.org",
+                    "details": "help@goldstandard.org"
+                }
+            ]
+        },
+        "section_g": {
+            "organization_name": "Example Developer",
+            "country": "Example Country",
+            "contact_person": "Example Contact",
+            "email": "contact@example.org"
+        },
+        "section_h": {
+            "h2_ex_ante": "See test fixture T1."
+        },
+        "section_i": {
+            "i_applicability": "Not applicable: SMEC is not a land-use methodology"
         }
     }
 }'
