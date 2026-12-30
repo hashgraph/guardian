@@ -47,6 +47,8 @@ import {
     PolicyStatus,
     Schema as InterfaceSchema,
     SchemaCategory,
+    SchemaCondition,
+    SchemaField,
     SchemaHelper,
     SchemaStatus,
     TopicType,
@@ -2351,6 +2353,7 @@ async function loadSchemaTemplateUpdateContext(
     for (const schema of templateSchemas as Schema[]) {
         await ensureTemplateSchemaReferences(schema, persist);
     }
+    resetStaleSchemaComparators(templateSchemas as Schema[]);
     await normalizeSchemaTemplateConfig(template, persist);
 
     const nextSchemas = buildTemplateSchemasSnapshot(templateSchemas as Schema[]);
@@ -3754,19 +3757,112 @@ function preparePolicySchemaCopy(
     return copy;
 }
 
+/** Paths of the `if` rows that read a repeatable sub-schema without a comparator, entry by entry. */
+function entryByEntryPaths(node: any, fields: SchemaField[], path: string[] = []): string[][] {
+    const parts = [node?.allOf, node?.anyOf].flatMap((list) => Array.isArray(list) ? list : []);
+    return [node, ...parts].flatMap((part) =>
+        Object.entries<any>(part?.properties || {}).flatMap(([name, rule]) => {
+            const field = fields.find((item) => item.name === name && item.isRef);
+            if (!field || !rule?.properties) {
+                return [];
+            }
+            const names = Object.keys(rule.properties);
+            return field.isArray
+                ? names.map((child) => [...path, name, child])
+                : entryByEntryPaths(rule, field.fields || [], [...path, name]);
+        })
+    );
+}
+
+/** Moves the constraints a cross-schema target holds under `items` onto the wrapper itself. */
+function unwrapCrossTargetItems(wrapper: any): any {
+    if (!isCrossTargetWrapper(wrapper)) {
+        return wrapper;
+    }
+    const { items, ...result } = wrapper;
+    if (result.properties) {
+        result.properties = unwrapCrossTargets(result.properties);
+    }
+    mergeCrossTargetWrapper(result, unwrapCrossTargetItems(items));
+    return result;
+}
+
+function unwrapCrossTargets(properties: Record<string, any>): Record<string, any> {
+    return Object.fromEntries(Object.entries(properties).map(([name, value]) => [name, unwrapCrossTargetItems(value)]));
+}
+
+/**
+ * Drops, in memory, the stale comparators of the schemas that hold repeatable links. A condition
+ * that loses a comparator is rebuilt, the way a save in the editor does. Any other condition stays
+ * as it is stored, because a rebuild drops the rows and targets whose field is missing. Only the
+ * shape of its targets is aligned: an update can merge targets the policy added in the shape of
+ * the old comparator into a condition that is already clean.
+ * Conditions are read against the group's current sub-schemas, because the `$defs` copies inside
+ * the documents can be older.
+ */
+function resetStaleSchemaComparators(schemas: Schema[]): void {
+    const withoutDefs = ({ $defs, ...document }: any): any => document;
+    const readComparators = ({ ifCondition }: SchemaCondition) =>
+        SchemaHelper.getConditionTriggerPredicates(ifCondition).map((predicate) => predicate.comparator);
+    const group = schemas.filter((schema) => schema.document);
+    const documents = Object.fromEntries(group.map((schema) => [schema.iri, withoutDefs(schema.document)]));
+    const linked = group.filter(({ document }) =>
+        Array.isArray(document.allOf) && document.allOf.length && SchemaHelper.parseSchemaComment(document.$comment).arrayDependencies?.length
+    );
+    for (const schema of linked) {
+        const parsed = new InterfaceSchema(schema as ISchema);
+        parsed.setDocument({ ...schema.document, $defs: { ...schema.document.$defs, ...documents } }, true);
+        const stored = parsed.conditions.map(readComparators);
+        SchemaHelper.resetStaleComparators(parsed);
+        let index = 0;
+        const nodes = schema.document.allOf.flatMap((node: any) => {
+            if (!node?.if) {
+                return [node];
+            }
+            const comparators = stored[index];
+            const condition = parsed.conditions[index++];
+            if (readComparators(condition).some((comparator, row) => comparator !== comparators[row])) {
+                return SchemaHelper.buildDocument(parsed, parsed.fields, [condition], true).allOf || [];
+            }
+            const isLinked = entryByEntryPaths(node.if, parsed.fields).some((fieldPath) =>
+                SchemaHelper.getPredicateArrayContext(parsed, condition, { field: null, fieldValue: null, fieldPath }).linked
+            );
+            if (!isLinked) {
+                return [node];
+            }
+            const aligned = { ...node };
+            for (const branch of ['then', 'else']) {
+                if (node[branch]?.properties) {
+                    aligned[branch] = { ...node[branch], properties: unwrapCrossTargets(node[branch].properties) };
+                }
+            }
+            return [aligned];
+        });
+        schema.document.allOf = nodes.length ? nodes : undefined;
+    }
+    for (const { iri, document } of linked) {
+        for (const schema of group) {
+            if (schema.document.$defs?.[iri]) {
+                schema.document.$defs[iri] = cloneJson(withoutDefs(document));
+            }
+        }
+    }
+}
+
 async function updateCopiedSchemaRefs(
     copiedSchemas: Schema[],
     iriMap: Map<string, string>
 ): Promise<void> {
-    for (const schema of copiedSchemas) {
-        if (!schema.document) {
-            continue;
-        }
+    const schemas = copiedSchemas.filter((schema) => schema.document);
+    for (const schema of schemas) {
         let document = JSON.stringify(schema.document);
         for (const [oldIri, newIri] of iriMap.entries()) {
             document = document.replaceAll(oldIri.substring(1), newIri.substring(1));
         }
         schema.document = JSON.parse(document);
+    }
+    resetStaleSchemaComparators(schemas);
+    for (const schema of schemas) {
         await DatabaseServer.updateSchema(schema.id, schema);
         await updateSchemaDefs(schema.iri);
     }
@@ -3812,6 +3908,7 @@ async function applySchemaTemplate(
     for (const schema of templateSchemas as Schema[]) {
         await ensureTemplateSchemaReferences(schema, true);
     }
+    resetStaleSchemaComparators(templateSchemas as Schema[]);
 
     const schemaMap: Record<string, string> = {};
     const iriMap = new Map<string, string>();
