@@ -3,6 +3,8 @@ import { DatabaseServer } from '@guardian/common/database-modules/database-serve
 import { IPolicyComponents, PolicyImportExport } from '@guardian/common/import-export/policy';
 import { PinoLogger } from '@guardian/common/helpers/pino-logger';
 import { Policy } from '@guardian/common/entity/policy';
+import type { PolicyTool } from '@guardian/common/entity/tool';
+import { flattenToolReferences } from '../tool/tool-import-helper.js';
 import { regenerateIds, replaceAllEntities, replaceAllVariables, replaceArtifactProperties, SchemaFields } from '@guardian/common/helpers/utils';
 import { Schema } from '@guardian/common/entity/schema';
 import { FormulaImportExport } from '@guardian/common/import-export/formula';
@@ -244,7 +246,8 @@ export class PolicyImportExportHelper {
     public static async updatePolicyComponents(
         policy: Policy,
         logger: PinoLogger,
-        userId: string
+        userId: string,
+        verifiedTools?: PolicyTool[]
     ): Promise<Policy> {
         try {
             const raw = await PolicyLoader.load(policy.id.toString());
@@ -257,6 +260,11 @@ export class PolicyImportExportHelper {
         }
         const toolIds = new Set<string>()
         PolicyImportExportHelper.findTools(policy.config, toolIds);
+        if (verifiedTools) {
+            // Re-reading published rows here would restore stale descendant lists.
+            policy.tools = flattenToolReferences(verifiedTools.filter(tool => toolIds.has(tool.messageId)));
+            return DatabaseServer.updatePolicy(policy);
+        }
         const tools = await DatabaseServer.getTools({
             status: { $in: [ModuleStatus.PUBLISHED, ModuleStatus.DRY_RUN]},
             messageId: { $in: Array.from(toolIds.values()) }

@@ -1,3 +1,7 @@
+import type { ExternalPolicy } from '@guardian/common/entity/external-policy';
+import type { EmptyNotifier } from '@guardian/common/notification/empty-notifier';
+import { DataBaseHelper } from '@guardian/common/helpers/db-helper';
+import { withPolicyLease } from '../helpers/policy-template-lock.js';
 import { ApiResponse } from './helpers/api-response.js';
 import { DatabaseServer } from '@guardian/common/database-modules/database-server';
 import { MessageError, MessageResponse } from '@guardian/common/models/message-response';
@@ -174,10 +178,8 @@ async function addPolicy(
         notifier.fail(message);
         await logger.warn(message, ['GUARDIAN_SERVICE'], userId);
 
-        // importPolicy persists the policy before it evaluates errors, so a
-        // failed tool/schema closure leaves a VIEW policy that can never
-        // generate ('Can not find schema with IRI'), with no retry path.
-        // Drop the partial row so a re-approve can import cleanly.
+        // Tool errors stop the import before saving. Later component errors
+        // can still leave a partial VIEW policy, so remove it before retrying.
         await rollbackPartialViewPolicy(result.policy, owner, logger, userId);
 
         return result;
@@ -189,6 +191,39 @@ async function addPolicy(
     notifier.completeStep(STEP_START_POLICY);
 
     return result;
+}
+
+class ApprovalInProgressError extends Error {
+    constructor() {
+        super('Approval is already running for this policy.');
+    }
+}
+
+/** Both endpoints must claim the same lease before looking for an existing VIEW policy. */
+async function approvePolicy(
+    messageId: string, items: ExternalPolicy[], owner: IOwner,
+    logger: PinoLogger, notifier: NewNotifier | EmptyNotifier
+): Promise<void> {
+    const db = DataBaseHelper.orm.em.getDriver().getConnection().getDb();
+    return withPolicyLease(db, '_remote_policy_approval_lock', messageId.trim(), new ApprovalInProgressError(), async () => {
+        let policy = await DatabaseServer.getPolicy({ messageId });
+        if (!policy) {
+            const result = await addPolicy(messageId, owner, logger, notifier, owner?.id);
+            if (result.errors?.length) {
+                notifier.result({ id: messageId, errors: result.errors });
+                throw new Error(`Failed to import policy: ${PolicyImportExportHelper.errorsMessage(result.errors)}`);
+            }
+            policy = result.policy;
+        }
+
+        for (const item of items) {
+            item.status = ExternalPolicyStatus.APPROVED;
+            await DatabaseServer.updateExternalPolicy(item);
+            await assignPolicy(policy.id, item.creator, true);
+        }
+        await assignPolicy(policy.id, owner.creator, true);
+        notifier.result({ id: messageId, errors: [] });
+    });
 }
 
 async function deletePolicy(
@@ -300,43 +335,11 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                     return new MessageError('Item does not exist.');
                 }
 
-                let policy = await DatabaseServer.getPolicy({ messageId });
-                const notifier = NewNotifier.empty();
-
-                let errors: any[] = [];
-                if (!policy) {
-                    const result = await addPolicy(messageId, owner, logger, notifier, owner?.id);
-                    errors = result.errors;
-                    // Do not approve a policy that did not fully import. Marking
-                    // it APPROVED anyway records a broken policy as a success and
-                    // hides the failure from the user entirely.
-                    if (errors?.length) {
-                        const message = PolicyImportExportHelper.errorsMessage(errors);
-                        notifier.result({ id: messageId, errors });
-                        return new MessageError(`Failed to import policy: ${message}`);
-                    }
-                    policy = await DatabaseServer.getPolicy({ messageId });
-                }
-
-                for (const item of items) {
-                    item.status = ExternalPolicyStatus.APPROVED;
-                    await DatabaseServer.updateExternalPolicy(item);
-                    if (policy) {
-                        await assignPolicy(policy.id, item.creator, true);
-                    }
-                }
-
-                if (policy) {
-                    await assignPolicy(policy.id, owner.creator, true);
-                }
-
-                notifier.result({ id: messageId, errors });
-
+                await approvePolicy(messageId, items, owner, logger, NewNotifier.empty());
                 return new MessageResponse(true);
             } catch (error) {
                 await logger.error(error, ['GUARDIAN_SERVICE'], msg?.owner?.id);
-                // Forward error.code (404/422 for message load errors) instead of a generic 500.
-                return new MessageError(error, loadErrorCode(error));
+                return new MessageError(error, error instanceof ApprovalInProgressError ? 409 : loadErrorCode(error));
             }
         });
 
@@ -360,40 +363,12 @@ export async function externalPoliciesAPI(logger: PinoLogger): Promise<void> {
                     return new MessageError('Item does not exist.');
                 }
 
-                let policy = await DatabaseServer.getPolicy({ messageId });
                 const notifier = await NewNotifier.create(task);
                 RunFunctionAsync(async () => {
-                    let errors: any[] = [];
-                    if (!policy) {
-                        const result = await addPolicy(messageId, owner, logger, notifier, owner?.id);
-                        errors = result.errors;
-                        // See the sync handler - a partial import must not be
-                        // recorded as an approval.
-                        if (errors?.length) {
-                            const message = PolicyImportExportHelper.errorsMessage(errors);
-                            notifier.result({ id: messageId, errors });
-                            throw new Error(`Failed to import policy: ${message}`);
-                        }
-                        policy = await DatabaseServer.getPolicy({ messageId });
-                    }
-
-                    for (const item of items) {
-                        item.status = ExternalPolicyStatus.APPROVED;
-                        await DatabaseServer.updateExternalPolicy(item);
-                        if (policy) {
-                            await assignPolicy(policy.id, item.creator, true);
-                        }
-                    }
-
-                    if (policy) {
-                        await assignPolicy(policy.id, owner.creator, true);
-                    }
-
-                    notifier.result({ id: messageId, errors });
+                    await approvePolicy(messageId, items, owner, logger, notifier);
                 }, async (error) => {
                     await logger.error(error, ['GUARDIAN_SERVICE'], owner?.id);
-                    // Forward error.code (404/422 for message load errors) instead of a generic 500.
-                    notifier.fail(error, loadErrorCode(error));
+                    notifier.fail(error, error instanceof ApprovalInProgressError ? 409 : loadErrorCode(error));
                 });
 
                 return new MessageResponse(task);
