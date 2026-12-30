@@ -3,7 +3,7 @@
  * the ex-ante block (project description) and the ex-post block (monitoring report) both call it,
  * so VS_LT,y, N_LT, NEX_LT,y, LE_AD,y and the emission terms cannot differ between them.
  *
- * Equation, section and data-table numbers are those of ACM0010 version 09.0 (EB 126, Annex 1).
+ * Equation, section and data-table numbers are those of ACM0010 version 09.0 as adopted (CDM-EB126-A01, EB 126 Annex 1).
  */
 const ACM0010 = (function () {
     const D_CH4 = 0.00067;      // t/m3, data table 11 (20 C, 1 atm)
@@ -18,6 +18,7 @@ const ACM0010 = (function () {
     const STORAGE = ['Digestate storage', 'Digestate storage, not anaerobic'];
     const UNCHANGED = 'Unchanged baseline system';
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const STOCK = 'Daily stock (Eq 6)'; const PRESENT = 'Animals present (Eq 7)';
     const HOURS = 8760;         // Eq (21): EC = CP x 8760 when consumption is not metered
 
     // TOOL14 v03.0 default factors.
@@ -42,6 +43,70 @@ const ACM0010 = (function () {
     const EF_FREIGHT = { 'Light vehicle': 245, 'Heavy vehicle': 129 };
     const ELECTRICITY_CREDITED = ['E3', 'E4', 'E5']; // section 5.2.2
     const HEAT_CREDITED = ['H4'];                    // section 5.2.2
+    /**
+     * MCF in per cent, 2019 Refinement to the 2006 IPCC Guidelines, volume 4, chapter 10, table 10.17 (updated), as
+     * data tables 13 and 20 require. The table is by climate zone. Verra's clarification of 5 July 2024 replaces every
+     * reference to the 2006 Guidelines, whose table was by temperature, with the latest version.
+     * The boreal columns are left out: the methodology excludes sites at or below 5 C.
+     */
+    const ZONES = ['Cool temperate moist', 'Cool temperate dry', 'Warm temperate moist', 'Warm temperate dry', 'Tropical montane', 'Tropical wet', 'Tropical moist', 'Tropical dry'];
+    const PIT = 'Liquid or slurry, or pit storage below animal confinements, ';
+    const byClimate = function (cool, temperate, warm) { return [cool, cool, temperate, temperate, warm, warm, warm, warm]; };
+    const MCF_TABLE = {};
+    MCF_TABLE[LAGOON] = [60, 67, 73, 76, 76, 80, 80, 80];
+    MCF_TABLE[PIT + '1 month'] = [6, 8, 13, 15, 25, 38, 36, 42];
+    MCF_TABLE[PIT + '3 months'] = [12, 16, 24, 28, 43, 61, 57, 62];
+    MCF_TABLE[PIT + '4 months'] = [15, 19, 29, 32, 50, 67, 64, 68];
+    MCF_TABLE[PIT + '6 months'] = [21, 26, 37, 41, 59, 76, 73, 74];
+    MCF_TABLE[PIT + '12 months'] = [31, 42, 55, 64, 73, 80, 80, 80];
+    MCF_TABLE['Cattle and swine deep bedding, more than 1 month'] = [21, 26, 37, 41, 59, 76, 73, 74];
+    MCF_TABLE['Cattle and swine deep bedding, less than 1 month'] = byClimate(2.75, 6.5, 18);
+    MCF_TABLE['Solid storage'] = byClimate(2, 4, 5);
+    MCF_TABLE['Solid storage, covered or compacted'] = byClimate(2, 4, 5);
+    MCF_TABLE['Solid storage, bulking agent addition'] = byClimate(0.5, 1, 1.5);
+    MCF_TABLE['Solid storage, additives'] = byClimate(1, 2, 2.5);
+    MCF_TABLE['Dry lot'] = byClimate(1, 1.5, 2);
+    MCF_TABLE['Daily spread'] = byClimate(0.1, 0.5, 1);
+    MCF_TABLE['Composting, in-vessel'] = byClimate(0.5, 0.5, 0.5);
+    MCF_TABLE['Composting, static pile'] = byClimate(1, 2, 2.5);
+    MCF_TABLE['Composting, intensive windrow'] = byClimate(0.5, 1, 1.5);
+    MCF_TABLE['Composting, passive windrow'] = byClimate(1, 2, 2.5);
+    MCF_TABLE['Poultry manure with or without litter'] = byClimate(1.5, 1.5, 1.5);
+    MCF_TABLE['Burned for fuel'] = byClimate(10, 10, 10);
+    const NO_SLUDGE = 'No sludge is stored';
+
+    /**
+     * Minimum monitoring frequency of the parameters of section 6.2. `when` tells whether the report uses the parameter.
+     * meter: the instrument needs a calibration date.
+     */
+    const FREQUENCIES = ['Continuous', 'Daily', 'Weekly', 'Monthly', 'Annually'];
+    const EVERY_BATCH = 'Every batch';
+    const anyLivestock = function (a, test) { return a.farms.some(function (f) { return list(f.livestock).some(test); }); };
+    const anySystem = function (a, type) { return a.farms.some(function (f) { return list(f.projectSystems).some(function (s) { return s.systemType === type; }); }); };
+    const MONITORED = [
+        { name: 'T, ambient temperature', frequency: 'Monthly', when: function () { return true; } },
+        { name: 'nd_y, operational days', frequency: 'Daily', when: function () { return true; } },
+        { name: 'MS%_j, manure per project system', frequency: 'Annually', when: function () { return true; } },
+        { name: 'N_AA,LT, daily stock of animals', frequency: 'Daily', when: function (a) { return anyLivestock(a, function (l) { return l.populationOption === STOCK; }); } },
+        { name: 'N_p,LT and N_da,LT, animals present and days alive', frequency: 'Monthly', when: function (a) { return anyLivestock(a, function (l) { return l.populationOption === PRESENT; }); } },
+        { name: 'B_0,LT, methane producing potential', frequency: 'Annually', when: function () { return true; } },
+        { name: 'CP_LT,y, crude protein of the feed', frequency: 'Annually', when: function (a) { return anyLivestock(a, function (l) { return l.nexOption === 'Nitrogen intake (Appendix 2, option 1)'; }); } },
+        { name: 'W_site,LT, average animal weight', frequency: 'Monthly', when: function (a) { return anyLivestock(a, function (l) { return l.weightMonitored === true; }); } },
+        { name: 'GE_LT, gross energy intake', frequency: 'Daily', when: function (a) { return anyLivestock(a, function (l) { return l.vsOption === 'Option 2' || l.nexOption === 'Nitrogen intake (Appendix 2, option 1)'; }); } },
+        { name: 'F_Aer, volatile solids to aerobic treatment', frequency: 'Annually', when: function (a) { return anySystem(a, 'Aerobic'); } },
+        { name: 'V_f, biogas flow', frequency: 'Continuous', meter: true, when: function (a) { return !absent(a.digester); } },
+        { name: 'BG_burnt,y, biogas flared or combusted', frequency: 'Continuous', meter: true, when: function () { return true; } },
+        { name: 'w_CH4,y, methane in the biogas', frequency: 'Annually', when: function () { return true; } }, // continuous analyser, or sampling at 90/10
+        { name: 'Q_EM,m, effluent volume', frequency: 'Continuous', meter: true, when: function (a, p) { return p.n2oOption !== 'Option 1: nitrogen excretion'; } },
+        { name: '[N]_EM,m, nitrogen in the effluent', frequency: 'Weekly', when: function (a, p) { return p.n2oOption !== 'Option 1: nitrogen excretion'; } },
+        { name: 'Q_DM and N_DM, disposed manure', frequency: EVERY_BATCH, when: function (a) { return a.farms.some(function (f) { return list((f.projectLand || {}).disposedBatches).length > 0; }); } },
+        { name: 'EG_d,y, electricity generated with biogas', frequency: 'Annually', when: function (a) { return !!a.displacedEnergy && a.displacedEnergy.electricityMwh > 0; } },
+        { name: 'HG_PJ,k,y, heat generated with biogas', frequency: 'Daily', when: function (a) { return !!a.displacedEnergy && list(a.displacedEnergy.heat).length > 0; } },
+    ];
+    const DEVELOPED = [
+        ['annexIGenetics', '(a) the genetic source of the livestock originates from an Annex I Party'], ['formulatedFeed', '(b) the farm uses formulated feed rations'],
+        ['feedCanBeValidated', '(c) the use of the feed rations can be validated'], ['similarWeights', '(d) the animal weights are more similar to the developed-country default values'],
+    ];
     const APPLICABILITY = [
         ['confinedLivestock', '(a) livestock is managed under confined conditions'],
         ['noDischargeToWater', '(b) manure is not discharged into natural water resources'],
@@ -53,6 +118,7 @@ const ACM0010 = (function () {
         ['storageAtMost45Days', '(h) manure is stored at most 45 days before treatment'],
         ['allBiogasUsedOrFlared', '(i) all biogas is used or flared'],
         ['creditsClaimedByAwmsEntity', '(j) credits are claimed only by the entity that manages the AWMS'],
+        ['toolConditionsMet', '(paragraph 4) the applicability conditions of the tools are met'],
     ];
 
     function fail(message) { throw new Error('ACM0010: ' + message); }
@@ -82,6 +148,12 @@ const ACM0010 = (function () {
     }
     function blank(v) { return absent(v) || v === ''; }
     function sum(rows, fn) { return rows.reduce(function (s, r) { return s + fn(r); }, 0); }
+    /** One row for each month of the year. */
+    function twelve(rows, label) {
+        const all = list(rows);
+        if (all.length !== 12 || MONTHS.some(function (m) { return !all.some(function (x) { return x.month === m; }); })) { fail(label + ' of each of the 12 months'); }
+        return all;
+    }
     /** Product of (1 - R) over the preceding treatment stages (sections 5.3.1 and 5.3.2). */
     function remaining(reductions, label) {
         return list(reductions).reduce(function (product, r, n) {
@@ -91,22 +163,19 @@ const ACM0010 = (function () {
     }
 
     /**
-     * MCF_j for the monitored temperature (data tables 13 and 25). The values of IPCC table 10.17 are fixed at
-     * validation for each temperature that can occur; the value used is that of the highest temperature that does
-     * not exceed the monitored one, or that of 10 C for a site between 5 and 10 C.
+     * Climate zone of the 2019 Refinement (volume 4, annex 3A.5, figure 3A.5.2) for the monitored annual average
+     * temperature (data table 24) and the long-term climate data of the site, which are fixed at validation.
      */
-    function mcfAt(system, temperature, at) {
-        const rows = nonEmpty(system.mcfValues, at + ' MCF_j').slice().sort(function (a, b) { return a.temperatureC - b.temperatureC; });
-        let found;
-        rows.forEach(function (r, n) {
-            num(r, 'temperatureC', at + ' temperature of MCF_j', 10); num(r, 'mcf', at + ' MCF_j', 0, 1);
-            if (n && r.temperatureC === rows[n - 1].temperatureC) { fail(at + ' has two MCF_j values for ' + r.temperatureC + ' C'); }
-            if (n && r.mcf < rows[n - 1].mcf) { fail(at + ' MCF_j must not decrease when the temperature rises'); }
-            if (r.temperatureC <= Math.max(10, temperature)) { found = r.mcf; }
-        });
-        if (rows[0].temperatureC !== 10) { fail(at + ' needs the MCF_j for 10 C, so that a cooler year can be reported'); }
-        if (found === undefined) { fail(at + ' has no MCF_j for ' + temperature + ' C'); }
-        return found;
+    function climateZone(farm, temperature, at) {
+        const c = farm.climate; if (absent(c)) { fail(at + ' needs the climate data of the site'); }
+        const elevation = num(c, 'elevationM', at + ' elevation', -500, 6000); const rain = num(c, 'precipitationMm', at + ' annual precipitation', 0);
+        const ratio = num(c, 'precipitationToPet', at + ' ratio of precipitation to potential evapotranspiration', 0); const frost = num(c, 'frostDays', at + ' frost days', 0, 366);
+        if (temperature > 18 && frost <= 7) { return elevation > 1000 ? 'Tropical montane' : rain > 2000 ? 'Tropical wet' : rain > 1000 ? 'Tropical moist' : 'Tropical dry'; }
+        return (temperature > 10 ? 'Warm' : 'Cool') + ' temperate ' + (ratio > 1 ? 'moist' : 'dry');
+    }
+    /** IPCC MCF as a fraction. Between 5 and 10 C this is the value for 10 C, the upper end of the interpolation. */
+    function mcfAt(systemType, farm, temperature, at) {
+        return pick(MCF_TABLE, systemType, at + ' system type of IPCC table 10.17')[ZONES.indexOf(climateZone(farm, temperature, at))] / 100;
     }
 
     /** MCF_j and MCF_sl: IPCC value, interpolated between 5 C (0) and 10 C, times 0.94 (tables 13 and 20). */
@@ -131,21 +200,23 @@ const ACM0010 = (function () {
                 return (ge * (1 - de / 100) + ue * ge) * ((1 - ash) / ed) * nd;
             }
             case 'Option 3': // Eq (4)
-                if (lt.weightMonitored !== true) { fail(at + ' option 3 can be used only if the average animal weight is monitored (section 5.3.1.4)'); }
-                return weight / positive(lt, 'defaultWeightKg', at + ' W_default,LT') * num(lt, 'vsDefaultDailyKg', at + ' VS_default', 0) * nd;
+                if (lt.weightMonitored !== true) { fail(at + ' option 3 can be used only if the average animal weight is monitored (section 5.3.1.1, footnote 1)'); }
+                // (W_site / W_default) x VS_default x nd_y. The adopted text gives VS_default through VS_rate,LT,y, which is per
+                // 1,000 kg of animal, so the default animal excretes VS_rate / 1000 x W_default kg per day (IPCC Eq 10.22A).
+                // Read literally, without that weight, Eq (4) would give kg per kg of animal and not per animal.
+                return weight / positive(lt, 'defaultWeightKg', at + ' W_default,LT') * (num(lt, 'vsRateKgPer1000Kg', at + ' VS_rate,LT,y', 0) / 1000 * lt.defaultWeightKg) * nd;
             case 'Option 4': // Eq (5)
                 return num(lt, 'vsRateKgPer1000Kg', at + ' VS_rate,LT,y', 0) / 1000 * weight * nd;
             default: return fail(at + ' vsOption must be Option 1, 2, 3 or 4');
         }
     }
 
-    /** N_LT, Eqs (6) and (7). */
+    /** N_LT, Eqs (6) and (7). A report has monthly records, which annual() has added to the animal-days of the year. */
     function animals(lt, at) {
-        if (lt.populationOption === 'Daily stock (Eq 6)') { return num(lt, 'dailyStockSum', at + ' sum of the daily stock N_AA,LT', 0) / DAYS; }
-        if (lt.populationOption === 'Animals produced (Eq 7)') {
-            return num(lt, 'daysAlive', at + ' N_da,LT', 0, 366) * num(lt, 'animalsProduced', at + ' N_p,LT', 0) / DAYS;
-        }
-        return fail(at + ' populationOption must be Eq 6 or Eq 7');
+        if (lt.populationOption !== STOCK && lt.populationOption !== PRESENT) { fail(at + ' populationOption must be Eq 6 or Eq 7'); }
+        if (!absent(lt.animalDays)) { return lt.animalDays / DAYS; }
+        if (lt.populationOption === STOCK) { return num(lt, 'dailyStockSum', at + ' sum of the daily stock N_AA,LT', 0) / DAYS; }
+        return num(lt, 'daysAlive', at + ' N_da,LT', 0, 366) * num(lt, 'animalsPresent', at + ' N_p,LT', 0) / DAYS;
     }
 
     /** NEX_LT,y in kg N per animal and year, Appendix 2. */
@@ -174,6 +245,10 @@ const ACM0010 = (function () {
             const key = String(lt.livestockType).trim().toLowerCase();
             if (Object.prototype.hasOwnProperty.call(seen, key)) { fail(at + ' the livestock type is listed twice'); }
             seen[key] = true;
+            if (lt.developedCountryValues === true) { // paragraph 33 and data table 21
+                const missing = DEVELOPED.filter(function (c) { return (lt.developedCountryConditions || {})[c[0]] !== true; });
+                if (missing.length) { fail(at + ' developed-country values of VS_LT,y or B_0,LT can be used only if ' + missing.map(function (c) { return c[1]; }).join('; ')); }
+            }
             const low = positive(lt, 'weightLowerKg', at + ' average weight, lower 95 % bound');
             const high = positive(lt, 'weightUpperKg', at + ' average weight, upper 95 % bound');
             if (low > high) { fail(at + ' weightLowerKg must not exceed weightUpperKg'); }
@@ -294,9 +369,10 @@ const ACM0010 = (function () {
         const b = pd.baselineScenario || {};
         if (b.facilityType !== 'Existing' && b.facilityType !== 'Greenfield') { fail('baselineScenario.facilityType is not valid'); }
         if (b.facilityType === 'Greenfield') {
+            if (blank(b.lagoonDesign)) { fail('a Greenfield facility needs the lagoon design options and their economic assessment (section 5.2.1.2)'); }
             list(pd.farms).forEach(function (f) {
                 if (list(f.baselineSystems).some(function (s) { return isFirstStage(s) && s.systemType !== LAGOON; })) {
-                    fail('farm ' + f.farmId + ': a Greenfield facility requires an uncovered anaerobic lagoon as baseline (section 5.2.1)');
+                    fail('farm ' + f.farmId + ': a Greenfield facility requires an uncovered anaerobic lagoon as baseline (section 5.2.1.2)');
                 }
             });
         }
@@ -363,12 +439,12 @@ const ACM0010 = (function () {
             // Eq (2): MCF_j x B_0 x N x VS x MS%_Bl,j, with VS reduced by the preceding stages.
             const converted = function (systems, celsius) { return sum(systems, function (s) {
                 const t = celsius === undefined ? temperature : celsius;
-                return adjustedMcf(mcfAt(s, t, at + ' ' + s.systemName), t)
+                return adjustedMcf(mcfAt(s.systemType, fixed, t, at + ' ' + s.systemName), t)
                     * num(s, 'manureFraction', at + ' MS%_j', 0, 1) * remaining(s.precedingVsReductions, at + ' R_VS');
             }); };
             const baselineShare = sum(baseline.filter(isFirstStage), function (s) { return s.manureFraction; });
-            // Checked at every temperature of the validated MCF_j values, so that a conflict appears at validation and not in a warm year.
-            const temperatures = [temperature]; baseline.forEach(function (s) { list(s.mcfValues).forEach(function (r) { temperatures.push(r.temperatureC); }); });
+            // Checked for every climate zone that the site can reach, so that a conflict appears at validation and not in a warm year.
+            const temperatures = [temperature, 10, 18, 25];
             const highest = Math.max.apply(null, temperatures.map(function (t) { return converted(baseline, t); }));
             if (highest > baselineShare) { fail(at + ' baseline systems: more methane than the potential of the manure, check R_VS of the treatment stages'); }
             const beCh4 = toCh4 * potentialBl * converted(baseline);
@@ -398,7 +474,7 @@ const ACM0010 = (function () {
                 const base = toCh4 * num(s, 'aerobicVsFraction', at + ' F_Aer', 0, 1) * remaining(s.precedingVsReductions, at + ' R_VS')
                     * potentialPj * num(s, 'manureFraction', at + ' MS%_j', 0, 1);
                 peAer += base * AEROBIC_CH4;
-                peSludge += base * adjustedMcf(num(s, 'sludgeMcf', at + ' MCF_sl', 0, 1), temperature);
+                peSludge += base * (s.sludgeStorage === NO_SLUDGE ? 0 : adjustedMcf(mcfAt(s.sludgeStorage, fixed, temperature, at + ' MCF_sl,'), temperature));
             });
 
             // Eqs (16)-(20)
@@ -409,9 +485,7 @@ const ACM0010 = (function () {
                     if (kg === 0 && blank(m.explanation)) { fail(at + ' ' + m.month + ': explain why there was no nitrogen in the effluent'); }
                     return kg;
                 });
-                if (active.effluentMonths.length !== 12 || MONTHS.some(function (m) { return !active.effluentMonths.some(function (x) { return x.month === m; }); })) {
-                    fail(at + ' option 2 needs the effluent data of each of the 12 months');
-                }
+                twelve(active.effluentMonths, at + ' option 2 needs the effluent data');
                 if (measured === 0 && nitrogenPj > 0) { fail(at + ' has animals but no nitrogen in the effluent of the whole year'); }
                 effluentRatio = nitrogenPj > 0 ? measured / nitrogenPj : 0;
                 pjN = treated.concat(unchanged).map(function (s) {
@@ -492,9 +566,13 @@ const ACM0010 = (function () {
         be.total = be.ch4 + be.n2o + be.electricity + be.heat; // Eq (1)
         const pe = { digester: ad.project, aerobic: total('peAer'), sludge: total('peSludge'), n2o: total('peN2o'), energy: peEnergy, flare: peFlare, transport: peTransport, unchanged: total('peUnchanged') };
         pe.total = pe.digester + pe.aerobic + pe.n2o + pe.energy + pe.flare + pe.transport + pe.unchanged; // Eq (13)
-        // Eq (22). "Net leakage are only considered if they are positive": N2O and CH4 are limited to zero
-        // separately, so that a decrease of one gas never offsets an increase of the other. This is the
-        // conservative reading; LE_y is never lower than with the sum of both limited to zero.
+        // Eq (22), review question of issue #7700. Paragraph 53 counts net leakage (it uses the plural) only when positive.
+        // Eq (22) has two net terms, project minus baseline: N2O (Eqs 23 to 30) and CH4 (Eqs 31 and 32). The adopted text
+        // does not say whether the condition applies to each of them or to their sum. Verra's
+        // clarification of 5 July 2024 does not deal with leakage. Of the two readings,
+        //     max(0, dN2O) + max(0, dCH4)   and   max(0, dN2O + dCH4),
+        // the first is never lower, so it can only reduce the credits. It is used on purpose. LE_AD,y is added in full,
+        // because it has no baseline term and cannot be negative.
         const le = {
             n2oBaseline: total('leBlN2o'), n2oProject: total('lePjN2o'), ch4Baseline: total('leBlCh4'), ch4Project: total('lePjCh4'), digester: ad.leakage,
         };
@@ -526,6 +604,50 @@ const ACM0010 = (function () {
                 return out;
             }),
         };
+    }
+
+    /**
+     * The monthly records of a report (data tables 24, 27, 28 and 41) as the annual values of the equations:
+     * T is the average of the months; Eq (6) adds the daily stock; Eq (7) adds the animals present in the month times
+     * the days that they were alive in it. Both are the animal-days of the year, which are divided by 365.
+     */
+    function annual(activity) {
+        const copy = function (o) { const c = {}; Object.keys(o).forEach(function (k) { c[k] = o[k]; }); return c; };
+        const out = copy(activity);
+        out.farms = nonEmpty(activity.farms, 'farm activity data').map(function (f) {
+            const at = 'farm ' + f.farmId; const farm = copy(f);
+            farm.annualTemperatureC = sum(twelve(f.monthlyTemperatures, at + ' needs the temperature'), function (m) { return num(m, 'temperatureC', at + ' ' + m.month + ' temperature', -60, 60); }) / 12;
+            farm.livestock = nonEmpty(f.livestock, at + ' livestock').map(function (l) {
+                const lt = copy(l); const label = at + ', ' + l.livestockType + ':'; const rows = twelve(l.monthlyRecords, label + ' needs the animal records');
+                if (l.weightMonitored === true) {
+                    const w = l.weightSampling || {}; // data table 29
+                    num(w, 'ageClasses', label + ' age classes of the weight samples', 3); num(w, 'samplesPerClassAndMonth', label + ' weight samples per class and month', 1);
+                }
+                if (l.populationOption === STOCK) { lt.animalDays = sum(rows, function (m) { return num(m, 'dailyStockSum', label + ' ' + m.month + ' daily stock N_AA,LT', 0); }); }
+                if (l.populationOption === PRESENT) {
+                    lt.animalDays = sum(rows, function (m) { return num(m, 'animalsPresent', label + ' ' + m.month + ' N_p,LT', 0) * num(m, 'daysAlive', label + ' ' + m.month + ' N_da,LT', 0, 31); });
+                }
+                return lt;
+            });
+            return farm;
+        });
+        return out;
+    }
+    /** Section 6.2: every parameter that the report uses was recorded at least as often as the methodology requires. */
+    function checkMonitoring(activity, p, periodEnd) {
+        const rows = list(activity.measurements);
+        rows.forEach(function (r) {
+            const known = MONITORED.filter(function (m) { return m.name === r.parameter; })[0]; if (!known) { fail('measurements: the parameter is not valid: ' + r.parameter); }
+            const ok = known.frequency === EVERY_BATCH ? r.frequency === EVERY_BATCH : FREQUENCIES.indexOf(r.frequency) !== -1 && FREQUENCIES.indexOf(r.frequency) <= FREQUENCIES.indexOf(known.frequency);
+            if (!ok) { fail(r.parameter + ' must be recorded at least: ' + known.frequency + ' (section 6.2)'); }
+            if (known.meter && !(Date.parse(r.calibrationDate) <= Date.parse(periodEnd))) { fail(r.parameter + ' needs the calibration date of the meter, not after the monitoring period'); }
+        });
+        if (!absent(activity.digester)) { // data table 31
+            const points = num(activity, 'biogasFlowPoints', 'number of points where the biogas flow is measured', 1);
+            if (points < 4 && !(points === 3 && activity.pipelineWithoutLeakage === true) && blank(activity.biogasFlowExplanation)) { fail('the biogas flow is measured at four points, or at three if the pipeline has no leakage (data table 31): explain the number of points'); }
+        }
+        const missing = MONITORED.filter(function (m) { return m.when(activity, p) && !rows.some(function (r) { return r.parameter === m.name; }); });
+        if (missing.length) { fail('measurements: no record of how these parameters were monitored (section 6.2): ' + missing.map(function (m) { return m.name; }).join('; ')); }
     }
 
     /** Eq (33). */
@@ -562,7 +684,8 @@ const ACM0010 = (function () {
             const date = Date.parse(f.inspection.inspectionDate);
             if (!(date >= Date.parse(mr.periodStart) && date <= Date.parse(mr.periodEnd))) { fail('farm ' + f.farmId + ': the inspection date is outside the monitoring period'); }
         });
-        const r = compute(pd, activity);
+        checkMonitoring(activity, pd.parameters || {}, mr.periodEnd);
+        const r = compute(pd, annual(activity));
         const md = methaneDestroyed(activity.biogasDestroyed, r.gwpCh4);
         // Mass balance: no more methane can be destroyed than the digester produced.
         const burnt = activity.biogasDestroyed;
@@ -573,8 +696,9 @@ const ACM0010 = (function () {
         out.baselineTerm = r.be.ch4 - r.pe.total - r.le.total;
         out.methaneDestroyedTerm = md - r.pe.total - r.le.total;
         out.emissionReductions = Math.min(out.baselineTerm, out.methaneDestroyedTerm);
-        out.creditsToIssue = Math.max(0, Math.floor(out.emissionReductions));
+        // The CCB Program certifies benefits and issues no units of its own: without the VCS Program there is no VCU.
+        out.creditsToIssue = pd.programTemplate === 'CCB' ? 0 : Math.max(0, Math.floor(out.emissionReductions));
         return out;
     }
-    return { exAnte: exAnte, exPost: exPost };
+    return { exAnte: exAnte, exPost: exPost, annual: annual, climateZone: climateZone, mcfTable: MCF_TABLE, zones: ZONES, noSludge: NO_SLUDGE, monitored: MONITORED, frequencies: FREQUENCIES.concat(EVERY_BATCH) };
 })();

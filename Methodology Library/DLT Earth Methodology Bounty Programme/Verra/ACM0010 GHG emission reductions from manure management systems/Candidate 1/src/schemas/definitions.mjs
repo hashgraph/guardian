@@ -1,45 +1,64 @@
+import fs from 'node:fs';
 import { bool, choice, date, group, integer, many, number, numbers, schema, text } from '../tools/schema.mjs';
 
 const opt = (help) => ({ optional: true, ...(help ? { help } : {}) });
+// The options of IPCC table 10.17 and of section 6.2 come from the calculation library, so that the form cannot offer another one.
+const library = new Function(`${fs.readFileSync(new URL('../logic/core.js', import.meta.url), 'utf8')}\nreturn ACM0010;`)();
+const MCF_SYSTEMS = Object.keys(library.mcfTable);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const frac = (help) => ({ help: `Fraction between 0 and 1. ${help}` });
 
 const reductionsHelp = 'One value per preceding treatment stage, from appendix 1 (use the most conservative value). Leave empty for the first stage.';
 
-const livestock = schema('livestock', 'Livestock type', 'One defined livestock population LT of a farm', [
+const developed = schema('developed-country', 'Conditions for developed-country values', 'Paragraph 33 and data table 21, all must be met', [
+    bool('annexIGenetics', '(a) The genetic source of the livestock originates from an Annex I Party'), bool('formulatedFeed', '(b) The farm uses formulated feed rations'),
+    bool('feedCanBeValidated', '(c) The use of the feed rations can be validated'), bool('similarWeights', '(d) The animal weights are more similar to the developed-country default values'),
+]);
+const animalMonth = schema('animal-month', 'Monthly animal records', 'Records of one month (data tables 27, 28 and 41)', [
+    choice('month', 'Month', MONTHS), number('dailyStockSum', 'Sum of the daily stock N_AA,LT of the month', { unit: 'animal-days', ...opt('Eq 6. Daily counts, excluding dead and discarded animals') }),
+    number('animalsPresent', 'N_p,LT, animals present in the month', { unit: 'animals', ...opt('Eq 7') }), number('daysAlive', 'N_da,LT, days that they were alive in the farm in the month', { unit: 'days', ...opt('Eq 7. Average, at most 31') }),
+]);
+const weightSampling = schema('weight-sampling', 'Weight sampling', 'Data tables 29 and 42', [
+    integer('ageClasses', 'Age categories', { help: 'At least three' }), integer('samplesPerClassAndMonth', 'Samples per age category and month', { help: 'At least one' }),
+    text('procedure', 'Sampling procedure', { help: 'Random sampling, stratification and calculation of the 95% confidence interval' }),
+]);
+const livestockFields = (population, extra = []) => [
     text('livestockType', 'Livestock type (LT)', { help: 'For example Dairy cattle or Market swine' }),
-    number('b0', 'B_0,LT', { unit: 'm3 CH4/kg dm', help: 'Maximum methane producing potential, data table 21' }),
+    number('b0', 'B_0,LT', { unit: 'm3 CH4/kg dm', help: 'Maximum methane producing potential, data table 21. IPCC 2019 Refinement, table 10.16a, for the region of the project, or measured' }),
     number('weightLowerKg', 'Average weight, lower bound of the 95% confidence interval', { unit: 'kg', help: 'Used for baseline emissions, data tables 29 and 42. Enter the default weight in both bounds when the weight is not sampled.' }),
     number('weightUpperKg', 'Average weight, upper bound of the 95% confidence interval', { unit: 'kg', help: 'Used for project emissions' }),
     bool('weightMonitored', 'The average animal weight is monitored', opt('Required for option 3 of VS_LT,y')),
-    choice('populationOption', 'Option for N_LT', ['Daily stock (Eq 6)', 'Animals produced (Eq 7)']),
-    number('dailyStockSum', 'Sum over the year of the daily stock N_AA,LT', { unit: 'animal-days', ...opt('Eq 6. Excludes dead and discarded animals') }),
-    number('daysAlive', 'N_da,LT', { unit: 'days', ...opt('Eq 7. Days an animal is alive in the farm') }),
-    number('animalsProduced', 'N_p,LT', { unit: 'animals', ...opt('Eq 7. Animals produced in the year') }),
-    choice('vsOption', 'Option for VS_LT,y', ['Option 1', 'Option 2', 'Option 3', 'Option 4'], { help: 'Section 5.3.1, in order of preference. VS_LT,y is per animal: do not enter herd totals.' }),
+    choice('populationOption', 'Option for N_LT', ['Daily stock (Eq 6)', 'Animals present (Eq 7)']),
+    ...population,
+    choice('vsOption', 'Option for VS_LT,y', ['Option 1', 'Option 2', 'Option 3', 'Option 4'], { help: 'Section 5.3.1.1, in order of preference. VS_LT,y is per animal: do not enter herd totals.' }),
     number('vsDailyKg', 'Option 1: published country-specific VS', { unit: 'kg dm/animal/day', ...opt() }),
     number('grossEnergyMj', 'Option 2 and nitrogen intake: GE_LT', { unit: 'MJ/animal/day', ...opt() }),
     number('digestibleEnergyPct', 'Option 2: DE_LT', { unit: '%', ...opt() }),
     number('urinaryEnergyFraction', 'Option 2: UE', { ...opt('Fraction of GE_LT') }),
     number('ashFraction', 'Option 2: ASH', { ...opt('Fraction of the dry matter feed intake') }),
     number('energyDensityMjPerKg', 'Option 2: ED_LT', { unit: 'MJ/kg dm', ...opt('IPCC default 18.45') }),
-    number('vsDefaultDailyKg', 'Option 3: VS_default', { unit: 'kg dm/animal/day', ...opt() }),
     number('defaultWeightKg', 'Option 3 and IPCC nitrogen excretion: W_default,LT', { unit: 'kg', ...opt() }),
-    number('vsRateKgPer1000Kg', 'Option 4: VS_rate,LT,y', { unit: 'kg VS/1000 kg animal/day', ...opt('2019 Refinement, table 10.13a') }),
+    number('vsRateKgPer1000Kg', 'Options 3 and 4: VS_rate,LT,y', { unit: 'kg VS/1000 kg animal/day', ...opt('2019 Refinement, table 10.13a') }),
     choice('nexOption', 'Option for NEX_LT,y', ['Nitrogen intake (Appendix 2, option 1)', 'National or regional value', 'IPCC default corrected for weight']),
     number('crudeProteinPct', 'Nitrogen intake: CP_LT,y', { unit: '%', ...opt() }),
     number('nitrogenRetentionFraction', 'Nitrogen intake: N_retention,LT,y', { ...opt('Fraction of the intake') }),
     number('nexValueKg', 'National or regional NEX_LT,y', { unit: 'kg N/animal/yr', ...opt() }),
     number('nexDefaultKg', 'NEX_IPCC,default', { unit: 'kg N/animal/yr', ...opt('2019 Refinement, table 10.19') }),
-]);
+    bool('developedCountryValues', 'Developed-country values of VS_LT,y or B_0,LT are used'), group('developedCountryConditions', 'Conditions for developed-country values', developed, opt()),
+    ...extra,
+];
+const livestock = schema('livestock', 'Livestock type', 'One defined livestock population LT of a farm', livestockFields([
+    number('dailyStockSum', 'Sum over the year of the daily stock N_AA,LT', { unit: 'animal-days', ...opt('Eq 6. Excludes dead and discarded animals') }),
+    number('daysAlive', 'N_da,LT', { unit: 'days', ...opt('Eq 7. Days an animal is alive in the farm') }),
+    number('animalsPresent', 'N_p,LT', { unit: 'animals', ...opt('Eq 7. Animals present in the year') }),
+]));
+const livestockMonitored = schema('livestock-monitored', 'Livestock type, monitored', 'One defined livestock population LT of a farm in the monitoring period', livestockFields(
+    [many('monthlyRecords', 'Monthly animal records', animalMonth, { help: '12 months' })], [group('weightSampling', 'Weight sampling', weightSampling, opt('Required when the weight is monitored'))]));
 const precedingHelp = 'Name of the system that the manure comes from. Leave empty for a system that receives raw manure.';
-const mcfValue = schema('mcf-value', 'MCF value', 'Methane conversion factor at one temperature', [
-    number('temperatureC', 'Annual average temperature', { unit: 'C', help: '10 for a site between 5 and 10 C' }), number('mcf', 'MCF_j', frac('Value of the table, without any correction')),
-]);
 const baselineSystem = schema('baseline-system', 'Baseline manure management system', 'System j of the baseline', [
     text('systemName', 'System j'),
-    choice('systemType', 'Type', ['Uncovered anaerobic lagoon', 'Other']),
+    choice('systemType', 'Type', MCF_SYSTEMS, { help: 'System of table 10.17 of the 2019 Refinement. The policy takes MCF_j from the table for the climate zone and the monitored temperature, and applies the interpolation and the 0.94 factor of data table 13' }),
     text('precedingSystem', 'Preceding system', opt(precedingHelp)),
-    many('mcfValues', 'MCF_j from IPCC table 10.17', mcfValue, { help: 'Fixed at validation, one value for each temperature that can occur, starting with 10 C. The policy selects the value for the monitored temperature and applies the interpolation and the 0.94 conservativeness factor of data table 13.' }),
     number('manureFraction', 'MS%_Bl,j', frac('Share of all the manure of the farm that enters this system')),
     numbers('precedingVsReductions', 'R_VS,n of the preceding stages', opt(reductionsHelp)),
     numbers('precedingNReductions', 'R_N,n of the preceding stages', opt(reductionsHelp)),
@@ -57,7 +76,7 @@ const projectSystem = schema('project-system', 'Project manure management system
     number('fGasMs', 'F_gasMS,j', frac('2019 Refinement, table 10.22')),
     text('baselineSystem', 'Baseline system that is unchanged', opt('Only for an unchanged baseline system: its name in the validated baseline. The policy uses the MCF_j of that system')),
     number('aerobicVsFraction', 'F_Aer', opt('Aerobic systems: fraction of the volatile solids sent to aerobic treatment')),
-    number('sludgeMcf', 'MCF_sl from IPCC table 10.17', opt('Aerobic systems: sludge pits, 0 when no sludge is stored. The policy applies the temperature interpolation and the 0.94 factor of data table 20.')),
+    choice('sludgeStorage', 'Storage of the sludge', [library.noSludge, ...MCF_SYSTEMS], opt('Aerobic systems (section 5.4.2). The policy takes MCF_sl from table 10.17, with the interpolation and the 0.94 factor of data table 20')),
 ]);
 const baselineLand = schema('baseline-land', 'Baseline land application', 'Reductions before the treated manure is applied to land in the baseline', [
     numbers('nReductions', 'R_N,n of all treatment stages', { help: 'Eqs 24 to 26. Enter 0 for a stage without a reduction' }),
@@ -72,22 +91,23 @@ const projectLand = schema('project-land', 'Project land application', 'Treated 
     bool('allBatchesListed', 'Every batch of the period is listed', opt('Required when batches are measured')),
     many('disposedBatches', 'Measured batches', batch, opt('Section 5.5.2: Q_DM x N_DM replaces the calculated nitrogen')),
 ]);
-const inspection = schema('inspection', 'On-site inspection', 'Inspection of the farm in the monitoring period (section 6.1)', [
+const inspection = schema('inspection', 'On-site inspection', 'Inspection of the farm in the monitoring period (section 6.1, paragraph 69)', [
     bool('carriedOut', 'Inspection carried out in this period'), date('inspectionDate', 'Date'), text('inspector', 'Inspector'), text('findings', 'Findings'),
 ]);
 const effluentMonth = schema('effluent-month', 'Monthly effluent', 'Option 2 for project N2O (Eqs 19 and 20)', [
-    choice('month', 'Month', ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']), number('volumeM3', 'Q_EM,m', { unit: 'm3' }), number('nitrogenKgPerM3', '[N]_EM,m', { unit: 'kg N/m3' }), text('explanation', 'Explanation', opt('Required for a month without nitrogen in the effluent')),
+    choice('month', 'Month', MONTHS), number('volumeM3', 'Q_EM,m', { unit: 'm3' }), number('nitrogenKgPerM3', '[N]_EM,m', { unit: 'kg N/m3' }), text('explanation', 'Explanation', opt('Required for a month without nitrogen in the effluent')),
 ]);
-const farmActivityFields = [
+const temperatureMonth = schema('temperature-month', 'Monthly temperature', 'Average ambient temperature of one month (data table 24)', [choice('month', 'Month', MONTHS), number('temperatureC', 'T', { unit: 'C' })]);
+const farmActivityFields = (temperature, animals) => [
     text('farmId', 'Farm ID', { help: 'Same ID as in the list of farms' }),
-    number('annualTemperatureC', 'T, annual average ambient temperature', { unit: 'C', help: 'Data table 25' }),
-    many('livestock', 'Livestock', livestock),
+    temperature,
+    many('livestock', 'Livestock', animals),
     many('projectSystems', 'Project systems', projectSystem),
     many('effluentMonths', 'Effluent measurements', effluentMonth, opt('Required with N2O option 2, 12 months')),
     group('projectLand', 'Land application', projectLand),
 ];
-const farmEstimate = schema('farm-estimate', 'Farm activity estimate', 'Estimated activity data of a farm for a typical year', farmActivityFields);
-const farmMonitored = schema('farm-monitored', 'Farm activity data', 'Activity data of a farm monitored in the period', [...farmActivityFields, group('inspection', 'On-site inspection', inspection)]);
+const farmEstimate = schema('farm-estimate', 'Farm activity estimate', 'Estimated activity data of a farm for a typical year', farmActivityFields(number('annualTemperatureC', 'T, annual average ambient temperature', { unit: 'C', help: 'Data table 24' }), livestock));
+const farmMonitored = schema('farm-monitored', 'Farm activity data', 'Activity data of a farm monitored in the period', [...farmActivityFields(many('monthlyTemperatures', 'T, monthly average temperature', temperatureMonth, { help: '12 months' }), livestockMonitored), group('inspection', 'On-site inspection', inspection)]);
 
 const electricity = schema('electricity-use', 'Electricity consumption', 'TOOL05', [
     choice('option', 'Option', ['Metered consumption', 'Rated capacity x 8760 h']),
@@ -118,7 +138,7 @@ const freight = schema('freight', 'Road transportation', 'TOOL12, centralized pl
     text('route', 'Route'), number('freightT', 'Freight', { unit: 't/yr' }), number('returnDistanceKm', 'Return trip distance', { unit: 'km' }), choice('vehicleClass', 'Vehicle class', ['Light vehicle', 'Heavy vehicle']),
 ]);
 const heat = schema('displaced-heat', 'Displaced heat', 'Eq 12, equipment type k', [
-    text('equipment', 'Equipment k'), number('heatTj', 'HG_PJ,k,y', { unit: 'TJ/yr' }), number('fuelEmissionFactor', 'EF_CO2,BL,HG,k', { unit: 't CO2/TJ' }), number('baselineEfficiency', 'Baseline efficiency', frac('TOOL09')),
+    text('equipment', 'Equipment k'), number('heatTj', 'HG_PJ,k,y', { unit: 'TJ/yr' }), number('fuelEmissionFactor', 'EF_CO2,BL,HG,k', { unit: 't CO2/TJ', help: 'Existing facilities: the fuel with the lowest factor among those used. Greenfield: the most common fuel (section 5.3.5.1)' }), number('baselineEfficiency', 'Baseline efficiency', frac('TOOL09')),
 ]);
 const displacedEnergy = schema('displaced-energy', 'Displaced energy', 'Electricity and heat generated with biogas (sections 5.3.3 to 5.3.5)', [
     number('electricityMwh', 'EG_d,y', { unit: 'MWh/yr', help: 'Counted only when the baseline scenario is E3, E4 or E5' }),
@@ -133,8 +153,15 @@ const activityFields = (farm) => [
     many('farms', 'Farms', farm), group('digester', 'Anaerobic digester', digesterSchema, opt('Required when a project system is an anaerobic digester')), bool('biogasFlared', 'Biogas is flared'), group('flare', 'Flare', flareSchema, opt('Required when biogas is flared')),
     group('otherEnergy', 'Other energy', otherEnergy), bool('manureTransported', 'Manure or residues are transported by road', { help: 'For example to a centralized plant' }), many('transport', 'Road transportation', freight, opt()), group('displacedEnergy', 'Displaced energy', displacedEnergy, opt()),
 ];
+const measurement = schema('measurement', 'Measurement record', 'How a parameter of section 6.2 was monitored', [
+    choice('parameter', 'Parameter', library.monitored.map((m) => m.name)), choice('frequency', 'Recording frequency', library.frequencies, { help: 'The policy refuses a frequency below the one of section 6.2' }),
+    text('method', 'Instrument or method'), date('calibrationDate', 'Last calibration', opt('Required for flow meters')), text('records', 'Where the records are kept', { help: 'Kept until two years after the last crediting period (section 5.9)' }),
+]);
 const estimateActivity = schema('activity-estimate', 'Estimated activity data', 'Ex-ante estimate for a typical year', activityFields(farmEstimate));
-const monitoredActivity = schema('activity-monitored', 'Monitored parameters', 'Parameters of section 6.2 monitored in the period', [...activityFields(farmMonitored), group('biogasDestroyed', 'Biogas flared or combusted', biogas)]);
+const monitoredActivity = schema('activity-monitored', 'Monitored parameters', 'Parameters of section 6.2 monitored in the period', [...activityFields(farmMonitored), group('biogasDestroyed', 'Biogas flared or combusted', biogas),
+    integer('biogasFlowPoints', 'Points where the biogas flow is measured', opt('Data table 31: four, or three if the pipeline has no leakage')), bool('pipelineWithoutLeakage', 'It is demonstrated that the pipeline has no leakage', opt()), text('biogasFlowExplanation', 'Explanation for fewer points', opt()),
+    many('measurements', 'Measurement records', measurement, { help: 'One entry for each parameter that the report uses' }),
+]);
 
 const applicability = schema('applicability', 'Applicability conditions', 'Section 2.2, paragraph 3', [
     bool('confinedLivestock', '(a) Livestock is managed under confined conditions'), bool('noDischargeToWater', '(b) Manure is not discharged into natural water resources'),
@@ -142,10 +169,12 @@ const applicability = schema('applicability', 'Applicability conditions', 'Secti
     bool('retentionAtLeast12Months', '(e) Manure is retained at least 12 months in a baseline uncovered lagoon'), bool('noLeakageToGroundwater', '(f) The project systems do not leak into ground water'),
     bool('noCoDigestion', '(g) Manure is not co-digested with other organic waste'), bool('storageAtMost45Days', '(h) Manure is stored at most 45 days before treatment'),
     bool('allBiogasUsedOrFlared', '(i) All biogas is used or flared'), bool('creditsClaimedByAwmsEntity', '(j) Credits are claimed only by the entity that manages the AWMS'),
+    bool('toolConditionsMet', '(Paragraph 4) The applicability conditions of the tools are met'),
     text('evidence', 'Evidence', { help: 'Where the evidence for each condition can be found. Answer yes to a condition that cannot occur in the project and explain it here.' }),
 ]);
 const baselineScenario = schema('baseline-scenario', 'Baseline scenario and additionality', 'Section 5.2, with TOOL02', [
-    choice('facilityType', 'Facility', ['Existing', 'Greenfield']), text('manureScenario', 'Baseline scenario for managing the manure'),
+    choice('facilityType', 'Facility', ['Existing', 'Greenfield']), text('manureScenario', 'Baseline scenario for managing the manure', { help: 'Alternatives of table 10.17 of the 2019 Refinement that were considered, and the result of TOOL02' }),
+    text('lagoonDesign', 'Lagoon design options and economic assessment', opt('Greenfield facilities (section 5.2.1.2): the design options, the IRR of each and the least-cost option; the lowest depth when the costs are comparable')),
     choice('electricityScenario', 'Baseline scenario for electricity', ['Not applicable', 'E1', 'E2', 'E3', 'E4', 'E5']), choice('heatScenario', 'Baseline scenario for heat', ['Not applicable', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7']),
     bool('additionalityDemonstrated', 'Additionality is demonstrated with TOOL02'), text('additionalityStatement', 'Summary of the additionality demonstration'),
 ]);
@@ -155,17 +184,22 @@ const parameters = schema('parameters', 'Data and parameters not monitored', 'Se
     number('efN2oIndirect', 'EF_N2O,ID', { unit: 'kg N2O-N/kg NH3-N and NOx-N' }), number('ef1', 'EF_1', { unit: 'kg N2O-N/kg N' }), number('ef4', 'EF_4', { unit: 'kg N2O-N/kg NH3-N and NOx-N' }),
     number('ef5', 'EF_5', { unit: 'kg N2O-N/kg N' }), number('fLeach', 'F_leach', frac('')), number('fGasm', 'F_gasm', frac('')),
 ]);
+const climate = schema('climate', 'Climate of the site', 'Long-term averages that decide the climate zone (2019 Refinement, volume 4, figure 3A.5.2)', [
+    number('elevationM', 'Elevation', { unit: 'm' }), number('precipitationMm', 'Mean annual precipitation', { unit: 'mm' }), number('precipitationToPet', 'Precipitation divided by potential evapotranspiration', { help: 'More than 1 is moist' }),
+    number('frostDays', 'Frost days per year', { unit: 'days' }), text('source', 'Source of the data'),
+]);
 const farmFixed = schema('farm', 'Farm', 'Farm f of the project and its baseline', [
-    text('farmId', 'Farm ID'), text('farmName', 'Name'), text('ownerAgreement', 'Agreement with the farm owner', { help: 'Applicability condition (j)' }),
+    text('farmId', 'Farm ID'), text('farmName', 'Name'), group('climate', 'Climate of the site', climate), text('ownerAgreement', 'Agreement with the farm owner', { help: 'Applicability condition (j)' }),
     number('latitude', 'Latitude'), number('longitude', 'Longitude'), many('baselineSystems', 'Baseline systems', baselineSystem), group('baselineLand', 'Baseline land application', baselineLand),
 ]);
 
-/** The policy issues VCUs, so every option includes the VCS Program; CCB and SD VISta are added to it. */
-export const PROGRAMS = ['VCS', 'VCS + CCB', 'VCS + SD VISta'];
+/** A project under the CCB Program alone uses the CCB templates and receives no VCUs. */
+export const PROGRAMS = ['VCS', 'VCS + CCB', 'CCB', 'VCS + SD VISta'];
 const project = schema('project', 'ACM0010 project', 'Project submitted for validation', [
     text('projectName', 'Project name'), text('projectDescription', 'Summary'), choice('programTemplate', 'Program', PROGRAMS, { help: 'Decides which program documents apply' }),
     text('country', 'Country'), text('proponentName', 'Project proponent'), text('proponentEmail', 'Contact e-mail'), text('website', 'Website', opt()),
     date('projectStartDate', 'Project start date'), date('creditingPeriodStart', 'Crediting period start'), date('creditingPeriodEnd', 'Crediting period end'),
+    text('baselineDiagram', 'Diagram of the systems before the project', { help: 'Paragraphs 12 and 70: reference to the diagram, with the fraction of volatile solids degraded before disposal' }),
     text('awmsDiagram', 'Diagram of the project systems', { help: 'Section 5.1: reference to the diagram with the treatment steps, final disposal and use of methane' }),
     group('applicability', 'Applicability conditions', applicability), group('baselineScenario', 'Baseline scenario and additionality', baselineScenario),
     group('parameters', 'Data and parameters not monitored', parameters), text('parameterSources', 'Sources of the parameters', { help: 'Data source of each default and measured value, with the reason for its selection (sections 5.9 and 6.2)' }), many('farms', 'Farms', farmFixed), group('exAnteActivity', 'Ex-ante estimate', estimateActivity),

@@ -15,6 +15,7 @@ import { mathExpression } from './src/tools/math-block.mjs';
 import { loadTemplates } from './src/tools/templates.mjs';
 import { roots } from './src/schemas/definitions.mjs';
 import { templates } from './src/templates/index.mjs';
+import { ccbTemplates } from './src/templates/ccb.mjs';
 import { entries } from './src/logic/entries.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +35,7 @@ export function build() {
         hubReport: read('hub-report.js'),
     };
     const schemas = compile(KEY, roots);
-    const programs = loadTemplates(KEY, templates, library, here, 'ACM0010 GHG emission reductions from manure management systems, version 09.0');
+    const programs = [...loadTemplates(KEY, templates, library, here, 'ACM0010 GHG emission reductions from manure management systems, version 09.0'), ...ccbTemplates(KEY)];
     const iris = new Map([...schemas.map((s) => [s.key, s.iri]), ...programs.map((t) => [t.schemaKey, t.iri])]);
     const schemaIri = (key) => { if (!iris.has(key)) { throw new Error(`unknown schema ${key}`); } return iris.get(key); };
     const workflow = buildWorkflow({

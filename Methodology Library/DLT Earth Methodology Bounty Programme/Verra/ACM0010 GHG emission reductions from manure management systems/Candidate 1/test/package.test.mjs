@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from '../build-policy.mjs';
+import { readZip } from '../src/tools/zip.mjs';
 import * as fixture from './fixture.mjs';
 import { documentOf, readPackage, root, runScript, schemaErrors } from './helpers.mjs';
 
@@ -17,9 +18,10 @@ const script = (tag) => byTag.get(tag).expression;
 const nodes = (document) => [document, ...Object.values(document.$defs || {})];
 
 test('the build is reproducible and matches the policy in the repository', () => {
-    const first = build().buffer;
-    assert.ok(first.equals(build().buffer));
-    assert.ok(first.equals(fs.readFileSync(path.join(root, 'ACM0010.policy'))), 'run node build-policy.mjs');
+    const first = build().buffer; assert.ok(first.equals(build().buffer));
+    // Compared by content: Node.js versions have different versions of zlib, which compress the same file differently.
+    const made = readZip(first); assert.deepEqual([...made.keys()], [...files.keys()]);
+    for (const [name, content] of made) { assert.ok(content.toString('utf8') === files.get(name), `${name}: run node build-policy.mjs`); }
 });
 
 test('every schema is complete: unique IDs, no missing sub-schema, no inline object', () => {
@@ -86,7 +88,7 @@ test('workflow: the scripts, schemas and tokens that blocks refer to are in the 
 
 test('program templates: a project of each program has a description and a monitoring report, and the VVB its reports', () => {
     const { programs } = build();
-    for (const program of ['VCS', 'VCS + CCB', 'VCS + SD VISta']) {
+    for (const program of ['VCS', 'VCS + CCB', 'CCB', 'VCS + SD VISta']) {
         const keys = programs.filter((t) => t.programs.includes(program));
         assert.ok(keys.filter((t) => t.role === 'pp').length >= 2, program); assert.ok(keys.filter((t) => t.role === 'vvb').length >= 2, program);
         keys.forEach((t) => assert.ok(blocks.some((b) => b.schema === t.iri), t.title));
@@ -128,9 +130,9 @@ test('a report without a registered project, or for a period that was already re
 
 test('Project Hub mappings return the project and the report', () => {
     const hub = (tag, s) => runScript(byTag.get(tag).expression, [{ ...subject(s, 'x1'), option: { status: 'Registered' } }]);
-    for (const programTemplate of ['VCS', 'VCS + CCB', 'VCS + SD VISta']) {
+    for (const programTemplate of ['VCS', 'VCS + CCB', 'CCB', 'VCS + SD VISta']) {
         const [row] = hub('project-description', { ...fixture.project(), programTemplate });
-        assert.ok(row.vcs); assert.equal(!!row.ccb, programTemplate === 'VCS + CCB'); assert.equal(!!row.sdVista, programTemplate === 'VCS + SD VISta'); assert.ok(row.locations.length);
+        assert.equal(!!row.vcs, programTemplate !== 'CCB'); assert.equal(!!row.ccb, programTemplate.includes('CCB')); assert.equal(!!row.sdVista, programTemplate === 'VCS + SD VISta'); assert.ok(row.locations.length);
     }
     const result = runScript(script('pp_result_calculate'), [subject({ ...fixture.report(), ref: 'p1' }, 'r1')], [subject(fixture.project(), 'p1')]);
     const [row] = hub('monitoring-report', result);
@@ -156,7 +158,7 @@ test('a corrected report is calculated for the project of the report that it rep
 
 test('drafts: every form that can save a draft has a form to continue it', () => {
     const saves = new Set(blocks.flatMap((b) => b.events.filter((e) => e.output === 'DraftEvent').map((e) => e.target)));
-    assert.equal(saves.size, 12);
+    assert.equal(saves.size, 16);
     for (const tag of saves) { assert.equal(byTag.get(tag).dataSource, 'database'); assert.ok(blocks.some((b) => b.editType === 'edit' && b.events.some((e) => e.output === 'DraftEvent' && e.target === tag)), tag); }
 });
 

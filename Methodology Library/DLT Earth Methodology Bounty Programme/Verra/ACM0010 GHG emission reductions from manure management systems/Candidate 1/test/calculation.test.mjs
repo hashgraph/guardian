@@ -15,20 +15,23 @@ const total = 1000; // t CO2e = m3 CH4 x 0.00067 x 28
 function single({ animals = total, vs = 1000, systems, nd = 365, extra = {} }) {
     return changed(fixture.project, (p) => {
         const a = p.exAnteActivity; p.farms = [p.farms[0]]; a.farms = [a.farms[0]]; a.operationalDays = nd;
-        a.farms[0].livestock = [{ livestockType: 'Dairy cattle', b0: 0.24, weightLowerKg: 600, weightUpperKg: 600, populationOption: 'Daily stock (Eq 6)', dailyStockSum: animals * 365, vsOption: 'Option 1', vsDailyKg: vs / nd, nexOption: 'National or regional value', nexValueKg: 100, ...extra }];
+        a.farms[0].livestock = [{ livestockType: 'Dairy cattle', b0: 0.24, weightLowerKg: 600, weightUpperKg: 600, populationOption: 'Daily stock (Eq 6)', dailyStockSum: animals * 365, vsOption: 'Option 1', vsDailyKg: vs / nd, nexOption: 'National or regional value', nexValueKg: 100, developedCountryValues: false, ...extra }];
         if (systems) { p.farms[0].baselineSystems = systems; }
     });
 }
-const system = (systemName, mcf, manureFraction, extra = {}) => ({ systemName, systemType: 'Other', mcfValues: [{ temperatureC: 10, mcf }], manureFraction, efN2oDirect: 0.005, fGasMs: 0.2, ...extra });
+const LAGOON = 'Uncovered anaerobic lagoon'; const SOLID = 'Solid storage';
+// The review used an MCF of 0.70 for the lagoon, which is not a value of table 10.17. The site is warm temperate moist: 0.73.
+const reviewed = (tCo2e) => tCo2e / 0.7 * 0.73;
+const system = (systemName, systemType, manureFraction, extra = {}) => ({ systemName, systemType, manureFraction, efN2oDirect: 0.005, fGasMs: 0.2, ...extra });
 
 test('review 3: VS_LT,y is per animal in every equation, LE_BL,CH4 is 3,286.75 t for 1,000 animals of 730 kg', () => {
-    const p = single({ vs: 730, systems: [system('Lagoon', 0.7, 1)] });
+    const p = single({ vs: 730, systems: [system('Lagoon', LAGOON, 1)] });
     near(ACM0010.exAnte(p).farmResults[0].livestockResults[0].vsBaselineKg, 730);
     cents(ACM0010.exAnte(p).leakageCh4Baseline / (0.3 * 0.5), 3286.75); // without the land reductions of 0.7 and 0.5
 });
 test('review 4: option 4 gives 5,797.83 t before the 0.94 factor, whatever other data the entry has', () => {
-    const extra = { vsOption: 'Option 4', vsRateKgPer1000Kg: 8.4, vsDefaultDailyKg: 2, defaultWeightKg: 600 };
-    cents(ACM0010.exAnte(single({ systems: [system('Lagoon', 0.7, 1)], extra })).baselineCh4 / 0.94, 5797.83);
+    const extra = { vsOption: 'Option 4', vsRateKgPer1000Kg: 8.4, vsDailyKg: 2, defaultWeightKg: 600 };
+    cents(ACM0010.exAnte(single({ systems: [system('Lagoon', LAGOON, 1)], extra })).baselineCh4 / 0.94, reviewed(5797.83));
 });
 test('review 5: PE_N2O option 1 uses the nitrogen reduction of the preceding stage', () => {
     const p = single({}); const s = p.exAnteActivity.farms[0].projectSystems;
@@ -45,8 +48,8 @@ test('review 6: Eq 34 has LE_y in both terms and refuses a report without the da
 test('review 7: leakage terms must be numbers of at least 0', () => {
     for (const value of [-200, '5', NaN]) { assert.throws(() => ACM0010.exAnte(changed(fixture.project, (p) => { p.exAnteActivity.digester.compostingLeakageTCo2e = value; })), /compostingLeakageTCo2e/); }
 });
-test('review 13: MS%_Bl,j splits the manure, 1,963.05 t before the 0.94 factor', () => {
-    cents(ACM0010.exAnte(single({ systems: [system('Lagoon', 0.7, 0.6), system('Solid storage', 0.04, 0.4)] })).baselineCh4 / 0.94, 1963.05);
+test('review 13: MS%_Bl,j splits the manure, 1,963.05 t with an MCF of 0.70 and before the 0.94 factor', () => {
+    cents(ACM0010.exAnte(single({ systems: [system('Lagoon', LAGOON, 0.6), system('Solid storage', SOLID, 0.4)] })).baselineCh4 / 0.94, 1963.05 * (0.73 * 0.6 + 0.04 * 0.4) / (0.7 * 0.6 + 0.04 * 0.4));
 });
 test('review 14: solid digestate gives a storage leakage of 980 t for 100 t of CH4', () => {
     const p = changed(fixture.project, (x) => { Object.assign(x.exAnteActivity.digester, { biogasProducedM3: 100 / 0.00067 / 0.6, liquidDigestateStorage: 'None', solidDigestateDisposal: 'All other technologies' }); });
@@ -61,14 +64,54 @@ test('review 16: displaced energy, sludge and several farms are counted', () => 
     near(r.baselineElectricity, 1200 * 0.5 * 1.1); near(r.baselineHeat, 2 * 56.1 / 0.9); assert.ok(r.projectSludge > 0 && r.projectAerobic > r.projectSludge); assert.equal(r.farmResults.length, 2);
     near(r.baselineCh4, r.farmResults.reduce((s, f) => s + f.baselineCh4, 0));
 });
-test('review 17: 0.94 and the interpolation of MCF_j, 2,962.58 t for a lagoon with MCF 0.7', () => {
-    const p = single({ systems: [system('Lagoon', 0.7, 1)] });
-    cents(ACM0010.exAnte(p).baselineCh4, 2962.58);
-    p.exAnteActivity.farms[0].annualTemperatureC = 7.5; cents(ACM0010.exAnte(p).baselineCh4, 2962.58 / 2);
+test('review 17: 0.94 and the interpolation of MCF_j, 2,962.58 t for a lagoon with an MCF of 0.70', () => {
+    const p = single({ systems: [system('Lagoon', LAGOON, 1)] }); const at = (t) => { p.exAnteActivity.farms[0].annualTemperatureC = t; return ACM0010.exAnte(p).baselineCh4; };
+    cents(at(18), reviewed(2962.58)); near(at(10), at(18) * 60 / 73); // cool temperate moist
+    near(at(7.5), at(10) / 2); near(at(6), at(10) / 5); assert.throws(() => at(5), /higher than 5 C/);
+});
+test('review 17: MCF_j comes from table 10.17 for the climate zone, never from the user', () => {
+    const site = { elevationM: 90, precipitationMm: 1500, precipitationToPet: 1.2, frostDays: 0 };
+    for (const [t, change, zone, mcf] of [[10, {}, 'Cool temperate moist', 60], [10, { precipitationToPet: 0.8 }, 'Cool temperate dry', 67], [10.1, {}, 'Warm temperate moist', 73], [18, { precipitationToPet: 1 }, 'Warm temperate dry', 76], [25, { frostDays: 8 }, 'Warm temperate moist', 73],
+        [25, { elevationM: 1001 }, 'Tropical montane', 76], [25, { precipitationMm: 2001 }, 'Tropical wet', 80], [25, {}, 'Tropical moist', 80], [25, { precipitationMm: 1000 }, 'Tropical dry', 80]]) {
+        const p = single({ systems: [system('Lagoon', LAGOON, 1)] }); p.farms[0].baselineLand.vsReductions = [0.9]; p.farms[0].climate = { ...site, ...change }; p.exAnteActivity.farms[0].annualTemperatureC = t;
+        assert.equal(ACM0010.climateZone(p.farms[0], t, 'farm'), zone); near(ACM0010.exAnte(p).baselineCh4, 28 * 0.00067 * 0.24 * 1e6 * mcf / 100 * 0.94);
+    }
+    for (const row of Object.values(ACM0010.mcfTable)) { assert.equal(row.length, ACM0010.zones.length); assert.ok(row.every((v) => v >= 0 && v <= 80)); }
+    const p = single({ systems: [system('Lagoon', LAGOON, 1, { mcf: 1, methaneConversionFactor: 1 })] }); near(ACM0010.exAnte(p).baselineCh4, ACM0010.exAnte(single({ systems: [system('Lagoon', LAGOON, 1)] })).baselineCh4);
+});
+test('Eq 4 of the adopted text: VS_default is VS_rate / 1000 x W_default, scaled by the weight at the site', () => {
+    const p = single({ extra: { vsOption: 'Option 3', weightMonitored: true, vsRateKgPer1000Kg: 8.4, defaultWeightKg: 500 } });
+    near(ACM0010.exAnte(p).farmResults[0].livestockResults[0].vsBaselineKg, 600 / 500 * (8.4 / 1000 * 500) * 365);
 });
 test('review question: a decrease of one leakage gas does not offset an increase of the other', () => {
-    const r = ACM0010.exAnte(fixture.project());
-    near(r.leakageTotal, Math.max(0, r.leakageN2oProject - r.leakageN2oBaseline) + Math.max(0, r.leakageCh4Project - r.leakageCh4Baseline) + r.leakageDigester);
+    const p = single({}); const farm = p.farms[0]; const land = p.exAnteActivity.farms[0].projectLand;
+    p.exAnteActivity.digester.compostingLeakageTCo2e = 0; p.exAnteActivity.digester.liquidDigestateStorage = 'None';
+    farm.baselineLand = { nReductions: [0.3, 0.2], vsReductions: [0.9] }; land.nReductions = [0.6]; land.vsReductions = [0.8]; // N2O falls, CH4 rises
+    const r = ACM0010.exAnte(p); const n2o = r.leakageN2oProject - r.leakageN2oBaseline; const ch4 = r.leakageCh4Project - r.leakageCh4Baseline;
+    assert.ok(n2o < 0 && ch4 > 0); near(r.leakageTotal, ch4); assert.ok(r.leakageTotal > Math.max(0, n2o + ch4), 'the separate limits are the conservative reading');
+});
+test('one document: the estimate and the report resolve the same quantities (review, suggestions)', () => {
+    for (const change of [() => {}, (p) => { p.parameters.n2oOption = 'Option 2: effluent measurements'; }]) {
+        const project = changed(fixture.project, change); const report = fixture.report();
+        if (project.parameters.n2oOption.startsWith('Option 2')) {
+            const months = report.activity.farms[0].monthlyTemperatures.map((m) => ({ month: m.month, volumeM3: 500, nitrogenKgPerM3: 2 }));
+            [project.exAnteActivity, report.activity].forEach((a) => a.farms.forEach((f) => { f.effluentMonths = structuredClone(months); }));
+            [['Q_EM,m, effluent volume', 'Continuous'], ['[N]_EM,m, nitrogen in the effluent', 'Weekly']].forEach(([parameter, frequency]) => report.activity.measurements.push({ parameter, frequency, calibrationDate: '2025-01-01' }));
+        }
+        const before = ACM0010.exAnte(project); const after = ACM0010.exPost(project, report); let shared = 0;
+        (function compare(a, b, at) { // VS_LT,y, N_LT, NEX, BE, PE_N2O, storage and all leakage terms
+            for (const k of Object.keys(a)) { if (k === 'emissionReductions') { continue; } if (typeof a[k] === 'number') { shared++; near(b[k], a[k], 1e-9); } else if (a[k] && typeof a[k] === 'object') { compare(a[k], b[k], `${at}.${k}`); } }
+        })(before, after, '');
+        assert.ok(shared >= 45, `${shared} quantities`);
+    }
+});
+test('monthly records: the average temperature and the animal-days give the annual values', () => {
+    const report = fixture.report(); const farm = report.activity.farms[0];
+    farm.monthlyTemperatures.forEach((m, n) => { m.temperatureC = n; }); farm.livestock[0].monthlyRecords.forEach((m, n) => { m.dailyStockSum = 365 * n; }); farm.livestock[1].monthlyRecords.forEach((m) => { m.animalsPresent = 365; m.daysAlive = 10; });
+    const year = ACM0010.annual(report.activity).farms[0]; near(year.annualTemperatureC, 5.5); near(year.livestock[0].animalDays / 365, 66); near(year.livestock[1].animalDays / 365, 120);
+});
+test('a project under the CCB Program alone receives no VCUs', () => {
+    const p = changed(fixture.project, (x) => { x.programTemplate = 'CCB'; }); const r = ACM0010.exPost(p, fixture.report()); assert.equal(r.creditsToIssue, 0); assert.ok(r.emissionReductions > 0);
 });
 
 test('independent reference: every recorded case agrees within 1e-9', () => {
@@ -92,13 +135,13 @@ test('invalid projects and reports are refused with the reason', () => {
 
 /** Inputs that raise the credits without a reason. They were found by the independent review of this policy. */
 const inflating = {
-    'reductions without a preceding system': [(p) => { p.farms[0].baselineSystems.push(system('Extra', 0.73, 1, { precedingVsReductions: [0], precedingNReductions: [0] })); }, /names no preceding system/],
+    'reductions without a preceding system': [(p) => { p.farms[0].baselineSystems.push(system('Extra', LAGOON, 1, { precedingVsReductions: [0], precedingNReductions: [0] })); }, /names no preceding system/],
     'a chain of stages with almost no reduction': [(p) => { const s = p.farms[0].baselineSystems[2]; s.precedingVsReductions = [1e-6]; p.farms[0].baselineSystems.push({ ...s, systemName: 'Third', precedingSystem: s.systemName, precedingVsReductions: [1e-6, 1e-6], precedingNReductions: [0.3, 0] }); }, /more methane than the potential/],
     'a stage that treats more than it receives': [(p) => { p.farms[0].baselineSystems[2].manureFraction = 1; }, /more manure than it receives/],
     'baseline manure above 100 %': [(p) => { p.farms[0].baselineSystems[1].manureFraction = 0.5; }, /more than 1/],
     'no baseline land reductions': [(p) => { p.farms[0].baselineLand = {}; }, /baseline land application/],
     'baseline land reductions below those of the treatment': [(p) => { p.farms[0].baselineLand.vsReductions = [1e-6]; }, /lower than the reductions/],
-    'baseline land reductions below those of a single lagoon': [(p) => { p.farms[0].baselineSystems = [system('Lagoon', 0.7, 1)]; p.farms[0].baselineLand = { nReductions: [0], vsReductions: [1e-6] }; }, /more methane than the potential/],
+    'baseline land reductions below those of a single lagoon': [(p) => { p.farms[0].baselineSystems = [system('Lagoon', LAGOON, 1)]; p.farms[0].baselineLand = { nReductions: [0], vsReductions: [1e-6] }; }, /more methane than the potential/],
     'a system without manure': [(p) => { p.farms[0].baselineSystems[1].manureFraction = 0; }, /MS%/],
     'no electricity of the digester': [(p) => { delete p.exAnteActivity.digester.electricity; }, /electricity consumption of the digester/],
     'no other energy': [(p) => { delete p.exAnteActivity.otherEnergy; }, /other energy use/],
@@ -116,7 +159,7 @@ const inflating = {
 for (const [name, [change, message]] of Object.entries(inflating)) { test(`refused: ${name}`, () => assert.throws(() => ACM0010.exAnte(changed(fixture.project, change)), message)); }
 
 test('a conflict between MCF_j and land application appears at validation, not in a warm year', () => {
-    const p = single({ systems: [{ ...system('Lagoon', 0.7, 1), mcfValues: [{ temperatureC: 10, mcf: 0.7 }, { temperatureC: 27, mcf: 0.95 }] }] }); p.farms[0].baselineLand = { nReductions: [0.5], vsReductions: [0.7] };
+    const p = single({ systems: [system('Lagoon', LAGOON, 1)] }); p.farms[0].climate.frostDays = 0; p.farms[0].baselineLand = { nReductions: [0.5], vsReductions: [0.7] }; // 0.73 x 0.94 + 0.3 is below 1, 0.80 x 0.94 + 0.3 is not
     assert.throws(() => ACM0010.exAnte(p), /more methane than the potential/); p.farms[0].baselineLand.vsReductions = [0.95]; assert.ok(ACM0010.exAnte(p).baselineCh4 > 0);
 });
 test('option 2: a month without effluent needs an explanation', () => {
@@ -127,12 +170,12 @@ test('option 2: a month without effluent needs an explanation', () => {
     assert.throws(() => ACM0010.exAnte(p), /August: explain/); august.explanation = 'Plant closed'; assert.ok(ACM0010.exAnte(p).projectN2o > 0);
 });
 test('an unchanged baseline system gives no credit for the manure it keeps', () => {
-    const p = single({ systems: [system('Lagoon', 0.7, 1)] }); const farm = p.exAnteActivity.farms[0];
+    const p = single({ systems: [system('Lagoon', LAGOON, 1)] }); const farm = p.exAnteActivity.farms[0];
     farm.projectSystems[0].manureFraction = 0.9; farm.projectSystems[1].manureFraction = 0.9;
     farm.projectSystems.push({ systemName: 'Old lagoon', systemType: 'Unchanged baseline system', baselineSystem: 'Lagoon', manureFraction: 0.1, efN2oDirect: 0.005, fGasMs: 0.2 });
     const r = ACM0010.exAnte(p); near(r.projectUnchanged, r.baselineCh4 * 0.1);
     const old = farm.projectSystems[2]; farm.projectSystems[0].manureFraction = 0.4; farm.projectSystems[1].manureFraction = 0.4;
-    p.farms[0].baselineSystems = [system('Lagoon', 0.7, 0.8), system('Solid storage', 0.04, 0.2)]; old.baselineSystem = 'Solid storage'; old.manureFraction = 0.2;
+    p.farms[0].baselineSystems = [system('Lagoon', LAGOON, 0.8), system('Solid storage', SOLID, 0.2)]; old.baselineSystem = 'Solid storage'; old.manureFraction = 0.2;
     farm.projectSystems.push({ ...old, systemName: 'Second' }, { ...old, systemName: 'Third' }); assert.throws(() => ACM0010.exAnte(p), /unchanged systems receive more manure/); farm.projectSystems.length = 3; farm.projectSystems[0].manureFraction = 0.8;
     farm.projectSystems[2].baselineSystem = 'Other'; assert.throws(() => ACM0010.exAnte(p), /name a first system of the validated baseline/);
 });
@@ -141,9 +184,9 @@ test('property: random valid projects', () => {
     let seed = 7; const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
     for (let i = 0; i < 300; i++) {
         const project = fixture.project(); const report = fixture.report();
-        const lagoon = 0.5 + 0.3 * random(); const animals = 200 + 3000 * random();
-        project.farms.forEach((f) => { f.baselineSystems[0].mcfValues[0].mcf = lagoon; f.baselineSystems[2].mcfValues[0].mcf = lagoon; });
-        report.activity.farms[0].annualTemperatureC = 5.1 + 20 * random(); report.activity.farms[0].livestock[0].dailyStockSum = 365 * animals; report.activity.biogasDestroyed.burntM3 = 100000 + 800000 * random();
+        const animals = 200 + 3000 * random();
+        project.farms.forEach((f) => { f.climate = { ...f.climate, precipitationToPet: 2 * random(), frostDays: 14 * random(), elevationM: 2000 * random(), precipitationMm: 3000 * random() }; });
+        const t = 5.1 + 20 * random(); report.activity.farms[0].monthlyTemperatures.forEach((m) => { m.temperatureC = t; }); report.activity.farms[0].livestock[0].monthlyRecords.forEach((m) => { m.dailyStockSum = 365 * animals / 12; }); report.activity.biogasDestroyed.burntM3 = 100000 + 800000 * random();
         const r = ACM0010.exPost(project, report);
         assert.ok(r.creditsToIssue >= 0 && Number.isInteger(r.creditsToIssue) && r.creditsToIssue <= Math.max(0, r.emissionReductions));
         assert.ok(r.emissionReductions <= r.methaneDestroyed && r.leakageTotal >= 0);
@@ -153,7 +196,7 @@ test('property: random valid projects', () => {
     }
 });
 test('boundaries of the report period, leap year and temperature', () => {
-    const year = (start, end, crediting) => ACM0010.exPost(changed(fixture.project, (p) => { p.creditingPeriodStart = crediting; p.creditingPeriodEnd = '2027-12-31'; }), changed(fixture.report, (r) => { r.periodStart = start; r.periodEnd = end; r.activity.farms.forEach((f) => { f.inspection.inspectionDate = end; }); }), '2030-01-01');
+    const year = (start, end, crediting) => ACM0010.exPost(changed(fixture.project, (p) => { p.creditingPeriodStart = crediting; p.creditingPeriodEnd = '2027-12-31'; }), changed(fixture.report, (r) => { r.periodStart = start; r.periodEnd = end; r.activity.farms.forEach((f) => { f.inspection.inspectionDate = end; }); r.activity.measurements.forEach((m) => { if (m.calibrationDate) { m.calibrationDate = start; } }); }), '2030-01-01');
     assert.ok(year('2024-01-01', '2024-12-31', '2024-01-01').creditsToIssue > 0);
     assert.throws(() => year('2024-01-01', '2024-12-30', '2024-01-01'), /exactly one year/);
     assert.throws(() => year('2023-06-01', '2024-05-31', '2024-01-01'), /outside the crediting period/);

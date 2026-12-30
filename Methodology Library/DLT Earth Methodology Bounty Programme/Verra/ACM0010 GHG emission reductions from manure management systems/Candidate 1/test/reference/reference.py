@@ -2,12 +2,11 @@
 
     python3 acm_reference.py [input.json]     input: {"project": {...}, "report": {...}}; prints JSON
 
-How it was written: first from the methodology text (CDM-MP98 draft of ACM0010 v09.0, with Eq 34 as in the
-adopted CDM-EB126-A01 text) and the input field descriptions, before the author opened the policy's core.js.
-It was then adapted to a changed input format (MCF_j by temperature, precedingSystem, digestate storage) from a
-written description of those rules, before the changed core.js was opened. The author had read the earlier core.js
-by then. TOOL05/06/12/14 default factors were supplied to the author, not looked up in the tools.
-The term PE_unchanged was added last, with the formula and the expected values of the author's separate calculation.
+How it was written: the first version came from the MP98 draft of ACM0010 v09.0, before its author opened the policy's
+core.js. It was then checked against the adopted text, CDM-EB126-A01, and changed where that differs (Eq 4, Eq 7,
+Eq 34, MCF by climate zone, monthly records). Those changes were made by the author of the same changes in core.js, so
+for them this is a second implementation in another language and structure, not an independent reading.
+TOOL05/06/12/14 default factors were supplied to the author, not looked up in the tools.
 It calculates only: it does not validate the input. Points where the text is open are marked CHOICE.
 """
 import json, sys, os
@@ -22,14 +21,38 @@ def mcf(v, T):                                   # tables 13 and 20
     elif T < 10: v = v * (T - 5) / 5
     return v * 0.94
 
-def mcf_j(system, T):                            # table 13: value for the monitored temperature
-    limit = max(10, T)
-    row = max((v for v in system['mcfValues'] if v['temperatureC'] <= limit), key=lambda v: v['temperatureC'])
-    return mcf(row['mcf'], T)
+# IPCC 2019 Refinement, vol. 4, table 10.17, per cent. Three values: cool, temperate, warm.
+ZONE = 'cool moist|cool dry|warm moist|warm dry|montane|wet|tropical moist|tropical dry'.split('|')
+def pit(m): return 'Liquid or slurry, or pit storage below animal confinements, ' + m
+TABLE = {'Uncovered anaerobic lagoon': '60 67 73 76 76 80 80 80', pit('1 month'): '6 8 13 15 25 38 36 42', pit('3 months'): '12 16 24 28 43 61 57 62',
+    pit('4 months'): '15 19 29 32 50 67 64 68', pit('6 months'): '21 26 37 41 59 76 73 74', pit('12 months'): '31 42 55 64 73 80 80 80',
+    'Cattle and swine deep bedding, more than 1 month': '21 26 37 41 59 76 73 74', 'Cattle and swine deep bedding, less than 1 month': '2.75 6.5 18',
+    'Solid storage': '2 4 5', 'Solid storage, covered or compacted': '2 4 5', 'Solid storage, bulking agent addition': '0.5 1 1.5', 'Solid storage, additives': '1 2 2.5',
+    'Dry lot': '1 1.5 2', 'Daily spread': '0.1 0.5 1', 'Composting, in-vessel': '0.5 0.5 0.5', 'Composting, static pile': '1 2 2.5', 'Composting, intensive windrow': '0.5 1 1.5',
+    'Composting, passive windrow': '1 2 2.5', 'Poultry manure with or without litter': '1.5 1.5 1.5', 'Burned for fuel': '10 10 10'}
+
+def zone(c, T):                                  # figure 3A.5.2
+    if T > 18 and c['frostDays'] <= 7:
+        if c['elevationM'] > 1000: return 'montane'
+        P = c['precipitationMm']; return 'wet' if P > 2000 else 'tropical moist' if P > 1000 else 'tropical dry'
+    return ('warm ' if T > 10 else 'cool ') + ('moist' if c['precipitationToPet'] > 1 else 'dry')
+
+def table(name, farm, T):
+    row = [float(x) / 100 for x in TABLE[name].split()]; z = ZONE.index(zone(farm['climate'], T))
+    return row[z] if len(row) == 8 else row[0 if z < 2 else 1 if z < 4 else 2]
+
+def mcf_j(system, farm, T): return mcf(table(system['systemType'], farm, T), T)   # table 13
+
+def yearly(farm):                                # monthly records of a report: average T, animal-days of the year
+    if 'monthlyTemperatures' in farm:
+        farm = dict(farm, annualTemperatureC=sum(m['temperatureC'] for m in farm['monthlyTemperatures']) / 12)
+        farm['livestock'] = [dict(l, headDays=sum(m['dailyStockSum'] if '(Eq 6)' in l['populationOption'] else m['animalsPresent'] * m['daysAlive'] for m in l['monthlyRecords'])) for l in farm['livestock']]
+    return farm
 
 def animals(l):
+    if 'headDays' in l: return l['headDays'] / 365
     if '(Eq 6)' in l['populationOption']: return l['dailyStockSum'] / 365
-    return l['daysAlive'] * l['animalsProduced'] / 365            # Eq 7
+    return l['daysAlive'] * l['animalsPresent'] / 365            # Eq 7
 
 def vs(l, w, nd):                                # kg dm/animal/yr
     o = l['vsOption'][-1]
@@ -37,7 +60,7 @@ def vs(l, w, nd):                                # kg dm/animal/yr
     if o == '2':                                  # Eq 3
         ge = l['grossEnergyMj']
         return (ge * (1 - l['digestibleEnergyPct'] / 100) + l['urinaryEnergyFraction'] * ge) * (1 - l['ashFraction']) / l['energyDensityMjPerKg'] * nd
-    if o == '3': return w / l['defaultWeightKg'] * l['vsDefaultDailyKg'] * nd      # Eq 4
+    if o == '3': return w * l['vsRateKgPer1000Kg'] / 1000 * nd      # Eq 4, CHOICE: VS_default = VS_rate / 1000 x W_default
     return l['vsRateKgPer1000Kg'] / 1000 * w * nd                                 # Eq 5
 
 def nex(l, w, nd):                               # appendix 2
@@ -68,19 +91,19 @@ def core(project, act):
     kn = gn * CF / 1000; fixed = {f['farmId']: f for f in project['farms']}
     r = dict.fromkeys('BE_CH4 BE_N2O PE_Aer PE_Sl PE_unchanged PE_N2O LE_BL_N2O LE_PJ_N2O LE_BL_CH4 LE_PJ_CH4'.split(), 0.0)
     r['farms'] = []
-    for a in act['farms']:
+    for a in map(yearly, act['farms']):
         f = fixed[a['farmId']]; T = a['annualTemperatureC']
         L = [dict(N=animals(l), b0=l['b0'], vb=vs(l, l['weightLowerKg'], nd), vp=vs(l, l['weightUpperKg'], nd),
                   nb=nex(l, l['weightLowerKg'], nd), np=nex(l, l['weightUpperKg'], nd)) for l in a['livestock']]
         Bb = sum(x['b0'] * x['N'] * x['vb'] for x in L); Bp = sum(x['b0'] * x['N'] * x['vp'] for x in L)
         Nb = sum(x['N'] * x['nb'] for x in L); Np = sum(x['N'] * x['np'] for x in L)
         q = {}
-        q['BE_CH4'] = gc * D * sum(mcf_j(s, T) * red(s.get('precedingVsReductions')) * s['manureFraction'] for s in f['baselineSystems']) * Bb
+        q['BE_CH4'] = gc * D * sum(mcf_j(s, f, T) * red(s.get('precedingVsReductions')) * s['manureFraction'] for s in f['baselineSystems']) * Bb
         q['BE_N2O'] = kn * Nb * sum((s['efN2oDirect'] + p['efN2oIndirect'] * s['fGasMs']) * red(s.get('precedingNReductions')) * s['manureFraction'] for s in f['baselineSystems'])
         # Eq 13 has a CH4 term for aerobic systems only; digesters and digestate storage are in TOOL14 (PE_AD, LE_AD).
         aer = [s for s in a['projectSystems'] if s['systemType'] == 'Aerobic']
         base = [s['aerobicVsFraction'] * red(s.get('precedingVsReductions')) * s['manureFraction'] * Bp * gc * D for s in aer]
-        q['PE_Sl'] = sum(b * mcf(s.get('sludgeMcf', 0), T) for b, s in zip(base, aer))
+        q['PE_Sl'] = sum(b * (0 if s['sludgeStorage'].startswith('No sludge') else mcf(table(s['sludgeStorage'], f, T), T)) for b, s in zip(base, aer))
         q['PE_Aer'] = sum(b * 0.001 for b in base) + q['PE_Sl']
         if p['n2oOption'].startswith('Option 1'):
             n = Np; w = lambda s: s['manureFraction']
@@ -95,7 +118,7 @@ def core(project, act):
         for s in a['projectSystems']:
             if s['systemType'] == 'Unchanged baseline system': kept[s['baselineSystem']] = kept.get(s['baselineSystem'], 0) + s['manureFraction']
         same = [dict(b, manureFraction=b['manureFraction'] * kept[root(b)] / by[root(b)]['manureFraction']) for b in f['baselineSystems'] if root(b) in kept]
-        q['PE_unchanged'] = gc * D * Bp * sum(mcf_j(b, T) * red(b.get('precedingVsReductions')) * b['manureFraction'] for b in same)
+        q['PE_unchanged'] = gc * D * Bp * sum(mcf_j(b, f, T) * red(b.get('precedingVsReductions')) * b['manureFraction'] for b in same)
         treated = [s for s in a['projectSystems'] if s['systemType'] != 'Unchanged baseline system']
         q['PE_N2O'] = kn * n * sum((s['efN2oDirect'] + p['efN2oIndirect'] * s['fGasMs']) * red(s.get('precedingNReductions')) * w(s) for s in treated + same)
         k = p['ef1'] + p['ef5'] * p['fLeach'] + p['ef4'] * p['fGasm']; bl, pl = f['baselineLand'], a['projectLand']
@@ -134,7 +157,7 @@ def ex_post(project, report):
     act = report['activity']; r = core(project, act); b = act['biogasDestroyed']
     r['MD'] = b['burntM3'] * b['methaneFraction'] * D * project['parameters']['gwpCh4']
     r['term1'] = r['BE_CH4'] - r['PE'] - r['LE']; r['term2'] = r['MD'] - r['PE'] - r['LE']
-    r['ER'] = min(r['term1'], r['term2']); r['credits'] = max(0, floor(r['ER'])); return r
+    r['ER'] = min(r['term1'], r['term2']); r['credits'] = 0 if project['programTemplate'] == 'CCB' else max(0, floor(r['ER'])); return r
 
 if __name__ == '__main__':
     x = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'acm-input.json')))
