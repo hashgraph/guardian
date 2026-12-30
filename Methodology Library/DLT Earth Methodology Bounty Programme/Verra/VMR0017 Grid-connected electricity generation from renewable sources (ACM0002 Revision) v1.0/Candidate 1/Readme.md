@@ -1,40 +1,41 @@
-# VMR0017 — Grid-Connected Electricity Generation from Renewable Sources (ACM0002 Revision) v1.0
+# VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower) v1.0
 
-Guardian policy implementation (v4.12.0) for **Verra VMR0017 v1.0** used with **CDM ACM0002 v22.0**, **VT0011 v1.0**, **CDM TOOL03 v03.0**, and **VCS Standard v5.0**.
+Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity generation from renewable sources (ACM0002 Revision)*), aligned with **VCS Standard v5.0**, **VT0011** (*Tool to calculate the emission factor for an electricity system*), **VT0008**, and **CDM TOOL03**.
 
-## Package Contents
+## Policy Package Contents
 
-- **Policy file:** [`VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy`](./VMR0017%20Grid-Connected%20Renewable%20Electricity%20Generation%20(ACM0002%20Revision,%20incl.%20Hydropower).policy) (v4.12.0)
-- **Manifest:** [`policy.yml`](./policy.yml)
-- **Calculation specification:** [`docs/SUBCALCULATIONS.md`](./docs/SUBCALCULATIONS.md)
-- **Test cases & verification evidence:** [`docs/TEST-DATA.md`](./docs/TEST-DATA.md)
-- **Issue 7708 compliance matrix:** [`AUDIT.md`](./AUDIT.md)
-- **Integrity replay record:** [`records/vmr0017-v4.12.0-integrity.record`](./records/vmr0017-v4.12.0-integrity.record)
-- **Verra VCS templates (12 files):** [`verra-templates/`](./verra-templates/)
-- **UI evidence:** [`docs/ui/`](./docs/ui/)
+- **Policy file:** `VMR0017 Grid-Connected Renewable Electricity Generation (ACM0002 Revision, incl. Hydropower).policy` (`version: 4.12.0`)
+- **Manifest:** `policy.yml`
+- **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
+- **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
+- **Compliance matrix:** `AUDIT.md`
+- **Integrity record:** `records/vmr0017-v4.12.0-integrity.record`
+- **Official Verra VCS v5.0 templates (12 files):** `verra-templates/` (4 v5.0A, 4 v5.0B, and 4 joint templates packaged as reference files)
+- **UI walkthrough evidence:** `docs/ui/` (screenshots `09`–`21` and `vmr0017-v4.12.0-walkthrough.mp4`)
 
-## Roles and Workflow
+## Workflow Architecture
 
-The policy uses two participant roles (`Project Participant`, `VVB`) plus the policy owner (`Standard Registry` / `OWNER`):
+The policy models three active roles: **Standard Registry** (policy owner), **Project Participant (PP)**, and **Validation/Verification Body (VVB)**.
 
 ```text
-Project Participant (PP)                  VVB (Assigned Only)                  Standard Registry (OWNER)
-------------------------                  -------------------                  -------------------------
-1. Register PP profile     --------------------------------------------------> Approve PP & VVB profiles
-2. Submit VCS v5.0A PD     --------------------------------------------------> List & Open validation
-3. Assign PD to VVB1       -------------> 4. Submit VCS Validation Report
-                                          5. Mark validation complete -------> 6. Validate / Reject PD
-7. Submit VCS v5.0A MR + CSV tables
+Project Participant (PP)              VVB                               Standard Registry (SR)
+------------------------              ---                               ----------------------
+1. Register PP profile     -------------------------------------------> 2. Approve PP & VVB profiles
+3. Submit VCS v5.0A PD     -------------------------------------------> 4. Open project validation
+5. Assign PD to VVB1       ---------> 6. Submit VCS Validation Report
+                                      7. Submit project validation ---> 8. Validate project
+9. Submit VCS v5.0A MR + CSV tables
    (normalize_mr_inputs -> vmr0017_engine -> keep_vvb_assignment)
-8. Assign MR to VVB1       -------------> 9. Confirm ER (field94=1, field95)
-                                         10. Verify MR
-                                         11. Submit VCS Verification Report -> 12. Approve & Mint VCU
-                                                                                   (gated on Positive VR)
+10. Assign MR to VVB1      ---------> 11. Confirm ER (field94=1, field95)
+                                      12. Verify MR
+                                      13. Submit VCS Verification Report -> 14. Approve & Mint VCU
+                                                                                (gated on Positive VR &
+                                                                                 non-overlapping period)
 ```
 
-- **VVB isolation:** `assign_vvb_project` and `assign_vvb` bind assignments to the selected VVB DID; VVB grids filter with `onlyAssignDocuments: true`. Unassigned VVBs see empty grids.
-- **Verification gating:** `require_verification_report` blocks Standard Registry approval and minting until a linked `VCS Verification Report` with `verificationConclusion = "Positive"` and `ERverified = field27` exists.
-- **Drafts and resubmission:** Save Draft (`DraftEvent`) is enabled on the PD, MR, Validation Report, and Verification Report forms. Rejected projects and reports support edit-and-resubmit, with Standard Registry rejections visible in the PP grid and requiring a rejection reason dialog.
+- **VVB isolation:** `assign_vvb_project` and `assign_vvb` bind assignments to the selected VVB DID; VVB grids filter with `onlyAssignDocuments: true`. Unassigned VVBs see empty queues.
+- **Verification & duplicate-period gating:** `keep_vvb_assignment` (on submission) and `require_verification_report` (at Standard Registry approval) enforce cross-document monitoring-period non-overlap against previously approved reports (`type = "report", option.status = "Approved"` and `type = "approved_report_sr"`). Overlapping submissions are marked `REJECTED` with `ER_y = 0` and `mintGate = 0`, and SR approval is blocked until a linked Positive `VCS Verification Report` matching `ER_y` exists.
+- **Drafts and resubmission:** Save Draft (`DraftEvent`) is enabled on PD, MR, Validation Report, and Verification Report forms. Rejected projects and reports support edit-and-resubmit, with Standard Registry rejections visible in the PP grid and requiring a rejection reason dialog.
 
 ## Important Schemas and Verra VCS Templates
 
@@ -46,40 +47,32 @@ Project Participant (PP)                  VVB (Assigned Only)                  S
 
 ## Calculation Engine Summary
 
-All emission quantification runs in `vmr0017_engine` (97 declared LaTeX formulas, 142 linked variables, 14 outputs, zero JavaScript fallback). Preceding it, `normalize_mr_inputs` normalizes omitted optional numeric inputs to `0` and empty CSV tables to zero-row placeholders without performing emission math.
-
-- **CSV Table Wiring:** `tableEg = \sum{egTable}`, `fuelSum = \sum{fuelTable}`, and `releaseSum = \sum{releaseTable}` feed directly into `egUsed` (`EG_PJ,y`), `peff` (`PE_FF,y`), and `pefss` (`PE_FSS,y`).
-- **Project Types (ACM0002 Eqs. 12–16, VMR0017 Eqs. 19–20):** Greenfield, retrofit, rehabilitation, replacement (with `EG_historical`, `\sigma_historical`, and `DATE_BaselineRetrofit`), and capacity addition (separate meter or capacity-share allocation).
-- **Constants & Weights:** AR5 `GWP_CH4 = 28` (VCS Standard v5.0 §3.14.4); `EF_Res = 100 kg CO2e/MWh` (read-only); `EF_embodied` selected by technology (21 / 13 / 43 / 37 / 8 g CO2e/kWh); `w_OM` / `w_BM` derived per VT0011 paras 86 and 90 with `w_BM = 1 - w_OM`.
-- **Grid Consumption & Reservoirs:** `PE_BESS,y` and `PE_PSP,y` apply `EF_OM` (VT0011 Case 2), enforce the 2% charging cap, carry negative ERs forward, and include fossil-generator charging. Reservoir projects require `PD > 4 W/m^2` (blocking `PD <= 4 W/m^2`) and support integrated multi-plant schemes (ACM0002 Eq. 8, up to 8 plants/reservoirs).
+All emission quantification runs inside `vmr0017_engine` (**`mathBlock`: 0 characters / 0 lines of JavaScript, 97 declared LaTeX formulas, 142 linked variables, 14 outputs**, zero duplicated JS equations, zero silent fallbacks). Four lightweight `customLogicBlock` helpers handle non-mathematical data plumbing and workflow gating with strict `Number.isFinite` guards (`normalize_mr_inputs`, `keep_vvb_assignment`, `require_verification_report`, `link_verification_report`). See `docs/SUBCALCULATIONS.md` for the complete breakdown.
 
 ## Verification on Local Guardian 3.8.1
 
-Verified on a fresh import into local Guardian 3.8.1 (Hedera testnet):
+Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 | Check | Result |
 | --- | --- |
 | Fresh import & dry-run validation | Valid, 0 errors |
-| Locked rehabilitation case (`EG_facility = 60,000`, `EG_hist = 45,000`, `sigma = 3,000`, `EF_CM = 0.62`) | `EG_PJ = 12,000 MWh`, `BE = 7,440`, `LE = 252`, **`ER = 7,188 tCO2e`** |
-| CSV `tableEg` wiring (`EG_facility = 0`, 12 CSV rows summing to 60,000 MWh) | `EG_PJ = 12,000 MWh`, **`ER = 7,188 tCO2e`** |
-| CSV `fuelSum` (100 tCO2) + `releaseSum` (50 kg, GWP 2000 -> 100 tCO2) | `PE = 200`, **`ER = 6,988 tCO2e`** |
-| VVB assignment isolation (project & report) | VVB1 sees assigned doc; VVB2 sees 0 |
-| SR Approve before Verification Report | Blocked (0 VPs) |
-| Full PP -> VVB -> SR -> Mint (with Positive VCS Verification Report) | Report status **Approved**, VP minted **7,188** |
+| Locked rehabilitation case (`EG_facility=60,000`, `EG_hist=45,000`, `sigma=3,000`, `EF_CM=0.62`) | `EG_PJ=12,000`, `BE=7,440`, `LE=252`, `ER=7,188 tCO2e`, VP minted `7188` |
+| Real public registry test run — [VCS 1774 (Bokhol 20.03 MW Solar PV, Senegal, LDC, MR7 2024)](https://registry.verra.org/app/projectDetail/VCS/1774) | `EG_PJ=40,808`, `BE=27,741.2784`, `PE=0`, `LE=1,754.744` (VMR0017 Table 2 Solar PV), `ER=25,986.5344 tCO2e`, VP minted `25986` (test run on public registry data, not an issuance claim) |
+| Live duplicate-period rejection (exact `20300101–20301231` & partial `20300601–20310531` after approval) | Both `REJECTED` (`ER=0`, `mintGate=0`, comment: overlapping approved period; no second VP minted) |
+| CSV table wiring (`tableEg`, `fuelSum`, `releaseSum`) | Verified: `tableEg=60,000 -> ER=7,188`; `fuelSum=100 + releaseSum=50 kg -> PE=200, ER=6,988` |
+| VVB assignment isolation & pre-VR mint block | `VVB1=1, VVB2=0` on project and report; SR Approve before Positive VR blocked (`0 VPs`) |
 | Integrity record & replay (`records/vmr0017-v4.12.0-integrity.record`) | **100%** (5/5 steps, 0 errors) |
 
-### Step-by-Step UI Evidence
+## UI Walkthrough Index
 
-1. **Roles & Registry Overview:** [`docs/ui/09-v412-sr-overview.png`](./docs/ui/09-v412-sr-overview.png)
-2. **Project Validation Step:** [`docs/ui/10-v412-sr-projects.png`](./docs/ui/10-v412-sr-projects.png)
-3. **Monitoring Reports Approved:** [`docs/ui/11-v412-sr-reports-approved.png`](./docs/ui/11-v412-sr-reports-approved.png)
-4. **Minted Verifiable Presentation (7,188 t):** [`docs/ui/12-v412-vp-7188.png`](./docs/ui/12-v412-vp-7188.png)
-5. **Additional UI Screens:** [`docs/ui/01-roles.png`](./docs/ui/01-roles.png), [`docs/ui/02-vcs-form.png`](./docs/ui/02-vcs-form.png), [`docs/ui/03-form-sections.png`](./docs/ui/03-form-sections.png), [`docs/ui/walkthrough.webm`](./docs/ui/walkthrough.webm)
-
-## Answers to Issue 7708 Questions
-
-1. **VCS template variant:** The policy forms implement **VCS v5.0A** (applicable to projects with a start date before **1 July 2027**). All 12 official Verra templates — including the v5.0B templates (for start dates on or after **1 July 2027**) and the 4 joint templates as files only — are packaged in `verra-templates/`.
-2. **Technology and project-type scope:** The policy is multi-technology across all VMR0017/ACM0002 grid-connected renewable technologies (hydropower, wind, solar, geothermal, wave/tidal/ocean, BESS, pumped storage) and all five project types (greenfield, retrofit, rehabilitation, replacement, capacity addition). VMR0017 Table 1 applicability is enforced directly in `vmr0017_engine` (hydropower capped at `<= 15 MW` in LDCs; wind/solar/geothermal excluded in high-income countries).
-3. **Monitoring Report period:** Each Monitoring Report represents one monitoring period bounded by `pstart` and `pend` (YYYYMMDD), validated for `pend > pstart`, with all metered generation and emission quantities representing totals for that monitoring period (typically one calendar year).
-4. **Embodied-emission leakage for retrofit/rehabilitation/replacement:** The engine conservatively applies `EG_PJ,y * EF_embodied * 0.001` across greenfield, capacity addition, and retrofit/rehabilitation/replacement projects (yielding 252 tCO2e leakage and 7,188 tCO2e net ER for the 12,000 MWh hydro rehabilitation reference case).
-5. **Blank optional inputs:** `normalize_mr_inputs` runs immediately before `vmr0017_engine` and sets any omitted or blank optional numeric input to `0` and any empty CSV table to a zero-row placeholder, guaranteeing optional blanks evaluate cleanly as `0` without failing the math block.
+- Walkthrough video: `docs/ui/vmr0017-v4.12.0-walkthrough.mp4`
+- `docs/ui/13-pp-projects-both.png` — PP Projects view (both Rehab 12 MW and VCS 1774 Bokhol 20.03 MW validated)
+- `docs/ui/14-pp-reports-er-and-dup-rejected.png` — PP Monitoring reports view (calculated MRs + Item 10 `REJECTED` duplicate periods)
+- `docs/ui/15-vvb-projects-validation.png` — VVB project validation & verification queue
+- `docs/ui/16-vvb-reports-queue.png` — VVB reports queue with verified reports and VCS Verification Report action
+- `docs/ui/17-sr-projects-validated.png` — SR Projects validation view (2 validated projects)
+- `docs/ui/18-sr-reports-approved.png` — SR Monitoring reports approval view (Approved reports & linked Verification Reports)
+- `docs/ui/19-sr-vps-minted-7188-and-25986.png` — SR VPs grid showing both minted VPs (`7188` and `25986`)
+- `docs/ui/20-sr-trustchain.png` — SR Trustchain for Rehab VP (`Token amount: 7188`, `Minted: 7188 / 7188`)
+- `docs/ui/21-sr-trustchain-25986.png` — SR Trustchain for VCS 1774 Bokhol VP (`Token amount: 25986`, `Minted: 25986 / 25986`)
+- Earlier single-case reference shots: `09-v412-sr-overview.png`, `10-v412-sr-projects.png`, `11-v412-sr-reports-approved.png`, `12-v412-vp-7188.png`

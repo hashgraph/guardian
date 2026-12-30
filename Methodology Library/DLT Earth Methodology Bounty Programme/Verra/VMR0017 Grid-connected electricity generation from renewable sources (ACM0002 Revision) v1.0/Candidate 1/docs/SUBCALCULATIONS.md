@@ -1,63 +1,42 @@
-# VMR0017 v4.12.0 — Subcalculations and Equation Reference
+# VMR0017 Sub-Calculations & Engine Reference
 
-All calculations execute in the `vmr0017_engine` `mathBlock` using 97 declared LaTeX formulas (zero JavaScript fallback). Immediately before `vmr0017_engine`, `normalize_mr_inputs` initializes omitted optional numeric inputs to `0` and empty CSV table fields (`field140`, `field196`, `field197`) to zero-row table markers so all declared formulas resolve to finite numbers.
+## Math and Logic Block Inventory
 
-## 1. CSV Table Summations (Wired into Emission Paths)
+All methodology emission quantification executes inside `vmr0017_engine` using declared LaTeX formulas with zero JavaScript fallback. Non-mathematical workflow plumbing and input normalization live in four `customLogicBlock` nodes with strict `Number.isFinite` validation (any non-finite value throws rather than falling back silently):
 
-| Formula | Variable Link | Path Wired Into |
-| --- | --- | --- |
-| `tableEg = \sum{egTable}` | `field140.eg_mwh` | `egUsed` -> `EG_PJ,y` -> `BE_y`, `LE_y`, `ER_y` |
-| `fuelSum = \sum{fuelTable}` | `field196.tco2` | `peff` (`PE_FF,y`) -> `PE_y` -> `ER_y` |
-| `releaseSum = \sum{releaseTable}` | `field197.mass_kg` | `pefss` (`PE_FSS,y`) -> `PE_y` -> `ER_y` |
+| Block Tag | Block Type | JS Chars | JS Lines | Declared Formulas | Purpose |
+| --- | --- | ---: | ---: | ---: | --- |
+| `vmr0017_engine` | `mathBlock` | 0 | 0 | 97 (142 vars, 14 outputs) | All VMR0017 / ACM0002 / VT0011 / TOOL03 equations |
+| `normalize_mr_inputs` | `customLogicBlock` | 3,163 | 47 | 0 | Initializes omitted optional numeric fields to `0` (throwing on non-numeric strings) and empty CSV tables to 1-row zero placeholders; zero emission math |
+| `keep_vvb_assignment` | `customLogicBlock` | 2,726 | 74 | 0 | Preserves VVB assignment across MR recalculations and rejects cross-document monitoring-period overlaps against approved reports (`type="report", option.status="Approved"` and `type="approved_report_sr"`) |
+| `require_verification_report` | `customLogicBlock` | 1,963 | 54 | 0 | Gates SR approval/minting on `field94=1`, `field96>0`, a matching Positive `vvb_verification_report`, and SR-side cross-document period non-overlap |
+| `link_verification_report` | `customLogicBlock` | 667 | 24 | 0 | Attaches the referenced monitoring report's `messageId` to the Verification Report's `relationships` array |
 
-Priority order:
-- `egUsed`: uses `tableEg` when `tableEg > 0`, else `monthly` (`m1..m12`) when `monthly > 0`, else `egfacility` (`field7`).
-- `peff`: when `cofireflag = 1`, uses `fuelSum` when `fuelSum > 0`, else sums the multi-fuel TOOL03 Option B (`fuelqty * fuelef`) and Option A (`massa * wca * 44/12`) terms.
-- `pefss`: uses `releaseSum` when `releaseSum > 0`, else `massfss + rel2 + rel3`, multiplied by `gwpfss / 1000`.
+## Declared Formula Architecture (`vmr0017_engine`)
 
-## 2. Project Electricity `EG_PJ,y` (ACM0002 v22.0 Eqs. 12–16, VMR0017 Eqs. 19–20)
+1. **CSV Table Aggregations:** `tableEg = \sum{egTable}` (`field140.eg_mwh`), `fuelSum = \sum{fuelTable}` (`field196.tco2`), `releaseSum = \sum{releaseTable}` (`field197.mass_kg`).
+2. **Baseline Electricity (`EG_PJ,y`):** Greenfield (`egUsed`), Capacity Addition (separate meter or Eq. 20 capacity-share `egUsed * capAdd / (capAdd + capEx)`), Retrofit / Rehabilitation / Replacement (ACM0002 Eqs. 12–16: 5-year historical mean `histmean`, sample standard deviation `sigma`, `DATE_BaselineRetrofit` gate `before`, `incr = max(0, egUsed - histmean - sigma)`).
+3. **Combined Margin Emission Factor (`EF_grid,CM,y`):** VT0011 paras 86 & 90 weights (`w_OM = 1.0` for LDC; `0.5 / 0.4 / 0.3` for wind/solar across CP1/CP2/CP3; `0.4 / 0.25` for other technologies; `w_BM = 1 - w_OM`; `efcm = wom * efom + wbm * efbm`).
+4. **Project Emissions (`PE_y`):**
+   - `PE_FF,y`: CSV `fuelSum` or TOOL03 Option B (5 fuel terms) + Option A (5 carbon-mass terms `m * w_C * 44/12`).
+   - `PE_GP,y`: Non-exclusive dry/flash steam + binary non-condensable + working-fluid leakage (`mworking * gwpwf`) using AR5 `GWP_CH4 = 28`.
+   - `PE_HP,y`: Reservoir power density `PD = (Cap_PJ - Cap_BL) / (A_PJ - A_BL)` including 8-plant integrated hydro (ACM0002 Eq. 8); `PD <= 4 W/m^2` blocked (`applicable = 0`); `4 < PD <= 10` uses read-only `EF_Res = 100 kg CO2e/MWh`; `PD > 10` yields `0`.
+   - `PE_BESS,y` & `PE_PSP,y`: `EC * EF_OM * (1 + TDL)` (VT0011 Case 2 `EF_OM`), plus fossil-generator charging `fossilmwh * efom` and 2% charging-cap gate (`blocked`).
+   - `PE_FSS,y`: Fire-suppression release (`releaseSum` or `massfss + rel2 + rel3`) divided by 1,000 times `gwpfss`.
+5. **Leakage Emissions (`LE_y`):** `EG_PJ,y * EF_embodied * 0.001` per VMR0017 Table 2 (21 hydro, 13 wind, 43 solar PV, 37 geothermal, 8 marine, or `efother`).
+6. **Emission Reductions, Carryover & Mint Gate:** `raw = BE - PE - LE`, `net = raw - priorneg`, `ER_y = applicable * (1 - blocked) * max(0, net)`, negative-ER carryover `carry`, and VVB confirmation tolerance `mintGate`.
 
-- **Greenfield (`ptype = 1`):** `EG_PJ,y = egUsed`.
-- **Retrofit / Rehabilitation / Replacement (`ptype = 2`):**
-  - `histmean`: mean of `y1..y5` when `nhist >= 2`, else `eghist`.
-  - `sigma`: sample standard deviation `sqrt(sum((y_i - histmean)^2) / (nhist - 1))` when `nhist >= 2`, else `sigmaIn`.
-  - `before = 1` if `reportYear < datebl` (`DATE_BaselineRetrofit`), else `0`.
-  - `incr = max(0, egUsed - histmean - sigma)`.
-  - `EG_PJ,y = before * incr`.
-- **Capacity Addition (`ptype = 3`):**
-  - Separate meter (`separateMeter = 1`): `egadd`.
-  - Shared meter (`separateMeter = 0`): `egUsed * capAdd / (capAdd + capEx)`.
+## Equations Outside Runtime MR Calculation (Ex-Ante / External Tools)
 
-## 3. Combined Margin Emission Factor `EF_grid,CM,y` (VT0011 v1.0)
+The following upstream methodology derivations occur ex-ante in validated PD workbooks or national grid tools and enter the MR as verified inputs:
+- **VT0011 / TOOL07 plant-level dispatch derivation of `EF_grid,OM,y` and `EF_grid,BM,y`** from national power-plant fuel/generation datasets.
+- **VT0008 / TOOL01 ex-ante additionality** (investment / barrier analysis) documented in the VCS PD.
+- **TOOL03 Option B `NCV * EF_CO2` decomposition** (entered as combined fuel emission factor `fuelef` or pre-multiplied CSV `tco2`).
 
-- `w_OM`: `1.0` if LDC option (`ldc = 1`); else for wind/solar `0.50 / 0.40 / 0.30` (CP1 / CP2 / CP3); else for hydro/geothermal/other `0.40` (CP1) and `0.25` (CP2+).
-- `w_BM = 1 - w_OM`.
-- `EF_CM = w_OM * EF_OM + w_BM * EF_BM`.
-- `BE_y = EG_PJ,y * EF_CM`.
+## Design Questions Addressed
 
-## 4. Project Emissions `PE_y` (6 Terms)
-
-`PE_y = PE_FF,y + PE_GP,y + PE_HP,y + PE_BESS,y + PE_PSP,y + PE_FSS,y + fossilmwh * EF_OM`
-
-- **`PE_FF,y` (TOOL03 v03.0):** Multi-fuel Option A (carbon content `mass * w_C * 44/12`) and Option B (`qty * EF`), or CSV `fuelSum`.
-- **`PE_GP,y` (ACM0002 Eqs. 2–6):** Sums dry/flash (`(w_CO2 + w_CH4 * 28) * M_steam`) and binary (`(M_inflow - M_outflow) * (w_CO2 + w_CH4 * 28) + M_working * GWP_wf`). Uses AR5 `GWP_CH4 = 28` (VCS Standard v5.0 §3.14.4).
-- **`PE_HP,y` (ACM0002 Eqs. 7–8, VMR0017 §9.1):**
-  - Supports single reservoir and integrated multi-plant schemes (up to 8 plants/reservoirs).
-  - `PD = (capUsed - capblUsed) / (areaUsed - ablUsed)`.
-  - `PD <= 4 W/m^2` sets `pdBlocked = 1 -> applicable = 0 -> ER_y = 0`.
-  - `4 < PD <= 10 W/m^2`: `PE_HP,y = 100 * tegUsed / 1000` (read-only `EF_Res = 100 kg CO2e/MWh`).
-  - `PD > 10 W/m^2`: `PE_HP,y = 0`.
-- **`PE_BESS,y` and `PE_PSP,y` (VT0010 / VT0011 Case 2):** `EC * EF_OM * (1 + TDL)` using consumption factor `EF_OM` (`w_OM = 1, w_BM = 0`). Enforces the 2% cap: if `(ecbess + ecpsp + fossilmwh) > 0.02 * egUsed`, `blocked = 1 -> ER_y = 0` and negative ERs carry forward in `carry`.
-- **`PE_FSS,y`:** `(releaseSum or massfss + rel2 + rel3) / 1000 * gwpfss`.
-
-## 5. Embodied-Emission Leakage `LE_y` and Net `ER_y`
-
-- `EF_embodied` (g CO2e/kWh, VMR0017 pp. 12–13): Hydropower `21`, Wind `13`, Solar PV `43`, Geothermal `37`, Ocean/Wave/Tidal `8`, Other `efother`.
-- `LE_y = EG_PJ,y * EF_embodied * 0.001`.
-- `raw = BE_y - PE_y - LE_y`; `net = raw - priorneg`; `ER_y = applicable * (1 - blocked) * max(0, net)`; negative values carry forward in `carry`.
-- `mintGate = ER_y * pos * nearHi * nearLo` (requires VVB positive confirmation `field94 = 1` and `|ER_y - confirmedEr| < 0.51`).
-
-## 6. Applicability Gates (`applicable = 1` iff `gateSum = 0`)
-
-- VMR0017 Table 1: Hydropower requires `capUsed <= 15 MW` and `ldcCountry = 1`; wind/solar/geothermal require non-high-income country (`ihigh = 0`).
-- Required branch inputs: reservoir area/capacity when `resflag = 1`, `DATE_BaselineRetrofit` for retrofit/rehab/replacement, `pend > pstart`, integrated hydro flow and 10%/15 MW small-plant limits.
+1. **VCS v5.0A vs v5.0B templates:** Active policy schemas implement VCS v5.0A (for projects with start dates before 1 July 2027). All 12 official Verra templates (v5.0A, v5.0B, and joint) are packaged in `verra-templates/`.
+2. **Formula engine vs JS:** All 97 methodology equations are declared LaTeX formulas in `vmr0017_engine` (`0` JS characters); only non-mathematical normalization, assignment preservation, and approval gating use `customLogicBlock`.
+3. **Cross-document period overlap:** Enforced in both `keep_vvb_assignment` (on submission) and `require_verification_report` (at SR approval) against `type="report", option.status="Approved"` and `type="approved_report_sr"`, in addition to the 6 prior-window formulas (`ov1..ov6`) inside `vmr0017_engine`.
+4. **CSV table inputs:** `field140`, `field196`, and `field197` sum directly into `egUsed`, `peff`, and `pefss` via `\sum{...}` declared formulas.
+5. **Hydropower & country-income applicability:** VMR0017 Table 1 rules (`<= 15 MW` hydropower cap, high-income country exclusion for wind/solar/geothermal, and `PD > 4 W/m^2` reservoir rule) are enforced directly in `gateSum` and `applicable`.
