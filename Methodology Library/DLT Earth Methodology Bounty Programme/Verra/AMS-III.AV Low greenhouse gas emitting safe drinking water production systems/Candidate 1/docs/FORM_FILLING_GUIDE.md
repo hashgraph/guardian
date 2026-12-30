@@ -56,3 +56,28 @@ v5.0A, the three regulatory-surplus questions in section 3.5.1:
 v5.0B, the project description template:
 
 ![v5.0B project description](ui/45-b-pd-template.png)
+
+## Dry-run issuance evidence
+
+The screenshots numbered 70 to 77 are the v5.0A dry run, and those numbered 80 to 87 are the v5.0B dry run. For each file they show the policy in dry run, the three Yes/No questions in section 3.5.1, the project description with status Listed, the ex-post emission-reduction document with `ER_final_total` 83.641685221, the monitoring-report document, the verification report with verified reductions 83.641685221, the Issue VCUs grid with status `Issued`, and the trust-chain view of the minted verifiable presentation with token amount 83 and minted 83 / 83.
+
+The video [docs/ui/issuance-walkthrough.mp4](ui/issuance-walkthrough.mp4) is these screenshots in sequence. It is not a separate camera recording. For v5.0A, and then for v5.0B, the order is: dry run, the three section 3.5.1 regulatory questions, calculation, listing, monitoring report, verification, the Issue VCUs grid with status `Issued`, and the trust-chain view with token amount 83.
+
+| Step | v5.0A | v5.0B |
+|---|---|---|
+| Dry run | `docs/ui/70-a-dry-run.png` | `docs/ui/80-b-dry-run.png` |
+| Section 3.5.1 regulatory questions | `docs/ui/71-a-351-regulatory.png` | `docs/ui/81-b-351-regulatory.png` |
+| Calculation | `docs/ui/73-a-calculation.png` | `docs/ui/83-b-calculation.png` |
+| Listing | `docs/ui/72-a-listing.png` | `docs/ui/82-b-listing.png` |
+| Monitoring report | `docs/ui/74-a-mr.png` | `docs/ui/84-b-mr.png` |
+| Verification | `docs/ui/75-a-verification.png` | `docs/ui/85-b-verification.png` |
+| Issue VCUs, status Issued | `docs/ui/76-a-vcu-issued.png` | `docs/ui/86-b-vcu-issued.png` |
+| Trust chain, token amount 83 | `docs/ui/77-a-token-grid-83.png` | `docs/ui/87-b-token-grid-83.png` |
+
+v5.0A, the trust-chain view with token amount 83:
+
+![v5.0A trust chain token amount 83](ui/77-a-token-grid-83.png)
+
+v5.0B, the trust-chain view with token amount 83:
+
+![v5.0B trust chain token amount 83](ui/87-b-token-grid-83.png)
