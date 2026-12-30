@@ -45,8 +45,8 @@ def mcf_j(system, farm, T): return mcf(table(system['systemType'], farm, T), T) 
 
 def yearly(farm):                                # monthly records of a report: average T, animal-days of the year
     if 'monthlyTemperatures' in farm:
-        farm = dict(farm, annualTemperatureC=sum(m['temperatureC'] for m in farm['monthlyTemperatures']) / 12)
-        farm['livestock'] = [dict(l, headDays=sum(m['dailyStockSum'] if '(Eq 6)' in l['populationOption'] else m['animalsPresent'] * m['daysAlive'] for m in l['monthlyRecords'])) for l in farm['livestock']]
+        farm = dict(farm, annualTemperatureC=sum(farm['monthlyTemperatures'].values()) / 12)
+        farm['livestock'] = [dict(l, headDays=sum(l['monthlyStock'].values() if '(Eq 6)' in l['populationOption'] else (l['monthlyAnimals'][m] * l['monthlyDaysAlive'][m] for m in l['monthlyAnimals']))) for l in farm['livestock']]
     return farm
 
 def animals(l):
@@ -108,7 +108,7 @@ def core(project, act):
         if p['n2oOption'].startswith('Option 1'):
             n = Np; w = lambda s: s['manureFraction']
         else:                                                                      # Eqs 19-20, no MS%, par. 49 reductions
-            n = sum(m['volumeM3'] * m['nitrogenKgPerM3'] for m in a['effluentMonths']); w = lambda s: 1
+            n = sum(v * a['effluent']['nitrogenKgPerM3'][m] for m, v in a['effluent']['volumeM3'].items()); w = lambda s: 1
         # Manure that stays in a baseline system: not in Eq 13. It passes through all the stages of the validated baseline.
         by = {b['systemName']: b for b in f['baselineSystems']}
         def root(b):

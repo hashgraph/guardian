@@ -14,10 +14,14 @@ const developed = schema('developed-country', 'Conditions for developed-country 
     bool('annexIGenetics', '(a) The genetic source of the livestock originates from an Annex I Party'), bool('formulatedFeed', '(b) The farm uses formulated feed rations'),
     bool('feedCanBeValidated', '(c) The use of the feed rations can be validated'), bool('similarWeights', '(d) The animal weights are more similar to the developed-country default values'),
 ]);
-const animalMonth = schema('animal-month', 'Monthly animal records', 'Records of one month (data tables 27, 28 and 41)', [
-    choice('month', 'Month', MONTHS), number('dailyStockSum', 'Sum of the daily stock N_AA,LT of the month', { unit: 'animal-days', ...opt('Eq 6. Daily counts, excluding dead and discarded animals') }),
-    number('animalsPresent', 'N_p,LT, animals present in the month', { unit: 'animals', ...opt('Eq 7') }), number('daysAlive', 'N_da,LT, days that they were alive in the farm in the month', { unit: 'days', ...opt('Eq 7. Average, at most 31') }),
-]);
+/** One field per month in one object. A list of 12 rows would give many equal rows, which Guardian cannot sign. */
+const months = (key, name, description, options = {}) => schema(key, name, description, MONTHS.map((m) => number(m.toLowerCase(), m, options)));
+const monthlyStock = months('monthly-stock', 'Daily stock added up per month', 'N_AA,LT: sum of the daily counts of each month, excluding dead and discarded animals (data table 41)', { unit: 'animal-days' });
+const monthlyAnimals = months('monthly-animals', 'Animals present per month', 'N_p,LT (data table 28)', { unit: 'animals' });
+const monthlyDaysAlive = months('monthly-days-alive', 'Days alive per month', 'N_da,LT: average days that the animals were alive in the farm in the month, at most 31 (data table 27)', { unit: 'days' });
+const monthlyTemperatures = months('monthly-temperatures', 'Monthly average temperature', 'T, ambient temperature (data table 24)', { unit: 'C' });
+const effluentVolume = months('effluent-volume', 'Monthly effluent volume', 'Q_EM,m (data table 44)', { unit: 'm3' });
+const effluentNitrogen = months('effluent-nitrogen', 'Monthly nitrogen concentration', '[N]_EM,m, average of the weekly samples (data table 45)', { unit: 'kg N/m3' });
 const weightSampling = schema('weight-sampling', 'Weight sampling', 'Data tables 29 and 42', [
     integer('ageClasses', 'Age categories', { help: 'At least three' }), integer('samplesPerClassAndMonth', 'Samples per age category and month', { help: 'At least one' }),
     text('procedure', 'Sampling procedure', { help: 'Random sampling, stratification and calculation of the 95% confidence interval' }),
@@ -53,7 +57,7 @@ const livestock = schema('livestock', 'Livestock type', 'One defined livestock p
     number('animalsPresent', 'N_p,LT', { unit: 'animals', ...opt('Eq 7. Animals present in the year') }),
 ]));
 const livestockMonitored = schema('livestock-monitored', 'Livestock type, monitored', 'One defined livestock population LT of a farm in the monitoring period', livestockFields(
-    [many('monthlyRecords', 'Monthly animal records', animalMonth, { help: '12 months' })], [group('weightSampling', 'Weight sampling', weightSampling, opt('Required when the weight is monitored'))]));
+    [group('monthlyStock', 'N_AA,LT per month', monthlyStock, opt('Eq 6')), group('monthlyAnimals', 'N_p,LT per month', monthlyAnimals, opt('Eq 7')), group('monthlyDaysAlive', 'N_da,LT per month', monthlyDaysAlive, opt('Eq 7'))], [group('weightSampling', 'Weight sampling', weightSampling, opt('Required when the weight is monitored'))]));
 const precedingHelp = 'Name of the system that the manure comes from. Leave empty for a system that receives raw manure.';
 const baselineSystem = schema('baseline-system', 'Baseline manure management system', 'System j of the baseline', [
     text('systemName', 'System j'),
@@ -94,20 +98,19 @@ const projectLand = schema('project-land', 'Project land application', 'Treated 
 const inspection = schema('inspection', 'On-site inspection', 'Inspection of the farm in the monitoring period (section 6.1, paragraph 69)', [
     bool('carriedOut', 'Inspection carried out in this period'), date('inspectionDate', 'Date'), text('inspector', 'Inspector'), text('findings', 'Findings'),
 ]);
-const effluentMonth = schema('effluent-month', 'Monthly effluent', 'Option 2 for project N2O (Eqs 19 and 20)', [
-    choice('month', 'Month', MONTHS), number('volumeM3', 'Q_EM,m', { unit: 'm3' }), number('nitrogenKgPerM3', '[N]_EM,m', { unit: 'kg N/m3' }), text('explanation', 'Explanation', opt('Required for a month without nitrogen in the effluent')),
+const effluent = schema('effluent', 'Effluent measurements', 'Option 2 for project N2O (Eqs 19 and 20)', [
+    group('volumeM3', 'Q_EM,m', effluentVolume), group('nitrogenKgPerM3', '[N]_EM,m', effluentNitrogen), text('explanation', 'Explanation', opt('Required when a month has no nitrogen in the effluent')),
 ]);
-const temperatureMonth = schema('temperature-month', 'Monthly temperature', 'Average ambient temperature of one month (data table 24)', [choice('month', 'Month', MONTHS), number('temperatureC', 'T', { unit: 'C' })]);
 const farmActivityFields = (temperature, animals) => [
     text('farmId', 'Farm ID', { help: 'Same ID as in the list of farms' }),
     temperature,
     many('livestock', 'Livestock', animals),
     many('projectSystems', 'Project systems', projectSystem),
-    many('effluentMonths', 'Effluent measurements', effluentMonth, opt('Required with N2O option 2, 12 months')),
+    group('effluent', 'Effluent measurements', effluent, opt('Required with N2O option 2')),
     group('projectLand', 'Land application', projectLand),
 ];
 const farmEstimate = schema('farm-estimate', 'Farm activity estimate', 'Estimated activity data of a farm for a typical year', farmActivityFields(number('annualTemperatureC', 'T, annual average ambient temperature', { unit: 'C', help: 'Data table 24' }), livestock));
-const farmMonitored = schema('farm-monitored', 'Farm activity data', 'Activity data of a farm monitored in the period', [...farmActivityFields(many('monthlyTemperatures', 'T, monthly average temperature', temperatureMonth, { help: '12 months' }), livestockMonitored), group('inspection', 'On-site inspection', inspection)]);
+const farmMonitored = schema('farm-monitored', 'Farm activity data', 'Activity data of a farm monitored in the period', [...farmActivityFields(group('monthlyTemperatures', 'T, monthly average temperature', monthlyTemperatures), livestockMonitored), group('inspection', 'On-site inspection', inspection)]);
 
 const electricity = schema('electricity-use', 'Electricity consumption', 'TOOL05', [
     choice('option', 'Option', ['Metered consumption', 'Rated capacity x 8760 h']),

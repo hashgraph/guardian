@@ -94,8 +94,8 @@ test('one document: the estimate and the report resolve the same quantities (rev
     for (const change of [() => {}, (p) => { p.parameters.n2oOption = 'Option 2: effluent measurements'; }]) {
         const project = changed(fixture.project, change); const report = fixture.report();
         if (project.parameters.n2oOption.startsWith('Option 2')) {
-            const months = report.activity.farms[0].monthlyTemperatures.map((m) => ({ month: m.month, volumeM3: 500, nitrogenKgPerM3: 2 }));
-            [project.exAnteActivity, report.activity].forEach((a) => a.farms.forEach((f) => { f.effluentMonths = structuredClone(months); }));
+            const effluent = { volumeM3: fixture.months(() => 500), nitrogenKgPerM3: fixture.months(() => 2) };
+            [project.exAnteActivity, report.activity].forEach((a) => a.farms.forEach((f) => { f.effluent = structuredClone(effluent); }));
             [['Q_EM,m, effluent volume', 'Continuous'], ['[N]_EM,m, nitrogen in the effluent', 'Weekly']].forEach(([parameter, frequency]) => report.activity.measurements.push({ parameter, frequency, calibrationDate: '2025-01-01' }));
         }
         const before = ACM0010.exAnte(project); const after = ACM0010.exPost(project, report); let shared = 0;
@@ -107,7 +107,7 @@ test('one document: the estimate and the report resolve the same quantities (rev
 });
 test('monthly records: the average temperature and the animal-days give the annual values', () => {
     const report = fixture.report(); const farm = report.activity.farms[0];
-    farm.monthlyTemperatures.forEach((m, n) => { m.temperatureC = n; }); farm.livestock[0].monthlyRecords.forEach((m, n) => { m.dailyStockSum = 365 * n; }); farm.livestock[1].monthlyRecords.forEach((m) => { m.animalsPresent = 365; m.daysAlive = 10; });
+    farm.monthlyTemperatures = fixture.months((n) => n); farm.livestock[0].monthlyStock = fixture.months((n) => 365 * n); farm.livestock[1].monthlyAnimals = fixture.months(() => 365); farm.livestock[1].monthlyDaysAlive = fixture.months(() => 10);
     const year = ACM0010.annual(report.activity).farms[0]; near(year.annualTemperatureC, 5.5); near(year.livestock[0].animalDays / 365, 66); near(year.livestock[1].animalDays / 365, 120);
 });
 test('a project under the CCB Program alone receives no VCUs', () => {
@@ -153,7 +153,7 @@ const inflating = {
     'crediting period of 100 years': [(p) => { p.creditingPeriodEnd = '2125-01-01'; }, /reassessed/],
     'Greenfield without a lagoon': [(p) => { p.baselineScenario.facilityType = 'Greenfield'; }, /Greenfield/],
     'option 3 without monitored weight': [(p) => { delete p.exAnteActivity.farms[0].livestock[1].weightMonitored; }, /weight is monitored/],
-    'twelve times the same month': [(p) => { p.parameters.n2oOption = 'Option 2: effluent measurements'; p.exAnteActivity.farms.forEach((f) => { f.effluentMonths = Array.from({ length: 12 }, () => ({ month: 'January', volumeM3: 1, nitrogenKgPerM3: 1 })); }); }, /each of the 12 months/],
+    'effluent of eleven months': [(p) => { p.parameters.n2oOption = 'Option 2: effluent measurements'; p.exAnteActivity.farms.forEach((f) => { f.effluent = { volumeM3: fixture.months(() => 1), nitrogenKgPerM3: fixture.months(() => 1) }; delete f.effluent.volumeM3.may; }); }, /Q_EM,m, May/],
     'batches that are not complete': [(p) => { p.exAnteActivity.farms[0].projectLand.disposedBatches = [{ batchId: '1', massKg: 1, nitrogenKgPerKg: 0.01 }]; }, /every batch/],
 };
 for (const [name, [change, message]] of Object.entries(inflating)) { test(`refused: ${name}`, () => assert.throws(() => ACM0010.exAnte(changed(fixture.project, change)), message)); }
@@ -164,10 +164,9 @@ test('a conflict between MCF_j and land application appears at validation, not i
 });
 test('option 2: a month without effluent needs an explanation', () => {
     const p = fixture.project(); p.parameters.n2oOption = 'Option 2: effluent measurements';
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    p.exAnteActivity.farms.forEach((f) => { f.effluentMonths = months.map((month) => ({ month, volumeM3: 100, nitrogenKgPerM3: 2 })); });
-    const august = p.exAnteActivity.farms[0].effluentMonths[7]; august.volumeM3 = 0;
-    assert.throws(() => ACM0010.exAnte(p), /August: explain/); august.explanation = 'Plant closed'; assert.ok(ACM0010.exAnte(p).projectN2o > 0);
+    p.exAnteActivity.farms.forEach((f) => { f.effluent = { volumeM3: fixture.months(() => 100), nitrogenKgPerM3: fixture.months(() => 2) }; });
+    const { effluent } = p.exAnteActivity.farms[0]; effluent.volumeM3.august = 0;
+    assert.throws(() => ACM0010.exAnte(p), /August: explain/); effluent.explanation = 'Plant closed'; assert.ok(ACM0010.exAnte(p).projectN2o > 0);
 });
 test('an unchanged baseline system gives no credit for the manure it keeps', () => {
     const p = single({ systems: [system('Lagoon', LAGOON, 1)] }); const farm = p.exAnteActivity.farms[0];
@@ -186,7 +185,7 @@ test('property: random valid projects', () => {
         const project = fixture.project(); const report = fixture.report();
         const animals = 200 + 3000 * random();
         project.farms.forEach((f) => { f.climate = { ...f.climate, precipitationToPet: 2 * random(), frostDays: 14 * random(), elevationM: 2000 * random(), precipitationMm: 3000 * random() }; });
-        const t = 5.1 + 20 * random(); report.activity.farms[0].monthlyTemperatures.forEach((m) => { m.temperatureC = t; }); report.activity.farms[0].livestock[0].monthlyRecords.forEach((m) => { m.dailyStockSum = 365 * animals / 12; }); report.activity.biogasDestroyed.burntM3 = 100000 + 800000 * random();
+        const t = 5.1 + 20 * random(); report.activity.farms[0].monthlyTemperatures = fixture.months(() => t); report.activity.farms[0].livestock[0].monthlyStock = fixture.months(() => 365 * animals / 12); report.activity.biogasDestroyed.burntM3 = 100000 + 800000 * random();
         const r = ACM0010.exPost(project, report);
         assert.ok(r.creditsToIssue >= 0 && Number.isInteger(r.creditsToIssue) && r.creditsToIssue <= Math.max(0, r.emissionReductions));
         assert.ok(r.emissionReductions <= r.methaneDestroyed && r.leakageTotal >= 0);

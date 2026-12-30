@@ -1,5 +1,6 @@
 /** Synthetic two-farm project, used by the unit tests, the reference calculation and the native Guardian run. Not real project data. */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const months = (value) => Object.fromEntries(MONTHS.map((m, n) => [m.toLowerCase(), value(n)]));
 const manure = { nReductions: [0.4], vsReductions: [0.8] };
 const cattle = (over = {}) => ({
     livestockType: 'Dairy cattle', b0: 0.24, weightLowerKg: 580, weightUpperKg: 620, populationOption: 'Daily stock (Eq 6)', dailyStockSum: 365000,
@@ -55,10 +56,10 @@ export function report() {
     const a = activity();
     a.farms.forEach((f) => {
         const mean = f.annualTemperatureC; delete f.annualTemperatureC;
-        f.monthlyTemperatures = MONTHS.map((month, n) => ({ month, temperatureC: mean + (n % 2 ? 3 : -3) }));
+        f.monthlyTemperatures = months((n) => mean + (n % 2 ? 3 : -3));
         f.livestock.forEach((l) => {
             const stock = l.dailyStockSum; const days = l.daysAlive * l.animalsPresent;
-            l.monthlyRecords = MONTHS.map((month) => (stock === undefined ? { month, animalsPresent: days / 12 / 30, daysAlive: 30 } : { month, dailyStockSum: stock / 12 }));
+            if (stock === undefined) { l.monthlyAnimals = months(() => days / 12 / 30); l.monthlyDaysAlive = months(() => 30); } else { l.monthlyStock = months(() => stock / 12); }
             delete l.dailyStockSum; delete l.daysAlive; delete l.animalsPresent;
             if (l.weightMonitored) { l.weightSampling = { ageClasses: 3, samplesPerClassAndMonth: 1, procedure: 'Annex 6' }; }
         });
@@ -98,8 +99,9 @@ export const invalidReports = [
     { label: 'daily stock counted monthly', message: 'at least: Daily', document: measured('N_AA', (m) => { m.frequency = 'Monthly'; }) },
     { label: 'flow meter without calibration', message: 'calibration date', document: measured('BG_burnt', (m) => { delete m.calibrationDate; }) },
     { label: 'parameter without a measurement record', message: 'no record of how', document: altered(report, (r) => { r.activity.measurements.shift(); }) },
-    { label: 'eleven months of temperature', message: 'each of the 12 months', document: altered(report, (r) => { r.activity.farms[0].monthlyTemperatures.pop(); }) },
-    { label: 'the same month of animal records twice', message: 'each of the 12 months', document: altered(report, (r) => { r.activity.farms[0].livestock[0].monthlyRecords[1].month = 'January'; }) },
+    { label: 'eleven months of temperature', message: 'T, December', document: altered(report, (r) => { delete r.activity.farms[0].monthlyTemperatures.december; }) },
+    { label: 'no monthly animal records', message: 'each of the 12 months', document: altered(report, (r) => { delete r.activity.farms[0].livestock[0].monthlyStock; }) },
+    { label: 'more days alive than the month has', message: '<= 31', document: altered(report, (r) => { r.activity.farms[0].livestock[1].monthlyDaysAlive.june = 150; }) },
     { label: 'weight sampled in two age categories', message: 'age classes', document: altered(report, (r) => { r.activity.farms[0].livestock[1].weightSampling.ageClasses = 2; }) },
     { label: 'biogas flow measured at two points', message: 'four points', document: altered(report, (r) => { r.activity.biogasFlowPoints = 2; }) },
     { label: 'more methane burnt than produced', message: 'exceeds the methane produced', document: altered(report, (r) => { r.activity.biogasDestroyed.burntM3 = 5000000; }) },

@@ -148,11 +148,13 @@ const ACM0010 = (function () {
     }
     function blank(v) { return absent(v) || v === ''; }
     function sum(rows, fn) { return rows.reduce(function (s, r) { return s + fn(r); }, 0); }
-    /** One row for each month of the year. */
-    function twelve(rows, label) {
-        const all = list(rows);
-        if (all.length !== 12 || MONTHS.some(function (m) { return !all.some(function (x) { return x.month === m; }); })) { fail(label + ' of each of the 12 months'); }
-        return all;
+    /**
+     * The twelve values of a year, one field per month. They are fields of one object and not rows of a list, because
+     * Guardian cannot sign a document with many equal rows, such as the records of two farms with the same climate.
+     */
+    function year(values, label, min, max) {
+        if (absent(values)) { fail(label + ' is required for each of the 12 months'); }
+        return MONTHS.map(function (m) { return num(values, m.toLowerCase(), label + ', ' + m, min, max); });
     }
     /** Product of (1 - R) over the preceding treatment stages (sections 5.3.1 and 5.3.2). */
     function remaining(reductions, label) {
@@ -480,12 +482,11 @@ const ACM0010 = (function () {
             // Eqs (16)-(20)
             let pjN; let effluentRatio;
             if (optionTwo) {
-                const measured = sum(nonEmpty(active.effluentMonths, at + ' monthly effluent data (option 2)'), function (m) {
-                    const kg = num(m, 'volumeM3', at + ' Q_EM,m', 0) * num(m, 'nitrogenKgPerM3', at + ' [N]_EM,m', 0);
-                    if (kg === 0 && blank(m.explanation)) { fail(at + ' ' + m.month + ': explain why there was no nitrogen in the effluent'); }
-                    return kg;
-                });
-                twelve(active.effluentMonths, at + ' option 2 needs the effluent data');
+                const effluent = active.effluent || {}; const content = year(effluent.nitrogenKgPerM3, at + ' [N]_EM,m', 0);
+                const measured = sum(year(effluent.volumeM3, at + ' Q_EM,m', 0).map(function (volume, n) {
+                    if (volume * content[n] === 0 && blank(effluent.explanation)) { fail(at + ' ' + MONTHS[n] + ': explain why there was no nitrogen in the effluent'); }
+                    return volume * content[n];
+                }), function (kg) { return kg; });
                 if (measured === 0 && nitrogenPj > 0) { fail(at + ' has animals but no nitrogen in the effluent of the whole year'); }
                 effluentRatio = nitrogenPj > 0 ? measured / nitrogenPj : 0;
                 pjN = treated.concat(unchanged).map(function (s) {
@@ -616,16 +617,17 @@ const ACM0010 = (function () {
         const out = copy(activity);
         out.farms = nonEmpty(activity.farms, 'farm activity data').map(function (f) {
             const at = 'farm ' + f.farmId; const farm = copy(f);
-            farm.annualTemperatureC = sum(twelve(f.monthlyTemperatures, at + ' needs the temperature'), function (m) { return num(m, 'temperatureC', at + ' ' + m.month + ' temperature', -60, 60); }) / 12;
+            farm.annualTemperatureC = sum(year(f.monthlyTemperatures, at + ' T', -60, 60), function (t) { return t; }) / 12;
             farm.livestock = nonEmpty(f.livestock, at + ' livestock').map(function (l) {
-                const lt = copy(l); const label = at + ', ' + l.livestockType + ':'; const rows = twelve(l.monthlyRecords, label + ' needs the animal records');
+                const lt = copy(l); const label = at + ', ' + l.livestockType + ':';
                 if (l.weightMonitored === true) {
                     const w = l.weightSampling || {}; // data table 29
                     num(w, 'ageClasses', label + ' age classes of the weight samples', 3); num(w, 'samplesPerClassAndMonth', label + ' weight samples per class and month', 1);
                 }
-                if (l.populationOption === STOCK) { lt.animalDays = sum(rows, function (m) { return num(m, 'dailyStockSum', label + ' ' + m.month + ' daily stock N_AA,LT', 0); }); }
+                if (l.populationOption === STOCK) { lt.animalDays = sum(year(l.monthlyStock, label + ' N_AA,LT', 0), function (d) { return d; }); }
                 if (l.populationOption === PRESENT) {
-                    lt.animalDays = sum(rows, function (m) { return num(m, 'animalsPresent', label + ' ' + m.month + ' N_p,LT', 0) * num(m, 'daysAlive', label + ' ' + m.month + ' N_da,LT', 0, 31); });
+                    const days = year(l.monthlyDaysAlive, label + ' N_da,LT', 0, 31);
+                    lt.animalDays = sum(year(l.monthlyAnimals, label + ' N_p,LT', 0).map(function (n, m) { return n * days[m]; }), function (d) { return d; });
                 }
                 return lt;
             });
