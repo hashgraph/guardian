@@ -168,3 +168,17 @@ To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure m
 - `methodology/Verra-VT0011-v1.0.pdf` — Verra VCS Tool VT0011 v1.0 (Electricity System Emission Factors)
 - `methodology/VMR0017-Rehab-Case-Dataset.xlsx` — Excel workbook with live formulas for the Rehabilitation Hydropower case (`EG_PJ=12,000`, `BE=7,440`, `PE=0`, `LE=252`, `ER=7,188`)
 - `methodology/VMR0017-VCS1774-Dataset.xlsx` — Excel workbook with live formulas for the VCS 1774 Bokhol Solar PV public-registry test run (`EG_PJ=40,808`, `BE=27,741.2784`, `LE=1,754.744`, `ER=25,986.5344`, `25,986` VCUs)
+
+## Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`
+
+Both policy files determine `EG_PJ,y` for capacity additions exactly as ACM0002 v22.0 section 5.5.1 prescribes (VMR0017 v1.0 section 8.1 leaves the ACM0002 baseline unchanged):
+
+- **Solar PV, wind, wave or tidal:** `EG_PJ,y = EG_PJ_Add,y`, where the electricity supplied by the added units is directly metered (para 60, Eq. (13)). If the added units are not separately metered, the report does not issue.
+- **Hydro or geothermal:** the historical approach of section 5.5.1.4, `EG_PJ,y = max(0, EG_facility,y - (EG_historical + sigma_historical))` (para 61, Eqs. (14) and (16)).
+
+The earlier capacity-share apportionment is removed because neither methodology defines it. Details are in `docs/SUBCALCULATIONS.md`; test cases 8A-8C are in `docs/TEST-DATA.md`.
+
+| Published version | Policy ID | Policy Topic | Instance Topic | Token | Rehab mint | PP `0.0.12099949` balance |
+| --- | --- | --- | --- | --- | --- | --- |
+| VCS v5.0A `4.12.2` | `6b3589673995f2433b1f8b01` | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | `7,188` | **`7,188`** |
+| VCS v5.0B `4.12.3` | `6b358baa3995f2433b1f9f8e` | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) | `7,188` | **`7,188`** |

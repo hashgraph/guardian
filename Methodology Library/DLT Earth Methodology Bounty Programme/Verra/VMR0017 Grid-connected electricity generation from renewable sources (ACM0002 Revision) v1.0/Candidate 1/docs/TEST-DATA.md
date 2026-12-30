@@ -34,7 +34,9 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 | 6A (BESS 1%) | VT0011 Case 2 `EF_OM=0.9`, `TDL=0.20`, 500 MWh | `PE=540`, **`ER=28,410`** |
 | 6B (BESS 3% > 2% cap) | Same as 6A with 1,500 MWh | `PE=1,620`, **`ER=0`** (blocked by 2% cap) |
 | 7 (Reservoir `PD=3 <= 4`) | 12 MW / 4 km^2 | `applicable=0`, **`ER=0`** (blocked) |
-| 8 (Capacity addition, capacity-share apportionment) | Shared meter `capAdd=5`, `capEx=10`, `EG=30,000` | `EG_PJ=10,000`, **`ER=5,990`** |
+| 8A (Capacity addition, Solar PV, added units not separately metered) | `ptype=3`, `tcode=3`, `separateMeter=0`, `EG_PJ_Add=10,000`, `capAdd=5`, `capEx=10`, `EG=30,000` | `EG_PJ=0`, `applicable=0`, **`ER=0`** (refused: ACM0002 v22.0 para 60 requires direct metering, Eq. (13)) |
+| 8B (Capacity addition, Solar PV, added units separately metered) | Same as 8A with `separateMeter=1` | `EG_PJ=10,000` (`EG_PJ_Add`), `BE=6,798`, `LE=430`, **`ER=6,368`**, `applicable=1` |
+| 8C (Capacity addition, Hydro, added units not separately metered) | `ptype=3`, `tcode=1`, `separateMeter=0`, `EG_fac=60,000`, `EG_hist=45,000`, `sigma=3,000` | `EG_PJ=12,000` (`60,000 - 45,000 - 3,000`, historical approach, ACM0002 v22.0 para 61), `BE=7,440`, `LE=252`, **`ER=7,188`**, `applicable=1` |
 | 9A (Item 10 Exact Duplicate) | Resubmit `20300101–20301231` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
 | 9B (Item 10 Partial Overlap) | Submit `20300601–20310531` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
 | 10 (Verra Hydro Table 1 Cap) | Public Verra ACM0002 Hydro MR (`FileID=78157`: 96 MW, 1.21 km^2, 290,997 MWh, `EF_CM=0.616`) | `BE=179,254.152`, `PE_HP=0` (`PD=79.34 > 10`), `LE=6,110.937`, **`applicable=0, ER=0`** (enforces VMR0017 Table 1 `<= 15 MW` hydro cap) |
@@ -61,3 +63,34 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
   - Standard Registry treasury `0.0.12046651`: **`balance = 0`**
 - **Integrity record & replay:** `records/vmr0017-v4.12.1-v5.0B-integrity.record` — **`total: 100`** (`index: 5, count: 5, error: null`).
 - **Excel calculation datasets:** `methodology/VMR0017-Rehab-Case-Dataset.xlsx` and `methodology/VMR0017-VCS1774-Dataset.xlsx` reproduce every intermediate and final output (`BE`, `PE`, `LE`, `ER`, minted VCUs) with live spreadsheet formulas.
+
+
+## 6. Capacity-Addition Rule and Published Versions `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B)
+
+The capacity-share apportionment previously used for capacity additions whose added units are not separately metered is removed from both policy files. Capacity additions now follow ACM0002 v22.0 section 5.5.1: para 60 and Eq. (13) for solar PV, wind, wave or tidal plants (directly metered `EG_PJ_Add,y`; an unmetered addition does not issue), and para 61 with the section 5.5.1.4 historical approach, Eqs. (14) and (16), for hydro or geothermal plants. VMR0017 v1.0 section 8.1 makes no change to the ACM0002 baseline determination.
+
+Dry-run results on fresh imports into local Guardian 3.8.1, identical for both files:
+
+| Check | VCS v5.0A file | VCS v5.0B file |
+| --- | --- | --- |
+| Policy validation | `isValid: true`, 0 block errors | `isValid: true`, 0 block errors |
+| Rehab Hydro case | `EG_PJ=12,000`, `BE=7,440`, `LE=252`, **`ER=7,188`** | `EG_PJ=12,000`, `BE=7,440`, `LE=252`, **`ER=7,188`** |
+| VCS 1774 Bokhol Solar PV | **`ER=25,986.5344`** | **`ER=25,986.5344`** |
+| 8A Solar PV addition, unmetered | `applicable=0`, **`ER=0`** | `applicable=0`, **`ER=0`** |
+| 8B Solar PV addition, metered | `EG_PJ=10,000`, **`ER=6,368`** | `EG_PJ=10,000`, **`ER=6,368`** |
+| 8C Hydro addition, unmetered | `EG_PJ=12,000`, **`ER=7,188`** | `EG_PJ=12,000`, **`ER=7,188`** |
+| Integrity replay | `records/vmr0017-v4.12.0-integrity.record`: **`total: 100`** (5/5, `error: null`) | `records/vmr0017-v4.12.1-v5.0B-integrity.record`: **`total: 100`** (5/5, `error: null`) |
+
+Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
+
+| Item | VCS v5.0A `4.12.2` | VCS v5.0B `4.12.3` |
+| --- | --- | --- |
+| Policy ID | `6b3589673995f2433b1f8b01` | `6b358baa3995f2433b1f9f8e` |
+| Policy Topic | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) |
+| Instance Topic | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) |
+| Token | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) |
+| Rehab result | `EG_PJ=12,000`, `BE=7,440`, `PE=0`, `LE=252`, **`ER=7,188`** | `EG_PJ=12,000`, `BE=7,440`, `PE=0`, `LE=252`, **`ER=7,188`** |
+| VP | `7,188`, message `1798671238.191480104`, relayer `0.0.12099949` | `7,188`, message `1798671415.316415104`, relayer `0.0.12099949` |
+| Mirror-node supply | `7,188` | `7,188` |
+| PP `0.0.12099949` balance | **`7,188`** | **`7,188`** |
+| SR treasury `0.0.12046651` balance | `0` | `0` |
