@@ -1,57 +1,97 @@
 {
- "_provenance": {
-  "description": "Option A, cap triggered (P_b,mean=9.0 capped to 1.25*4.0=5.0); threshold QA flags set",
-  "source": "Synthetic fixture; constants IPCC-2006-ballpark. Built for the SMEC v4.0 digitization bounty.",
-  "expected_emission_reduction": {
-   "be_unadj_y": 6774.143999999999,
-   "be_unc_y": 6774.143999999999,
-   "be_adj_y": 6096.7296,
-   "bau_y": 6774.143999999999,
-   "be_y": 6096.7296,
-   "delta_y": 677.4143999999997,
-   "ae_y": 1761.27744,
-   "le_embodied_y": 0.0,
-   "le_market_y": 86.7090432,
-   "le_y": 86.7090432,
-   "he_ind": 0.9,
-   "er_y": 3815.1979008,
-   "threshold_exceeded": true,
-   "threshold_justification_required": true
-  }
- },
- "methodology_method": "smec_v4.0",
- "monitoring_period": {
-  "from": "2026-01-01",
-  "to": "2026-12-31"
- },
- "er_inputs": {
+  "_provenance": {
+    "description": "T8_cap_triggered",
+    "source": "Raw SMEC v4.0 inputs; expected values from calculation/smec_calc.py",
+    "expected_emission_reduction": {
+      "vintage_year": 2026,
+      "pb_mean": 9.0,
+      "pb_stat": 9.0,
+      "pb_adj": 5.0,
+      "pa_adj_y": 1.3,
+      "ncv": 0.0156,
+      "ncv_source": "smec_10_default",
+      "ef_co2": 112.0,
+      "ef_nonco2": 9.46,
+      "fnrb": 0.8,
+      "daf": 0.1,
+      "be_unadj_y": 10431.018,
+      "be_unc_y": 5795.01,
+      "be_adj_y": 5215.509,
+      "bau_y": 5795.01,
+      "be_y": 5215.509,
+      "delta_y": 579.5010000000002,
+      "ae_y": 1506.7025999999998,
+      "le_embodied_y": 0.0,
+      "le_market_y": 74.176128,
+      "le_y": 74.176128,
+      "he_ind": 0.9,
+      "he_source": "option_1_default",
+      "er_y": 3263.7496320000005,
+      "cap_applied": true,
+      "daf_applied": true,
+      "threshold_exceeded": true,
+      "threshold_justification_required": true,
+      "usage_cap_applied": false,
+      "usage_lb90_applied": false,
+      "scenario_pair_results": [
+        {
+          "pair_id": "p1",
+          "n_p_y": 1000.0,
+          "u_p_y": 0.75,
+          "pb_mean": 9.0,
+          "pb_stat": 9.0,
+          "pb_adj": 5.0,
+          "pp_mean_y": 1.3,
+          "pa_adj_y": 1.3,
+          "be_unadj_y": 10431.018,
+          "be_unc_y": 5795.01,
+          "ae_y": 1506.7025999999998
+        }
+      ],
+      "micro_scale_ok": true
+    }
+  },
+  "gs_project_id": "GS-SMEC-001",
+  "monitoring_period": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "fuel_type": "wood",
   "daf": 0.1,
-  "vintageYear": 2026,
-  "newUnits": 0,
-  "techLifetimeYrs": 3,
-  "thresholdExceeded": true,
-  "baselinePairs": [
-   {
-    "n_stoves": 1000,
-    "usage": 0.92,
-    "p_fuel": 5.0,
-    "ncv": 0.0156,
-    "ef_co2": 112.0,
-    "fnrb": 0.8,
-    "ef_nonco2": 4.8
-   }
+  "fnrb": 0.8,
+  "baseline_emissions": {
+    "baseline_option": "option_a_bkpt",
+    "fuel_type": "wood",
+    "hn_b": 4.0,
+    "pb_mean": 9.0,
+    "precision_90_10_met": "yes",
+    "threshold_justification": "Documented historical consumption above the 0.75 t/cap/yr threshold."
+  },
+  "scenario_pairs": [
+    {
+      "pair_id": "p1",
+      "n_p_y": 1000,
+      "usage_monitoring_level": "mandatory",
+      "usage_sample_size": 50,
+      "usage_rate_survey": 0.75,
+      "usage_precision_90_10_met": "yes",
+      "pp_mean_y": 1.3,
+      "precision_90_10_met": "yes"
+    }
   ],
-  "activityPairs": [
-   {
-    "n_stoves": 1000,
-    "usage": 0.92,
-    "p_fuel": 1.3,
-    "ncv": 0.0156,
-    "ef_co2": 112.0,
-    "fnrb": 0.8,
-    "ef_nonco2": 4.8
-   }
-  ]
- },
- "emission_reduction": {}
+  "hawthorne_adjustment": {
+    "he_option": "option_1_default"
+  },
+  "leakage": {
+    "tech_lifetime_yrs": 3,
+    "embodied_units_y": 0,
+    "crediting_year": 1,
+    "leakage_path": "upfront"
+  },
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.0,
+    "actual_hn": 4.0
+  }
 }

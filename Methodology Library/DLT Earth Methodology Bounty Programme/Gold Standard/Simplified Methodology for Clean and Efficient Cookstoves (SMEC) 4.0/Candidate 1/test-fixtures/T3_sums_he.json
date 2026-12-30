@@ -1,57 +1,96 @@
 {
- "_provenance": {
-  "description": "SUMs-derived Hawthorne (Eq.18, PTC_m/PTC_KPT=2.4/2.7), vintage 2027",
-  "source": "Synthetic fixture; constants IPCC-2006-ballpark. Built for the SMEC v4.0 digitization bounty.",
-  "expected_emission_reduction": {
-   "be_unadj_y": 2895.94656,
-   "be_unc_y": 2895.94656,
-   "be_adj_y": 2548.4329728,
-   "bau_y": 2895.94656,
-   "be_y": 2548.4329728,
-   "delta_y": 347.5135872000001,
-   "ae_y": 1761.27744,
-   "le_embodied_y": 0.0,
-   "le_market_y": 15.743110655999995,
-   "le_y": 15.743110655999995,
-   "he_ind": 0.8888888888888888,
-   "er_y": 683.950696277333
-  }
- },
- "methodology_method": "smec_v4.0",
- "monitoring_period": {
-  "from": "2027-01-01",
-  "to": "2027-12-31"
- },
- "er_inputs": {
-  "daf": 0.12,
-  "vintageYear": 2027,
-  "newUnits": 0,
-  "techLifetimeYrs": 3,
-  "heMode": "sums",
-  "ptcM": 2.4,
-  "ptcKPT": 2.7,
-  "baselinePairs": [
-   {
-    "n_stoves": 1000,
-    "usage": 0.92,
-    "p_fuel": 2.1374999999999997,
-    "ncv": 0.0156,
-    "ef_co2": 112.0,
-    "fnrb": 0.8,
-    "ef_nonco2": 4.8
-   }
+  "_provenance": {
+    "description": "T3_sums_he",
+    "source": "Raw SMEC v4.0 inputs; expected values from calculation/smec_calc.py",
+    "expected_emission_reduction": {
+      "vintage_year": 2027,
+      "pb_mean": 2.25,
+      "pb_stat": 2.25,
+      "pb_adj": 2.1374999999999997,
+      "pa_adj_y": 1.3,
+      "ncv": 0.0156,
+      "ncv_source": "smec_10_default",
+      "ef_co2": 112.0,
+      "ef_nonco2": 9.46,
+      "fnrb": 0.8,
+      "daf": 0.1,
+      "be_unadj_y": 2607.7545,
+      "be_unc_y": 2477.3667749999995,
+      "be_adj_y": 2229.6300974999995,
+      "bau_y": 2477.3667749999995,
+      "be_y": 2229.6300974999995,
+      "delta_y": 247.73667750000004,
+      "ae_y": 1506.7025999999998,
+      "le_embodied_y": 17.0,
+      "le_market_y": 14.458549949999993,
+      "le_y": 31.45854994999999,
+      "he_ind": 0.8888888888888888,
+      "he_source": "option_2_sums",
+      "er_y": 611.1436700499996,
+      "cap_applied": false,
+      "daf_applied": true,
+      "threshold_exceeded": false,
+      "threshold_justification_required": false,
+      "usage_cap_applied": true,
+      "usage_lb90_applied": false,
+      "scenario_pair_results": [
+        {
+          "pair_id": "p1",
+          "n_p_y": 1000.0,
+          "u_p_y": 0.75,
+          "pb_mean": 2.25,
+          "pb_stat": 2.25,
+          "pb_adj": 2.1374999999999997,
+          "pp_mean_y": 1.3,
+          "pa_adj_y": 1.3,
+          "be_unadj_y": 2607.7545,
+          "be_unc_y": 2477.3667749999995,
+          "ae_y": 1506.7025999999998
+        }
+      ],
+      "micro_scale_ok": true
+    }
+  },
+  "gs_project_id": "GS-SMEC-001",
+  "monitoring_period": {
+    "from": "2027-01-01",
+    "to": "2027-12-31"
+  },
+  "fuel_type": "wood",
+  "daf": 0.1,
+  "fnrb": 0.8,
+  "baseline_emissions": {
+    "baseline_option": "option_b_msl",
+    "fuel_type": "wood",
+    "hn_b": 4.5
+  },
+  "scenario_pairs": [
+    {
+      "pair_id": "p1",
+      "n_p_y": 1000,
+      "usage_monitoring_level": "mandatory",
+      "usage_sample_size": 50,
+      "usage_rate_survey": 0.92,
+      "usage_precision_90_10_met": "yes",
+      "pp_mean_y": 1.3,
+      "precision_90_10_met": "yes"
+    }
   ],
-  "activityPairs": [
-   {
-    "n_stoves": 1000,
-    "usage": 0.92,
-    "p_fuel": 1.3,
-    "ncv": 0.0156,
-    "ef_co2": 112.0,
-    "fnrb": 0.8,
-    "ef_nonco2": 4.8
-   }
-  ]
- },
- "emission_reduction": {}
+  "hawthorne_adjustment": {
+    "he_option": "option_2_sums",
+    "ptc_m": 2.4,
+    "ptc_kpt": 2.7
+  },
+  "leakage": {
+    "tech_lifetime_yrs": 3,
+    "embodied_units_y": 1000,
+    "crediting_year": 1,
+    "leakage_path": "upfront"
+  },
+  "baseline_consistency_check": {
+    "baseline_primary_fuel_share": 0.95,
+    "actual_primary_fuel_share": 0.95,
+    "baseline_hn": 4.5,
+    "actual_hn": 4.5
+  }
 }

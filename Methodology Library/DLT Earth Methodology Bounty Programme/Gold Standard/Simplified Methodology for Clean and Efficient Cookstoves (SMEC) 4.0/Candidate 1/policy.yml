@@ -1,6 +1,6 @@
 id: gold-standard-smec-v4
 name: Gold Standard SMEC v4.0 - Simplified Methodology for Clean and Efficient Cookstoves
-version: "1.0.0"
+version: "1.0.1"
 description: >
   Guardian implementation of Gold Standard SMEC v4.0 (GS4GG, PAA M400-07), the
   Simplified Methodology for Clean and Efficient Cookstoves: baseline and project
