@@ -59,6 +59,8 @@ v5.0B, the project description template:
 
 ## Dry-run issuance evidence
 
+Immediately after verification submission, the ERR grid endpoint returned HTTP 503 for a few seconds on both policies; a follow-up read returned status `Verification submitted`, and `Issue VCUs` then minted token amount `83` with status `Issued`. That transient 503 was a read error during state propagation, not a mint failure.
+
 The screenshots numbered 70 to 77 are the v5.0A dry run, and those numbered 80 to 87 are the v5.0B dry run. For each file they show the policy in dry run, the three Yes/No questions in section 3.5.1, the project description with status Listed, the ex-post emission-reduction document with `ER_final_total` 83.641685221, the monitoring-report document, the verification report with verified reductions 83.641685221, the Issue VCUs grid with status `Issued`, and the trust-chain view of the minted verifiable presentation with token amount 83 and minted 83 / 83.
 
 The video [docs/ui/issuance-walkthrough.mp4](ui/issuance-walkthrough.mp4) is these screenshots in sequence. It is not a separate camera recording. For v5.0A, and then for v5.0B, the order is: dry run, the three section 3.5.1 regulatory questions, calculation, listing, monitoring report, verification, the Issue VCUs grid with status `Issued`, and the trust-chain view with token amount 83.

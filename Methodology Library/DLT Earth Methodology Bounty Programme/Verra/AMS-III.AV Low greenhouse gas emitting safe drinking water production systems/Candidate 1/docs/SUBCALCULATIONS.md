@@ -1,39 +1,59 @@
 # Sub-calculations
 
-The code run is the ex-ante math block inside both policy files. Guardian 3.8.1 `MathEngine.validate()` accepts the declared formulas, including `fnXboil` and `fnFNRB2`. The declared formula functions were supplied, and the JavaScript called them. This is the same code a dry run executes. It is not a Policy Integrity Test, and it was not clicked through the form in this pass.
+All methodology calculations execute inside the ex-ante and ex-post math blocks of both policy files (`pp_err_calculation_pd_vcs_ex_ante` and `pp_err_calculation_mr_vcs_ex_post`). Guardian 3.8.1 `MathEngine.validate()` accepts every declared formula in both blocks. The block helper `FX(name, args)` invokes each declared formula directly with no duplicated JavaScript equation and no silent fallback: if a declared formula is missing or evaluates to a non-finite value, the calculation throws.
 
-Hand values were calculated independently, then compared with the block.
+Hand values were calculated independently and verified against live Guardian 3.8.1 API outputs.
 
-## Reviewer example (issue 7707, item 1)
+## Declared-formula parity and fNRB determination
 
-Inputs: Q = 1,000,000 L (option 1), P_y = 10,000, m = 0.95, X_boil = 0.88, eta_wb = 0.15 so SEC = 357.48 / 0.15 = 2,383.2 kJ/L, Adj_LE = 0.95, one fuel "Charcoal (combustion + production)" with BL_fuel = 1, typed fNRB = 1, EF_CO2 = 165.22 t/TJ, EF_nonCO2 = 44.83 t/TJ (VMR0015 s9.1). The only determination is Woody biomass, TOOL33, 0.62.
+The declared block outputs `creditedBE`, `projectPE`, and `emissionReduction` evaluate across every project section, every baseline fuel, all three water-quantity options (Option 1, Option 2.1, and Option 2.2 with the 5.5 L/person/day cap), and every `fNRB` source (fossil fuel `1`, UNFCCC Option 1, TOOL30 Option 2 with the `0.74` factor, TOOL33 Option 3, or `0` when a non-fossil fuel has no matching section 9.2 determination).
 
-| fNRB used | Hand, t CO2e | Block, t CO2e |
+Both `declaredTotal` and `keepDeclared` enforce strict throw-on-mismatch parity between the declared formula outputs and the per-section/per-fuel audit rows: any discrepancy exceeding `1e-6 * max(1, |value|)` throws an error rather than overwriting the declared output.
+
+Inputs for the charcoal reference case: `Q = 1,000,000 L` (Option 1), `P_y = 10,000`, `m = 0.95` (ex-ante; `m = 1` and `999,900 L` ex-post), `X_boil = 0.88`, `eta_wb = 0.15` so `SEC = 357.48 / 0.15 = 2,383.2 kJ/L`, `Adj_LE = 0.95`, one fuel "Charcoal (combustion + production)" with `BL_fuel = 1`, typed `fNRB = 1`, `EF_CO2 = 165.22 t/TJ`, `EF_nonCO2 = 44.83 t/TJ` (VMR0015 s9.1).
+
+| Case | Hand, t CO2e | Declared & API block output, t CO2e |
 |---|---:|---:|
-| 0, because charcoal has no determination | 84.851419435 | 84.851419435 |
-| 0.62, when charcoal has its own TOOL33 determination | 278.736628934 | 278.736628934 |
-| 1, the typed row, which the methodology does not allow | 397.569499272 | not returned |
+| Charcoal, `fNRB = 0` (no section 9.2 determination) | BE 84.851419435 / PE 5.666666667 / ER 79.184752769 | BE 84.851419435 / PE 5.666666667 / ER 79.184752769 |
+| Charcoal, `fNRB = 0.62` (matching TOOL33 determination) | BE 278.736628934 / PE 5.666666667 / ER 273.069962267 | BE 278.736628934 / PE 5.666666667 / ER 273.069962267 |
+| Charcoal, ex-post (`m = 1`, `999,900 L`, `fNRB = 0`) | BE 89.308351888 / PE 5.666666667 / ER 83.641685221 | BE 89.308351888 / PE 5.666666667 / ER 83.641685221 |
+| Multi-section + multi-fuel (Option 1 + Option 2.2 + fossil LPG) | BE 289.022298134 / PE 5.666666667 / ER 283.355631468 | BE 289.022298134 / PE 5.666666667 / ER 283.355631468 |
+| Fossil fuel (LPG, `fNRB = 1`) | BE 119.621006208 / PE 5.666666667 / ER 113.954339541 | BE 119.621006208 / PE 5.666666667 / ER 113.954339541 |
+| Charcoal, typed `fNRB = 1` with no determination | 397.569499272 (disallowed) | not credited; `fNRB = 0` enforced |
 
-The block flags the missing determination and does not credit the typed 1.0. With a matching determination it flags that the typed 1.0 differs from 0.62 and uses 0.62.
-
-The declared output `creditedBE` is `fnBE(QPW, m, X_boil, SEC, fnFuel(BL, EF_CO2, fNRB, EF_nonCO2), Adj_LE)`. For a fuel with no section 9.2 determination, fNRB is 0, so that formula is the block output. The charcoal row is that case: baseline 84.851419435, reductions 79.184752769 after project emissions 5.666666667. When the fuel has its own determination, `fnFuel` uses that source value (0.62 in the second row) and that total replaces the fNRB = 0 output.
+The block flags a missing determination and does not credit a typed `1.0`. When a matching determination exists, it flags that the typed `1.0` differs from `0.62` and uses `0.62` in both the declared formula and the audit rows.
 
 ## Each equation
 
-| Equation | Inputs | Hand | Block |
-|---|---|---:|---:|
-| AMS-III.AV Eq.(5), SEC | eta_wb 0.15 | 2,383.2 kJ/L | used in the row above |
-| AMS-III.AV Eq.(3), Q_PW | P 1,000, Q_PW,pp 4, 365 days, cap 5.5 | 1,460,000 L | used in the TOOL30 row below |
-| VMR0015 Eq.(1), BE, TOOL30 | NRB 80, RB 20, so fNRB = 0.592; woody 112 and 9.46; eta 0.2; m = 1; X_boil = 1; Adj_LE 0.95; Q from Eq.(3) | 187.828335583 t | 187.828335583 t |
-| VMR0015 footnote 3, eta_wb | weekly boils 10 at 0.10 and 5 at 0.20 | 0.133333333 | typed 0.50 was rejected; 0.133333333 used |
-| BE with that eta_wb | Q 1,000,000 L, m = 1, X_boil = 1, fNRB 0.50, EF_CO2 112, Adj_LE 0.95 | 142.634520000 t | 142.634520000 t |
-| TOOL03 Eq.(4) then Eq.(1) | FC 10, NCV 0.043, EF_CO2 56.1, option B | PE 24.123 t | PE 24.123 t |
-| VT0010 Eq.(9), (7), (5), (8) | EC_Grid 10, EG_PBWA 8, TDL_B 0.1, EF_A 0.8, TDL_A 0.05, EF_B 0.4 | EC_PE,B 7.272727273; EC_PE,A 2.727272727; PE 5.490909091 t | PE 5.490909091 t |
-| TOOL30 x 0.74 | NRB 80, RB 20 | 0.592 | 0.592, and the block says the determination is used |
-| VT0008 A2.3 WACC | r_e 12, W_e 0.60, r_d 8, tax 0.30, W_d 0.40 | 9.44 % | declared function `fnWACC` is the same expression |
-| Sampling Guideline Eq.(1) | z 1.6449, N 1,000, p 0.5, precision 0.10 | n = 213.119 | declared function `fnSampN` is the same expression |
+| Equation | Inputs | Hand | Declared formula |
+|---|---|---:|---|
+| AMS-III.AV Eq.(5), `SEC` | `eta_wb = 0.15` | 2,383.2 kJ/L | `eqSEC` / `fnSEC5` |
+| AMS-III.AV Eq.(3), `Q_PW` | `P = 1,000`, `Q_PW,pp = 4`, `365` days, cap `5.5` | 1,460,000 L | `fnQ21` / `fnQ22` / `fnCap` |
+| Survey per-person water use, `Q_PW,pp` | Survey sum / valid respondent count | mean L/person/day | `fnQPWpp` |
+| AMS-I.E leakage adjustment, `Adj_LE` | Non-fossil `0.95`; fossil `1.0` | 0.95 or 1.0 | `fnAdjLE` / `eqAdjLE` |
+| E. coli failure fraction | Failed samples / total samples | failure share | `fnWQFail` |
+| Public-network exclusion | `1 - excluded / total` | eligible share | `fnNetExcl` |
+| Attained sampling precision | `z`, `p`, `n`, `N` with finite-population correction | attained relative precision | `fnAttPrec` |
+| VMR0015 Eq.(1), `BE`, TOOL30 | `NRB = 80`, `RB = 20`, `fNRB = 0.592`; woody `112` and `9.46`; `eta = 0.2`; `m = 1`; `X_boil = 1`; `Adj_LE = 0.95` | 187.828335583 t | `fnBE` / `fnFNRB2` / `creditedBE` |
+| VMR0015 footnote 3, `eta_wb` | Weekly boils `10` at `0.10` and `5` at `0.20` | 0.133333333 | `fnEtaWB`; typed `0.50` rejected |
+| `BE` with weighted `eta_wb` | `Q = 1,000,000 L`, `m = 1`, `X_boil = 1`, `fNRB = 0.50`, `EF_CO2 = 112`, `Adj_LE = 0.95` | 142.634520000 t | `fnBE` |
+| TOOL03 Eq.(4) then Eq.(1) | `FC = 10`, `NCV = 0.043`, `EF_CO2 = 56.1`, Option B | PE 24.123 t | `eqPEFF` / `fnPEFFB` |
+| VT0010 Eq.(9), (7), (5), (8) | `EC_Grid = 10`, `EG_PBWA = 8`, `TDL_B = 0.1`, `EF_A = 0.8`, `TDL_A = 0.05`, `EF_B = 0.4` | `EC_PE,B = 7.272727273`; `EC_PE,A = 2.727272727`; PE 5.490909091 t | `eqPEEC` |
+| TOOL30 x 0.74 | `NRB = 80`, `RB = 20` | 0.592 | `fnFNRB2` |
+| VT0008 A2.3 WACC | `r_e = 12`, `W_e = 0.60`, `r_d = 8`, `tax = 0.30`, `W_d = 0.40` | 9.44 % | `fnWACC` |
+| Sampling Guideline Eq.(1) | `z = 1.6449`, `N = 1,000`, `p = 0.5`, precision `0.10` | `n = 213.119` | `fnSampN` |
 
-Negative project-only runs (TOOL03 and VT0010 with no baseline) report ER as 0 and keep the project-emission figure. That is the block's rule when project emissions exceed baseline.
+Negative project-only runs (TOOL03 and VT0010 with no baseline) report `ER` as `0` and preserve the project-emission figure.
+
+## Conditional and upstream methodology equations
+
+The following conditional or upstream equations are documented as not separately modelled inside the policy math block, with justification:
+
+- **TOOL30 Eqs. (2)–(4) (spatial woody-biomass balance sub-steps):** Projects supply the verified `NRB` and `RB` (or `tool30Value`) determination outputs from the TOOL30 assessment; `fnFNRB2` applies TOOL30 Eq. (1) and the VMR0015 `0.74` factor.
+- **VT0010 Scenario C2 and Scenario D special cases:** Applicable only to off-grid/captive hybrid configurations with exported electricity or distinct Scenario D boundary rules; standard grid and PBWA imports are covered by VT0010 Eqs. (5)–(9) in `eqPEEC`.
+- **VT0011 grid emission factor derivation:** Upstream national/regional grid factor (`EF_grid`) is entered as a cited parameter into the VT0010 inputs rather than recomputed from power-plant dispatch data.
+- **VT0008 CAPM (`r_e` derivation):** Upstream cost of equity `r_e` is entered from the project financial model and combined with debt, tax, and capital weights in `fnWACC`.
+- **Charcoal production fugitive emissions:** Incorporated in the VMR0015 section 9.1 combined charcoal emission factors (`165.22 t CO2/TJ` and `44.83 t CO2e/TJ`), which are applied directly in `fnFuel`.
 
 ## Real project data: VCS 3599
 
@@ -46,4 +66,4 @@ Source: the public Verra registry workbook `VCS ERS 3599 04JUL2022-31DEC2023.xls
 | Leakage, t CO2e | 12,242 | 12,242 |
 | Reductions, t CO2e | 231,421.4058395072 | 231,421.4058395072 |
 
-This project was registered on 25 September 2023 under AMS-III.AV version 08. VMR0015 was published on 31 October 2025. The workbook uses m = 1, X_boil = 1, SEC = 3,574.8 kJ/L, fNRB = 0.6522, EF = 85.7 t CO2/TJ, and a 5 percent leakage rounded up per batch. Those are not the VMR0015 equations. The match above is a check of the real workbook. It is not a VMR0015 result, and it was not minted.
+This project was registered on 25 September 2023 under AMS-III.AV version 08. VMR0015 was published on 31 October 2025. The workbook uses `m = 1`, `X_boil = 1`, `SEC = 3,574.8 kJ/L`, `fNRB = 0.6522`, `EF = 85.7 t CO2/TJ`, and a 5 percent leakage rounded up per batch. Those are not the VMR0015 equations. The match above is a check of the real workbook. It is not a VMR0015 result, and it was not minted.
