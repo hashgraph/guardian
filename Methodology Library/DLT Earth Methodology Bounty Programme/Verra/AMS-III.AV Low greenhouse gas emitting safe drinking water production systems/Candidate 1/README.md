@@ -17,6 +17,8 @@ Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, 
 | `verra-templates/` | The twelve VCS v5.0A and v5.0B template files these policies were built from. |
 | `docs/BEST_PRACTICES.md` | The thirteen methodology-digitization rules, and where each one is in these files. |
 | `docs/SUBCALCULATIONS.md` | Each sub-calculation against an independent hand value, plus the VCS 3599 workbook check. |
+| [methodology/](methodology/README.md) | Official VMR0015 v1.0 methodology and the documents it cites, with source links and versions. |
+| [datasets/](datasets/README.md) | Excel calculation datasets with formulas, inputs and comparisons against Guardian results, including VCS 5771. |
 
 ## Roles
 
