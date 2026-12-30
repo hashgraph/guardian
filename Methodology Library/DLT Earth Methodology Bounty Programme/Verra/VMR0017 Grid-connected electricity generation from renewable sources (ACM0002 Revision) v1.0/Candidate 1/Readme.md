@@ -76,3 +76,46 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 - `docs/ui/20-sr-trustchain.png` — SR Trustchain for Rehab VP (`Token amount: 7188`, `Minted: 7188 / 7188`)
 - `docs/ui/21-sr-trustchain-25986.png` — SR Trustchain for VCS 1774 Bokhol VP (`Token amount: 25986`, `Minted: 25986 / 25986`)
 - Earlier single-case reference shots: `09-v412-sr-overview.png`, `10-v412-sr-projects.png`, `11-v412-sr-reports-approved.png`, `12-v412-vp-7188.png`
+
+## Testnet Publication Evidence
+
+The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
+
+### Published policy and token
+
+| Field | Value |
+|---|---|
+| Policy ID | `6b354a09d4d9839fac324c9b` |
+| Version / Status | `4.12.0` / `PUBLISH` |
+| Policy Topic | [`0.0.12100451`](https://hashscan.io/testnet/topic/0.0.12100451) (Message ID `1798654504.996072731`) |
+| Instance Topic | [`0.0.12100463`](https://hashscan.io/testnet/topic/0.0.12100463) |
+| Token ID | [`0.0.12100462`](https://hashscan.io/testnet/token/0.0.12100462) (`VCU VMR0017`, `FUNGIBLE_COMMON`) |
+| Mirror-Node Total Supply | `33,174` VCU (`7,188` Rehab Hydro + `25,986` VCS 1774 Bokhol Solar PV), confirmed via `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12100462` |
+
+### Roles exercised on testnet
+
+- **Standard Registry (`Administrator`):** `0.0.12046651` — imported and published v4.12.0, assigned users, approved Project Participant and VVB profiles, opened and validated projects, approved monitoring reports after positive verification reports, and minted tokens on Hedera testnet.
+- **Project Participant:** `0.0.12099949` — associated token `0.0.12100462`, registered profile, submitted project descriptions and monitoring reports, and assigned the VVB.
+- **VVB:** `0.0.12099950` — registered profile, submitted validation reports, confirmed emission reductions (`field94=1`, `field96=ER`), verified monitoring reports, and filed positive verification reports.
+
+### Published workflow figures (API output)
+
+| Case | Project / Period | EG_PJ (MWh) | BE (tCO2e) | PE (tCO2e) | LE (tCO2e) | ER (tCO2e) | Minted VCU | VP Hash |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Reference Rehab Hydro | `MP-2030-REHAB` | 12,000 | 7,440 | 0 | 252 | 7,188 | 7,188 | `EDmgrKcwKnrG77Z7xMfFDARr2uGpfke4an82ZxS1AByD` |
+| Public-registry test run: VCS 1774 Bokhol Solar PV (Senegal, MR7 2024; not an issuance claim) | `VCS1774-MR7-2024` | 40,808 | 27,741.2784 | 0 | 1,754.744 | 25,986.5344 | 25,986 | `YFfs3bWMa7ytVn4EPfDpuFo1fZ7yTbqDKxbZHP3GQY5` |
+
+### Verra templates and Guardian methodology best practices
+
+- All 12 Verra VCS v5.0A and v5.0B template files are included in `verra-templates/`.
+- Calculations use 97 readable declared formulas with zero JavaScript calculation fallback, template advisory text is preserved, repeating inputs support tables with CSV upload, and multi-section forms use collapsible sections.
+
+### Published-mode UI screenshots and walkthrough
+
+- Walkthrough video: `docs/ui/vmr0017-testnet-walkthrough.mp4`
+- `docs/ui/testnet-01-published-policy.png` — Guardian Policies list showing VMR0017 (`4.12.0`) in `Published` status.
+- `docs/ui/testnet-02-pp-projects-reports.png` — Project Participant view on published `v4.12.0`.
+- `docs/ui/testnet-03-vvb-verification.png` — VVB view on published `v4.12.0`.
+- `docs/ui/testnet-04-sr-reports-approved.png` — Standard Registry workflow view on published `v4.12.0`.
+- `docs/ui/testnet-05-sr-vps-minted.png` — Standard Registry `VPs` grid showing both minted VPs (`7188` and `25986`).
+- `docs/ui/testnet-06-token-trustchain.png` — Guardian Hedera Tokens page showing live testnet token `0.0.12100462`.
