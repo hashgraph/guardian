@@ -2,7 +2,7 @@
 
 Review: https://github.com/hashgraph/guardian/issues/7705
 
-A full Guardian dry run through the UI, from PDD to minted tokens, showed that several items first reported as done did not work in practice. They are fixed here, and the dry run was repeated on the policy in this folder.
+A full Guardian dry run through the UI, from PDD to minted tokens, showed that several items first reported as done did not work in practice. They are fixed here. The PDD, monitoring report and VVB report forms were then rebuilt on the official Gold Standard templates, and the whole dry run was repeated on the policy in this folder.
 
 ## Requested changes
 
@@ -13,12 +13,12 @@ A full Guardian dry run through the UI, from PDD to minted tokens, showed that s
 | 3 | Done | PTC_KPT must be above zero. The vintage and HE default come from the monitoring period. Stoves and usage are entered once per pair. Fractions are limited to 0-1. The technical lifetime is required, and an empty EM_EF uses 0.017. The policy applies the SMEC 8-10 defaults itself and reports the values used, instead of showing them as preset inputs; NCV accepts only a lower value with a justification. |
 | 4 | Done | `er_inputs` is replaced by typed SMEC fields and scenario-pair rows. MECD fields are gone. Conditional fields follow SMEC choices. Both test curls validate against the schemas. |
 | 5 | Done | The monitoring report is saved. SMEC 4, 16 and 23 records each have their own form, list and VVB review page, linked by GS project ID. The VVB reviews them; the registry does not have a separate review step for them. |
-| 6 | Done | The monitoring report follows the v2.0 sections A-L. Its results come from the approved ER document of the same project and period, both in the form and in the automatic report. |
+| 6 | Done | The monitoring report follows the official v2.0 sections A-L, checked line by line. D.3 (comparison with the previous period) and D.6 (issued Planned Emission Reductions, with D.6.1 and D.6.2 when there are any) had the wrong content and are corrected. Its results come from the approved ER document of the same project and period, both in the form and in the automatic report. |
 | 7 | Done | The verification amount, project, period and report reference are locked to the approved monitoring report, and the server refuses altered values. The registry's approval is refused for a second report on the same period, an outcome of "Not verified", or a project without a registered PDD, before anything is minted. |
 | 8 | Done | See "Dry-run evidence". The 19 fixtures start from raw inputs. |
-| 9 | Done | The PDD has Key information and Sections A-I as collapsible sections, with the fields the review lists and SMEC data in B.4, B.7 and B.8. Scale is limited to micro. We did not have the official PDD v2.0 template, so F.3-F.6 use our own titles and need checking against it. |
-| 10 | Done | Both VVB reports have a required SMEC checklist with a conclusion and an evidence field for every item the review lists. |
-| 11 | Done | All listed options and conditions are implemented: 10,000 t limit, fuel share, stove type, efficiency floors, technical life, common practice, 7.3.2 consistency, upfront deduction, true-up, cohort-weighted P-KPT, stacking fuel, WCCF and the renewal formula. |
+| 9 | Done | The PDD form is rebuilt on the official PDD v2.0 (15 May 2026): Key information, Transition details, Project Impact Summary and Sections A-I with the official sub-headings and tables. SMEC data sits under the heading it belongs to. Scale is limited to micro. `template-map.md` lists every line of the template with its field, and what is left out and why (land-use, removals and buffer tables). |
+| 10 | Done | Both VVB reports have a required SMEC checklist with a conclusion and an evidence field for every item the review lists. The rest of each report now follows the official Gold Standard VVB templates v1.0 (15 May 2026), Parts I-VII. |
+| 11 | Done | All listed options and conditions are implemented: 10,000 t limit, fuel share, stove type, efficiency floors, technical life, common practice, 7.3.2 consistency, upfront deduction, true-up, cohort-weighted P-KPT, stacking fuel, WCCF and the renewal formula. A PDD with the optional device record used to be refused, whatever its values; this is fixed, and the 20/25/30% floors are tested. |
 | 12 | Done | BE_unadj,y uses P_b,mean. The full 7.7.1 chain is reported with corrected descriptions. |
 | 13 | Mostly done | A math block sums Eq. 1, 4 and 11 over the scenario pairs and writes Eq. 5-8, 12, 15 and 16. The fuel and usage adjustments (Eq. 2, 3, 9, 10), embodied emissions (Eq. 13, 14) and Hawthorne index (Eq. 17, 18) stay in custom logic, next to the checks that must refuse a document with a stated reason. |
 | 14 | Done | PDD, ER, monitoring report and both VVB reports can be revised after a rejection. The main forms can be saved as drafts. |
@@ -70,7 +70,7 @@ Yes. It follows MECD v2.0, from which this policy is derived. Each token is a se
 
 ## Dry-run evidence
 
-Guardian 3.8.1, local quickstart in Dry Run mode, with a Hedera testnet account for the Standard Registry. Dry run mints virtual tokens, so there are no mint transactions on the network. Policy file: `SMEC-v4.0.policy`, sha256 `ccc1b3b9ba38ccabdd75b782e705e6902ba6e568756def15537d4b4ba97ad6cb`. All data is synthetic.
+Guardian 3.8.1, local quickstart in Dry Run mode, with a Hedera testnet account for the Standard Registry. Dry run mints virtual tokens, so there are no mint transactions on the network. Policy file: `SMEC-v4.0.policy`, sha256 `cf111dbdf10abe524a0e61d1409ad5b0f47d490c7ca31e6fd0c6a2b8089eb33f`. All data is synthetic.
 
 **Through the UI forms, recorded.** An automated browser session filled in and submitted every form as the Project Proponent, the VVB and the Standard Registry. The screenshots in `guide.md` come from this run.
 
@@ -90,7 +90,8 @@ Guardian 3.8.1, local quickstart in Dry Run mode, with a Hedera testnet account 
 - A new monitoring report with an altered `er_y` in Section E is refused (HTTP 422) and nothing is stored. An altered `er_y` sent outside Section E, or in a revision, is accepted as a request but replaced with the approved value before the report is stored.
 - A verification report, new or revised, with an altered `verified_emission_reductions` is refused (HTTP 422). So is a new one with an altered project, period or report reference.
 - A verification report with the outcome "Not verified" cannot be approved, and nothing is minted.
-- A usage survey row dated 2027 created the 2027 monitoring report automatically. It was verified and minted 611 VER for 611.144 tCO2e.
+- The PDD checks give the right answer on both sides of each limit. A device at exactly 20% (wood griddle), 25% (other wood) or 30% (charcoal) is accepted, and one point lower is refused. A PDD without the optional device record is accepted. A PDD is refused for a primary fuel share of 0.90, a common-practice factor of 0.25, ex-ante reductions of 10,001 t, a technical life of 0, a crediting period that starts before the project, a non-traditional baseline stove, or small scale.
+- A usage survey row dated 2027 created the 2027 monitoring report automatically, with the approved ER results. The VVB rejected it, the PP completed the empty sections with the locked amount unchanged, and it was verified and minted 619 VER for 619.176 tCO2e (the 2027 test uses the same inputs as 2026).
 - The PDD, validation report, ER document, monitoring report and verification report were each rejected, revised and approved.
 
 ## Known limitations
@@ -103,3 +104,6 @@ These do not affect the calculation or the workflow gates:
 - Calculated values are stored unrounded, for example 619.1761977999996.
 - Checklist answers are shown as stored, for example `not_compliant`.
 - The policy cannot check the count of units entered for Eq. 14 against earlier years. The VVB must verify it.
+- The number of households in a KPT (SMEC section 14.5.2.3) has no field of its own. It belongs in the KPT report or table, and the VVB must check it. The usage-survey minimum of 50 households per age group is checked.
+- A monitoring report created automatically from survey rows leaves the developer's own statements empty: Sections B, F, G, H, I, K and the confirmations in L. The form requires them only when a person fills it in, so the VVB must reject such a report until the developer completes it.
+- The policy records an ER document before the PDD is registered. Registration is checked before minting, so nothing can be minted for such a project.

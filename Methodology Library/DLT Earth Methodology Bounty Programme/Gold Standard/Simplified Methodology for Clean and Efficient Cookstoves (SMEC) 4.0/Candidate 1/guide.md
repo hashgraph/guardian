@@ -19,12 +19,18 @@ The PP and the VVB choose their role and fill in the registration form. The Stan
 
 ## 2. Project design document (PP, then VVB)
 
-1. PP: *Project submittal*, then *New project*. The form follows the PDD v2.0 layout: Key information and Sections A to I, each a collapsible section.
-2. Section B holds the SMEC data: primary fuel share, traditional baseline stove, device efficiency and technical life, common-practice factor F, SMEC 1-15 baseline data (B.4), ex-ante emission reductions (B.7) and monitoring plan (B.8).
+1. PP: *Project submittal*, then *New project*. The form follows the official Gold Standard PDD v2.0: Key information, Transition details, Project Impact Summary and Sections A to I, with the official numbers and sub-headings. The list on the left jumps to a section. `test-fixtures/template-map.md` shows where each line of the Word template is.
+2. SMEC data sits under the official heading it belongs to:
+   - A.5.1 micro scale, A.5.3 double counting and the J-REDD+ Declaration of Non-Overlap (SMEC 2 and 3).
+   - B.4.1 primary fuel share, traditional baseline stove and the baseline parameters (SMEC 7 to 15).
+   - B.5 regulatory surplus, lock-in, the SMEC additionality option and the common-practice factor F.
+   - B.7.4 ex-ante emission reductions and B.7.5 device efficiency and technical life (SMEC 1 and 6).
+   - B.8.1 monitored parameters (SMEC 16 to 23) and B.8.2 sampling plan.
 3. The policy refuses a PDD with a scale other than micro, a primary fuel share of 90% or less, a non-traditional baseline stove, F of 0.25 or more, a device below the 20/25/30% efficiency floor, more than 10,000 tCO2e per year, or a crediting start before the project start.
 4. PP: assign the VVB on the new row.
 
-![PDD form with collapsible sections](images/pp-pdd-form.png)
+![PDD form with the official sections](images/pp-pdd-form.png)
+![Section B with its official sub-headings and SMEC fields](images/pp-pdd-section-b.png)
 
 5. VVB: *Project descriptions*, open the document, then *Approve* or *Reject*. After a rejection, the PP uses *Revise*, which opens the form with the earlier answers.
 
@@ -33,7 +39,7 @@ The PP and the VVB choose their role and fill in the registration form. The Stan
 
 ## 3. Validation report and registration (VVB, then Standard Registry)
 
-1. VVB: on the approved PDD, choose *Validation report*. The project ID and title are locked. The SMEC checklist asks for a conclusion on SMEC 1, 3, 16, 17, 22, 23, Table 8 and the J-REDD+ non-overlap declaration, with a field for the evidence of each.
+1. VVB: on the approved PDD, choose *Validation report*. The project ID and title are locked. The form follows the official validation report, Parts I to VII. In Part IV, *Assessment by section* takes one row per official heading: pick the heading, then fill in the means of validation, findings and conclusion. The SMEC checklist asks for a conclusion on SMEC 1, 3, 16, 17, 22, 23, Table 8 and the J-REDD+ non-overlap declaration, with a field for the evidence of each.
 2. VVB: under *Validation reports*, pick the PP in *Share with proponent*. The PP cannot see the report until this is done, and it must be done before the registry approves it.
 3. Standard Registry: approve the validation report, then approve the PDD under *Project descriptions*. Registration is refused without an approved validation report that recommends it.
 
@@ -86,21 +92,22 @@ Annual usage-survey rows can be sent from an external system as signed documents
 2. If your Guardian is not at `https://guardianservice.app`, change the URL in that file to `https://<your-host>/api/v1/external`.
 3. Send the rows, for example with Guardian's `mrv-sender`. They appear under *MRV Data* for the PP and the VVB.
 
-A survey row dated inside the period of an approved ER that has no monitoring report also creates one automatically.
+A survey row dated inside the period of an approved ER that has no monitoring report also creates one automatically. It contains what the policy knows: key information, Sections A, C, D, E and J. The PP must still give Sections B, F, G, H, I, K and the confirmations in L, so reject the automatic report and let the PP revise it before verification.
 
 ![Usage survey row received](images/pp-usage-survey.png)
 
 ## 7. Monitoring report (PP, VVB, Standard Registry)
 
-1. PP: on the approved ER row, choose *Monitoring report*. The project, the period and the Section E results are locked, because they come from the approved ER document. Fill in Sections A to L.
+1. PP: on the approved ER row, choose *Monitoring report*. The project, the period and the Section E results are locked, because they come from the approved ER document. Fill in the other sections, A to L. They follow the official Monitoring Report v2.0. D.3 compares the monitored parameters with the previous period. D.6 asks whether Planned Emission Reductions were issued; if the answer is "Yes", D.6.1 and D.6.2 appear.
 2. PP: under *Generated Reports*, assign the VVB.
 3. VVB: approve or reject it under *Monitoring reports*. The Standard Registry then approves it.
 
 ![Monitoring report with locked Section E results](images/pp-mr-locked-results.png)
+![Section D.3, comparison with the previous period](images/pp-mr-section-d.png)
 
 ## 8. Verification report and minting (VVB, then Standard Registry)
 
-1. VVB: on the approved monitoring report, choose *Verification report*. The amount, project, period and monitoring-report reference are locked.
+1. VVB: on the approved monitoring report, choose *Verification report*. The amount, project, period and monitoring-report reference are locked. The form follows the official verification report, Parts I to VII, with *Assessment by section* in Part IV.
 2. VVB: under *Verification reports*, pick the PP in *Share with proponent*.
 3. Standard Registry: approve the report under *Verification reports*. This mints the tokens and sends them to the PP that owns the registered project.
 

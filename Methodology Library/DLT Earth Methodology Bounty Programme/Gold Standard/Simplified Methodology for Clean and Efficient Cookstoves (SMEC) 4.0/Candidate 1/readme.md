@@ -21,7 +21,7 @@ This revision addresses review
 | `review-7705-response.md` | Item-by-item response to the review, answers to its questions and dry-run evidence. |
 | `derivation-from-MECD-v2.0.md` | How this policy was derived from MECD v2.0. |
 | `calculation/` | Engine, Python reference, and report-assembly scripts extracted from the policy. |
-| `test-fixtures/` | Raw-input fixtures and local runners. |
+| `test-fixtures/` | Raw-input fixtures, local runners, the parameter map and the map of the official Gold Standard templates (`template-map.md`). |
 | `test-curls/` | API payloads that match the revised schemas. |
 | `guide.md` | Step-by-step guide by role, with screenshots from the dry run. |
 | `images/` | Screenshots used by the guide. |
@@ -54,6 +54,10 @@ This revision addresses review
   and 11 over those rows and writes Eq. 5-8, 12, 15 and 16 back to the emission-reduction fields. The checks that
   refuse a document with a stated reason stay in custom logic.
 
+## Forms
+
+The PDD, the monitoring report and both VVB reports follow the official Gold Standard templates of 15 May 2026, heading by heading: PDD v2.0, Monitoring Report v2.0, and the Project Activity Validation and Verification Reports v1.0. SMEC fields are added under the heading they belong to. `test-fixtures/template-map.md` lists every line of the four templates with its form field, and what is left out and why.
+
 ## Roles and workflow
 
 1. **Project Proponent** registers, submits the PDD, records SMEC 4, 16 and 23 evidence, submits the
@@ -79,7 +83,7 @@ for f in T*.json; do node run-fixture.js ../calculation/pp_er_calcs.js "$f"; don
 python3 run-fixtures.py
 ```
 
-The first checks the package structure and the engine's refusals. The other two run every fixture through the policy
+The first checks the package structure, the official template fields and the engine's refusals. The other two run every fixture through the policy
 engine and through the independent Python reference. The dry run from PDD to mint is reported in
 `review-7705-response.md`.
 
