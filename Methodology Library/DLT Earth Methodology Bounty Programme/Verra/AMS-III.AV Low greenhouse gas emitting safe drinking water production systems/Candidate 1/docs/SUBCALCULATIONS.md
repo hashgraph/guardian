@@ -30,7 +30,7 @@ The block flags a missing determination and does not credit a typed `1.0`. When 
 | AMS-III.AV Eq.(5), `SEC` | `eta_wb = 0.15` | 2,383.2 kJ/L | `eqSEC` / `fnSEC5` |
 | AMS-III.AV Eq.(3), `Q_PW` | `P = 1,000`, `Q_PW,pp = 4`, `365` days, cap `5.5` | 1,460,000 L | `fnQ21` / `fnQ22` / `fnCap` |
 | Survey per-person water use, `Q_PW,pp` | Survey sum / valid respondent count | mean L/person/day | `fnQPWpp` |
-| AMS-I.E leakage adjustment, `Adj_LE` | Non-fossil `0.95`; fossil `1.0` | 0.95 or 1.0 | `fnAdjLE` / `eqAdjLE` |
+| AMS-I.E leakage adjustment, `Adj_LE` | Project-level factor fixed at validation: `0.95` net-to-gross default, or a survey-based value (90/30); applied once to `BE` in VMR0015 Eq.(1) for every baseline fuel, including fossil fuels | 0.95 | `fnAdjLE` / `eqAdjLE` |
 | E. coli failure fraction | Failed samples / total samples | failure share | `fnWQFail` |
 | Public-network exclusion | `1 - excluded / total` | eligible share | `fnNetExcl` |
 | Attained sampling precision | `z`, `p`, `n`, `N` with finite-population correction | attained relative precision | `fnAttPrec` |
