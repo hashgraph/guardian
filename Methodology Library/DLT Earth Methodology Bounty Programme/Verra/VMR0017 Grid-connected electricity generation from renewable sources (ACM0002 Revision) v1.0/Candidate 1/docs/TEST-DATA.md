@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded by `4.12.2` and `4.12.3` (section 6). The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files were dry-run on the Guardian Methodology Service. They were not published again on Hedera testnet.
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded by `4.12.2` and `4.12.3` (section 6). The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files are published on Hedera testnet as `4.12.4` and `4.12.5`.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -107,7 +107,7 @@ Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
 
 ### Methodology Service dry-run (31 Dec 2026)
 
-MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. v5.0B was left in dry-run. While a policy is in dry-run, MGS displays the version as `Dry Run`. The archive versions stay `4.12.4` and `4.12.5`. These topic ids are Methodology Service dry-run topics, not a new Hedera testnet publication of these files.
+MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. The dry-run date results below are unchanged. The later Hedera publication of these versions is in the next section. v5.0A was published from a fresh import of the same file. v5.0B was published from the dry-run policy after it was returned to draft.
 
 | | VCS v5.0A `4.12.4` | VCS v5.0B `4.12.5` |
 | --- | --- | --- |
@@ -117,4 +117,16 @@ MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draf
 | Status after the test | `DRAFT` (version restored to `4.12.4`) | `DRY-RUN` |
 | Accepted start date | `2026-06-01` — HTTP 200, project grid `Listed`, no cycle error | `2027-07-01` — HTTP 200, project grid `Listed`, no cycle error |
 | Refused start date | `2027-07-01` — HTTP 422, `projectStartDate` is not less than `2027-07-01`, grid unchanged | `2026-06-01` — HTTP 422, `startDate` is not greater than or equal to `2027-07-01`, grid unchanged |
+
+### Hedera testnet publication (31 Dec 2026)
+
+The corrected files were published from the Methodology Service. On-chain schema and policy messages carry versions `4.12.4` and `4.12.5`. The Rehab mint of `7,188` was not repeated.
+
+| | VCS v5.0A `4.12.4` | VCS v5.0B `4.12.5` |
+| --- | --- | --- |
+| Policy id | `6b3606fc1cc33c1111c87d9c` | `6b35a2f61cc33c1111c83d41` |
+| Policy topic | `0.0.12107698` | `0.0.12103922` |
+| Instance topic | `0.0.12107709` | `0.0.12107685` |
+| Token | `0.0.12107708` | `0.0.12107684` |
+| On-chain version | `4.12.4` | `4.12.5` |
 

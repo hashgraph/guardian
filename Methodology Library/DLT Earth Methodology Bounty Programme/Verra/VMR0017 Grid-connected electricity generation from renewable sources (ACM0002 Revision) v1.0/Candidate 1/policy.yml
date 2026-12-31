@@ -6,9 +6,9 @@ description: >
   VT0011 v1.0, VT0010 v1.1, VT0008 v1.0, and CDM TOOL07/TOOL03/TOOL05. Current files are VCS v5.0A
   4.12.4 (start dates before 1 July 2027) and VCS v5.0B 4.12.5 (start dates on or after 1 July 2027).
   Hedera testnet publications 4.12.2 and 4.12.3 remain in this folder as the earlier on-chain pair.
-  The corrected files were dry-run on the Guardian Methodology Service
-  (v5.0A 6b35a2df1cc33c1111c834cf, v5.0B 6b35a2f61cc33c1111c83d41) and were not
-  published again on Hedera testnet.
+  The corrected files are now also published on Hedera testnet:
+  v5.0A 4.12.4 policy 6b3606fc1cc33c1111c87d9c topic 0.0.12107698 token 0.0.12107708,
+  v5.0B 4.12.5 policy 6b35a2f61cc33c1111c83d41 topic 0.0.12103922 token 0.0.12107684.
   The package keeps date-range applicability guards, 97 declared LaTeX formulas (0 JS fallback),
   CSV table wiring, VVB validation/verification gating, and direct Project Participant VCU delivery.
 policy_type: standard-implementation

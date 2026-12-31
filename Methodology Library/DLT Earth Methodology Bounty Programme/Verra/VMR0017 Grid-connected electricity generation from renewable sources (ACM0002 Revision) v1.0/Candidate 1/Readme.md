@@ -100,7 +100,7 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
-> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files were dry-run on the Guardian Methodology Service and were not published again on Hedera testnet. See `docs/TEST-DATA.md`.
+> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files are published on Hedera testnet as `4.12.4` (topic [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698), token [`0.0.12107708`](https://hashscan.io/testnet/token/0.0.12107708)) and `4.12.5` (topic [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922), token [`0.0.12107684`](https://hashscan.io/testnet/token/0.0.12107684)). See `docs/TEST-DATA.md`.
 
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
@@ -202,4 +202,9 @@ The earlier capacity-share apportionment is removed because neither methodology 
 | VCS v5.0A `4.12.2` | `6b3589673995f2433b1f8b01` | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | `7,188` | **`7,188`** |
 | VCS v5.0B `4.12.3` | `6b358baa3995f2433b1f9f8e` | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) | `7,188` | **`7,188`** |
 
-`4.12.4` and `4.12.5` correct the start-date path, v5.0B conditional fields, and rejected-tab revise bindings. They were imported to the Guardian Methodology Service (policy ids `6b35a2df1cc33c1111c834cf` and `6b35a2f61cc33c1111c83d41`) and dry-run there. They were not published again on Hedera testnet. The date results are in `docs/TEST-DATA.md`. The Rehab mint of `7,188` was not repeated on those dry-run policies.
+`4.12.4` and `4.12.5` correct the start-date path, v5.0B conditional fields, and rejected-tab revise bindings. They are published on Hedera testnet. The Rehab mint of `7,188` was not repeated on these publications.
+
+| Published version | Policy ID | Policy Topic | Instance Topic | Token |
+| --- | --- | --- | --- | --- |
+| VCS v5.0A `4.12.4` | `6b3606fc1cc33c1111c87d9c` | [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698) | [`0.0.12107709`](https://hashscan.io/testnet/topic/0.0.12107709) | [`0.0.12107708`](https://hashscan.io/testnet/token/0.0.12107708) |
+| VCS v5.0B `4.12.5` | `6b35a2f61cc33c1111c83d41` | [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922) | [`0.0.12107685`](https://hashscan.io/testnet/topic/0.0.12107685) | [`0.0.12107684`](https://hashscan.io/testnet/token/0.0.12107684) |
