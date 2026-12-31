@@ -1,3 +1,4 @@
+import sinon from 'sinon';
 import { assert } from 'chai';
 import esmock from 'esmock';
 import { MessageAction } from '@guardian/hedera/message/message-action';
@@ -704,6 +705,84 @@ describe('@unit PolicyActionsService – expiry', function () {
         never.rows.push(pendingRow({ messageId: 'old', type: PolicyActionType.ACTION, createDate: new Date(0) }));
         await never.service.expirePending();
         assert.equal(never.rows[0].lastStatus, PolicyActionStatus.NEW);
+    });
+});
+
+describe('@unit PolicyActionsService – remote action feedback', function () {
+    this.timeout(60000);
+    const block = { tag: 'choose-role', blockType: 'policyRolesBlock' };
+    const data = { role: 'Proponent' };
+
+    it('identifies the local profile and policy when there is no access key, before publishing', async () => {
+        const topic = createTopic();
+        const home = await createSide({ topic, main: false, messageKey: null });
+        const { rejected } = await state(home.service.sendAction(block, home.policyUser, data));
+        assert.include(rejected.message, 'Profile');
+        assert.include(rejected.message, POLICY_MESSAGE_ID);
+        assert.isEmpty(topic.messages);
+    });
+
+    it('bounds the default block wait when the host lacks the key and handles a late reply', async () => {
+        const topic = createTopic();
+        const home = await createSide({ topic, main: false });
+        const main = await createSide({ topic, main: true, messageKey: null });
+        const report = sinon.stub(console, 'error');
+        const clock = sinon.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+        try {
+            let error;
+            const call = home.service.sendAction(block, home.policyUser, data).catch((e) => { error = e; });
+            await clock.tickAsync(1);
+            const action = topic.messages[0];
+            await main.service.receive(action);
+            // The gateway stops waiting at five minutes.
+            await clock.tickAsync(5 * 60 * 1000 - 2);
+            assert.include(report.firstCall.args[0].message, POLICY_MESSAGE_ID);
+            assert.include(report.firstCall.args[0].message, 'Remote User');
+            assert.lengthOf(topic.messages, 1, 'no unencrypted reply');
+            assert.isFalse(main.rows[0].loaded);
+            assert.instanceOf(error, Error);
+            assert.include(error.message, 'Incoming Requests');
+            assert.include(error.message, 'Remote User');
+            assert.include(error.message, POLICY_MESSAGE_ID);
+            assert.notInclude(error.message, 'user-message-key');
+            await call;
+            assert.equal(home.service.actions.size, 0);
+            assert.equal(home.rows[0].lastStatus, PolicyActionStatus.NEW);
+
+            const reply = new PolicyActionMessage(MessageAction.UpdatePolicyAction);
+            reply.setDocument({ ...home.rows[0], startMessageId: action.id }, { result: 'done' });
+            topic.documents.set('late', { result: 'done' });
+            await home.service.receive({ message: reply, payer: OWNER_ACCOUNT, index: 2, id: 'late' });
+            assert.equal(home.rows[0].lastStatus, PolicyActionStatus.COMPLETED);
+        } finally {
+            clock.restore();
+            report.restore();
+        }
+    });
+
+    it('blocks duplicate role selections during submission and while pending, then allows retry', async () => {
+        const topic = createTopic();
+        const home = await createSide({ topic, main: false });
+        const submit = () => home.service.sendAction(block, home.policyUser, data, false);
+        const results = await Promise.allSettled([submit(), submit()]);
+        assert.lengthOf(results.filter((result) => result.status === 'fulfilled'), 1);
+        assert.include((await state(submit())).rejected.message, 'Incoming Requests');
+        assert.lengthOf(topic.messages, 1);
+        home.rows[0].lastStatus = PolicyActionStatus.CANCELED;
+        assert.isTrue(await submit());
+        assert.lengthOf(topic.messages, 2);
+    });
+
+    it('allows independent roles, blocks and ordinary submissions', async () => {
+        const topic = createTopic();
+        const home = await createSide({ topic, main: false });
+        const send = (target, value) => home.service.sendAction(target, home.policyUser, value, false);
+        await send(block, data);
+        await send(block, { role: 'Auditor' });
+        await send({ ...block, tag: 'other' }, data);
+        await send({ tag: 'form' }, data);
+        await send({ tag: 'form' }, data);
+        assert.lengthOf(topic.messages, 5);
     });
 });
 

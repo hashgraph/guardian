@@ -9,7 +9,7 @@ import { PolicyActionMessage } from '@guardian/hedera/message/policy-action-mess
 import { TopicConfig } from '@guardian/hedera/topic';
 import { Users } from '@guardian/common/helpers/users';
 import { MessageType } from '@guardian/hedera/message/message-type';
-import { AssignedEntityType, GenerateUUIDv4, LocationType, Permissions, PolicyActionStatus, PolicyActionType, PolicyStatus, UserPermissions } from '@guardian/interfaces';
+import { AssignedEntityType, BlockType, GenerateUUIDv4, LocationType, Permissions, PolicyActionStatus, PolicyActionType, PolicyStatus, UserPermissions } from '@guardian/interfaces';
 import { ActionType, IPolicyInterfaceBlock } from './policy-engine.interface.js';
 import { PolicyUser, UserCredentials } from './policy-user.js';
 import { PolicyUtils } from './helpers/utils.js';
@@ -23,6 +23,9 @@ interface IPromise {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+
+// Leave time to report a pending action before the default five-minute block timeout.
+const DEFAULT_BLOCK_WAIT = 4.5 * 60 * 1000;
 
 /**
  * Default lifetime of a pending request or action
@@ -62,6 +65,7 @@ export class PolicyActionsService {
     private topicListener: TopicListener;
     private readonly callback: Map<string, Function>;
     private readonly actions: Map<string, IPromise>;
+    private readonly submittingRoles = new Set<string>();
     private readonly executions: Map<string, Promise<void>>;
     private readonly expiration: number;
     private expirationTimer: ReturnType<typeof setInterval> | null;
@@ -219,13 +223,68 @@ export class PolicyActionsService {
         waitRemotePolicy?: boolean,
         waitUntil?: number
     ): Promise<any> {
+        const explicitDeadline = Number.isFinite(waitUntil);
+        const deadline = explicitDeadline ? waitUntil : Date.now() + DEFAULT_BLOCK_WAIT;
+        const role = block.blockType === BlockType.PolicyRoles && data?.role
+            ? JSON.stringify([user.did, block.tag, data.role])
+            : null;
+        // Cover the interval before the published action is visible in the database.
+        if (role && this.submittingRoles.has(role)) {
+            throw new Error('Role selection is being submitted. Check Incoming Requests before trying again.');
+        }
+        if (role) {
+            this.submittingRoles.add(role);
+        }
+        let messageId: string;
+        try {
+            messageId = await this.publishAction(block, user, data);
+        } finally {
+            if (role) {
+                this.submittingRoles.delete(role);
+            }
+        }
+
+        if (waitRemotePolicy === false) {
+            return true;
+        }
+        // An explicit caller deadline retains the asynchronous acceptance contract.
+        return this.waitAction(messageId, deadline, explicitDeadline ? undefined : this.pendingActionMessage());
+    }
+
+    private pendingActionMessage(): string {
+        return 'This remote action is still pending. Check Incoming Requests before submitting again. ' +
+            'If it stays pending, ask the policy host to verify that the matching decentralized access key ' +
+            `was imported for your Remote User and Policy Public ID ${this.messageId}.`;
+    }
+
+    private async publishAction(block: IPolicyInterfaceBlock, user: PolicyUser, data: any): Promise<string> {
         const userCred = await PolicyUtils.getUserCredentials(block, user.did, user.userId);
         const userHederaCred = await userCred.loadHederaCredentials(block, user.userId);
         const userSignOptions = await userCred.loadSignOptions(block, user.userId);
         const userMessageKey = await userCred.loadMessageKey(block, user.userId);
 
         if (!userMessageKey) {
-            throw Error('Decentralized access key is not set');
+            throw new Error(
+                `Open Profile → Decentralized Access Key and set a key for Policy Public ID ${this.messageId}. ` +
+                'Ask the policy host to import the matching key for your Remote User.'
+            );
+        }
+
+        const collection = new DataBaseHelper(PolicyAction);
+        if (block.blockType === BlockType.PolicyRoles && data?.role) {
+            const pending = await collection.find({
+                policyId: this.policyId,
+                owner: user.did,
+                accountId: userHederaCred.hederaAccountId,
+                blockTag: block.tag,
+                type: PolicyActionType.ACTION,
+                status: PolicyActionStatus.NEW,
+                lastStatus: PolicyActionStatus.NEW
+            });
+            // The document is hydrated from GridFS, so compare roles after loading.
+            if (pending.some((action) => action.document?.role === data.role)) {
+                throw new Error(this.pendingActionMessage());
+            }
         }
 
         const messageServer = new MessageServer({
@@ -269,17 +328,12 @@ export class PolicyActionsService {
         row.messageId = messageResult.getId();
         row.startMessageId = messageResult.getId();
         row.sender = messageResult.payer;
-        const collection = new DataBaseHelper(PolicyAction);
         const newRow = collection.create(row);
         await collection.insertOrUpdate([newRow], 'messageId');
         await this.updateLastStatus(row);
         await this.sentNotification(row);
 
-        if (waitRemotePolicy === false) {
-            return true;
-        } else {
-            return this.waitAction(row.startMessageId, waitUntil);
-        }
+        return row.startMessageId;
     }
 
     public async sendRemoteAction(
@@ -350,10 +404,9 @@ export class PolicyActionsService {
 
     /**
      * Wait for the remote policy to answer an action.
-     * With waitUntil set, stop waiting at that time and return true (as
-     * waitRemotePolicy=false does); the action itself carries on.
+     * At the deadline only the waiter ends. The action can still complete.
      */
-    private waitAction(startMessageId: string, waitUntil?: number): Promise<any> {
+    private waitAction(startMessageId: string, waitUntil?: number, pendingMessage?: string): Promise<any> {
         return new Promise<any>((resolve, reject) => {
             let timer: ReturnType<typeof setTimeout> | null = null;
             const stop = () => {
@@ -373,7 +426,11 @@ export class PolicyActionsService {
                     if (this.actions.get(startMessageId) === promise) {
                         this.actions.delete(startMessageId);
                     }
-                    resolve(true);
+                    if (pendingMessage) {
+                        reject(new Error(pendingMessage));
+                    } else {
+                        resolve(true);
+                    }
                 }, Math.max(waitUntil - Date.now(), 0));
             }
         });
@@ -1047,7 +1104,10 @@ export class PolicyActionsService {
             const policyOwnerSignOptions = await policyOwnerCred.loadSignOptions(this.policyInstance, userId);
             const userMessageKey = await UserCredentials.loadMessageKey(this.messageId, row.owner, userId);
             if (!userMessageKey) {
-                throw Error('Decentralized access key is not set');
+                throw new Error(
+                    `Cannot encrypt a reply to action ${row.messageId}. Import the decentralized access key ` +
+                    `for the Remote User on Policy Public ID ${this.messageId}.`
+                );
             }
             const messageServer = new MessageServer({
                 operatorId: policyOwnerHederaCred.hederaAccountId,

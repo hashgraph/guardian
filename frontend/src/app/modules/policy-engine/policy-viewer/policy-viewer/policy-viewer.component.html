@@ -23,7 +23,14 @@
 
   @if (!newRequestsExist && newActionsExist) {
     <div class="pv-banner pv-banner--warn">
-      <p>You have new remote policy actions. Wait for the event to be processed.</p>
+      <p>A remote action is pending. Check Incoming Requests before submitting again.
+        If it stays pending, ask the policy host to verify that the matching decentralized access key
+        was imported for your Remote User and Policy Public ID {{ policyInfo?.messageId }}.</p>
+      <p-button (onClick)="onPolicyRequests()" [outlined]="true">View in progress</p-button>
+    </div>
+  } @else if (!newRequestsExist && recentlyCompleted) {
+    <div class="pv-banner pv-banner--info">
+      <p>A remote action completed. The policy view may take a moment to update.</p>
     </div>
   }
 
