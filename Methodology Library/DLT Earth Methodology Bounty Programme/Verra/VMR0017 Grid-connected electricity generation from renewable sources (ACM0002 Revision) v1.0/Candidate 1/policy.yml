@@ -5,8 +5,7 @@ description: >
   Guardian policy package for Verra VMR0017 v1.0 (ACM0002 Revision) used with CDM ACM0002 v22.0,
   VT0011 v1.0, VT0010 v1.1, VT0008 v1.0, and CDM TOOL07/TOOL03/TOOL05. Current files are VCS v5.0A
   4.12.4 (start dates before 1 July 2027) and VCS v5.0B 4.12.5 (start dates on or after 1 July 2027).
-  Hedera testnet publications 4.12.2 and 4.12.3 remain in this folder as the earlier on-chain pair.
-  The corrected files are now also published on Hedera testnet:
+  Published on Hedera testnet:
   v5.0A 4.12.4 policy 6b3606fc1cc33c1111c87d9c topic 0.0.12107698 token 0.0.12107708,
   v5.0B 4.12.5 policy 6b35a2f61cc33c1111c83d41 topic 0.0.12103922 token 0.0.12107684.
   The package keeps date-range applicability guards, 97 declared LaTeX formulas (0 JS fallback),
@@ -48,14 +47,6 @@ policy_files:
     version: "4.12.5"
     template_variant: VCS-v5.0B
     applicability: "Project start date on or after 1 July 2027"
-  - file: VMR0017_v4.12.2_VCS-v5.0A.policy
-    version: "4.12.2"
-    template_variant: VCS-v5.0A
-    applicability: "Superseded Hedera testnet publication. Project start date before 1 July 2027"
-  - file: VMR0017_v4.12.3_VCS-v5.0B.policy
-    version: "4.12.3"
-    template_variant: VCS-v5.0B
-    applicability: "Superseded Hedera testnet publication. Project start date on or after 1 July 2027"
 resources:
   - type: methodology
     label: VMR0017 v1.0

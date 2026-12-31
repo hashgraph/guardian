@@ -7,8 +7,6 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 - **Policy files (VCS v5.0 split):**
   - `VMR0017_v4.12.4_VCS-v5.0A.policy` (version `4.12.4`; `policyTag: VMR0017-v4.12.4-v5.0A`) — current v5.0A file, for projects with start date **before 1 July 2027** (`< 2027-07-01`). A document validator on project submission rejects a start date on or after 1 July 2027 before the project can be saved. The rejected-project tab binds `edit_rejected_project`, and the rejected monitoring-report tabs bind `edit_rejected_report`.
   - `VMR0017_v4.12.5_VCS-v5.0B.policy` (version `4.12.5`; `policyTag: VMR0017-v4.12.5-v5.0B`) — current v5.0B file, for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`). The Project Description and Monitoring Report schemas carry the same conditional fields as v5.0A. The same validator and rejected-tab revise actions are present.
-  - `VMR0017_v4.12.2_VCS-v5.0A.policy` (Hedera testnet publication `4.12.2`, topic `0.0.12102953`, token `0.0.12102961`) — superseded by `4.12.4`.
-  - `VMR0017_v4.12.3_VCS-v5.0B.policy` (Hedera testnet publication `4.12.3`, topic `0.0.12103039`, token `0.0.12103043`) — superseded by `4.12.5`.
 - **Manifest:** `policy.yml`
 - **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
