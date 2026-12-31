@@ -855,7 +855,6 @@ export class ExternalPoliciesApi {
     @AuthAndLocation(
         [LocationType.LOCAL],
         [
-            Permissions.POLICIES_POLICY_READ,
             Permissions.POLICIES_POLICY_EXECUTE,
             Permissions.POLICIES_POLICY_MANAGE
         ]
@@ -942,7 +941,6 @@ export class ExternalPoliciesApi {
     @AuthAndLocation(
         [LocationType.LOCAL],
         [
-            Permissions.POLICIES_POLICY_READ,
             Permissions.POLICIES_POLICY_EXECUTE,
             Permissions.POLICIES_POLICY_MANAGE
         ]

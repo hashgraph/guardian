@@ -179,7 +179,7 @@
             @if (item.kind === 'request' && item.row.status === 'NEW') {
               @if (!item.row.loaded) {
                 <button class="guardian-button request-btn request-btn--reload" (click)="onReload(item.row)">Retry loading</button>
-              } @else {
+              } @else if (canDecide(item.row)) {
                 <button class="guardian-button request-btn request-btn--approve" (click)="onApprove(item.row)">Approve</button>
                 <button class="guardian-button request-btn request-btn--reject" (click)="onReject(item.row)">Reject</button>
               }
