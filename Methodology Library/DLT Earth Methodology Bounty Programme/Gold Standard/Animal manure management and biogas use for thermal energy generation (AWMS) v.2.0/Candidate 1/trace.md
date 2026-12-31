@@ -66,7 +66,7 @@ The names in the column "Formula" are the names in the math blocks `pdd_calculat
 | BGTA 29: conservativeness factor for digestate, Tier 2 | 2.4  | BGTA 29 (p. 75) |
 | N2O of digestate in aerobic storage or composting | 0.005 fraction of N | 3.2.7.1 (p. 10) |
 | N2O of digestate applied to land | 0.01 fraction of N | 3.2.7.1 (p. 10) |
-| Non-CO2 emission factor of biogas (Table A2.2) | 0.13 tCO2e/TJ | Table A2.2 (p. 99) |
+| Non-CO2 emission factor of biogas (Table A2.2) | 0.13 tCO2e/TJ | Table A2.2 (p. 100) |
 | Per capita cap and threshold (7.4.2.1), t per person and year | Fuelwood 1.25 and 0.75; charcoal or mixed 0.40 and 0.20  | 7.4.2.1 (p. 38) |
 
 All fixed values are read-only in the design document. Guardian puts a changed value back.
@@ -105,7 +105,7 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | 90/10 rule for the usage rate over all age cohorts (BGTA 32) | BGTA 32 (p. 77) | Tested for each calendar year and technology, so that one survey entered for two years is not counted twice and different technologies are not averaged |
 | Age of the youngest cohort at least 0.5 years at the survey (BGTA 32) | BGTA 32 (p. 77) | A younger cohort is refused |
 | Primary fuel of at least 90 % for Options B and C and for the fuelwood cap (7.3.6.7, 7.4.2.1) | 7.3.6.7 (p. 35), 7.4.2.1 (p. 38) | Options B and C take one fuel per area; the class Fuelwood needs 90 % fuelwood in the fuel table |
-| Charcoal factors for the 6:1 or the 4:1 ratio (Table A2.2) | Table A2.2 (p. 99) | The class is chosen in the design document; factors of the other class are refused, in the reports too |
+| Charcoal factors for the 6:1 or the 4:1 ratio (Table A2.2) | Table A2.2 (p. 100) | The class is chosen in the design document; factors of the other class are refused, in the reports too |
 | Technologies that differ by more than 5 % are calculated separately (8.1.4) | 8.1.4 (p. 40) | Each target area has a technology number. Thermal Method 1: own target area for each technology, and the usage survey is tested for each number. Thermal Method 2: one technology in a design document |
 | Stove use monitors and digital monitoring (10.1.5.2, 10.1.5.3) | 10.1.5.2 (p. 52), 10.1.5.3 (p. 52) | The ratio is refused without a 90/10 sample in the households of the kitchen test; no correction needs a reason and its evidence |
 | Start of the crediting period at most two years before the design certification | Section 1 | Compared in every monitoring report |
@@ -116,6 +116,9 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | Net leakage effects are not below zero (9.5.2) | 9.5.2 (p. 50) | Calculated |
 | Hawthorne index, default values per calendar year (10.1.4.1) | 10.1.4.1 (p. 51) | Calculated per calendar year |
 | Baseline values carried forward at a renewal (17.3.3.2) | 17.3.3.2 (p. 96) | Factor 0.95; only from the second crediting period on, and not after Option B or C |
+| Positive list (6.2.1) | 6.2.1 (p. 22) | Refused for large-scale activities |
+| Standard adults of Option C (7.3.6.7) | 7.3.6.7 (p. 35) | More standard adults than persons are refused |
+| Embodied emissions of a verified LCA or of a digester above 20 m3 (9.3.2, 9.3.3) | 9.3.2 (p. 46), 9.3.3 (p. 47) | A value of zero is refused |
 | Regulatory surplus | Section 6 | "Yes" is required |
 | Activity type not on a negative list of the host country (6.3.5, 6.3.6) | 6.3.5 (p. 23), 6.3.6 (p. 23) | "Yes" is required, with one of the three proofs |
 | Common practice below 25 % (6.7.1, 6.7.2.1) | 6.7.1 (p. 26), 6.7.2.1 (p. 27) | Required on every route; P_sim / P_all is calculated and 25 % or more is refused |
@@ -193,7 +196,7 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | `dCH` | Density of CH4, t/m3 (BGTA 25) | BGTA 25 (p. 73) |
 | `ufOne` | Model correction factor, AWMS Method 1 (BGTA 23) | BGTA 23 (p. 72) |
 | `ufTwo` | Model correction factor, AWMS Method 2 (BGTA 24) | BGTA 24 (p. 72) |
-| `efBg` | Non-CO2 emission factor of biogas, tCO2e/TJ (Table A2.2) | Table A2.2 (p. 99) |
+| `efBg` | Non-CO2 emission factor of biogas, tCO2e/TJ (Table A2.2) | Table A2.2 (p. 100) |
 | `isAone` | 1 when AWMS Method 1 chosen (7.3.6.2) | 7.3.6.2 (p. 32) |
 | `isAtwo` | 1 when AWMS Method 2 chosen (7.3.6.3) | 7.3.6.3 (p. 33) |
 | `isTone` | 1 when Thermal Method 1 chosen (7.3.6.6) | 7.3.6.6 (p. 35) |
@@ -404,3 +407,4 @@ The text leaves some points open or refers to a wrong number. The policy uses th
 26. Recorded emergency venting (3.2.11.1) is added as GWP x mass of methane, on top of the default leakage.
 27. Renewal (17.3.3.2): the 5 % shift is applied as a factor of 0.95 to the fuel consumption of Option A and to the anaerobic manure shares.
 28. The downward adjustment factor is one value per host country, fixed for the crediting period. A country that is not in Table 3 of Tool 05 gets the floor of 1.25 %.
+29. Fuel still used in the activity (Eq. 28): the methodology does not say which fNRB it has. The policy compares it with the baseline of the same area. A lower fNRB lowers the activity emissions, so it is refused unless the document gives a reason with evidence, for example a new inventory of the forests. This is a choice of the policy, not a sentence of the methodology.

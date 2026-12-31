@@ -65,6 +65,7 @@
   "digestate_measured": "No",
   "activity_fuels": "TABLE:A/monitoring/activity-activity_fuels.csv",
   "other_devices_present": "No",
+  "supply_difference": "Not needed: same supply as in the baseline.",
   "embodied": "TABLE:A/monitoring/activity-embodied.csv",
   "final_issuance": "No",
   "co_digestion": "No",

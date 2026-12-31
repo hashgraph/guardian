@@ -180,6 +180,7 @@
   "digestate_methane": "TABLE:B/design/activity-digestate_methane.csv",
   "biogas_metered": "TABLE:B/design/activity-biogas_metered.csv",
   "other_devices_present": "No",
+  "supply_difference": "Not needed: same supply as in the baseline.",
   "embodied": "TABLE:B/design/activity-embodied.csv",
   "co_digestion": "No",
   "fertiliser_claimed": "No",

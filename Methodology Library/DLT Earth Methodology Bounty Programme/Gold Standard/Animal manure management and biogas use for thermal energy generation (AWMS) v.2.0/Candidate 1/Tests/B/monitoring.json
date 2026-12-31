@@ -71,6 +71,7 @@
   "biogas_metered": "TABLE:B/monitoring/activity-biogas_metered.csv",
   "other_devices_present": "Yes",
   "other_devices": "TABLE:B/monitoring/activity-other_devices.csv",
+  "supply_difference": "Not needed: same supply as in the baseline.",
   "embodied": "TABLE:B/monitoring/activity-embodied.csv",
   "final_issuance": "No",
   "co_digestion": "No",

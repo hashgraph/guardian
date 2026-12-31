@@ -140,6 +140,7 @@ The design document follows the Gold Standard template "Project Design Document"
 
 - Sample sizes, means and standard deviations are typed in from the survey records. The policy does not see the records.
 - Technology-days and units commissioned come from the activity database. The policy refuses more commissioned units, or more digesters in use, than the table of embodied emissions has, but not fewer. After a renewal or transition older units may be missing in the table; the VVB checks them.
+- The reason and its evidence when the fuel still used has a lower fNRB than the baseline.
 - Transport above 200 km with AWMS Method 1 is a declaration of the developer (5.2.3.2).
 - An overlap with another carbon project and legal disputes (A.5.1) are described in the design document; the methodology does not forbid them.
 - The materiality threshold itself; the methodology names no value.
@@ -176,6 +177,7 @@ The design document follows the Gold Standard template "Project Design Document"
 26. Recorded emergency venting (3.2.11.1) is added as GWP x mass of methane, on top of the default leakage.
 27. Renewal (17.3.3.2): the 5 % shift is applied as a factor of 0.95 to the fuel consumption of Option A and to the anaerobic manure shares.
 28. The downward adjustment factor is one value per host country, fixed for the crediting period. A country that is not in Table 3 of Tool 05 gets the floor of 1.25 %.
+29. Fuel still used in the activity (Eq. 28): the methodology does not say which fNRB it has. The policy compares it with the baseline of the same area. A lower fNRB lowers the activity emissions, so it is refused unless the document gives a reason with evidence, for example a new inventory of the forests. This is a choice of the policy, not a sentence of the methodology.
 
 ## Tests
 
@@ -191,7 +193,7 @@ Project A has two digester models, which are two technologies in the policy. In 
 The policy was tested in two ways, both in Guardian's dry-run mode:
 
 - **Browser run:** the forms of project A were filled in and submitted through the web interface by a scripted browser, from the registration of the VVB to the issue of GSVERs.
-- **API run:** both projects were sent through the Guardian API, with 32 faulty documents that must be refused.
+- **API run:** both projects were sent through the Guardian API, with 36 faulty documents that must be refused.
 
 [EVIDENCE.md](EVIDENCE.md) lists every step, the version of Guardian and the checksum of the policy file. The numbers calculated by Guardian are equal to the independent calculation.
 
