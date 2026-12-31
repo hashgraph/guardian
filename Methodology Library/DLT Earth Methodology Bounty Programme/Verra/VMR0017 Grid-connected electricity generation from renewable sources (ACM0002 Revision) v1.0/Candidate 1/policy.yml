@@ -1,11 +1,11 @@
 id: verra-vmr0017-acm0002
 name: VMR0017 Grid-connected electricity generation from renewable sources
-version: 4.12.1
+version: 4.12.3
 description: >
   Guardian policy package for Verra VMR0017 v1.0 (ACM0002 Revision) used with CDM ACM0002 v22.0,
   VT0011 v1.0, VT0010 v1.1, VT0008 v1.0, and CDM TOOL07/TOOL03/TOOL05. Ships both VCS v5.0A
-  (start dates before 1 July 2027: VMR0017_v4.12.0_VCS-v5.0A.policy) and VCS v5.0B (start dates
-  on or after 1 July 2027: VMR0017_v4.12.1_VCS-v5.0B.policy) with date-range applicability guards,
+  (start dates before 1 July 2027: VMR0017_v4.12.2_VCS-v5.0A.policy) and VCS v5.0B (start dates
+  on or after 1 July 2027: VMR0017_v4.12.3_VCS-v5.0B.policy) with date-range applicability guards,
   97 declared LaTeX formulas (0 JS fallback), CSV table wiring, VVB validation/verification gating,
   and direct Project Participant VCU delivery.
 policy_type: standard-implementation
@@ -37,12 +37,12 @@ roles:
   - Project Participant
   - VVB
 policy_files:
-  - file: VMR0017_v4.12.0_VCS-v5.0A.policy
-    version: "4.12.0"
+  - file: VMR0017_v4.12.2_VCS-v5.0A.policy
+    version: "4.12.2"
     template_variant: VCS-v5.0A
     applicability: "Project start date before 1 July 2027"
-  - file: VMR0017_v4.12.1_VCS-v5.0B.policy
-    version: "4.12.1"
+  - file: VMR0017_v4.12.3_VCS-v5.0B.policy
+    version: "4.12.3"
     template_variant: VCS-v5.0B
     applicability: "Project start date on or after 1 July 2027"
 resources:

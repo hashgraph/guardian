@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the v5.0A policy `VMR0017_v4.12.0_VCS-v5.0A.policy` (`v4.12.0`) on local Guardian 3.8.1 (Hedera testnet). Section 5 covers the published v5.0B policy `VMR0017_v4.12.1_VCS-v5.0B.policy` (`v4.12.1`).
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded by `4.12.2` and `4.12.3` (section 6). The current files are `VMR0017_v4.12.2_VCS-v5.0A.policy` and `VMR0017_v4.12.3_VCS-v5.0B.policy`.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -9,9 +9,9 @@ The runs in sections 1 to 4 were executed on fresh imports of the v5.0A policy `
 No project is currently registered under VMR0017 v1.0 itself on the Verra Registry. **VCS 1774** (*Grid-connected Solar PV project in Bokhol*, Proponent: Senergy 2 SAS) is a registered **ACM0002 v16** greenfield Solar PV project (**20.03 MW**) in **Senegal** (a UN Least Developed Country), which falls directly within VMR0017 v1.0 Table 1 applicability.
 
 - **Registry page:** https://registry.verra.org/app/projectDetail/VCS/1774
-- **Public source documents:** PD (`FileID=25796`), 7th Monitoring Report MR7 `01 Jan 2024 – 31 Dec 2024` (`FileID=137663`), 7th Verification Report (`FileID=137664`, verifier: 4K Earth Science Private Limited), and fixed crediting-period `EF_grid,CM,y = 0.6798 tCO2/MWh` (`FileID=90261`).
+- **Public source documents:** PD ([FileID=25796](https://registry.verra.org/mymodule/ProjectDoc/Project_ViewFile.asp?FileID=25796)), 7th Monitoring Report MR7 `01 Jan 2024 – 31 Dec 2024` ([FileID=137663](https://registry.verra.org/mymodule/ProjectDoc/Project_ViewFile.asp?FileID=137663)), 7th Verification Report ([FileID=137664](https://registry.verra.org/mymodule/ProjectDoc/Project_ViewFile.asp?FileID=137664), verifier: 4K Earth Science Private Limited), and fixed crediting-period `EF_grid,CM,y = 0.6798 tCO2/MWh` ([FileID=90261](https://registry.verra.org/mymodule/ProjectDoc/Project_ViewFile.asp?FileID=90261)).
 
-| Metric | Published Verra Registry (ACM0002 v16, MR7 2024) | VMR0017 v4.12.0 Local Guardian Run | Delta & Explanation |
+| Metric | Published Verra Registry (ACM0002 v16, MR7 2024) | VMR0017 v4.12.0 Local Guardian Run (superseded publication) | Delta & Explanation |
 | --- | ---: | ---: | --- |
 | Net electricity to grid (`EG_PJ,y`) | 40,808 MWh | 40,808 MWh | Identical input |
 | Grid emission factor (`EF_grid,CM,y`) | 0.6798 tCO2/MWh | 0.6798 tCO2/MWh (`w_OM=1, w_BM=0`, LDC) | Identical fixed CM factor |
@@ -39,7 +39,7 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 | 8C (Capacity addition, Hydro, added units not separately metered) | `ptype=3`, `tcode=1`, `separateMeter=0`, `EG_fac=60,000`, `EG_hist=45,000`, `sigma=3,000` | `EG_PJ=12,000` (`60,000 - 45,000 - 3,000`, historical approach, ACM0002 v22.0 para 61), `BE=7,440`, `LE=252`, **`ER=7,188`**, `applicable=1` |
 | 9A (Item 10 Exact Duplicate) | Resubmit `20300101–20301231` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
 | 9B (Item 10 Partial Overlap) | Submit `20300601–20310531` after Rehab approval | **`status=REJECTED`**, `ER=0`, `mintGate=0`, no 2nd VP |
-| 10 (Verra Hydro Table 1 Cap) | Public Verra ACM0002 Hydro MR (`FileID=78157`: 96 MW, 1.21 km^2, 290,997 MWh, `EF_CM=0.616`) | `BE=179,254.152`, `PE_HP=0` (`PD=79.34 > 10`), `LE=6,110.937`, **`applicable=0, ER=0`** (enforces VMR0017 Table 1 `<= 15 MW` hydro cap) |
+| 10 (Verra Hydro Table 1 Cap) | Public Verra ACM0002 Hydro MR ([FileID=78157](https://registry.verra.org/mymodule/ProjectDoc/Project_ViewFile.asp?FileID=78157): 96 MW, 1.21 km^2, 290,997 MWh, `EF_CM=0.616`) | `BE=179,254.152`, `PE_HP=0` (`PD=79.34 > 10`), `LE=6,110.937`, **`applicable=0, ER=0`** (enforces VMR0017 Table 1 `<= 15 MW` hydro cap) |
 
 ## 3. Integrity Record & Replay
 
@@ -52,9 +52,9 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 - **Screenshots:** `docs/ui/13-pp-projects-both.png` through `docs/ui/21-sr-trustchain-25986.png` (plus `09`–`12`).
 
 
-## 5. VCS v5.0B Published Hedera Testnet Run & PP Token Recipient Verification (`v4.12.1`)
+## 5. Superseded VCS v5.0B Publication (`v4.12.1`, superseded by `4.12.3`)
 
-- **Policy file:** `VMR0017_v4.12.1_VCS-v5.0B.policy` (published Policy ID `6b35641b3309a3a60c2ee476`, version `4.12.1`, topic `0.0.12101485`, instance topic `0.0.12101493`, token `0.0.12101491`)
+- **Policy file:** `VMR0017_v4.12.3_VCS-v5.0B.policy` as published earlier (published Policy ID `6b35641b3309a3a60c2ee476`, version `4.12.1`, topic `0.0.12101485`, instance topic `0.0.12101493`, token `0.0.12101491`)
 - **Date-range applicability guard (dry-run):** Pre-1-July-2027 PD (`2027-06-30`) refused by `check_pd_start_date` (`0` projects saved); post-1-July-2027 PD (`2027-07-01`) accepted (`1` project saved).
 - **Published Rehab Hydro case (`MP-2027-REHAB-V50B-2`):** `EG_PJ = 12,000 MWh`, `BE = 7,440 tCO2e`, `PE = 0`, `LE = 252 tCO2e`, `ER = 7,188 tCO2e`, `applicable = 1`.
 - **Mirror-node token recipient check:**

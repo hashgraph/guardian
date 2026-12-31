@@ -5,8 +5,8 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 ## Policy Package Contents
 
 - **Policy files (two-file VCS v5.0 split):**
-  - `VMR0017_v4.12.0_VCS-v5.0A.policy` (`version: 4.12.0`, `policyTag: VMR0017-v4.12-v5.0A`) — for projects with start date **before 1 July 2027** (`< 2027-07-01`).
-  - `VMR0017_v4.12.1_VCS-v5.0B.policy` (`version: 4.12.1`, `policyTag: VMR0017-v4.12-v5.0B`) — for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`).
+  - `VMR0017_v4.12.2_VCS-v5.0A.policy` (published on Hedera testnet as version `4.12.2`; `policyTag: VMR0017-v4.12-v5.0A`) — for projects with start date **before 1 July 2027** (`< 2027-07-01`).
+  - `VMR0017_v4.12.3_VCS-v5.0B.policy` (published on Hedera testnet as version `4.12.3`; `policyTag: VMR0017-v4.12-v5.0B`) — for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`).
 - **Manifest:** `policy.yml`
 - **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
@@ -15,6 +15,21 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 - **Methodology PDFs & Excel calculation datasets:** `methodology/` (`VMR0017-v1.0.pdf`, `ACM0002-v22.0.pdf`, cited UNFCCC CDM tools `TOOL01`/`TOOL03`/`TOOL05`/`TOOL07`/`TOOL32`, cited Verra VCS tools `VT0008`/`VT0009`/`VT0010`/`VT0011`, and Excel datasets `VMR0017-Rehab-Case-Dataset.xlsx` & `VMR0017-VCS1774-Dataset.xlsx`)
 - **Integrity records:** `records/vmr0017-v4.12.0-integrity.record` (v5.0A, 100%) and `records/vmr0017-v4.12.1-v5.0B-integrity.record` (v5.0B, 100%)
 - **Official Verra VCS v5.0 templates (12 files):** `verra-templates/` (4 v5.0A, 4 v5.0B, and 4 joint templates packaged as reference files)
+
+| File in `verra-templates/` | Template | Used by |
+| --- | --- | --- |
+| `VCS PROJECT DESCRIPTION TEMPLATE, V5.0A v3 (2).template` | VCS Project Description Template, v5.0A | Project Description of the v5.0A policy |
+| `VCS MONITORING REPORT TEMPLATE, V5.0A v3 (2).template` | VCS Monitoring Report Template, v5.0A | Monitoring Report of the v5.0A policy |
+| `VCS_VALIDATION_REPORT_TEMPLATE_V5.0A v1 (2).template` | VCS Validation Report Template, v5.0A | VVB Validation Report of the v5.0A policy |
+| `VCS VERIFICATION REPORT TEMPLATE, V5.0A v3 (2).template` | VCS Verification Report Template, v5.0A | VVB Verification Report of the v5.0A policy |
+| `VCS PROJECT DESCRIPTION TEMPLATE, V5.0B Advisory Text (7) (3).template` | VCS Project Description Template, v5.0B | Project Description of the v5.0B policy |
+| `VCS MONITORING REPORT TEMPLATE, V5.0B Advisory Text (1) (3).template` | VCS Monitoring Report Template, v5.0B | Monitoring Report of the v5.0B policy |
+| `VCS VALIDATION REPORT TEMPLATE, V5.0B Advisory Text (2) (3).template` | VCS Validation Report Template, v5.0B | VVB Validation Report of the v5.0B policy |
+| `VCS VERIFICATION REPORT TEMPLATE, V5.0B Advisory Text (1) (3).template` | VCS Verification Report Template, v5.0B | VVB Verification Report of the v5.0B policy |
+| `VCS JOINT PROJECT DESCRIPTION AND MONITORING REPORT TEMPLATE, V5.0A (2) (2).template` | VCS Joint Project Description and Monitoring Report Template, v5.0A | Reference only |
+| `VCS JOINT PROJECT DESCRIPTION AND MONITORING REPORT TEMPLATE, V5.0B hub v20 (3).template` | VCS Joint Project Description and Monitoring Report Template, v5.0B | Reference only |
+| `VCS_JOINT_VALIDATION_AND_VERIFICATION_REPORT_TEMPLATE_V5.0A v1 (2).template` | VCS Joint Validation and Verification Report Template, v5.0A | Reference only |
+| `VCS JOINT VALIDATION AND VERIFICATION REPORT TEMPLATE, V5.0B (3).template` | VCS Joint Validation and Verification Report Template, v5.0B | Reference only |
 - **UI walkthrough evidence:** `docs/ui/` (screenshots `09`–`21` and `vmr0017-v4.12.0-walkthrough.mp4`)
 
 ## Workflow Architecture
@@ -83,9 +98,11 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
+> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current policy files are `VMR0017_v4.12.2_VCS-v5.0A.policy` and `VMR0017_v4.12.3_VCS-v5.0B.policy`.
+
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
-### Published policy and token
+### Superseded publication: VCS v5.0A `4.12.0` (superseded by `4.12.2`)
 
 | Field | Value |
 |---|---|
@@ -125,7 +142,7 @@ The policy was imported fresh into Guardian 3.8.1 and published to the Hedera te
 - `docs/ui/testnet-06-token-trustchain.png` — Guardian Hedera Tokens page showing live testnet token `0.0.12100462`.
 
 
-### Published VCS v5.0B Policy, Token & Project Participant Balance Verification (`v4.12.1`)
+### Superseded publication: VCS v5.0B `4.12.1` (superseded by `4.12.3`)
 
 To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure minted VCUs transfer directly to the **Project Participant's Hedera account** (rather than remaining in the Standard Registry treasury), both policy variants include:
 - **Date-range applicability guards** (`check_pd_start_date` on PD submission and date checks inside `normalize_mr_inputs` on MR submission): v5.0A rejects start dates `>= 2027-07-01`; v5.0B rejects start dates `< 2027-07-01`.
@@ -133,7 +150,7 @@ To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure m
 
 | Field | Value |
 |---|---|
-| Policy File | `VMR0017_v4.12.1_VCS-v5.0B.policy` |
+| Policy File | `VMR0017_v4.12.3_VCS-v5.0B.policy` (published as `4.12.1` before the capacity-addition correction) |
 | Policy ID | `6b35641b3309a3a60c2ee476` |
 | Version / Status | `4.12.1` / `PUBLISH` |
 | Policy Topic | [`0.0.12101485`](https://hashscan.io/testnet/topic/0.0.12101485) |
