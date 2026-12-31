@@ -132,6 +132,9 @@ Press "Commitment report" next to the closed Final Report. These reports cover t
 | Please correct the document: ... would be read as the number ... | Guardian reads 1.10 as 1.1. Add a letter to the name, for example P1.10, in every table |
 | Please correct the document: ... must be a number such as 1.5 | Write numbers without a zero in front (1.5, not 01.5) |
 | Please correct the document: ... point(s) of the baseline were not sampled again ... | Add the reason "Lost or moved points" to the table of discounts, with at least the percentage in the message |
+| Please correct the document: describe in a sentence ... | Write the reason or the agreement in at least three words; "-" and "n/a" do not count |
+| Please correct the document: ... the application announced the source ... | Add a row for this category to the table of emissions, with the quantity 0 if there was none |
+| Please correct the document: the baseline had carbonates ... | Enter the inorganic carbon that was measured, or say why it is lower now |
 | Please correct the document: ... need an agreement with BCarbon | Ask BCarbon first. Then answer "Yes" to "BCarbon agreed to lost points, or to points moved by more than 10 m" and describe the agreement |
 | Please correct the document: the products brought in ... tC | Enter quantity and carbon content of the products, and take off at least their product |
 | Please correct the document: the opinion is positive although these items do not conform | Choose "Return for corrections" or close the open items |

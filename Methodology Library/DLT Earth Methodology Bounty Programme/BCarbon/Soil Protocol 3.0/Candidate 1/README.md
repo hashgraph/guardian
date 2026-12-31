@@ -152,7 +152,7 @@ BCSOIL, a fungible token without decimals. One token is one tonne of CO2e. The d
 4. **A sub-area that loses carbon** counts as negative in Eq. 7.
 5. **Tons.** One credit is one ton of CO2 (p. 4). Metric tonnes are used, carbon times 44/12.
 6. **Bulk density differs by more than 5 % (8.4.2.1, p. 48).** The protocol asks for equal soil mass and names two guides, Donovan 2012 (4.11) and VCS VMD0021 (6.2a), but no formula. The policy works like this: more fine soil than at the start is taken off with the carbon content of the deepest layer; missing soil is added only with the carbon content measured below the layers, otherwise with zero, and never with more than the deepest layer has. The rule starts above 5 %, so a density that rises by 4.9 % is not corrected; the VVB should look at changes just below the limit.
-7. **Interim Credits above the measured result.** The protocol has no rule. Nothing is issued and the shortfall is shown to BCarbon. In the next True-up Period the shortfall is first taken off the Interim Credits, because these must not exceed the credits that the project will earn (9.4, p. 56).
+7. **Interim Credits above the measured result.** The protocol has no rule. Nothing is issued and the shortfall is shown to BCarbon. In the next True-up Period the shortfall, or a measured loss, is first taken off the Interim Credits, because these must not exceed the credits that the project will earn (9.4, p. 56).
 8. **Buffer (6.3, p. 30).** At least 10 % of the True-up Credits of the Final Report, rounded up. Interim Credits have no buffer.
 9. **Emissions.** Net project emissions are never below zero (p. 29). In a second True-up Period the tables hold the totals since the baseline, because the first baseline stays the baseline (p. 22, 26). Net emissions of a year are also taken off the Interim Credits, so that these are not above the later result.
 10. **Points that were not sampled again.** The protocol wants the same points both times (p. 40, 42). A lost point is left out of both means and needs a discount. BCarbon must agree, because the protocol leaves a lower number of points to an agreement (p. 41). The smallest discount is the share of the lost points, weighted by the area of the sub-areas. It may not offset the loss of poor points, so the report explains why each point is missing, and BCarbon and the VVB check it. When land is removed, its points go without a discount, but not more of them than the share of the land.
@@ -169,7 +169,10 @@ BCSOIL, a fungible token without decimals. One token is one tonne of CO2e. The d
 21. **Shortfall at the end of a project.** The protocol has no rule for it. The Final Report shows it to BCarbon.
 22. **Dates in the future.** Typed dates are compared with each other, not with the date of today, because the invented test projects end after today.
 23. **Accreditation of the VVB.** BCarbon checks its end date when it approves the VVB. The limit of five years within seven belongs to a project, so BCarbon checks it at each report of the VVB; the policy refuses more than five years in a row.
-24. **Section numbers** follow the headings in the text; the table of contents has other numbers in some places.
+24. **Carbonates (p. 45).** Inorganic carbon hardly changes, so a lower value would count as a gain of organic carbon. The policy asks for a reason when it is more than 10 % lower. The 10 % are a choice of this policy.
+25. **Where BCarbon "may" ask.** The policy always asks for photographs, field sheets and field notes (p. 16), for natural emissions after a large change of the herd (p. 29), for a retest of 10 % of the samples with a flail grinder (p. 43), and for a discount for another laboratory or season (p. 43, 48).
+26. **One set of depth layers.** All sub-areas use the same layers. Page 32 asks for the same depth at both samplings in each sub-area; different depths per sub-area, or samples by soil horizon (p. 44), are not possible in this version.
+27. **Section numbers** follow the headings in the text; the table of contents has other numbers in some places.
 
 ## Tests
 
