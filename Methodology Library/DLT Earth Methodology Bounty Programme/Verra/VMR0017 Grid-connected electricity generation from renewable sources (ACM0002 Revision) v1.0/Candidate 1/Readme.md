@@ -4,16 +4,18 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 
 ## Policy Package Contents
 
-- **Policy files (two-file VCS v5.0 split):**
-  - `VMR0017_v4.12.2_VCS-v5.0A.policy` (published on Hedera testnet as version `4.12.2`; `policyTag: VMR0017-v4.12-v5.0A`) — for projects with start date **before 1 July 2027** (`< 2027-07-01`).
-  - `VMR0017_v4.12.3_VCS-v5.0B.policy` (published on Hedera testnet as version `4.12.3`; `policyTag: VMR0017-v4.12-v5.0B`) — for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`).
+- **Policy files (VCS v5.0 split):**
+  - `VMR0017_v4.12.4_VCS-v5.0A.policy` (version `4.12.4`; `policyTag: VMR0017-v4.12.4-v5.0A`) — current v5.0A file, for projects with start date **before 1 July 2027** (`< 2027-07-01`). A document validator on project submission rejects a start date on or after 1 July 2027 before the project can be saved. The rejected-project tab binds `edit_rejected_project`, and the rejected monitoring-report tabs bind `edit_rejected_report`.
+  - `VMR0017_v4.12.5_VCS-v5.0B.policy` (version `4.12.5`; `policyTag: VMR0017-v4.12.5-v5.0B`) — current v5.0B file, for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`). The Project Description and Monitoring Report schemas carry the same conditional fields as v5.0A. The same validator and rejected-tab revise actions are present.
+  - `VMR0017_v4.12.2_VCS-v5.0A.policy` (Hedera testnet publication `4.12.2`, topic `0.0.12102953`, token `0.0.12102961`) — superseded by `4.12.4`.
+  - `VMR0017_v4.12.3_VCS-v5.0B.policy` (Hedera testnet publication `4.12.3`, topic `0.0.12103039`, token `0.0.12103043`) — superseded by `4.12.5`.
 - **Manifest:** `policy.yml`
 - **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
 - **Best-practices conformance:** `docs/BEST_PRACTICES.md`
 - **Compliance matrix:** `AUDIT.md`
 - **Methodology PDFs & Excel calculation datasets:** `methodology/` (`VMR0017-v1.0.pdf`, `ACM0002-v22.0.pdf`, cited UNFCCC CDM tools `TOOL01`/`TOOL03`/`TOOL05`/`TOOL07`/`TOOL32`, cited Verra VCS tools `VT0008`/`VT0009`/`VT0010`/`VT0011`, and Excel datasets `VMR0017-Rehab-Case-Dataset.xlsx` & `VMR0017-VCS1774-Dataset.xlsx`)
-- **Integrity records:** `records/vmr0017-v4.12.0-integrity.record` (v5.0A, 100%) and `records/vmr0017-v4.12.1-v5.0B-integrity.record` (v5.0B, 100%)
+- **Integrity records:** `records/vmr0017-v4.12.0-integrity.record` (replay of superseded v5.0A `4.12.0`, 100%) and `records/vmr0017-v4.12.1-v5.0B-integrity.record` (replay of superseded v5.0B `4.12.1`, 100%). The file names match those superseded publications and are not renamed.
 - **Official Verra VCS v5.0 templates (12 files):** `verra-templates/` (4 v5.0A, 4 v5.0B, and 4 joint templates packaged as reference files)
 
 | File in `verra-templates/` | Template | Used by |
@@ -98,7 +100,7 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
-> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current policy files are `VMR0017_v4.12.2_VCS-v5.0A.policy` and `VMR0017_v4.12.3_VCS-v5.0B.policy`.
+> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files were dry-run on the Guardian Methodology Service and were not published again on Hedera testnet. See `docs/TEST-DATA.md`.
 
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
@@ -199,3 +201,5 @@ The earlier capacity-share apportionment is removed because neither methodology 
 | --- | --- | --- | --- | --- | --- | --- |
 | VCS v5.0A `4.12.2` | `6b3589673995f2433b1f8b01` | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | `7,188` | **`7,188`** |
 | VCS v5.0B `4.12.3` | `6b358baa3995f2433b1f9f8e` | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) | `7,188` | **`7,188`** |
+
+`4.12.4` and `4.12.5` correct the start-date path, v5.0B conditional fields, and rejected-tab revise bindings. They were imported to the Guardian Methodology Service (policy ids `6b35a2df1cc33c1111c834cf` and `6b35a2f61cc33c1111c83d41`) and dry-run there. They were not published again on Hedera testnet. The date results are in `docs/TEST-DATA.md`. The Rehab mint of `7,188` was not repeated on those dry-run policies.

@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded by `4.12.2` and `4.12.3` (section 6). The current files are `VMR0017_v4.12.2_VCS-v5.0A.policy` and `VMR0017_v4.12.3_VCS-v5.0B.policy`.
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded by `4.12.2` and `4.12.3` (section 6). The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files were dry-run on the Guardian Methodology Service. They were not published again on Hedera testnet.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -94,3 +94,27 @@ Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
 | Mirror-node supply | `7,188` | `7,188` |
 | PP `0.0.12099949` balance | **`7,188`** | **`7,188`** |
 | SR treasury `0.0.12046651` balance | `0` | `0` |
+
+## 4.12.4 / 4.12.5 corrections
+
+- v5.0A project submission runs `validate_pd_start_date` (document validator, `projectStartDate < 2027-07-01`) before `check_pd_start_date`. `add_project_bnt` and `save_project_hedera` set `stopPropagation`, so a passing date follows only the explicit link through the check and is saved once. A date on or after 1 July 2027 is rejected by the validator and is not listed.
+- v5.0B runs the matching validator (`startDate >= 2027-07-01`) and keeps the custom-logic guard for a missing date. `add_project_bnt` already had `stopPropagation`.
+- v5.0B Project Description `document.conditions` (4) and Monitoring Report `document.conditions` (3) match v5.0A.
+- `Revise` is bound to `project_grid_pp_2_rejected_projects_own`, `report_grid_pp_reports_rejected`, and `report_grid_pp_reports_sr_rejected`. The binding uses the same grid-action pattern as the existing revoke action. It was not clicked in a browser.
+- `edit_rejected_report` still allows the default link to `save_resubmit_report`, which sets the report status to `Waiting for Verification`. The explicit link still runs `normalize_mr_inputs`.
+- Internal policy versions are `4.12.4` and `4.12.5`. Integrity records `vmr0017-v4.12.0-integrity.record` and `vmr0017-v4.12.1-v5.0B-integrity.record` stay under those names because they replay the superseded `4.12.0` and `4.12.1` publications.
+- The Rehab case was not minted again on these Methodology Service policies. The Hedera testnet mints of `7,188` on `4.12.2` and `4.12.3` remain the on-chain record.
+
+### Methodology Service dry-run (31 Dec 2026)
+
+MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. v5.0B was left in dry-run. While a policy is in dry-run, MGS displays the version as `Dry Run`. The archive versions stay `4.12.4` and `4.12.5`. These topic ids are Methodology Service dry-run topics, not a new Hedera testnet publication of these files.
+
+| | VCS v5.0A `4.12.4` | VCS v5.0B `4.12.5` |
+| --- | --- | --- |
+| Policy id | `6b35a2df1cc33c1111c834cf` | `6b35a2f61cc33c1111c83d41` |
+| MGS policy tag | `Tag_1798677198657.ba014fe3` | `Tag_1798677222113.c74c05a9` |
+| Dry-run topic | `0.0.12103915` | `0.0.12103922` |
+| Status after the test | `DRAFT` (version restored to `4.12.4`) | `DRY-RUN` |
+| Accepted start date | `2026-06-01` — HTTP 200, project grid `Listed`, no cycle error | `2027-07-01` — HTTP 200, project grid `Listed`, no cycle error |
+| Refused start date | `2027-07-01` — HTTP 422, `projectStartDate` is not less than `2027-07-01`, grid unchanged | `2026-06-01` — HTTP 422, `startDate` is not greater than or equal to `2027-07-01`, grid unchanged |
+
