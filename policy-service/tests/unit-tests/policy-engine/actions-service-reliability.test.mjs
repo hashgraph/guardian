@@ -115,6 +115,7 @@ async function createSide({
                         if (row) {
                             Object.assign(row, $set);
                         }
+                        return { modifiedCount: row ? 1 : 0 };
                     },
                     find: (filter) => ({
                         toArray: async () => rows.filter((r) => matches(r, filter))
@@ -931,5 +932,96 @@ describe('@unit PolicyActionsService – small fixes', function () {
 
         assert.include(logged, failure);
         assert.lengthOf(unhandled, 0);
+    });
+});
+
+describe('@unit PolicyActionsService – deciding a remote request', function () {
+    this.timeout(60000);
+
+    async function setup(response = async () => ({ signed: true })) {
+        const topic = createTopic();
+        const home = await createSide({ topic, main: false, actionsUtils: { response } });
+        const row = pendingRow({ messageId: 'req', type: PolicyActionType.REQUEST, document: { type: 'sign-vc' } });
+        home.rows.push(row);
+        return { ...home, row, topic };
+    }
+
+    for (const method of ['sendResponse', 'rejectRequest']) {
+        it(`limits ${method} to the owner's pending request in this policy`, async () => {
+            let signatures = 0;
+            const { service, policyUser, row, topic } = await setup(async () => ++signatures);
+            const original = { ...row };
+            for (const change of [
+                { owner: 'did:another' }, { accountId: OTHER_ACCOUNT }, { policyId: 'another' },
+                { type: PolicyActionType.ACTION }, { status: PolicyActionStatus.COMPLETED },
+                { lastStatus: PolicyActionStatus.REJECTED }
+            ]) {
+                Object.assign(row, original, change);
+                assert.property(await state(service[method]('req', policyUser)), 'rejected', JSON.stringify(change));
+            }
+            assert.equal(signatures, 0);
+            assert.isEmpty(topic.messages);
+        });
+    }
+
+    it('publishes only one decision when approvals and a rejection race or are retried', async () => {
+        let signatures = 0;
+        const { service, policyUser, topic } = await setup(async () => ({ signed: ++signatures }));
+        const results = await Promise.allSettled([
+            service.sendResponse('req', policyUser),
+            service.sendResponse('req', policyUser),
+            service.rejectRequest('req', policyUser)
+        ]);
+        assert.lengthOf(results.filter((result) => result.status === 'fulfilled'), 1);
+        assert.property(await state(service.rejectRequest('req', policyUser)), 'rejected');
+        assert.isAtMost(signatures, 1);
+        assert.lengthOf(topic.messages, 1);
+    });
+
+    it('allows a retry when preparing a response failed before publication', async () => {
+        let attempts = 0;
+        const { service, policyUser, topic } = await setup(async () => {
+            if (++attempts === 1) {
+                throw new Error('signing failed');
+            }
+            return { signed: true };
+        });
+        assert.property(await state(service.sendResponse('req', policyUser)), 'rejected');
+        await service.sendResponse('req', policyUser);
+        assert.lengthOf(topic.messages, 1);
+    });
+});
+
+describe('@unit PolicyActionsService – safe response retries', function () {
+    this.timeout(60000);
+
+    it('does not sign an unreadable request or approve without an encryption key', async () => {
+        for (const messageKey of [null, 'user-message-key']) {
+            const topic = createTopic();
+            let signatures = 0;
+            const home = await createSide({
+                topic, main: false, messageKey, actionsUtils: { response: async () => ++signatures }
+            });
+            home.rows.push(pendingRow({
+                messageId: 'req', type: PolicyActionType.REQUEST, loaded: !messageKey, document: { type: 'sign-vc' }
+            }));
+            assert.property(await state(home.service.sendResponse('req', home.policyUser)), 'rejected');
+            assert.equal(signatures, 0);
+            assert.isEmpty(topic.messages);
+        }
+    });
+
+    it('does not repeat a role publication whose outcome is unknown', async () => {
+        let attempts = 0;
+        const home = await createSide({
+            topic: createTopic(),
+            main: false,
+            actionsUtils: { response: async () => { attempts++; throw new Error('lost confirmation'); } }
+        });
+        home.rows.push(pendingRow({ messageId: 'req', type: PolicyActionType.REQUEST, document: { type: 'sign-and-send-role' } }));
+        for (let i = 0; i < 2; i++) {
+            assert.property(await state(home.service.sendResponse('req', home.policyUser)), 'rejected');
+        }
+        assert.equal(attempts, 1);
     });
 });

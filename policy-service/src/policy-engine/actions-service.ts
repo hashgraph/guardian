@@ -15,6 +15,7 @@ import { PolicyUser, UserCredentials } from './policy-user.js';
 import { PolicyUtils } from './helpers/utils.js';
 import { PolicyComponentsUtils } from './policy-components-utils.js';
 import { PolicyActionsUtils } from './policy-actions/utils.js';
+import { PolicyActionType as RequestOperation } from './policy-actions/policy-action.type.js';
 import { isPolicyAssignedToUserOrg } from './helpers/org-utils.js';
 
 interface IPromise {
@@ -446,29 +447,86 @@ export class PolicyActionsService {
     }
 
     public async sendResponse(messageId: string, user: PolicyUser) {
-        const collection = new DataBaseHelper(PolicyAction);
+        return this.decideRequest(messageId, user, PolicyActionStatus.COMPLETED);
+    }
 
-        const userCred = await PolicyUtils.getUserCredentials(this.policyInstance, user.did, user.userId);
-        const row = await collection.findOne({
+    public async rejectRequest(messageId: string, user: PolicyUser) {
+        return this.decideRequest(messageId, user, PolicyActionStatus.REJECTED);
+    }
+
+    private async decideRequest(
+        messageId: string,
+        user: PolicyUser,
+        status: PolicyActionStatus.COMPLETED | PolicyActionStatus.REJECTED
+    ) {
+        if (!user.did || !user.hederaAccountId) {
+            throw new Error('Request not found');
+        }
+        const approve = status === PolicyActionStatus.COMPLETED;
+        const pending = {
+            policyId: this.policyId,
             messageId,
-            accountId: userCred.hederaAccountId,
-            type: PolicyActionType.REQUEST
-        });
-
-        if (!row) {
+            startMessageId: messageId,
+            owner: user.did,
+            accountId: user.hederaAccountId,
+            type: PolicyActionType.REQUEST,
+            status: PolicyActionStatus.NEW,
+            lastStatus: PolicyActionStatus.NEW,
+            ...(approve ? { loaded: true } : {})
+        };
+        const collection = new DataBaseHelper(PolicyAction);
+        const row = await collection.findOne(pending);
+        if (!row || (approve && !row.document)) {
             throw new Error('Request not found');
         }
 
-        const data = await PolicyActionsUtils.response({
-            row,
-            user,
-            relayerAccount: row.relayerAccount,
-            userId: user.userId
-        });
-
-        const userHederaCred = await userCred.loadHederaCredentials(this.policyInstance, user.userId);
-        const userSignOptions = await userCred.loadSignOptions(this.policyInstance, user.userId);
+        const userCred = await PolicyUtils.getUserCredentials(this.policyInstance, user.did, user.userId);
+        if (userCred.hederaAccountId !== row.accountId) {
+            throw new Error('Request not found');
+        }
         const userMessageKey = await userCred.loadMessageKey(this.policyInstance, user.userId);
+        if (approve && !userMessageKey) {
+            throw new Error('Decentralized access key is not set');
+        }
+        const userHederaCred = userMessageKey && await userCred.loadHederaCredentials(this.policyInstance, user.userId);
+        const userSignOptions = userMessageKey && await userCred.loadSignOptions(this.policyInstance, user.userId);
+
+        // Claim the original row before signing. Like executedAt, the claim is
+        // database-only so a topic echo cannot overwrite it through the ORM.
+        const requests = DataBaseHelper.orm.em.getCollection('PolicyAction');
+        const claim = await requests.updateOne(
+            { ...pending, decisionStartedAt: null },
+            { $set: { decisionStartedAt: new Date() } }
+        );
+        if (claim.modifiedCount !== 1) {
+            throw new Error('Request already processed or in progress');
+        }
+        if (!userMessageKey) {
+            // Reject locally when an encrypted rejection cannot be sent.
+            row.lastStatus = PolicyActionStatus.REJECTED;
+            await this.updateLastStatus(row);
+            await this.sentNotification(row);
+            return row;
+        }
+
+        let data: PolicyAction['document'] = REJECTED_ERROR;
+        if (approve) {
+            try {
+                data = await PolicyActionsUtils.response({
+                    row,
+                    user,
+                    relayerAccount: row.relayerAccount,
+                    userId: user.userId
+                });
+            } catch (error) {
+                // Signing a VC is local. Other operations can already have
+                // submitted a transaction even when confirmation fails.
+                if (row.document.type === RequestOperation.SignVC) {
+                    await requests.updateOne(pending, { $set: { decisionStartedAt: null } });
+                }
+                throw error;
+            }
+        }
         const messageServer = new MessageServer({
             operatorId: userHederaCred.hederaAccountId,
             operatorKey: userHederaCred.hederaAccountKey,
@@ -477,7 +535,7 @@ export class PolicyActionsService {
         });
 
         const newRow = collection.create({
-            status: PolicyActionStatus.COMPLETED,
+            status,
             type: row.type,
             uuid: row.uuid,
             owner: row.owner,
@@ -493,11 +551,13 @@ export class PolicyActionsService {
             policyId: this.policyId,
             policyMessageId: this.messageId,
             document: data,
-            lastStatus: PolicyActionStatus.COMPLETED,
+            lastStatus: status,
             loaded: true
         });
 
-        const message = new PolicyActionMessage(MessageAction.UpdatePolicyRequest);
+        const message = new PolicyActionMessage(
+            approve ? MessageAction.UpdatePolicyRequest : MessageAction.ErrorPolicyRequest
+        );
         message.setDocument(newRow, newRow.document);
 
         const messageResult = await messageServer
@@ -517,83 +577,6 @@ export class PolicyActionsService {
         await this.updateLastStatus(newRow);
         await this.sentNotification(newRow);
 
-        return newRow;
-    }
-
-    public async rejectRequest(messageId: string, user: PolicyUser) {
-        const collection = new DataBaseHelper(PolicyAction);
-        const userCred = await PolicyUtils.getUserCredentials(this.policyInstance, user.did, user.userId);
-        const row = await collection.findOne({
-            messageId,
-            accountId: userCred.hederaAccountId,
-            type: PolicyActionType.REQUEST
-        });
-
-        if (!row) {
-            throw new Error('Request not found');
-        }
-
-        const userMessageKey = await userCred.loadMessageKey(this.policyInstance, user.userId);
-        if (!userMessageKey) {
-            // Nothing can be sent without the key: reject locally and let the
-            // main instance settle the request when it expires. As in markFailed,
-            // the first row keeps its status.
-            row.lastStatus = PolicyActionStatus.REJECTED;
-            await this.updateLastStatus(row);
-            await this.sentNotification(row);
-            return row;
-        }
-
-        const userHederaCred = await userCred.loadHederaCredentials(this.policyInstance, user.userId);
-        const userSignOptions = await userCred.loadSignOptions(this.policyInstance, user.userId);
-        const messageServer = new MessageServer({
-            operatorId: userHederaCred.hederaAccountId,
-            operatorKey: userHederaCred.hederaAccountKey,
-            encryptKey: userMessageKey,
-            signOptions: userSignOptions
-        });
-
-        const newRow = collection.create({
-            status: PolicyActionStatus.REJECTED,
-            type: row.type,
-            uuid: row.uuid,
-            owner: row.owner,
-            creator: row.owner,
-            accountId: row.accountId,
-            relayerAccount: row.relayerAccount,
-            blockTag: row.blockTag,
-            messageId: null,
-            sender: null,
-            startMessageId: row.messageId,
-            topicId: this.topicId,
-            index: null,
-            policyId: this.policyId,
-            policyMessageId: this.messageId,
-            document: REJECTED_ERROR,
-            lastStatus: PolicyActionStatus.REJECTED,
-            loaded: true
-        });
-
-        // The main instance reads it as an error response and fails the waiting step
-        const message = new PolicyActionMessage(MessageAction.ErrorPolicyRequest);
-        message.setDocument(newRow, newRow.document);
-
-        const messageResult = await messageServer
-            .setTopicObject(this.topic)
-            .sendMessage(message, {
-                sendToIPFS: true,
-                memo: null,
-                userId: null,
-                interception: null,
-                dryRun: null,
-                mockId: null
-            });
-        newRow.messageId = messageResult.getId();
-        newRow.sender = messageResult.payer;
-
-        await collection.insertOrUpdate([newRow], 'messageId');
-        await this.updateLastStatus(newRow);
-        await this.sentNotification(newRow);
         return newRow;
     }
 

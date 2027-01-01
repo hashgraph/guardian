@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LocationType, PolicyActionStatus, PolicyActionType, PolicyStatus } from '@guardian/interfaces';
+import { LocationType, Permissions, PolicyActionStatus, PolicyActionType, PolicyStatus, UserPermissions } from '@guardian/interfaces';
 import { debounceTime, firstValueFrom, forkJoin, Subject, Subscription } from 'rxjs';
 import { ProfileService } from 'src/app/services/profile.service';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -94,6 +94,7 @@ export class PolicyRequestsComponent implements OnInit, OnDestroy {
 
     private subscription = new Subscription();
     private dataSubscription: Subscription | null = null;
+    private canRespond = false;
     private profileLoaded: boolean = false;
     private searchRows: any[] = [];
     /**
@@ -201,6 +202,10 @@ export class PolicyRequestsComponent implements OnInit, OnDestroy {
             this.profileLoaded = true;
             this.isConfirmed = !!(profile && profile.confirmed);
             this.isLocalUser = profile.location === LocationType.LOCAL;
+            this.canRespond = this.isLocalUser && UserPermissions.has(profile, [
+                Permissions.POLICIES_POLICY_EXECUTE,
+                Permissions.POLICIES_POLICY_MANAGE
+            ]);
 
             this.allPolicies = [...remotePolicies].filter((p) => p.status === PolicyStatus.VIEW);
             this.policyOptions = [
@@ -374,7 +379,7 @@ export class PolicyRequestsComponent implements OnInit, OnDestroy {
     //#region Selection
 
     public canDecide(row: any): boolean {
-        return this.isLocalUser &&
+        return this.canRespond &&
             row.type === PolicyActionType.REQUEST &&
             !!row.loaded &&
             row.status === PolicyActionStatus.NEW;
@@ -447,6 +452,9 @@ export class PolicyRequestsComponent implements OnInit, OnDestroy {
     }
 
     public onApprove(item: any) {
+        if (!this.canDecide(item)) {
+            return;
+        }
         this.loading = true;
         this.externalPoliciesService
             .getRequestDocument({ startMessageId: item.startMessageId })
@@ -479,6 +487,9 @@ export class PolicyRequestsComponent implements OnInit, OnDestroy {
     }
 
     public onReject(item: any) {
+        if (!this.canDecide(item)) {
+            return;
+        }
         const dialogRef = this.confirm(
             'Reject request',
             'The request will be rejected and the policy will be notified.',
