@@ -1,16 +1,18 @@
 id: verra-vmr0017-acm0002
 name: VMR0017 Grid-connected electricity generation from renewable sources
-version: 4.12.7
+version: 4.12.9
 description: >
   Guardian policy package for Verra VMR0017 v1.0 (ACM0002 Revision) used with CDM ACM0002 v22.0,
   VT0011 v1.0, VT0010 v1.1, VT0008 v1.0, and CDM TOOL07/TOOL03/TOOL05. Current files are VCS v5.0A
-  4.12.6 (start dates before 1 July 2027) and VCS v5.0B 4.12.7 (start dates on or after 1 July 2027).
+  4.12.8 (start dates before 1 July 2027) and VCS v5.0B 4.12.9 (start dates on or after 1 July 2027).
   The VCS template sections are inside the Project Description and Monitoring Report. The 46 standalone
-  section documents are not in these files. Published on Hedera testnet:
+  section documents are not in these files. A Positive VCS Validation Report linked to the project is
+  required before the VVB can submit validation and before the registry can validate. Revising a
+  rejected project runs the start-date validator again. Calculation is unchanged from 4.12.6 / 4.12.7.
+  Earlier Hedera testnet publications, supply 0 on the latest pair:
   v5.0A 4.12.6 policy 6b3740eb1cc33c1111c8d8df topic 0.0.12119836 instance 0.0.12119859 token 0.0.12119858,
   v5.0B 4.12.7 policy 6b3741341cc33c1111c8e153 topic 0.0.12119843 instance 0.0.12119880 token 0.0.12119879.
-  Token supply on both new tokens is 0. No mint has been run on these versions.
-  Earlier publications were discontinued in Guardian so these files could be published. Their topics remain:
+  Earlier still:
   v5.0A 4.12.4 topic 0.0.12107698 token 0.0.12107708,
   v5.0B 4.12.5 topic 0.0.12103922 token 0.0.12107684.
   The package keeps date-range applicability guards, 97 declared LaTeX formulas (0 JS fallback),
@@ -44,12 +46,12 @@ roles:
   - Project Participant
   - VVB
 policy_files:
-  - file: VMR0017_v4.12.6_VCS-v5.0A.policy
-    version: "4.12.6"
+  - file: VMR0017_v4.12.8_VCS-v5.0A.policy
+    version: "4.12.8"
     template_variant: VCS-v5.0A
     applicability: "Project start date before 1 July 2027"
-  - file: VMR0017_v4.12.7_VCS-v5.0B.policy
-    version: "4.12.7"
+  - file: VMR0017_v4.12.9_VCS-v5.0B.policy
+    version: "4.12.9"
     template_variant: VCS-v5.0B
     applicability: "Project start date on or after 1 July 2027"
 resources:

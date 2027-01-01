@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.6_VCS-v5.0A.policy` and `VMR0017_v4.12.7_VCS-v5.0B.policy`. They are the `4.12.4` / `4.12.5` policies with the 46 standalone section documents removed. Hedera testnet publications `4.12.4` and `4.12.5` are the previous publications and are superseded by these files.
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. Their 97 formulas are byte-identical to `4.12.6` / `4.12.7`. Those two files were published on Hedera testnet with token supply 0 and did not wire the validation-report gate or the rejected-project date validator. `4.12.8` / `4.12.9` wire both. The calculation cases below are unchanged.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -101,7 +101,20 @@ Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
 - v5.0B runs the matching validator (`startDate >= 2027-07-01`) and keeps the custom-logic guard for a missing date. `add_project_bnt` already had `stopPropagation`.
 - v5.0B Project Description `document.conditions` (4) and Monitoring Report `document.conditions` (3) match v5.0A.
 - `Revise` is bound to `project_grid_pp_2_rejected_projects_own`, `report_grid_pp_reports_rejected`, and `report_grid_pp_reports_sr_rejected`. On the Methodology Service v5.0B dry-run, Standard Registry rejection put the project on `project_grid_pp_2_rejected_projects_own`. The Revise action `edit_rejected_project` on that row accepted the project form and `save_resubmit_project` returned HTTP 200. This was the grid action the button calls, not a browser click. That call wrote a new document and left the rejected row in place.
-- `edit_rejected_report` still allows the default link to `save_resubmit_report`, which sets the report status to `Waiting for Verification`. The explicit link still runs `normalize_mr_inputs`.
+- `edit_rejected_report` sets `stopPropagation` and its only RunEvent is `normalize_mr_inputs`, then the engine, then `save_report_form_hedera`. It does not target `save_resubmit_report`.
+- `edit_rejected_project` targets `validate_pd_resubmit_start_date`, which targets `save_resubmit_project` only when the start date passes. v5.0A requires `projectStartDate < 2027-07-01`. v5.0B requires `startDate >= 2027-07-01`.
+
+## 7. Gates added in 4.12.8 / 4.12.9
+
+No new mint. The Rehab `7,188` and VCS 1774 `25,986` figures are the same formulas as `4.12.6` / `4.12.7`.
+
+| Check | 4.12.6 / 4.12.7 | 4.12.8 / 4.12.9 |
+| --- | --- | --- |
+| VVB "Submit validation report" | Sets status with no report | `require_validation_report` throws unless a `vvb_validation_report` is linked and `validationConclusion` is `Positive` |
+| Registry Validate | Runs on status alone | `require_validation_report_sr` throws unless that Positive report is linked |
+| Registry Reject | Unchanged | Unchanged |
+| Revise rejected project | `save_resubmit_project` with no date check | Date validator runs first. A refused date is not listed |
+| Formula bodies | 97 formulas | Byte-identical |
 - Internal policy versions are `4.12.4` and `4.12.5`. Integrity records `vmr0017-v4.12.0-integrity.record` and `vmr0017-v4.12.1-v5.0B-integrity.record` stay under those names because they replay the superseded `4.12.0` and `4.12.1` publications.
 - The Rehab case was not minted again on these Methodology Service policies. The Hedera testnet mints of `7,188` on `4.12.2` and `4.12.3` remain the on-chain record.
 
