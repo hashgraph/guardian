@@ -113,6 +113,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     public permissions: UserPermissions = new UserPermissions();
     public newRequestsExist: boolean = false;
     public newActionsExist: boolean = false;
+    public recentlyCompleted = false;
     public timer: any;
     private destroy$: Subject<boolean> = new Subject<boolean>();
     public activeTabIndex = 0;
@@ -463,8 +464,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
 
                 setTimeout(() => this.openOnLoadRestoreSavepointDialog(), 500);
 
-                this.newRequestsExist = count.requestsCount > 0;
-                this.newActionsExist = count.actionsCount > 0 || count.delayCount > 0;
+                this.setRemoteCounts(count);
 
                 if (this.editableParameters?.length && this.editableParameters.some((p: any) => p.required && !p.value)) {
                     this.openParametersSettings();
@@ -758,7 +758,16 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
     }
 
     public onPolicyRequests() {
-        this.router.navigate([`/policy-requests`], { queryParams: { policyId: this.policyId } });
+        const queryParams = this.newActionsExist && !this.newRequestsExist
+            ? { policyId: this.policyId, tab: 'progress' }
+            : { policyId: this.policyId };
+        this.router.navigate(['/policy-requests'], { queryParams });
+    }
+
+    private setRemoteCounts(count: { requestsCount: number, actionsCount: number, delayCount: number }) {
+        this.newRequestsExist = count.requestsCount > 0;
+        this.newActionsExist = count.actionsCount > 0;
+        this.recentlyCompleted = count.delayCount > 0;
     }
 
     private updateRemotePolicyRequests() {
@@ -766,8 +775,7 @@ export class PolicyViewerComponent implements OnInit, OnDestroy {
             .getActionRequestsCount({ policyId: this.policyId })
             .subscribe((response) => {
                 if (response?.body) {
-                    this.newRequestsExist = response.body.requestsCount > 0;
-                    this.newActionsExist = response.body.actionsCount > 0 || response.body.delayCount > 0;
+                    this.setRemoteCounts(response.body);
                 }
             })
     }
