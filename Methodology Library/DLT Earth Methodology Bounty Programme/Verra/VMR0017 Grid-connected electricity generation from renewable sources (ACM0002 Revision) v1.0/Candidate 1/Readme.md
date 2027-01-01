@@ -5,8 +5,8 @@ Guardian policy implementing Verra **VMR0017 v1.0** (*Grid-connected electricity
 ## Policy Package Contents
 
 - **Policy files (VCS v5.0 split):**
-  - `VMR0017_v4.12.4_VCS-v5.0A.policy` (version `4.12.4`; `policyTag: VMR0017-v4.12.4-v5.0A`) — current v5.0A file, for projects with start date **before 1 July 2027** (`< 2027-07-01`). A document validator on project submission rejects a start date on or after 1 July 2027 before the project can be saved. The rejected-project tab binds `edit_rejected_project`, and the rejected monitoring-report tabs bind `edit_rejected_report`.
-  - `VMR0017_v4.12.5_VCS-v5.0B.policy` (version `4.12.5`; `policyTag: VMR0017-v4.12.5-v5.0B`) — current v5.0B file, for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`). The Project Description and Monitoring Report schemas carry the same conditional fields as v5.0A. The same validator and rejected-tab revise actions are present.
+  - `VMR0017_v4.12.6_VCS-v5.0A.policy` (version `4.12.6`; `policyTag: VMR0017-v4.12.6-v5.0A`) — current v5.0A file, for projects with start date **before 1 July 2027** (`< 2027-07-01`). The Project Description, Monitoring Report, Validation Report and Verification Report are the VCS v5.0A templates. Their sections are collapsible sub-schemas of those four forms. The 46 standalone section documents are not in this file. A document validator on project submission rejects a start date on or after 1 July 2027 before the project can be saved. The rejected-project tab binds `edit_rejected_project`, and the rejected monitoring-report tabs bind `edit_rejected_report`.
+  - `VMR0017_v4.12.7_VCS-v5.0B.policy` (version `4.12.7`; `policyTag: VMR0017-v4.12.7-v5.0B`) — current v5.0B file, for projects with start date **on or after 1 July 2027** (`>= 2027-07-01`). Same section structure, calculation, validator and rejected-tab revise actions, with the v5.0B templates.
 - **Manifest:** `policy.yml`
 - **Sub-calculation & architecture reference:** `docs/SUBCALCULATIONS.md`
 - **Test matrix, real registry comparison & walkthrough index:** `docs/TEST-DATA.md`
@@ -98,7 +98,7 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
-> The `4.12.0` and `4.12.1` publications recorded in this section are superseded by the `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B) publications in "Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`" below. The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`. Those files are published on Hedera testnet as `4.12.4` (topic [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698), token [`0.0.12107708`](https://hashscan.io/testnet/token/0.0.12107708)) and `4.12.5` (topic [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922), token [`0.0.12107684`](https://hashscan.io/testnet/token/0.0.12107684)). See `docs/TEST-DATA.md`.
+> The current files are `VMR0017_v4.12.6_VCS-v5.0A.policy` and `VMR0017_v4.12.7_VCS-v5.0B.policy`. They keep the `4.12.4` / `4.12.5` calculation, date guards and drafts, and they remove the 46 standalone section documents so the VCS sections live only inside the Project Description and Monitoring Report. Hedera testnet: `4.12.6` topic [`0.0.12119836`](https://hashscan.io/testnet/topic/0.0.12119836), token [`0.0.12119858`](https://hashscan.io/testnet/token/0.0.12119858); `4.12.7` topic [`0.0.12119843`](https://hashscan.io/testnet/topic/0.0.12119843), token [`0.0.12119879`](https://hashscan.io/testnet/token/0.0.12119879). Both new tokens have supply 0. The earlier `4.12.4` and `4.12.5` publications were discontinued in Guardian so these files could be published. Their topics remain [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698) and [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922).
 
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
@@ -200,7 +200,7 @@ The earlier capacity-share apportionment is removed because neither methodology 
 | VCS v5.0A `4.12.2` | `6b3589673995f2433b1f8b01` | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | `7,188` | **`7,188`** |
 | VCS v5.0B `4.12.3` | `6b358baa3995f2433b1f9f8e` | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) | `7,188` | **`7,188`** |
 
-`4.12.4` and `4.12.5` correct the start-date path, v5.0B conditional fields, and rejected-tab revise bindings. They are published on Hedera testnet. The Rehab mint of `7,188` was not repeated on these publications.
+`4.12.4` and `4.12.5` corrected the start-date path, v5.0B conditional fields, and rejected-tab revise bindings, and were published on Hedera testnet. `4.12.6` and `4.12.7` are the current files: the same calculation and guards, with the 46 standalone section documents removed. The Rehab mint of `7,188` was not repeated on the `4.12.4` / `4.12.5` publications.
 
 | Published version | Policy ID | Policy Topic | Instance Topic | Token |
 | --- | --- | --- | --- | --- |

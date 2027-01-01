@@ -1,6 +1,6 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.4_VCS-v5.0A.policy` and `VMR0017_v4.12.5_VCS-v5.0B.policy`, published on Hedera testnet as `4.12.4` and `4.12.5`.
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.6_VCS-v5.0A.policy` and `VMR0017_v4.12.7_VCS-v5.0B.policy`. They are the `4.12.4` / `4.12.5` policies with the 46 standalone section documents removed. Hedera testnet publications `4.12.4` and `4.12.5` are the previous publications and are superseded by these files.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
