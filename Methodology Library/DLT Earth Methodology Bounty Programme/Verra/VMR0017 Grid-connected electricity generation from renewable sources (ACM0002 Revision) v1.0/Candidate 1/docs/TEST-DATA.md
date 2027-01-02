@@ -120,7 +120,7 @@ The Rehab `7,188` and VCS 1774 `25,986` figures are the same formulas as `4.12.6
 - Internal policy versions of the current files are `4.12.8` and `4.12.9`. Integrity records `vmr0017-v4.12.0-integrity.record` and `vmr0017-v4.12.1-v5.0B-integrity.record` stay under those names because they replay the superseded `4.12.0` and `4.12.1` publications.
 - Superseded history: the Rehab case was not minted again on the earlier `4.12.4` / `4.12.5` Methodology Service policies.
 
-### Superseded history: Methodology Service dry-run of 4.12.4 / 4.12.5 (31 Dec 2026)
+### Superseded history: Methodology Service dry-run of 4.12.4 / 4.12.5
 
 MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. The dry-run date results below are unchanged. Those versions were later superseded by the current publications in the next section. v5.0A was published from a fresh import of the same file. v5.0B was published from the dry-run policy after it was returned to draft.
 
