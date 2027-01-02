@@ -1,0 +1,4 @@
+source,category,unit,project_quantity,baseline_quantity,factor,factor_source,waived,waiver_reason
+Diesel for tractors and trucks,Operation,gallon,640,520,0.01021,EPA Emission Factors Hub,No,
+Compost,Product,short ton,160,0,0.041,Footprint sheet of the supplier,No,
+Mineral licks,Product,lb,900,900,0.0004,Footprint sheet of the supplier,Yes,Used before the project

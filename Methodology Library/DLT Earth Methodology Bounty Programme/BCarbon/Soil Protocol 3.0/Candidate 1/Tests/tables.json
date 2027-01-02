@@ -1,0 +1,490 @@
+{
+ "A/application/pilot.csv": [
+  "sub_area",
+  "n",
+  "mean",
+  "sd"
+ ],
+ "A/application/layers.csv": [
+  "top",
+  "bottom"
+ ],
+ "A/application/sub_areas.csv": [
+  "sub_area",
+  "acres",
+  "excluded_acres",
+  "soil_type",
+  "practice_before",
+  "practice_project"
+ ],
+ "A/application/points.csv": [
+  "point",
+  "sub_area",
+  "latitude",
+  "longitude",
+  "sampling_date"
+ ],
+ "A/application/samples.csv": [
+  "point",
+  "layer",
+  "total_carbon",
+  "inorganic_carbon",
+  "bulk_density"
+ ],
+ "A/application/planned_emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity"
+ ],
+ "A/application/group.csv": [
+  "property",
+  "state",
+  "acres",
+  "management"
+ ],
+ "A/application/products.csv": [
+  "product",
+  "amount_per_acre",
+  "unit",
+  "times_per_year",
+  "footprint",
+  "carbon_content",
+  "used_before",
+  "waiver"
+ ],
+ "A/application/comments.csv": [
+  "stakeholder",
+  "date_received",
+  "comment",
+  "method",
+  "responsible",
+  "response",
+  "follow_up",
+  "status",
+  "notes"
+ ],
+ "A/application/risks.csv": [
+  "topic",
+  "risk",
+  "term",
+  "likelihood",
+  "severity",
+  "mitigation",
+  "monitoring"
+ ],
+ "A/validation/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "A/interim 1.1/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "A/interim 1.1/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "A/interim 1.1 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "A/interim 1.2/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "A/interim 1.2/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "A/interim 1.2 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "A/interim 1.3/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "A/interim 1.3/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "A/interim 1.3 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "A/interim 1.4/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "A/interim 1.4/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "A/interim 1.4 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "A/final 1/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "bau_change"
+ ],
+ "A/final 1/points.csv": [
+  "point",
+  "latitude",
+  "longitude",
+  "sampling_date",
+  "carbon_below"
+ ],
+ "A/final 1/samples.csv": [
+  "point",
+  "layer",
+  "total_carbon",
+  "inorganic_carbon",
+  "bulk_density"
+ ],
+ "A/final 1/removed_points.csv": [
+  "point",
+  "reason"
+ ],
+ "A/final 1/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "A/final 1/discounts.csv": [
+  "reason",
+  "percent"
+ ],
+ "A/final 1 verification/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/application/pilot.csv": [
+  "sub_area",
+  "n",
+  "mean",
+  "sd"
+ ],
+ "B/application/layers.csv": [
+  "top",
+  "bottom"
+ ],
+ "B/application/sub_areas.csv": [
+  "sub_area",
+  "acres",
+  "excluded_acres",
+  "soil_type",
+  "practice_before",
+  "practice_project"
+ ],
+ "B/application/points.csv": [
+  "point",
+  "sub_area",
+  "latitude",
+  "longitude",
+  "sampling_date"
+ ],
+ "B/application/samples.csv": [
+  "point",
+  "layer",
+  "total_carbon",
+  "inorganic_carbon",
+  "bulk_density"
+ ],
+ "B/application/planned_emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity"
+ ],
+ "B/application/comments.csv": [
+  "stakeholder",
+  "date_received",
+  "comment",
+  "method",
+  "responsible",
+  "response",
+  "follow_up",
+  "status",
+  "notes"
+ ],
+ "B/application/risks.csv": [
+  "topic",
+  "risk",
+  "term",
+  "likelihood",
+  "severity",
+  "mitigation",
+  "monitoring"
+ ],
+ "B/validation/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/interim 1.1/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "B/interim 1.1/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/interim 1.1 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/interim 1.2/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "B/interim 1.2/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/interim 1.2 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/final 1/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "bau_change"
+ ],
+ "B/final 1/points.csv": [
+  "point",
+  "latitude",
+  "longitude",
+  "sampling_date",
+  "carbon_below"
+ ],
+ "B/final 1/samples.csv": [
+  "point",
+  "layer",
+  "total_carbon",
+  "inorganic_carbon",
+  "bulk_density"
+ ],
+ "B/final 1/removed_points.csv": [
+  "point",
+  "reason"
+ ],
+ "B/final 1/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/final 1/discounts.csv": [
+  "reason",
+  "percent"
+ ],
+ "B/final 1 verification/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/interim 2.1/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "B/interim 2.1/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/interim 2.1 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/interim 2.2/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "project_rate",
+  "bau_rate"
+ ],
+ "B/interim 2.2/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/interim 2.2 review/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ],
+ "B/final 2/areas.csv": [
+  "sub_area",
+  "removed_acres",
+  "bau_change"
+ ],
+ "B/final 2/points.csv": [
+  "point",
+  "latitude",
+  "longitude",
+  "sampling_date",
+  "carbon_below"
+ ],
+ "B/final 2/samples.csv": [
+  "point",
+  "layer",
+  "total_carbon",
+  "inorganic_carbon",
+  "bulk_density"
+ ],
+ "B/final 2/removed_points.csv": [
+  "point",
+  "reason"
+ ],
+ "B/final 2/emissions.csv": [
+  "source",
+  "category",
+  "unit",
+  "project_quantity",
+  "baseline_quantity",
+  "factor",
+  "factor_source",
+  "waived",
+  "waiver_reason"
+ ],
+ "B/final 2/discounts.csv": [
+  "reason",
+  "percent"
+ ],
+ "B/final 2 verification/findings.csv": [
+  "number",
+  "level",
+  "finding",
+  "cause",
+  "action",
+  "status"
+ ]
+}

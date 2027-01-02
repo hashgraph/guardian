@@ -1,0 +1,18 @@
+{
+ "vvb_name": "Example Second Verification Services",
+ "contact_email": "audit2@example.com",
+ "accreditation": "ISO 14065",
+ "accreditation_body": "Example Accreditation Board",
+ "accreditation_number": "EX-14065-002",
+ "accreditation_valid_until": "2034-12-31",
+ "team_leader": "Example Second Lead Auditor",
+ "second_member": "Example Second Technical Reviewer",
+ "sector_competence": "Soil carbon and grassland projects since 2020.",
+ "onboarding_done": "Yes",
+ "grievance_url": "https://example.com/complaints-second",
+ "impartial": "Yes",
+ "no_financial_interest": "Yes",
+ "no_consulting": "Yes",
+ "no_family_ties": "Yes",
+ "policy_accepted": "Yes"
+}

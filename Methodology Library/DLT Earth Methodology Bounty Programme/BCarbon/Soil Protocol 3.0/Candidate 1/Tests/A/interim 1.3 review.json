@@ -1,0 +1,38 @@
+{
+ "vvb_name": "Example Verification Services",
+ "team_leader": "Example Lead Auditor",
+ "second_member": "Example Technical Reviewer",
+ "report_date": "2030-09-05",
+ "true_up_number": 1,
+ "report_year": 3,
+ "vintage": "2029 to 2030",
+ "assurance": {
+  "assurance_level": "Reasonable assurance (ISO 14064-3)",
+  "protocol_used": "BCarbon Soil Carbon Protocol 3.0, February 2026",
+  "materiality_percent": 5,
+  "procedure_statement": "Review of documents and data, recalculation of all credits, interviews; risk-based sample of the records.",
+  "vvb_years": 4,
+  "developer_projects": 1,
+  "accreditation_valid_until": "2033-12-31",
+  "good_standing_proof": "ipfs://bafkreiexamplegoodstandingproof",
+  "conflict_form": "ipfs://bafkreiexampleconflictform",
+  "conflict_form_date": "2027-07-05",
+  "contract_date": "2027-07-12",
+  "site_visit": "No"
+ },
+ "checks": {
+  "check_completeness": "Conforms",
+  "check_management": "Conforms",
+  "check_accrual_estimate": "Conforms",
+  "check_bau": "Conforms",
+  "check_emissions": "Conforms",
+  "check_interim_limits": "Conforms",
+  "check_safeguards": "Conforms",
+  "findings": "TABLE:A/interim 1.3 review/findings.csv"
+ },
+ "opinion": "Positive",
+ "opinion_statement": "The submission conforms with the protocol at the stated level of assurance.",
+ "confirmed_credits": 0,
+ "signer": "Example Lead Auditor",
+ "report_file": "ipfs://bafkreiexamplereportfile"
+}

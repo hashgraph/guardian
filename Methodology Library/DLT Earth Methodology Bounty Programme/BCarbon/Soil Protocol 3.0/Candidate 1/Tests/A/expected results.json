@@ -1,0 +1,138 @@
+{
+ "application": {
+  "rows": [
+   {
+    "acres": 677.5,
+    "hectares": 274.1745226144548,
+    "n": 24,
+    "mean": 49.89402333333334,
+    "sd": 6.700451516358832,
+    "n60": 11,
+    "n80": 17,
+    "sub_area": "North"
+   },
+   {
+    "acres": 531.5,
+    "hectares": 215.0904188480926,
+    "n": 16,
+    "mean": 36.231815,
+    "sd": 2.801796226849245,
+    "n60": 4,
+    "n80": 5,
+    "sub_area": "South"
+   }
+  ],
+  "totals": {
+   "acres": 1209.0,
+   "stock": 21472.786292707744,
+   "soil_volume": 1467794.824387642
+  }
+ },
+ "interim 1.1": {
+  "rows": [],
+  "totals": {
+   "acres": 1209.0,
+   "gain": 754.6,
+   "share": 50,
+   "by_share": 377.3,
+   "by_acre": 1209.0,
+   "net_emissions": 7.785200000000001,
+   "credits": 369,
+   "shortfall_left": 0
+  }
+ },
+ "interim 1.2": {
+  "rows": [],
+  "totals": {
+   "acres": 1209.0,
+   "gain": 2249.2,
+   "share": 75,
+   "by_share": 1686.9,
+   "by_acre": 1209.0,
+   "net_emissions": 7.785200000000001,
+   "credits": 1201,
+   "shortfall_left": 0
+  }
+ },
+ "interim 1.3": {
+  "rows": [],
+  "totals": {
+   "acres": 1209.0,
+   "gain": 686.8500000000001,
+   "share": 0,
+   "by_share": 0.0,
+   "by_acre": 1209.0,
+   "net_emissions": 7.785200000000001,
+   "credits": 0,
+   "shortfall_left": 0
+  }
+ },
+ "interim 1.4": {
+  "rows": [],
+  "totals": {
+   "acres": 1209.0,
+   "gain": 769.2,
+   "share": 60,
+   "by_share": 461.52,
+   "by_acre": 1209.0,
+   "net_emissions": 7.785200000000001,
+   "credits": 453,
+   "shortfall_left": 0
+  }
+ },
+ "final 1": {
+  "rows": [
+   {
+    "acres": 677.5,
+    "n0": 24,
+    "mean0": 49.89402333333334,
+    "sd0": 6.700451516358832,
+    "n1": 24,
+    "mean1": 55.488579583333326,
+    "sd1": 7.411408642151685,
+    "density_change": 0.09489766868060467,
+    "pooled": 7.064878929749471,
+    "factor": 0.6798606271389154,
+    "deduction": 1.3865450709790976,
+    "change": 4.208011179020891,
+    "bau": 0.35,
+    "carbon": 1057.7683732492828,
+    "n60": 3,
+    "n80": 3,
+    "t_paired": 26.468219864685942,
+    "sub_area": "North"
+   },
+   {
+    "acres": 531.5,
+    "n0": 16,
+    "mean0": 36.231815,
+    "sd0": 2.801796226849245,
+    "n1": 16,
+    "mean1": 35.902075625,
+    "sd1": 2.832561362020763,
+    "density_change": 0.05990194996610132,
+    "pooled": 2.8172207906374314,
+    "factor": 0.682755693321297,
+    "deduction": 0.6800505897154538,
+    "change": -1.0097899647154494,
+    "bau": 0,
+    "carbon": -217.19614645924668,
+    "n60": 3,
+    "n80": 3,
+    "t_paired": -1.6778469614148965,
+    "sub_area": "South"
+   }
+  ],
+  "totals": {
+   "carbon": 709.9722267900362,
+   "gain": 2603.2314982301327,
+   "discount": 0,
+   "net_emissions": 38.926,
+   "creditable": 2564.305498230133,
+   "true_up": 1042,
+   "buffer": 105,
+   "credits": 937,
+   "shortfall": 0
+  }
+ }
+}
