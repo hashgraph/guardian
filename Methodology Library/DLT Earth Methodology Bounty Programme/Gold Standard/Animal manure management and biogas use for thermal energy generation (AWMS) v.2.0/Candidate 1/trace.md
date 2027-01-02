@@ -10,7 +10,7 @@ The names in the column "Formula" are the names in the math blocks `pdd_calculat
 | --- | --- | --- | --- |
 | Eq. 1 | 28 | `beY`, `beAc`, `beTc` | The two parts are kept separate for the equations that need them |
 | Eq. 2 | 32 | `beUnadj` |  |
-| Eq. 3 | 32 | `kAwms`, `beA` | AWMS Method 1; EF in g/kg is divided by 1000 |
+| Eq. 3 | 32 | `kAwms`, `beA` | AWMS Method 1; the 1000 turns kg into tonnes |
 | Eq. 4 | 33 | `kAwms`, `beA` | AWMS Method 2 |
 | Eq. 5 | 33 | `nLt` |  |
 | Eq. 6 | 34 | `vsY` | One of three ways to get VS, chosen per row |
@@ -86,7 +86,7 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | Method 2: annual average temperature (3.2.6.5 b: above 5 degrees C) | 3.2.6.5 (p. 10) | Above 5 is required (AWMS Method 2) |
 | Method 2: baseline lagoons are at least 1 m deep (3.2.6.5 c) | 3.2.6.5 (p. 10) | "No" is refused |
 | Method 2: retention time of uncovered lagoons is at least 12 months (3.2.6.5 d) | 3.2.6.5 (p. 10) | "No" is refused |
-| Method 2: storage of manure before digestion, including transport (3.2.6.5 e: at most 45 days) | 3.2.6.5 (p. 10) | At most 45 is required (AWMS Method 2) |
+| Method 2: storage of manure before digestion, including transport (3.2.6.5 e: at most 45 days) | 3.2.6.5 (p. 10) | At most 45 is required (AWMS Method 2), and Table 8 of the design document must not have a longer storage |
 | The digestate is handled aerobically and not discharged into natural water (3.2.7) | 3.2.7 (p. 10) | "Yes" is required |
 | Method of installation of digesters and thermal devices (3.2.9.1 a) | 3.2.9.1 (p. 11) | Recorded, checked by the VVB |
 | Every unit has a unique identifier in the activity database (3.2.9.1 b) | 3.2.9.1 (p. 11) | "Yes" is required |
@@ -105,11 +105,11 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | 90/10 rule for the usage rate over all age cohorts (BGTA 32) | BGTA 32 (p. 77) | Tested for each calendar year and technology, so that one survey entered for two years is not counted twice and different technologies are not averaged |
 | Age of the youngest cohort at least 0.5 years at the survey (BGTA 32) | BGTA 32 (p. 77) | A younger cohort is refused |
 | Primary fuel of at least 90 % for Options B and C and for the fuelwood cap (7.3.6.7, 7.4.2.1) | 7.3.6.7 (p. 35), 7.4.2.1 (p. 38) | Options B and C take one fuel per area; the class Fuelwood needs 90 % fuelwood in the fuel table |
-| Charcoal factors for the 6:1 or the 4:1 ratio (Table A2.2) | Table A2.2 (p. 100) | The class is chosen in the design document; factors of the other class are refused, in the reports too |
+| Charcoal factors for the 6:1 or the 4:1 ratio (Table A2.2) | Table A2.2 (p. 100) | The class is chosen in the design document, 6:1 only for Sub-Saharan Africa and LDCs (BGTA 20, p. 71); factors of the other class are refused, in the reports too |
 | Technologies that differ by more than 5 % are calculated separately (8.1.4) | 8.1.4 (p. 40) | Each target area has a technology number. Thermal Method 1: own target area for each technology, and the usage survey is tested for each number. Thermal Method 2: one technology in a design document |
 | Stove use monitors and digital monitoring (10.1.5.2, 10.1.5.3) | 10.1.5.2 (p. 52), 10.1.5.3 (p. 52) | The ratio is refused without a 90/10 sample in the households of the kitchen test; no correction needs a reason and its evidence |
 | Start of the crediting period at most two years before the design certification | Section 1 | Compared in every monitoring report |
-| Consistency check with the real participants, limit 20 % (7.3.2.3) | 7.3.2.3 (p. 30) | Required in every monitoring report. Values are scaled down; above 20 % the report is refused and a new survey is needed |
+| Consistency check with the real participants, limit 20 % (7.3.2.3) | 7.3.2.3 (p. 30) | Required in every monitoring report. Values are scaled down; above 20 % the report is refused and a new survey is needed. The design shares must be those of Table 1 of the registered design document, and the manure share there must not be below the share of the system with the highest factor in Table 3 |
 | Tier 1 for the digestate only with verified best management practices (9.4.3) | 9.4.3 (p. 48) | Refused otherwise |
 | Embodied emissions at once or over five years, rest at the final issuance (9.3.5) | 9.3.5 (p. 47) | Calculated per batch of units; the policy carries the deducted amount to the next report. The report that ends the crediting period must deduct the rest |
 | Default deduction of 2 % when old stoves are not documented (9.4.5) | 9.4.5 (p. 49) | Calculated |
@@ -124,14 +124,17 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | Common practice below 25 % (6.7.1, 6.7.2.1) | 6.7.1 (p. 26), 6.7.2.1 (p. 27) | Required on every route; P_sim / P_all is calculated and 25 % or more is refused |
 | Technical life shorter than the crediting period (3.2.8.1) | 3.2.8.1 (p. 11) | Refused unless a replacement or retrofit is described; every monitoring report confirms that no unit is counted after its technical life |
 | At least 50 households per age cohort (BGTA 32) | BGTA 32 (p. 77) | Counted from the usage table; all units when there are fewer than 50 |
-| Fuel values of Annex 2 (Table A2.1, Table A2.2) | Table A2.1 (p. 98), Table A2.2 (p. 99) | Compared by the name of the fuel, whole words; other values need a source that names the fuel |
+| At least 50 households per age cohort in the kitchen test (14.4.3.4) | 14.4.3.4 (p. 91) | The sample size of Table 11 is compared with the sum over the age cohorts of each year and technology; all units when there are fewer than 50 |
+| Biogas in the fuel consumption of the activity (8.2.4.1) | 8.2.4.1 (p. 43) | Thermal Method 1: a report or design document without biogas in Table 11 is refused |
+| Efficiency of the primary biogas device at least 40 % (BGTA 17) | BGTA 17 (p. 69) | Thermal Method 2: a tested mean below 0.40 is refused |
+| Fuel values of Annex 2 (Table A2.1, Table A2.2) | A2.1, table "Default NCVs" (p. 99), Table A2.2 (p. 99) | Compared by the name of the fuel, whole words; other values need a source that names the fuel |
 | Scale limits (Section 1, Table 1) | Table 1 | Reductions per 365 days are compared in the design document and in every report, the thermal energy per year in the design document |
 | Crediting period of at most five years | GS4GG requirements | Refused if longer; the calendar years and their days must be those of the period |
 | No issuance twice for the same days | GS4GG requirements | A report that overlaps with another report of the same project is refused, and a renewal that starts before the end of the earlier crediting period |
 | No unit and no amount counted twice (3.2.9.1) | 3.2.9.1 (p. 11) | The same area, fuel, animal type, age cohort or metered amount twice in a table is refused; so is the same technology with shared assets as another project at the location |
 | Embodied emissions of all digesters in use (9.3) | 9.3 (p. 46) | For a new activity the technology-days of a year must not need more digesters than the table of embodied emissions has |
 | Other stoves still in use (BGTA 46) | BGTA 46 (p. 89) | The kitchen test must then have a fuel other than biogas, or other devices are entered |
-| Calibration of the instruments (BGTA 36 to 41) | BGTA 36 (p. 81), BGTA 37 (p. 82), BGTA 38 (p. 82), BGTA 39 (p. 83), BGTA 40 (p. 84), BGTA 41 (p. 85) | "No measuring instruments used" is refused with metered data; excluded data need a description of the gap |
+| Calibration of the instruments (BGTA 36 to 41) | BGTA 36 (p. 81), BGTA 37 (p. 82), BGTA 38 (p. 82), BGTA 39 (p. 83), BGTA 40 (p. 84), BGTA 41 (p. 85) | The result of the calibration is required in every monitoring report; excluded data need a description of the gap |
 | Items of a positive VVB report | GS4GG report templates | Each item needs a conclusion. "Not applicable" is possible only for reversal risk, forward requests, design changes, energy and transport, Hawthorne effect and calibration. The misstatement must not be above the materiality threshold |
 
 ## 4. Parameters of the methodology
@@ -263,7 +266,7 @@ All fixed values are read-only in the design document. Guardian puts a changed v
 | --- | --- | --- |
 | `capV` | P_CAP, t per person and year: 1.25 fuelwood users, 0.40 charcoal or mixed (7.4.2.1) | 7.4.2.1 (p. 38) |
 | `thrV` | Threshold above which the consumption must be substantiated, t per person and year (7.4.2.1) | 7.4.2.1 (p. 38) |
-| `refNcv` | NCV used to express the consumption as fuelwood or charcoal equivalent, TJ/t (Table A2.1) | Table A2.1 (p. 98) |
+| `refNcv` | NCV used to express the consumption as fuelwood or charcoal equivalent, TJ/t (Table A2.1) | A2.1, table "Default NCVs" (p. 99) |
 | `hnEff` | HN_b, persons per household; standard adults for Option C (7.3.6.7 c) | 7.3.6.7 (p. 35) |
 | `pB` | P_b,mean, t per household and day: B-KPT (Option A) or 0.5 t fuelwood or 0.13 t charcoal per person and year (Options B, C; 7.3.6.7, 7.3.6.8) | 7.3.6.7 (p. 35), 7.3.6.8 (p. 35) |
 | `pBadj` | P_b,adj (Eq. 13 for Option A, none for Option B, Eq. 16 for Option C) | Eq. 13 (p. 37), Eq. 16 (p. 38) |
@@ -386,23 +389,23 @@ The text leaves some points open or refers to a wrong number. The policy uses th
 5. Eq. 35 gives the embodied emissions of one digester above 20 m3. The policy multiplies by the number of units.
 6. A calendar year with a negative result is set off against the other years of the same report. A rest is carried to the next report.
 7. Durable units (9.3.5): one fifth of the embodied emissions per year, pro rata to the days of the period, until the total is deducted.
-8. Consistency check (7.3.2): a value up to 20 % below the design value scales the baseline down; a higher observed value does not raise it.
+8. Consistency check (7.3.2): a value up to 20 % below the design value scales the baseline down; a higher observed value does not raise it. The design shares are registered in Table 1 of the baseline data, and a report with other design shares is refused. The fuel share is the share of cooking events with the primary fuel (7.3.2.2 b).
 9. Technology-days (Eq. 3, 4, 25): the equations use yearly animal numbers, so the technology-days are divided by 365.
-10. The emission factor of Table 10.14 (IPCC) is in g CH4 per kg VS; Eq. 3 needs kg, so it is divided by 1000.
+10. The emission factor of Eq. 3 is entered in kg CH4 per kg. Table 10.14 (IPCC) gives it in g per kg, so the user divides by 1000 before entering it. The 1000 in Eq. 3 turns kg into tonnes.
 11. Storage before digestion (Eq. 27) is scaled by the technology-days without the usage rate, because manure is stored on days without use too.
 12. Upstream emission factors (Table A2.3) are left out on both sides, as neither Eq. 8 nor Eq. 28 has a term for them.
-13. Eq. 14 uses the upper bound of the baseline efficiency. One sentence next to it mentions the lower bound; the formula is conservative and was followed.
-14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5); the minimum of 50 households per age cohort (14.4.3.4, BGTA 32) is asked for in the usage survey only, because the parameter of the kitchen test (BGTA 39) does not name it.
+13. Eq. 14 uses the upper bound of the baseline efficiency, because a higher efficiency gives a lower baseline (7.4.1.3 b ii).
+14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5) and, like the usage survey, at least 50 households per age cohort, or all units when there are fewer (14.4.3.4). Its table has no cohorts, so the policy compares the sample with the sum over the cohorts of a year and technology.
 15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year and technology, over the areas and age cohorts with that technology (8.1.4).
 16. Shared digesters: the unit of all equations is one digester. When households share a digester, persons, animals and fuel are entered per digester.
 17. Share of the primary fuel (90 %): measured by the energy of the fuels, or by the share of cooking for Thermal Method 2.
-18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
+18. Charcoal: Section 2 (p. 7) and BGTA 20 (p. 71) give the 6:1 ratio for Sub-Saharan Africa and LDCs and 4:1 for all others. Table A2.2 (p. 100) also names LMICs for 6:1. The policy follows Section 2 and BGTA 20, which give fewer credits, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
 19. Embodied emissions of units installed later in the crediting period: what is still open is deducted in the report that ends the period, so that nothing is left at a renewal.
 20. Cap for Thermal Method 2: the consumption is calculated back for each area and calendar year, and the cap is applied to each year, because the cap is given per person and year.
 21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type. With co-digestion the methane must be measured, because the maximum of the manure does not cover the other material.
 22. N2O of the old manure system (Table 3): the methodology includes it in Method 2 but has no equation for it. The policy leaves it out, which lowers the baseline and is conservative.
 23. Net leakage effects (9.5.2) are not below zero: positive leakage can offset negative leakage, but not embodied emissions or activity emissions.
-24. Usage survey (BGTA 32): with fewer than 50 units in a cohort, all units are surveyed.
+24. Usage survey and kitchen test (BGTA 32, 14.4.3.4): with fewer than 50 units in a cohort, all units are surveyed. The methodology names no exception; this is our reading.
 25. Fewer reductions than zero in a whole report: nothing is issued, and the negative balance is taken from the next report.
 26. Recorded emergency venting (3.2.11.1) is added as GWP x mass of methane, on top of the default leakage.
 27. Renewal (17.3.3.2): the 5 % shift is applied as a factor of 0.95 to the fuel consumption of Option A and to the anaerobic manure shares.

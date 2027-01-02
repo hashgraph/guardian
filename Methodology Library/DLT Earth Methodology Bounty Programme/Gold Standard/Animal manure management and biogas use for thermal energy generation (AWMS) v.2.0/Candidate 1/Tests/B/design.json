@@ -144,7 +144,7 @@
   "carried_forward": "No",
   "target_areas": "TABLE:B/design/baseline-target_areas.csv",
   "scenarios_separate": "Yes",
-  "charcoal_class": "6:1, Sub-Saharan Africa, LDC or LMIC",
+  "charcoal_class": "6:1, Sub-Saharan Africa or LDC",
   "livestock": "TABLE:B/design/baseline-livestock.csv",
   "baseline_systems": "TABLE:B/design/baseline-baseline_systems.csv",
   "climate": "Warm climate; MCF 0.73 for an uncovered lagoon with more than 12 months retention, IPCC 2019, Table 10.17.",
@@ -213,7 +213,7 @@
   "confidence": "90 % confidence and 10 % precision (90/10); otherwise the lower or upper bound of the one-sided 90 % interval is applied (7.4.1)",
   "activity_database": "Unique identifier, location, commissioning date, digester volume, livestock, consent, service history.",
   "organisation": "Monitoring manager, field team of the installers, independent data check.",
-  "calibration": "Scales are calibrated once a year. Deviation up to 1 %: accepted; 1 to 5 %: values corrected conservatively; above 5 %: data excluded.",
+  "calibration": "Scales are checked against a reference weight before deployment and upon retrieval. Gas meters are calibrated as the manufacturer specifies. Deviation up to 1 %: accepted; 1 to 5 %: values corrected conservatively; above 5 %: data excluded.",
   "archiving": "Data are kept for two years after the end of the last crediting period.",
   "schedule": "Usage survey every year; kitchen performance test every two years.",
   "post_crediting": "Not required: emission reductions of this methodology cannot be reversed (Section 12)."

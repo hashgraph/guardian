@@ -96,7 +96,7 @@ The policy checks the period, the tables and the last report, calculates the red
 
 ![The issued GSVERs](Assets/Images/20-issuance.png)
 
-"View trust chain" shows the documents behind the tokens: monitoring report, verification report, design document, validation report and registration of the VVB.
+"View trust chain" shows the documents behind the tokens: monitoring report, verification report, design document, validation report and the registrations of the VVBs that validated and verified.
 
 ![Trust chain of the issued GSVERs](Assets/Images/21-trust-chain.png)
 

@@ -4,7 +4,9 @@
   "technology",
   "cap_class",
   "hn_b",
-  "hn_standard_adults"
+  "hn_standard_adults",
+  "ms_primary",
+  "fuel_primary"
  ],
  "A/design/baseline-livestock.csv": [
   "area",
@@ -458,12 +460,31 @@
   "assessment",
   "status"
  ],
+ "A/verification second/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "A/verification second/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ],
  "B/design/baseline-target_areas.csv": [
   "area",
   "technology",
   "cap_class",
   "hn_b",
-  "hn_standard_adults"
+  "hn_standard_adults",
+  "ms_primary",
+  "fuel_primary"
  ],
  "B/design/baseline-livestock.csv": [
   "area",

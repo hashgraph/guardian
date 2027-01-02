@@ -156,23 +156,23 @@ The design document follows the Gold Standard template "Project Design Document"
 5. Eq. 35 gives the embodied emissions of one digester above 20 m3. The policy multiplies by the number of units.
 6. A calendar year with a negative result is set off against the other years of the same report. A rest is carried to the next report.
 7. Durable units (9.3.5): one fifth of the embodied emissions per year, pro rata to the days of the period, until the total is deducted.
-8. Consistency check (7.3.2): a value up to 20 % below the design value scales the baseline down; a higher observed value does not raise it.
+8. Consistency check (7.3.2): a value up to 20 % below the design value scales the baseline down; a higher observed value does not raise it. The design shares are registered in Table 1 of the baseline data, and a report with other design shares is refused. The fuel share is the share of cooking events with the primary fuel (7.3.2.2 b).
 9. Technology-days (Eq. 3, 4, 25): the equations use yearly animal numbers, so the technology-days are divided by 365.
-10. The emission factor of Table 10.14 (IPCC) is in g CH4 per kg VS; Eq. 3 needs kg, so it is divided by 1000.
+10. The emission factor of Eq. 3 is entered in kg CH4 per kg. Table 10.14 (IPCC) gives it in g per kg, so the user divides by 1000 before entering it. The 1000 in Eq. 3 turns kg into tonnes.
 11. Storage before digestion (Eq. 27) is scaled by the technology-days without the usage rate, because manure is stored on days without use too.
 12. Upstream emission factors (Table A2.3) are left out on both sides, as neither Eq. 8 nor Eq. 28 has a term for them.
-13. Eq. 14 uses the upper bound of the baseline efficiency. One sentence next to it mentions the lower bound; the formula is conservative and was followed.
-14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5); the minimum of 50 households per age cohort (14.4.3.4, BGTA 32) is asked for in the usage survey only, because the parameter of the kitchen test (BGTA 39) does not name it.
+13. Eq. 14 uses the upper bound of the baseline efficiency, because a higher efficiency gives a lower baseline (7.4.1.3 b ii).
+14. The 90/10 rule for the fuel consumption of the activity (Eq. 29, 30) is tested per area and fuel. Age cohorts are used for the usage rate. The kitchen test needs devices of all ages (14.4.3.5) and, like the usage survey, at least 50 households per age cohort, or all units when there are fewer (14.4.3.4). Its table has no cohorts, so the policy compares the sample with the sum over the cohorts of a year and technology.
 15. Usage rate (BGTA 32): the 90/10 rule is tested for each calendar year and technology, over the areas and age cohorts with that technology (8.1.4).
 16. Shared digesters: the unit of all equations is one digester. When households share a digester, persons, animals and fuel are entered per digester.
 17. Share of the primary fuel (90 %): measured by the energy of the fuels, or by the share of cooking for Thermal Method 2.
-18. Charcoal: Section 2 gives the 6:1 ratio for Sub-Saharan Africa and LDCs, Table A2.2 also for LMICs. The policy follows the table, which holds the values, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
+18. Charcoal: Section 2 (p. 7) and BGTA 20 (p. 71) give the 6:1 ratio for Sub-Saharan Africa and LDCs and 4:1 for all others. Table A2.2 (p. 100) also names LMICs for 6:1. The policy follows Section 2 and BGTA 20, which give fewer credits, and the VVB checks the class of the country. The class is asked for in every design document, because charcoal can also appear in a later report.
 19. Embodied emissions of units installed later in the crediting period: what is still open is deducted in the report that ends the period, so that nothing is left at a renewal.
 20. Cap for Thermal Method 2: the consumption is calculated back for each area and calendar year, and the cap is applied to each year, because the cap is given per person and year.
 21. Tier 2 for the digestate (Eq. 38): the methane is the measured value, or the largest methane production of the manure when nothing is measured. It is multiplied by the storage factor that TOOL14 gives for the digester type. With co-digestion the methane must be measured, because the maximum of the manure does not cover the other material.
 22. N2O of the old manure system (Table 3): the methodology includes it in Method 2 but has no equation for it. The policy leaves it out, which lowers the baseline and is conservative.
 23. Net leakage effects (9.5.2) are not below zero: positive leakage can offset negative leakage, but not embodied emissions or activity emissions.
-24. Usage survey (BGTA 32): with fewer than 50 units in a cohort, all units are surveyed.
+24. Usage survey and kitchen test (BGTA 32, 14.4.3.4): with fewer than 50 units in a cohort, all units are surveyed. The methodology names no exception; this is our reading.
 25. Fewer reductions than zero in a whole report: nothing is issued, and the negative balance is taken from the next report.
 26. Recorded emergency venting (3.2.11.1) is added as GWP x mass of methane, on top of the default leakage.
 27. Renewal (17.3.3.2): the 5 % shift is applied as a factor of 0.95 to the fuel consumption of Option A and to the anaerobic manure shares.
@@ -193,11 +193,11 @@ Project A has two digester models, which are two technologies in the policy. In 
 The policy was tested in two ways, both in Guardian's dry-run mode:
 
 - **Browser run:** the forms of project A were filled in and submitted through the web interface by a scripted browser, from the registration of the VVB to the issue of GSVERs.
-- **API run:** both projects were sent through the Guardian API, with 36 faulty documents that must be refused.
+- **API run:** both projects were sent through the Guardian API, with 46 faulty documents that must be refused.
 
 [EVIDENCE.md](EVIDENCE.md) lists every step, the version of Guardian and the checksum of the policy file. The numbers calculated by Guardian are equal to the independent calculation.
 
-`Tests/options.json` has the data and results of five more cases for the options that A and B do not use: Options B and C, monitored leakage, Tier 3, stove use monitors, no Hawthorne correction, an imprecise usage survey, two technologies in one design document, and a cap that applies in one year only. The renewal of a crediting period has no complete example. The five cases were compared with the formulas of the policy outside Guardian, in the public math library that Guardian uses.
+`Tests/options.json` has the data and results of five more cases for the options that A and B do not use: Options B and C, monitored leakage, Tier 3, stove use monitors, no Hawthorne correction, an imprecise usage survey, two technologies in one design document, and a cap that applies in one year only. The renewal of a crediting period has no complete example. The cases hold only the data that the formulas read and are not complete documents. The five cases were compared with the formulas of the policy outside Guardian, in the public math library that Guardian uses.
 
 `Tests/independent_calculation.py` calculates the same results in plain Python, without the formulas of the policy. Run it with `python3 independent_calculation.py`.
 
