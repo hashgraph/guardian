@@ -1,0 +1,13 @@
+Calendar year,Target area,Age cohort,"Technology-days (N_b,p,y)",Units in the cohort,Survey sample size,Usage rate (0 to 1),Standard deviation
+2027,North,Age 0-1,92000,500,60,0.9,0.2
+2027,South,Age 0-1,59984,326,60,0.9,0.2
+2028,North,Age 0-1,183000,500,60,0.9,0.2
+2028,South,Age 0-1,119316,326,60,0.9,0.2
+2029,North,Age 1-2,182500,500,60,0.9,0.2
+2029,South,Age 1-2,118990,326,60,0.9,0.2
+2030,North,Age 2-3,182500,500,60,0.9,0.2
+2030,South,Age 2-3,118990,326,60,0.9,0.2
+2031,North,Age 3-4,182500,500,60,0.9,0.2
+2031,South,Age 3-4,118990,326,60,0.9,0.2
+2032,North,Age 4-5,91000,500,60,0.9,0.2
+2032,South,Age 4-5,59332,326,60,0.9,0.2

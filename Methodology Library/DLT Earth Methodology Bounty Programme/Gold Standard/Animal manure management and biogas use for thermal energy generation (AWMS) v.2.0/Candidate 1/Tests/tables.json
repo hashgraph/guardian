@@ -1,0 +1,865 @@
+{
+ "A/design/baseline-target_areas.csv": [
+  "area",
+  "technology",
+  "cap_class",
+  "hn_b",
+  "hn_standard_adults",
+  "ms_primary",
+  "fuel_primary"
+ ],
+ "A/design/baseline-livestock.csv": [
+  "area",
+  "livestock_type",
+  "n_da",
+  "n_p",
+  "sample_n",
+  "sd",
+  "vs_option",
+  "vs_rate",
+  "tam",
+  "ge",
+  "de",
+  "ue",
+  "ash",
+  "ed",
+  "vs_default",
+  "nd_y",
+  "b_0"
+ ],
+ "A/design/baseline-baseline_systems.csv": [
+  "area",
+  "livestock_type",
+  "ms_bl",
+  "ef_lt",
+  "mcf"
+ ],
+ "A/design/baseline-baseline_fuels.csv": [
+  "area",
+  "fuel",
+  "sample_n",
+  "p_b_mean",
+  "p_b_sd",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
+ ],
+ "A/design/activity-years.csv": [
+  "year",
+  "days",
+  "vented_ch4"
+ ],
+ "A/design/activity-usage.csv": [
+  "year",
+  "area",
+  "cohort",
+  "technology_days",
+  "cohort_units",
+  "sample_n",
+  "u_mean",
+  "u_sd"
+ ],
+ "A/design/activity-manure_to_digester.csv": [
+  "area",
+  "livestock_type",
+  "sample_n",
+  "ms_p_mean",
+  "ms_p_sd"
+ ],
+ "A/design/activity-digestate_nitrogen.csv": [
+  "year",
+  "route",
+  "n_kg"
+ ],
+ "A/design/activity-activity_fuels.csv": [
+  "area",
+  "fuel",
+  "sample_n",
+  "p_p_mean",
+  "p_p_sd",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
+ ],
+ "A/design/activity-embodied.csv": [
+  "batch",
+  "kind",
+  "units",
+  "ef_source",
+  "ef_lca",
+  "e_baseline",
+  "cap_activity",
+  "cap_baseline",
+  "lifetime",
+  "from_year",
+  "deducted_before"
+ ],
+ "A/design/activity-fertiliser.csv": [
+  "year",
+  "q_digestate",
+  "sf_displaced",
+  "ef_sf"
+ ],
+ "A/design/monitoring-parameters.csv": [
+  "parameter_id",
+  "parameter",
+  "description",
+  "unit",
+  "equations",
+  "purpose",
+  "value",
+  "source",
+  "method",
+  "responsible",
+  "instrument",
+  "accuracy",
+  "calibration",
+  "location",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/design/development-outcomes.csv": [
+  "sdg",
+  "target",
+  "indicator",
+  "description",
+  "unit",
+  "method",
+  "baseline",
+  "expected",
+  "net",
+  "source",
+  "comments"
+ ],
+ "A/design/development-goals.csv": [
+  "sdg",
+  "contribution",
+  "priority"
+ ],
+ "A/design/safeguards-indicators.csv": [
+  "indicator",
+  "principle",
+  "risk",
+  "baseline",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/design/gender-indicators.csv": [
+  "indicator",
+  "issue",
+  "baseline",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "use"
+ ],
+ "A/monitoring/activity-years.csv": [
+  "year",
+  "days",
+  "vented_ch4"
+ ],
+ "A/monitoring/activity-usage.csv": [
+  "year",
+  "area",
+  "cohort",
+  "technology_days",
+  "cohort_units",
+  "sample_n",
+  "u_mean",
+  "u_sd"
+ ],
+ "A/monitoring/activity-manure_to_digester.csv": [
+  "area",
+  "livestock_type",
+  "sample_n",
+  "ms_p_mean",
+  "ms_p_sd"
+ ],
+ "A/monitoring/activity-consistency.csv": [
+  "area",
+  "ms_design",
+  "ms_observed",
+  "fuel_design",
+  "fuel_observed",
+  "hn_observed"
+ ],
+ "A/monitoring/activity-digestate_nitrogen.csv": [
+  "year",
+  "route",
+  "n_kg"
+ ],
+ "A/monitoring/activity-activity_fuels.csv": [
+  "area",
+  "fuel",
+  "sample_n",
+  "p_p_mean",
+  "p_p_sd",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
+ ],
+ "A/monitoring/activity-embodied.csv": [
+  "batch",
+  "kind",
+  "units",
+  "ef_source",
+  "ef_lca",
+  "e_baseline",
+  "cap_activity",
+  "cap_baseline",
+  "lifetime",
+  "from_year",
+  "deducted_before"
+ ],
+ "A/monitoring/activity-fertiliser.csv": [
+  "year",
+  "q_digestate",
+  "sf_displaced",
+  "ef_sf"
+ ],
+ "A/monitoring/parameters-parameters.csv": [
+  "parameter_id",
+  "parameter",
+  "description",
+  "unit",
+  "equations",
+  "purpose",
+  "value",
+  "source",
+  "method",
+  "responsible",
+  "instrument",
+  "accuracy",
+  "calibration",
+  "location",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/monitoring/sustainability-sdg_results.csv": [
+  "sdg",
+  "target",
+  "indicator",
+  "description",
+  "unit",
+  "method",
+  "baseline",
+  "expected",
+  "achieved",
+  "net",
+  "source",
+  "comments"
+ ],
+ "A/monitoring/sustainability-inputs.csv": [
+  "submitter",
+  "date",
+  "channel",
+  "link",
+  "summary",
+  "answer"
+ ],
+ "A/monitoring/sustainability-safeguard_indicators.csv": [
+  "indicator",
+  "principle",
+  "risk",
+  "baseline",
+  "current",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/monitoring/sustainability-gender_indicators.csv": [
+  "indicator",
+  "issue",
+  "achieved",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "use"
+ ],
+ "A/monitoring/parameters-comparison_table.csv": [
+  "parameter",
+  "value",
+  "previous"
+ ],
+ "A/monitoring second/activity-years.csv": [
+  "year",
+  "days",
+  "vented_ch4"
+ ],
+ "A/monitoring second/activity-usage.csv": [
+  "year",
+  "area",
+  "cohort",
+  "technology_days",
+  "cohort_units",
+  "sample_n",
+  "u_mean",
+  "u_sd"
+ ],
+ "A/monitoring second/activity-manure_to_digester.csv": [
+  "area",
+  "livestock_type",
+  "sample_n",
+  "ms_p_mean",
+  "ms_p_sd"
+ ],
+ "A/monitoring second/activity-consistency.csv": [
+  "area",
+  "ms_design",
+  "ms_observed",
+  "fuel_design",
+  "fuel_observed",
+  "hn_observed"
+ ],
+ "A/monitoring second/activity-digestate_nitrogen.csv": [
+  "year",
+  "route",
+  "n_kg"
+ ],
+ "A/monitoring second/activity-activity_fuels.csv": [
+  "area",
+  "fuel",
+  "sample_n",
+  "p_p_mean",
+  "p_p_sd",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
+ ],
+ "A/monitoring second/activity-embodied.csv": [
+  "batch",
+  "kind",
+  "units",
+  "ef_source",
+  "ef_lca",
+  "e_baseline",
+  "cap_activity",
+  "cap_baseline",
+  "lifetime",
+  "from_year",
+  "deducted_before"
+ ],
+ "A/monitoring second/activity-fertiliser.csv": [
+  "year",
+  "q_digestate",
+  "sf_displaced",
+  "ef_sf"
+ ],
+ "A/monitoring second/parameters-parameters.csv": [
+  "parameter_id",
+  "parameter",
+  "description",
+  "unit",
+  "equations",
+  "purpose",
+  "value",
+  "source",
+  "method",
+  "responsible",
+  "instrument",
+  "accuracy",
+  "calibration",
+  "location",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/monitoring second/sustainability-sdg_results.csv": [
+  "sdg",
+  "target",
+  "indicator",
+  "description",
+  "unit",
+  "method",
+  "baseline",
+  "expected",
+  "achieved",
+  "net",
+  "source",
+  "comments"
+ ],
+ "A/monitoring second/sustainability-inputs.csv": [
+  "submitter",
+  "date",
+  "channel",
+  "link",
+  "summary",
+  "answer"
+ ],
+ "A/monitoring second/sustainability-safeguard_indicators.csv": [
+  "indicator",
+  "principle",
+  "risk",
+  "baseline",
+  "current",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "A/monitoring second/sustainability-gender_indicators.csv": [
+  "indicator",
+  "issue",
+  "achieved",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "use"
+ ],
+ "A/monitoring second/parameters-comparison_table.csv": [
+  "parameter",
+  "value",
+  "previous"
+ ],
+ "A/validation/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "A/validation/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ],
+ "A/verification/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "A/verification/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ],
+ "A/verification second/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "A/verification second/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ],
+ "B/design/baseline-target_areas.csv": [
+  "area",
+  "technology",
+  "cap_class",
+  "hn_b",
+  "hn_standard_adults",
+  "ms_primary",
+  "fuel_primary"
+ ],
+ "B/design/baseline-livestock.csv": [
+  "area",
+  "livestock_type",
+  "n_da",
+  "n_p",
+  "sample_n",
+  "sd",
+  "vs_option",
+  "vs_rate",
+  "tam",
+  "ge",
+  "de",
+  "ue",
+  "ash",
+  "ed",
+  "vs_default",
+  "nd_y",
+  "b_0"
+ ],
+ "B/design/baseline-baseline_systems.csv": [
+  "area",
+  "livestock_type",
+  "ms_bl",
+  "ef_lt",
+  "mcf"
+ ],
+ "B/design/baseline-baseline_devices.csv": [
+  "area",
+  "fuel",
+  "device",
+  "prop",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2",
+  "sample_n",
+  "eta_b_mean",
+  "eta_b_sd"
+ ],
+ "B/design/activity-years.csv": [
+  "year",
+  "days",
+  "vented_ch4"
+ ],
+ "B/design/activity-usage.csv": [
+  "year",
+  "area",
+  "cohort",
+  "technology_days",
+  "cohort_units",
+  "sample_n",
+  "u_mean",
+  "u_sd"
+ ],
+ "B/design/activity-manure_to_digester.csv": [
+  "area",
+  "livestock_type",
+  "sample_n",
+  "ms_p_mean",
+  "ms_p_sd"
+ ],
+ "B/design/activity-consistency.csv": [
+  "area",
+  "ms_design",
+  "ms_observed",
+  "fuel_design",
+  "fuel_observed",
+  "hn_observed"
+ ],
+ "B/design/activity-energy_use.csv": [
+  "year",
+  "quantity",
+  "ncv",
+  "ef",
+  "tdl"
+ ],
+ "B/design/activity-transport.csv": [
+  "year",
+  "ef_km",
+  "q",
+  "ct",
+  "d_w",
+  "q_res",
+  "ct_res",
+  "d_res"
+ ],
+ "B/design/activity-storage.csv": [
+  "area",
+  "livestock_type",
+  "ai",
+  "dry_matter",
+  "ms_l",
+  "mcf_l"
+ ],
+ "B/design/activity-digestate_nitrogen.csv": [
+  "year",
+  "route",
+  "n_kg"
+ ],
+ "B/design/activity-digestate_methane.csv": [
+  "year",
+  "q_ch4",
+  "ch4_tier3",
+  "n2o_tier3"
+ ],
+ "B/design/activity-biogas_metered.csv": [
+  "year",
+  "area",
+  "q_biogas"
+ ],
+ "B/design/activity-embodied.csv": [
+  "batch",
+  "kind",
+  "units",
+  "ef_source",
+  "ef_lca",
+  "e_baseline",
+  "cap_activity",
+  "cap_baseline",
+  "lifetime",
+  "from_year",
+  "deducted_before"
+ ],
+ "B/design/monitoring-parameters.csv": [
+  "parameter_id",
+  "parameter",
+  "description",
+  "unit",
+  "equations",
+  "purpose",
+  "value",
+  "source",
+  "method",
+  "responsible",
+  "instrument",
+  "accuracy",
+  "calibration",
+  "location",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "B/design/development-outcomes.csv": [
+  "sdg",
+  "target",
+  "indicator",
+  "description",
+  "unit",
+  "method",
+  "baseline",
+  "expected",
+  "net",
+  "source",
+  "comments"
+ ],
+ "B/design/development-goals.csv": [
+  "sdg",
+  "contribution",
+  "priority"
+ ],
+ "B/design/safeguards-indicators.csv": [
+  "indicator",
+  "principle",
+  "risk",
+  "baseline",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "B/design/gender-indicators.csv": [
+  "indicator",
+  "issue",
+  "baseline",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "use"
+ ],
+ "B/monitoring/activity-years.csv": [
+  "year",
+  "days",
+  "vented_ch4"
+ ],
+ "B/monitoring/activity-usage.csv": [
+  "year",
+  "area",
+  "cohort",
+  "technology_days",
+  "cohort_units",
+  "sample_n",
+  "u_mean",
+  "u_sd"
+ ],
+ "B/monitoring/activity-manure_to_digester.csv": [
+  "area",
+  "livestock_type",
+  "sample_n",
+  "ms_p_mean",
+  "ms_p_sd"
+ ],
+ "B/monitoring/activity-consistency.csv": [
+  "area",
+  "ms_design",
+  "ms_observed",
+  "fuel_design",
+  "fuel_observed",
+  "hn_observed"
+ ],
+ "B/monitoring/activity-energy_use.csv": [
+  "year",
+  "quantity",
+  "ncv",
+  "ef",
+  "tdl"
+ ],
+ "B/monitoring/activity-transport.csv": [
+  "year",
+  "ef_km",
+  "q",
+  "ct",
+  "d_w",
+  "q_res",
+  "ct_res",
+  "d_res"
+ ],
+ "B/monitoring/activity-storage.csv": [
+  "area",
+  "livestock_type",
+  "ai",
+  "dry_matter",
+  "ms_l",
+  "mcf_l"
+ ],
+ "B/monitoring/activity-digestate_nitrogen.csv": [
+  "year",
+  "route",
+  "n_kg"
+ ],
+ "B/monitoring/activity-digestate_methane.csv": [
+  "year",
+  "q_ch4",
+  "ch4_tier3",
+  "n2o_tier3"
+ ],
+ "B/monitoring/activity-biogas_metered.csv": [
+  "year",
+  "area",
+  "q_biogas"
+ ],
+ "B/monitoring/activity-other_devices.csv": [
+  "year",
+  "fuel",
+  "tonnes",
+  "ncv",
+  "ef_co2",
+  "fnrb",
+  "ef_non_co2"
+ ],
+ "B/monitoring/activity-embodied.csv": [
+  "batch",
+  "kind",
+  "units",
+  "ef_source",
+  "ef_lca",
+  "e_baseline",
+  "cap_activity",
+  "cap_baseline",
+  "lifetime",
+  "from_year",
+  "deducted_before"
+ ],
+ "B/monitoring/parameters-parameters.csv": [
+  "parameter_id",
+  "parameter",
+  "description",
+  "unit",
+  "equations",
+  "purpose",
+  "value",
+  "source",
+  "method",
+  "responsible",
+  "instrument",
+  "accuracy",
+  "calibration",
+  "location",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "B/monitoring/sustainability-sdg_results.csv": [
+  "sdg",
+  "target",
+  "indicator",
+  "description",
+  "unit",
+  "method",
+  "baseline",
+  "expected",
+  "achieved",
+  "net",
+  "source",
+  "comments"
+ ],
+ "B/monitoring/sustainability-inputs.csv": [
+  "submitter",
+  "date",
+  "channel",
+  "link",
+  "summary",
+  "answer"
+ ],
+ "B/monitoring/sustainability-safeguard_indicators.csv": [
+  "indicator",
+  "principle",
+  "risk",
+  "baseline",
+  "current",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "comments"
+ ],
+ "B/monitoring/sustainability-gender_indicators.csv": [
+  "indicator",
+  "issue",
+  "achieved",
+  "method",
+  "responsible",
+  "frequency",
+  "qa_qc",
+  "use"
+ ],
+ "B/monitoring/parameters-comparison_table.csv": [
+  "parameter",
+  "value",
+  "previous"
+ ],
+ "B/validation/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "B/validation/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ],
+ "B/verification/team.csv": [
+  "role",
+  "name",
+  "qualification",
+  "tasks"
+ ],
+ "B/verification/findings.csv": [
+  "finding_id",
+  "finding_type",
+  "section",
+  "date",
+  "description",
+  "response",
+  "evidence",
+  "assessment",
+  "status"
+ ]
+}

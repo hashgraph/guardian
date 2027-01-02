@@ -1,0 +1,135 @@
+{
+ "vvb_name": "Example Validation and Verification Body",
+ "report_id": "VVB-VAL-001",
+ "version": "1.0",
+ "report_date": "2026-12-01",
+ "document_version": "1.0",
+ "level": "Reasonable assurance",
+ "summary": "Purpose, scope, process and conclusion of the assessment (synthetic example).",
+ "team": "TABLE:A/validation/team.csv",
+ "site_visit": "Carried out",
+ "site_visit_details": "Visit of 30 households in both areas; interviews with users, masons and local authorities.",
+ "documents": "Design document, survey data, calculation, contracts, database export.",
+ "vvb_sampling": "Acceptance sampling of survey records and a random sample of households.",
+ "project_information": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "eligibility_ownership": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "technology": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "applicability": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "boundary": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "baseline_scenario": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "regulatory_surplus": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "additionality": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "baseline_survey": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "baseline_fuel": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "emission_factors": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "uncertainty": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "activity_emissions": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "leakage": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "emission_reductions": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "non_permanence": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "monitoring_plan": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "duration": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "safeguards": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "gender": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "stakeholders": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "sdg": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "double_counting": {
+  "means": "Document review",
+  "finding": "The information is complete and supported by the documents reviewed.",
+  "conclusion": "Meets the requirements"
+ },
+ "findings": "TABLE:A/validation/findings.csv",
+ "open_requests": 0,
+ "forward_requests": 0,
+ "quality_control": "Independent technical review was completed before approval.",
+ "opinion": "Positive",
+ "statement": "In our opinion the document meets the requirements of GS4GG and of the methodology."
+}

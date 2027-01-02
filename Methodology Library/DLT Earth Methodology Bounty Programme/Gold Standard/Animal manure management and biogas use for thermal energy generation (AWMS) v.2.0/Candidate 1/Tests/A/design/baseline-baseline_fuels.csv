@@ -1,0 +1,4 @@
+Target area,Fuel,Sample size,Mean consumption (t per household and day),Standard deviation,NCV (TJ/t),EF CO2 (tCO2/TJ),fNRB (0 to 1; 1 for fossil fuels),EF non-CO2 (tCO2e/TJ)
+North,Fuelwood,90,0.0092,0.004,0.0156,112.0,0.4,9.46
+South,Charcoal,45,0.0056,0.003,0.0295,355.36,0.4,89.68
+South,LPG,45,0.0001,2e-05,0.0473,63.0,1.0,0.08

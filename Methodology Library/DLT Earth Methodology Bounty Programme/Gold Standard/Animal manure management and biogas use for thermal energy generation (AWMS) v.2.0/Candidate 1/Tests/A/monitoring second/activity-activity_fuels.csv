@@ -1,0 +1,5 @@
+Target area,Fuel,Sample size,"Mean consumption (t, or m3 for biogas, per household and day)",Standard deviation,NCV (TJ/t),EF CO2 (tCO2/TJ),fNRB (0 to 1; 1 for fossil fuels),EF non-CO2 (tCO2e/TJ)
+North,Fuelwood,80,0.0014,0.002,0.0156,112.0,0.4,9.46
+North,Biogas (m3),80,1.1,0.4,2.154e-05,0.0,0.0,0.13
+South,Charcoal,60,0.0005,0.0002,0.0295,355.36,0.4,89.68
+South,Biogas (m3),60,1.0,0.3,2.154e-05,0.0,0.0,0.13
