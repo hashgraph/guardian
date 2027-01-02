@@ -103,8 +103,8 @@ Both policy variants were imported fresh into Guardian 3.8.1 and published to th
 
 | Variant | Version | Status | Policy ID | Policy Topic (HashScan) | Message ID | Token ID (HashScan) | Token Type | Mirror-Node Supply | PP Account Balance |
 |---|---|---|---|---|---|---|---|---|---|
-| VCS v5.0A | `4.2.0` | `PUBLISH` | `6b353defd4d9839fac32225b` | [`0.0.12099959`](https://hashscan.io/testnet/topic/0.0.12099959) | `1798651408.350151104` | [`0.0.12099968`](https://hashscan.io/testnet/token/0.0.12099968) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `83` | `83` |
-| VCS v5.0B | `4.2.1` | `PUBLISH` | `6b353fb3d4d9839fac323760` | [`0.0.12100029`](https://hashscan.io/testnet/topic/0.0.12100029) | `1798651859.550861104` | [`0.0.12100037`](https://hashscan.io/testnet/token/0.0.12100037) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `83` | `83` |
+| VCS v5.0A | `4.2.2` | `PUBLISH` | `6b38e1c8aac1fe9952e949c1` | [`0.0.12135486`](https://hashscan.io/testnet/topic/0.0.12135486) | `1798889956.187494157` | [`0.0.12135495`](https://hashscan.io/testnet/token/0.0.12135495) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `793` | `793` |
+| VCS v5.0B | `4.2.3` | `PUBLISH` | `6b38e4daaac1fe9952e96032` | [`0.0.12135597`](https://hashscan.io/testnet/topic/0.0.12135597) | `1798890738.192749104` | [`0.0.12135604`](https://hashscan.io/testnet/token/0.0.12135604) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `793` | `793` |
 
 ### Roles exercised on testnet
 
@@ -117,7 +117,7 @@ Both policy variants were imported fresh into Guardian 3.8.1 and published to th
 - **Reference case (both v5.0A `PD-CHAR-V50A-003` / `MR-CHAR-V50A-2028-3` and v5.0B `PD-CHAR-V50B-002` / `MR-CHAR-V50B-2028-2`):**
   - Ex-ante ERR: `creditedBaseline = 84.8514194352`, `projectEmissions = 5.6666666667`, `emissionReduction = 79.1847527685` tCO2e.
   - Ex-post ERR: `BE_total = 89.308351888`, `PE_total = 5.666666667`, `ER_final_total = 83.641685221` tCO2e.
-  - Minted and transferred on Hedera testnet: `83` VCU NFTs per variant (VP hashes `GYAVCowD1T1xtmXye7ZMuVp7sMRsKTbrAPZqh3qBKRZi` for v5.0A and `BYXT549XPotr2hLMJ6wv3kXPBvXado5884BoXizYHssJ` for v5.0B), confirmed via `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12099968` and `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12100037`.
+  - Minted and transferred on Hedera testnet: `83` VCU NFTs per variant (VP hashes `GYAVCowD1T1xtmXye7ZMuVp7sMRsKTbrAPZqh3qBKRZi` for v5.0A and `BYXT549XPotr2hLMJ6wv3kXPBvXado5884BoXizYHssJ` for v5.0B), confirmed via `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12135495` and `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12135604`.
 
 ### Verra templates and Guardian methodology best practices
 
@@ -127,18 +127,18 @@ Both policy variants were imported fresh into Guardian 3.8.1 and published to th
 ### Published-mode UI screenshots and walkthrough
 
 - **Walkthrough video:** [vmr0015-testnet-walkthrough.mp4](ui/vmr0015-testnet-walkthrough.mp4)
-- [testnet-01-published-policies.png](ui/testnet-01-published-policies.png) — Guardian Policies list showing VMR0015 v5.0A (`4.2.0`) and v5.0B (`4.2.1`) in `Published` status.
+- [testnet-01-published-policies.png](ui/testnet-01-published-policies.png) — Guardian Policies list showing VMR0015 v5.0A (`4.2.2`) and v5.0B (`4.2.3`) in `Published` status.
 - [testnet-02-a-pp-pd-mr-err.png](ui/testnet-02-a-pp-pd-mr-err.png) — Project Proponent view on published v5.0A showing calculated Ex-Ante and Ex-Post Emission Reductions (ERR).
 - [testnet-03-a-vvb-val-ver.png](ui/testnet-03-a-vvb-val-ver.png) — VVB view on published v5.0A showing the VCS Validation/Verification Report workflow.
 - [testnet-04-a-sr-vcu-issued-vp.png](ui/testnet-04-a-sr-vcu-issued-vp.png) — Standard Registry `Issue VCUs` view on published v5.0A showing `VER-CHAR-V50A-003` (`ER verified = 83.641685221`, `Issued`).
 - [testnet-04b-a-sr-vps.png](ui/testnet-04b-a-sr-vps.png) — Standard Registry `VPs` view on published v5.0A showing the minted VP hash and TrustChain link.
-- [testnet-05-b-sr-vcu-issued-vp.png](ui/testnet-05-b-sr-vcu-issued-vp.png) — Standard Registry view on published v5.0B (`v4.2.1`).
-- [testnet-06-tokens-onchain.png](ui/testnet-06-tokens-onchain.png) — Guardian Hedera Tokens page showing live testnet tokens `0.0.12099968` (v5.0A) and `0.0.12100037` (v5.0B).
+- [testnet-05-b-sr-vcu-issued-vp.png](ui/testnet-05-b-sr-vcu-issued-vp.png) — Standard Registry view on published v5.0B (`4.2.3`).
+- [testnet-06-tokens-onchain.png](ui/testnet-06-tokens-onchain.png) — Guardian Hedera Tokens page showing live testnet tokens `0.0.12135495` (v5.0A) and `0.0.12135604` (v5.0B).
 
 
 ### VCS 5771 published run on testnet (v5.0A)
 
-The public-registry VCS 5771 case was run end to end on the published v5.0A policy (`6b353defd4d9839fac32225b`, version `4.2.0`) with the same Standard Registry, Project Proponent and VVB testnet accounts, using the same inputs as the dry-run in [SUBCALCULATIONS.md](SUBCALCULATIONS.md).
+The public-registry VCS 5771 case was run end to end on the published v5.0A policy (`6b38e1c8aac1fe9952e949c1`, version `4.2.2`) with the same Standard Registry, Project Proponent and VVB testnet accounts, using the same inputs as the dry-run in [SUBCALCULATIONS.md](SUBCALCULATIONS.md).
 
 | Step | Document | Result |
 |---|---|---|
@@ -149,11 +149,11 @@ The public-registry VCS 5771 case was run end to end on the published v5.0A poli
 | Mint | VP `ADT5wyY3i2mSue63HYZYR2y54mgz1UvXYeFsmB4qeZjh` | `710` VCU NFTs minted and transferred to the Project Proponent |
 
 - The ex-post `BE` of `710.949788145` matches the public monitoring workbook. Equations were not changed for this run.
-- Token [`0.0.12099968`](https://hashscan.io/testnet/token/0.0.12099968): mirror-node total supply rose from `83` to `793`, and the Project Proponent account `0.0.12099949` holds `793`.
+- Token [`0.0.12135495`](https://hashscan.io/testnet/token/0.0.12135495): mirror-node total supply rose from `83` to `793`, and the Project Proponent account `0.0.12099949` holds `793`.
 - VP message `1798656251.472623411` on the instance topic [`0.0.12099969`](https://hashscan.io/testnet/topic/0.0.12099969) (sequence `88`).
 - Screenshots (published mode):
   - [testnet-94-a-vcs5771-pd.png](ui/testnet-94-a-vcs5771-pd.png) — Project Proponent view of the `VCS-5771-PUBLISHED` project description.
   - [testnet-95-a-vcs5771-err.png](ui/testnet-95-a-vcs5771-err.png) — Emission reductions (ERR) with the VCS 5771 ex-post row, `BE total = 710.949788145`.
   - [testnet-96-a-vcs5771-vcu-issued.png](ui/testnet-96-a-vcs5771-vcu-issued.png) — Standard Registry `Issue VCUs` view, `VER-VCS-5771-PUBLISHED` with `ER verified = 710.949788145`, `Issued`.
   - [testnet-97-a-vcs5771-vps.png](ui/testnet-97-a-vcs5771-vps.png) — Standard Registry `VPs` view with both minted VP hashes.
-  - [testnet-98-a-vcs5771-trustchain.png](ui/testnet-98-a-vcs5771-trustchain.png) — Trust chain of the VCS 5771 VP: token `0.0.12099968`, recipient `PPTestnet1`, token amount `710`, minted `710 / 710`, transferred `710 / 710`.
+  - [testnet-98-a-vcs5771-trustchain.png](ui/testnet-98-a-vcs5771-trustchain.png) — Trust chain of the VCS 5771 VP: token `0.0.12135495`, recipient `PPTestnet1`, token amount `710`, minted `710 / 710`, transferred `710 / 710`.

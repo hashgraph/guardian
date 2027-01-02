@@ -1,4 +1,4 @@
-# VMR0015 Safe Drinking Water dMRV, version 4.2
+# VMR0015 Safe Drinking Water dMRV (v4.2.2 / v4.2.3)
 
 Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, TOOL03 and TOOL30. This folder is the only version in the submission. It is not a Verra-approved project and it does not issue a real VCU.
 
@@ -6,9 +6,10 @@ Guardian policy for Verra VMR0015 v1.0, used with CDM AMS-III.AV v09.0, VT0010, 
 
 | File | Use |
 |---|---|
-| `policy/VMR0015_v4.2_VCS-v5.0A.policy` | Project start date before 1 July 2027. VCS v5.0A templates. |
-| `policy/VMR0015_v4.2_VCS-v5.0B.policy` | Project start date on or after 1 July 2027. VCS v5.0B templates. |
+| `policy/VMR0015_v4.2.2_VCS-v5.0A.policy` | Project start date before 1 July 2027. VCS v5.0A templates. |
+| `policy/VMR0015_v4.2.3_VCS-v5.0B.policy` | Project start date on or after 1 July 2027. VCS v5.0B templates. |
 | `policy.yml` | Manifest for this version. |
+| `AUDIT.md` | Full 18-item issue #7707 compliance matrix, side-by-side methodology equation check, negative gate proofs, and live testnet verification. |
 | `ANSWERS.md` | The four questions on issue 7707. |
 | `docs/FORM_FILLING_GUIDE.md` | Roles, workflow and how to fill the forms. |
 | `docs/ui/` | Screenshots of a dry-run walkthrough of both files, `walkthrough.mp4`, and `submitted-walkthrough.mp4`. `50-a-pd-submitted.png` shows a submitted v5.0A project description waiting for approval. `51-a-pd-document.png` and `61-b-pd-document.png` show the submitted project-description documents. `52-a-err-calculated.png` and `62-b-err-calculated.png` show calculated emission-reduction documents, including ex-post `ER_final_total` 83.641685221. `53-a-mr-submitted.png` and `63-b-mr-submitted.png` show submitted monitoring reports. `54-a-vcu-issued.png` and `64-b-vcu-issued.png` show the registry Issue VCUs grid for each file with status `Issued` and verified reductions 83.641685221 t CO2e. `70-a-dry-run.png` through `77-a-token-grid-83.png` and `80-b-dry-run.png` through `87-b-token-grid-83.png` show, for v5.0A and v5.0B, the dry run, the three section 3.5.1 regulatory-surplus questions, listing, the calculated ex-post `ER_final_total` 83.641685221, the monitoring report, verification, the Issue VCUs grid with status `Issued`, and the trust-chain view with token amount 83. `issuance-walkthrough.mp4` is those screenshots in sequence, v5.0A first and then v5.0B. |
@@ -58,3 +59,12 @@ A template section must be completed, or marked not applicable with a justificat
 The charcoal methodology-check case is: Q = 1,000,000 L, m = 0.95, X_boil = 0.88, eta_wb = 0.15, Adj_LE = 0.95, one charcoal row with no matching fNRB determination, and project emissions 5.666666667. Year-1 reductions are 79.184752769. The full-year ex-post case, period 2027-07-01 to 2028-06-30, m = 1 and eligible water 999,900 L, is `ER_final_total` 83.641685221. Both are in `docs/SUBCALCULATIONS.md` and `docs/ui/`. Both recorder files include the accounts, the year-1 charcoal project description calculation, and rejection, and replay to integrity total 100. End-to-end dry-run issuance on both files issues 83 VCUs (`floor(83.641685221)`, status `Issued`).
 
 A public-registry real-data test run on VCS 5771 (*Thirst for Life: A Clean Water Initiative*, South Africa; test run on public registry data, not an issuance claim) is documented in `docs/SUBCALCULATIONS.md`, with live Guardian UI captures in `docs/ui/90-a-vcs5771-pd.png` through `docs/ui/93-a-vcs5771-token-grid.png` (`BE_y = ER_final_total = 710.949788145`, VCU status `Issued`, minted token amount `710`).
+
+## Published on Hedera Testnet (Guardian 3.8.1)
+
+| Variant | Version | Policy ID | Topic ID | Instance Topic ID | Message ID | Token ID (NFT) | Mirror-Node Supply | PP `0.0.12099949` Balance |
+|---|---|---|---|---|---|---|---:|---:|
+| **VCS v5.0A** (`< 2027-07-01`) | `4.2.2` | `6b38e1c8aac1fe9952e949c1` | [`0.0.12135486`](https://hashscan.io/testnet/topic/0.0.12135486) | [`0.0.12135496`](https://hashscan.io/testnet/topic/0.0.12135496) | `1798889956.187494157` | [`0.0.12135495`](https://hashscan.io/testnet/token/0.0.12135495) | `793` | `793` |
+| **VCS v5.0B** (`>= 2027-07-01`) | `4.2.3` | `6b38e4daaac1fe9952e96032` | [`0.0.12135597`](https://hashscan.io/testnet/topic/0.0.12135597) | [`0.0.12135605`](https://hashscan.io/testnet/topic/0.0.12135605) | `1798890738.192749104` | [`0.0.12135604`](https://hashscan.io/testnet/token/0.0.12135604) | `793` | `793` |
+
+Both tokens hold `83` ex-post Charcoal VCUs (`ER_final_total = 83.641685221`) plus `710` VCS 5771 real-data VCUs (`BE = ER_final_total = 710.949788145`), totaling `793` NFTs held by Project Proponent `0.0.12099949`. See [AUDIT.md](AUDIT.md) for the complete 18/18 issue #7707 compliance matrix.
