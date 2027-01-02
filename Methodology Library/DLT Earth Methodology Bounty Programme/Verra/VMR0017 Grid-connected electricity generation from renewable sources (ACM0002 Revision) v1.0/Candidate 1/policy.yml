@@ -9,12 +9,10 @@ description: >
   section documents are not in these files. A Positive VCS Validation Report linked to the project is
   required before the VVB can submit validation and before the registry can validate. Revising a
   rejected project runs the start-date validator again. Calculation is unchanged from 4.12.6 / 4.12.7.
-  Earlier Hedera testnet publications, supply 0 on the latest pair:
-  v5.0A 4.12.6 policy 6b3740eb1cc33c1111c8d8df topic 0.0.12119836 instance 0.0.12119859 token 0.0.12119858,
-  v5.0B 4.12.7 policy 6b3741341cc33c1111c8e153 topic 0.0.12119843 instance 0.0.12119880 token 0.0.12119879.
-  Earlier still:
-  v5.0A 4.12.4 topic 0.0.12107698 token 0.0.12107708,
-  v5.0B 4.12.5 topic 0.0.12103922 token 0.0.12107684.
+  Current Hedera testnet publications (2 Jan 2027):
+  v5.0A 4.12.8 policy 6b37b3c31cc33c1111c929ee topic 0.0.12124122 instance 0.0.12128280 token 0.0.12128278,
+  v5.0B 4.12.9 policy 6b37b5541cc33c1111c93ed3 topic 0.0.12124185 instance 0.0.12128274 token 0.0.12128271.
+  Integrity: Rehab 7188 (both), VCS1774 solar 25986 (B). Earlier publications superseded.
   The package keeps date-range applicability guards, 97 declared LaTeX formulas (0 JS fallback),
   CSV table wiring, VVB validation/verification gating, and direct Project Participant VCU delivery.
 policy_type: standard-implementation

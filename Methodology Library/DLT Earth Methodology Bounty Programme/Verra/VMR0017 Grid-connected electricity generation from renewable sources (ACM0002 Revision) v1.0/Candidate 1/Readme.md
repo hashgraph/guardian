@@ -98,7 +98,16 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
-> The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. They keep the `4.12.6` / `4.12.7` calculation and the removal of the 46 standalone section documents. They add two gates that those files left unwired: `require_validation_report` before the VVB status change, `require_validation_report_sr` before registry Validate, and `validate_pd_resubmit_start_date` on rejected-project revise. `4.12.8` and `4.12.9` are not yet published. The last Hedera publications are `4.12.6` topic [`0.0.12119836`](https://hashscan.io/testnet/topic/0.0.12119836), token [`0.0.12119858`](https://hashscan.io/testnet/token/0.0.12119858); `4.12.7` topic [`0.0.12119843`](https://hashscan.io/testnet/topic/0.0.12119843), token [`0.0.12119879`](https://hashscan.io/testnet/token/0.0.12119879). Both of those tokens have supply 0. Earlier topics remain [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698) and [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922).
+> The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. They keep the `4.12.6` / `4.12.7` calculation and the removal of the 46 standalone section documents. They add two gates that those files left unwired: `require_validation_report` before the VVB status change, `require_validation_report_sr` before registry Validate, and `validate_pd_resubmit_start_date` on rejected-project revise.
+
+### Current Hedera testnet publications (2 January 2027)
+
+| Variant | Policy ID | Version | Policy topic | Instance topic | VCU token | Message |
+| --- | --- | --- | --- | --- | --- | --- |
+| v5.0A | `6b37b3c31cc33c1111c929ee` | 4.12.8 | [`0.0.12124122`](https://hashscan.io/testnet/topic/0.0.12124122) | [`0.0.12128280`](https://hashscan.io/testnet/topic/0.0.12128280) | [`0.0.12128278`](https://hashscan.io/testnet/token/0.0.12128278) | 1798840185.930044958 |
+| v5.0B | `6b37b5541cc33c1111c93ed3` | 4.12.9 | [`0.0.12124185`](https://hashscan.io/testnet/topic/0.0.12124185) | [`0.0.12128274`](https://hashscan.io/testnet/topic/0.0.12128274) | [`0.0.12128271`](https://hashscan.io/testnet/token/0.0.12128271) | 1798840181.265149104 |
+
+Integrity on these exact published files: Rehab case ER 7,188 / mint 7,188 (both variants); VCS 1774 solar case ER 25,986.5344 / mint 25,986 (v5.0B). Date guard refuses out-of-range start dates. Earlier publications (4.12.6 / 4.12.7 topics 0.0.12119836 / 0.0.12119843 and prior) are superseded.
 
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
