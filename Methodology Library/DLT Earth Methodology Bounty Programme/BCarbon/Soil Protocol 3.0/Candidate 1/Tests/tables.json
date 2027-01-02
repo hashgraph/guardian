@@ -62,7 +62,8 @@
   "responsible",
   "response",
   "follow_up",
-  "status"
+  "status",
+  "notes"
  ],
  "A/application/risks.csv": [
   "topic",
@@ -266,22 +267,6 @@
   "project_quantity",
   "baseline_quantity"
  ],
- "B/application/group.csv": [
-  "property",
-  "state",
-  "acres",
-  "management"
- ],
- "B/application/products.csv": [
-  "product",
-  "amount_per_acre",
-  "unit",
-  "times_per_year",
-  "footprint",
-  "carbon_content",
-  "used_before",
-  "waiver"
- ],
  "B/application/comments.csv": [
   "stakeholder",
   "date_received",
@@ -290,7 +275,8 @@
   "responsible",
   "response",
   "follow_up",
-  "status"
+  "status",
+  "notes"
  ],
  "B/application/risks.csv": [
   "topic",

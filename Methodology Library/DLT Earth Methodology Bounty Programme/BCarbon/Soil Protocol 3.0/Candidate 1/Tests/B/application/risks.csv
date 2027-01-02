@@ -1,2 +1,4 @@
 topic,risk,term,likelihood,severity,mitigation,monitoring
-Water quality,Runoff of compost,Short,Low,Low,Buffer strip,Yearly visit
+Water quality,Runoff from seeded land,Short,Low,Low,Buffer strip,Yearly visit
+Soil quality,Compaction by the herd,Short,Low,Low,Rest periods and lower stocking when wet,Yearly visit
+Health and safety of participants,Accidents during fencing and sampling,Short,Low,Low,Contractor safety rules,Incident log

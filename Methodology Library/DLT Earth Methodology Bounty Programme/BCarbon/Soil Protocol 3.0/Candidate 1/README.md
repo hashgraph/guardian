@@ -6,7 +6,7 @@ Guardian policy for the **BCarbon Soil Carbon Protocol, version 3.0, February 20
 - Schema template with the documents of the protocol: [forms.zip](<BCarbon Soil Carbon Protocol 3.0 forms.zip>)
 - The equations, values and conditions used, each with its page: [trace.md](trace.md)
 - Step-by-step guide with pictures for each role: [USER_GUIDE.md](USER_GUIDE.md)
-- Video of a run from registration to token: [walkthrough.webm](Assets/walkthrough.webm)
+- Video of an earlier run from registration to token, with one VVB: [walkthrough.webm](Assets/walkthrough.webm)
 - Test runs, stored documents and checksum: [EVIDENCE.md](EVIDENCE.md)
 - Test projects with expected results: [Tests](Tests)
 - The signed documents as schema files: [Schemas](Schemas)
@@ -46,15 +46,16 @@ flowchart TD
     M --> N[Next True-up Period, or reports on the 10-year commitment]
 ```
 
-- A project can have several True-up Periods, also after the planned Project Period if the Final Report continues the project. The first baseline stays the baseline, and credits issued before are taken off.
+- A project can have several True-up Periods, also after the planned Project Period. Each new period needs a Final Report that continues the project. The first baseline stays the baseline, and credits issued before are taken off.
 - Reports are sent in the order of time. An open report must be finished before the next one.
-- A returned document opens again with all answers filled in. The old version stays visible as "Revised".
+- A returned application, Interim Report or Final Report opens again with all answers filled in. The old version stays visible as "Revised". A returned Preliminary Report or commitment report is sent again as a new document.
+- BCarbon can suspend an approved VVB, and can take a document back from a VVB with "Appoint another VVB" (VVB Policy, p. 4 and 6). The developer then chooses another approved VVB.
 - A negative opinion ends the document with the status "Refused". For a yearly report or a Final Report the developer can send a new one.
-- New documents can be saved as a draft. A correction is sent in one go.
+- The application, the yearly and Final Reports and the three VVB reports can be saved as a draft. A correction is sent in one go.
 
 ## Calculation
 
-Three math blocks hold 73 formulas: one for the application, one for the Interim Report and one for the Final Report. All eight equations of the protocol are used.
+Three math blocks hold 74 formulas: one for the application, one for the Interim Report and one for the Final Report. All eight equations of the protocol are used.
 
 - **Tables:** sub-areas, sampling points and soil samples are tables (CSV upload or typed in). The baseline is read from the accepted application; nobody types it again.
 - **Sampling error:** Eq. 5 takes a deduction off the measured change. Small campaigns use Student t.
@@ -132,7 +133,8 @@ BCSOIL, a fungible token without decimals. One token is one tonne of CO2e. The d
 | An application before the laboratory results are there (p. 16) | The form can be kept as a draft until the results arrive |
 | Use of the buffer after a loss | A decision of BCarbon for each case |
 | Growth models for the projected gain | The developer enters the yearly rate and attaches the model report; the VVB checks it |
-| The forms of BCarbon themselves | They are not public. The documents of the policy follow the content that the protocol asks for |
+| The application checklist and the letter of intent of BCarbon (March 2023) | The checklist names protocol versions of 2021 and 2022, and the letter is a free text before the application. The documents of the policy follow section 3.2 of version 3.0. Postal address and phone number, contacts and agreements of landowners, the kind of land ownership and the separate maps of the checklist are not fields of their own |
+| Non-conformance review, Corrective Action Plan and suspension of a project (Risk Policy, p. 6 and 7) | A decision of BCarbon for each case. Until it is solved, BCarbon returns the report or does not press "Issue" |
 
 ## Checked by the VVB, not by the policy
 
@@ -157,18 +159,18 @@ BCSOIL, a fungible token without decimals. One token is one tonne of CO2e. The d
 9. **Emissions.** Net project emissions are never below zero (p. 29). In a second True-up Period the tables hold the totals since the baseline, because the first baseline stays the baseline (p. 22, 26). Net emissions of a year are also taken off the Interim Credits, so that these are not above the later result.
 10. **Points that were not sampled again.** The protocol wants the same points both times (p. 40, 42). A lost point is left out of both means and needs a discount. BCarbon must agree, because the protocol leaves a lower number of points to an agreement (p. 41). The smallest discount is the share of the lost points, weighted by the area of the sub-areas. It may not offset the loss of poor points, so the report explains why each point is missing, and BCarbon and the VVB check it. When land is removed, its points go without a discount, but not more of them than the share of the land.
 11. **Points that moved (p. 40, 42).** The protocol wants the same places, "ideally within 1 meter", and names no largest distance. The policy accepts up to 1.5 m, asks for a reason and a discount above it, and for an agreement with BCarbon above 10 m. The 10 m are a choice of this policy.
-12. **A law that starts during the project.** The project earns no credits from that day (Additionality Framework, p. 3), but the protocol does not say how to divide a measured gain. The policy asks for a discount of at least the share of the time after that day.
+12. **A law that starts during the project.** The project earns no credits from that day (Additionality Framework, p. 3). Each yearly report and each Final Report asks for such a law, and no Interim Credits are given for the time after its date. The protocol does not say how to divide a measured gain. The policy asks for a discount of at least the share of the time after that day.
 13. **Confidence in Eq. 3.** The caption speaks of a 90 % margin of error (p. 59), the text of Eq. 5 of 50 percent (p. 60). Eq. 3 is only a mean, so the 50 percent of Eq. 5 are used.
 14. **Estimate with a model only.** Section 9.5 (p. 56) names a share for literature, partial and full resampling, but none for a model without resampling. The lowest share, 50 %, applies.
 15. **Discounts (Eq. 8, p. 61)** are not applied to a loss, because they would make it smaller. The protocol gives no scale; the developer proposes the percentage and the VVB checks it. Only lost points and a new law have a smallest value in the policy.
-16. **Start of the 10-year commitment.** Page 5 and page 15 differ. The Final Report states the date and the VVB checks it.
+16. **Start of the 10-year commitment.** Page 15 starts it at the end of the final True-up, pages 5 and 27 after the last issue of credits. The later date counts: the Final Report states the planned date, and a commitment report cannot begin before it. BCarbon checks that the date is not before the last issue.
 17. **Qualified opinion.** The protocol names no step for it. The VVB can choose positive, negative or corrections needed.
 18. **Insignificant products (p. 28).** The protocol names 1 % as an example. The policy asks for the reason and does not compare the amount with 1 %; the VVB checks it.
 19. **Paired t-test that is not significant (p. 25).** The protocol asks for the test but does not say that credits stop. The value is shown; the deduction of Eq. 5 covers the sampling error.
 20. **Removing a sub-area that lost carbon (p. 47).** Land can leave the project. The developer gives the reason, and the VVB checks that the reason is not the poor result.
 21. **Shortfall at the end of a project.** The protocol has no rule for it. The Final Report shows it to BCarbon.
 22. **Dates in the future.** Typed dates are compared with each other, not with the date of today, because the invented test projects end after today.
-23. **Accreditation of the VVB.** BCarbon checks its end date when it approves the VVB. The limit of five years within seven belongs to a project, so BCarbon checks it at each report of the VVB; the policy refuses more than five years in a row.
+23. **Accreditation of the VVB.** Each report of a VVB states the end date and has the yearly proof of good standing; the policy refuses a report after the end date. The date and the proof may be empty only with a conditional approval, which BCarbon checks. The VVB enters its years on the project and the policy refuses more than five. BCarbon compares this number, and the limit of five years within seven, with the earlier reports of the project.
 24. **Carbonates (p. 45).** Inorganic carbon hardly changes, so a lower value would count as a gain of organic carbon. The policy asks for a reason when it is more than 10 % lower. The 10 % are a choice of this policy.
 25. **Where BCarbon "may" ask.** The policy always asks for photographs, field sheets and field notes (p. 16), for natural emissions after a large change of the herd (p. 29), for a retest of 10 % of the samples with a flail grinder (p. 43), and for a discount for another laboratory or season (p. 43, 48).
 26. **One set of depth layers.** All sub-areas use the same layers. Page 32 asks for the same depth at both samplings in each sub-area; different depths per sub-area, or samples by soil horizon (p. 44), are not possible in this version.
@@ -182,6 +184,8 @@ The folder [Tests](Tests) has two complete, invented projects:
 | --- | --- | --- | --- |
 | A: grazing land, two sub-areas, one loses carbon | 5 years | 369, 700, 0, 453 | 937 and 105 for the buffer |
 | B: grazing land, two sub-areas, one of them with only two points, two True-up Periods | 3 years, twice | 558, 558, 358, 0 | none, shortfall of 200; 845 and 121 for the buffer |
+
+A second VVB takes over after five years (VVB Policy, p. 4): for the verification of project A, and from the yearly report of 2032 in project B.
 
 `Tests/independent_calculation.py` calculates the same results in plain Python, without the formulas of the policy. Run it with `python3 independent_calculation.py`.
 

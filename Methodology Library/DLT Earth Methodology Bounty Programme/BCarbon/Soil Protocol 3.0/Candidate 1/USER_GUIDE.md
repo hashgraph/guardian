@@ -1,11 +1,11 @@
 # User guide
 
-This guide follows one project from the registration of the VVB to the issue of the True-up and buffer credits. The pictures were made in a dry run of the policy with the test project A from the folder [Tests](Tests). A scripted browser filled in and submitted the forms through the web interface. A short video of the run: [walkthrough.webm](Assets/walkthrough.webm).
+This guide follows one project from the registration of the VVB to the issue of the True-up and buffer credits. The pictures were made in a dry run of the policy with the test project A from the folder [Tests](Tests). A scripted browser filled in and submitted the forms through the web interface. A short video of an earlier run, with one VVB: [walkthrough.webm](Assets/walkthrough.webm).
 
 ## Before you start
 
 1. Import [BCarbon Soil Carbon Protocol 3.0.policy](<BCarbon Soil Carbon Protocol 3.0.policy>) in Guardian as Standard Registry and start a dry run, or publish the policy.
-2. The Standard Registry acts as BCarbon. In a dry run, create one virtual user for the developer and one for the VVB, and change between them with "Acting as" at the top of the page.
+2. The Standard Registry acts as BCarbon. In a dry run, create one virtual user for the developer and two for the VVBs (`Tests/vvb.json` and `Tests/vvb 2.json`; the second takes over after five years), and change between them with "Acting as" at the top of the page.
 3. Take the answers from `Tests/A` or `Tests/B`. Each document has one JSON file with the answer of every field; the tables are CSV files ready to upload.
 
 ## Step 1: choose a role
@@ -18,7 +18,7 @@ Each new user chooses a role once.
 
 **VVB.** The registration form opens by itself. Fill it in and press "Validate & Create".
 
-**BCarbon.** Open the tab "VVBs" and press "Approve" or "Refuse". Only approved VVBs can be chosen for a project.
+**BCarbon.** Open the tab "VVBs" and press "Approve" or "Refuse". Only approved VVBs can be chosen for a project. "Suspend" takes an approved VVB out of the list. Take its open documents back with "Appoint another VVB".
 
 ![BCarbon approves the VVB](Assets/Images/02-vvb-waiting.png)
 
@@ -50,7 +50,7 @@ Correct the value and send the document again. The answers are still there.
 
 ![The developer chooses the VVB](Assets/Images/08-choose-vvb.png)
 
-**VVB.** Press "Add validation report". A positive opinion is refused while an item does not conform, or while an item other than the co-benefits is marked "Not applicable". In the table of findings write "Material" or "Immaterial" as level and "Open" or "Closed" as status. A material finding must be "Closed" before a positive opinion.
+**VVB.** Press "Add validation report". A positive opinion is refused while an item does not conform, or while an item other than the co-benefits is marked "Not applicable". In the table of findings write "Material" or "Immaterial" as level and "Open" or "Closed" as status. A material finding must be "Closed" before a positive opinion. The audit team leader signs the report.
 
 ![The project is assigned to the VVB](Assets/Images/09-project-assigned.png)
 
@@ -110,14 +110,18 @@ Then press "Buffer record". The number is filled in; the buffer credits go to th
 
 ## After the project
 
-Press "Commitment report" next to the closed Final Report. These reports cover the 10 years of the Minimal Disturbance Commitment.
+Press "Commitment report" next to the closed Final Report that ended the project. These reports cover the 10 years of the Minimal Disturbance Commitment.
 
 ## Corrections
 
-- **Returned document:** press "Revise". The form opens with all answers. The old version stays in the list as "Revised".
+- **Returned application, yearly report or Final Report:** press "Revise". The form opens with all answers. The old version stays in the list as "Revised".
+- **Returned Preliminary Report or commitment report:** send a new one.
+- **VVB that cannot finish its work:** BCarbon presses "Appoint another VVB" next to the document and gives the reason. The developer then chooses another approved VVB.
 - **Refused VVB registration:** press "Send again" and fill in the form.
 - **Refused yearly report or Final Report:** send a new report for the same year or period.
 - **Next True-up Period:** send the yearly reports with the next period number, then the next Final Report.
+
+![BCarbon can appoint another VVB during the verification](Assets/Images/22-another-vvb.png)
 
 ## Messages
 
@@ -133,6 +137,10 @@ Press "Commitment report" next to the closed Final Report. These reports cover t
 | Please correct the document: ... must be a number such as 1.5 | Write numbers without a zero in front (1.5, not 01.5) |
 | Please correct the document: ... point(s) of the baseline were not sampled again ... | Add the reason "Lost or moved points" to the table of discounts, with at least the percentage in the message |
 | Please correct the document: describe in a sentence ... | Write the reason or the agreement in at least three words; "-" and "n/a" do not count |
+| Please correct the document: Identified risks: add a row ... | Add a row with this topic, its risk, likelihood and severity to the table of identified risks |
+| Please correct the document: the application is sent after the comment period ... | Wait for the end of the comments and answer them in the response matrix |
+| Please correct the document: the last Final Report ended the project ... | No further period is possible. Send the commitment reports |
+| Please correct the document: the accreditation must be valid on the day of the report | The VVB renews its accreditation first |
 | Please correct the document: ... the application announced the source ... | Add a row for this category to the table of emissions, with the quantity 0 if there was none |
 | Please correct the document: the baseline had carbonates ... | Enter the inorganic carbon that was measured, or say why it is lower now |
 | Please correct the document: ... need an agreement with BCarbon | Ask BCarbon first. Then answer "Yes" to "BCarbon agreed to lost points, or to points moved by more than 10 m" and describe the agreement |

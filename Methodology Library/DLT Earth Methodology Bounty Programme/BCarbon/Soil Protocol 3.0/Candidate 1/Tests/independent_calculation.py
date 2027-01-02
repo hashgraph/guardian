@@ -45,7 +45,7 @@ def application(d):
         x = [p['stock'] for p in pts.values() if p['area'] == a['sub_area']]
         dev = sd(x); acres = a['acres'] - a['excluded_acres']
         rows.append(dict(acres=acres, hectares=acres / ACRES_PER_HA, n=len(x), mean=mean(x), sd=dev, n60=needed(d['target_change'], dev, 0.2533471031357997), n80=needed(d['target_change'], dev, 0.8416212335729143)))
-    return rows, dict(acres=sum(r['acres'] for r in rows), stock=sum(r['mean'] * r['hectares'] for r in rows))
+    return rows, dict(acres=sum(r['acres'] for r in rows), stock=sum(r['mean'] * r['hectares'] for r in rows), soil_volume=sum(r['hectares'] for r in rows) * 10000 * d['layers'][-1]['bottom'] / 100)
 
 def net_emissions(rows): return max(0.0, sum((r['project_quantity'] - r['baseline_quantity']) * r['factor'] for r in rows if r['waived'] != 'Yes'))
 

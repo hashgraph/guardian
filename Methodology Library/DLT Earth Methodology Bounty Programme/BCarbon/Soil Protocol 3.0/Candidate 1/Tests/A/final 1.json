@@ -10,7 +10,7 @@
   "land_removed": "No",
   "erosion_events": "No",
   "restratified": "No",
-  "forecast_comparison": "Measured gain was above the projection.",
+  "forecast_comparison": "Measured gain of 2,603 t was below the 4,460 t projected in the yearly reports.",
   "risk_update": "None."
  },
  "bau_update": {
@@ -52,5 +52,5 @@
   "alternative_statistics": "No"
  },
  "continue_project": "No",
- "commitment_start_date": "2032-09-01"
+ "commitment_start_date": "2032-11-02"
 }

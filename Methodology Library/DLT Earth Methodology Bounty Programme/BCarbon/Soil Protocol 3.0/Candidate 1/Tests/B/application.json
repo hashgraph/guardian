@@ -156,7 +156,7 @@
   "pilot_sampling": "Yes",
   "pilot_results": "TABLE:B/application/pilot.csv",
   "target_change": 5,
-  "target_change_reason": "Rates in the region are above 1 tC/ha and year, so a change of 5 tC/ha is expected in five years.",
+  "target_change_reason": "Rates in the region are above 1.7 tC/ha and year, so a change of 5 tC/ha is expected in three years.",
   "desired_power": 80,
   "power_analysis": "ipfs://bafkreiexamplepoweranalysis",
   "reduced_samples": "Yes",

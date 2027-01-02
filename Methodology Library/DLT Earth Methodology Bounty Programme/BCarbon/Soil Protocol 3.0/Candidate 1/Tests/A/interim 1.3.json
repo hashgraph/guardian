@@ -6,6 +6,7 @@
  "period_end": "2030-06-14",
  "activities": {
   "practices_in_effect": "Yes",
+  "still_not_required": "Yes",
   "management_narrative": "The herd moved through 24 paddocks; 80 acres were overseeded.",
   "photos": "ipfs://bafkreiexamplephotos",
   "management_sheet": "ipfs://bafkreiexamplemanagementsheet",

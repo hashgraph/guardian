@@ -6,6 +6,7 @@
  "period_end": "2029-06-14",
  "activities": {
   "practices_in_effect": "Yes",
+  "still_not_required": "Yes",
   "management_narrative": "The herd moved through 24 paddocks; 80 acres were overseeded.",
   "photos": "ipfs://bafkreiexamplephotos",
   "management_sheet": "ipfs://bafkreiexamplemanagementsheet",
@@ -13,7 +14,7 @@
   "satellite_imagery": "ipfs://bafkreiexamplesatelliteimagery",
   "management_map": "ipfs://bafkreiexamplemanagementmap",
   "receipts": "ipfs://bafkreiexamplereceipts",
-  "products_used": "Compost on 320 acres.",
+  "products_used": "None.",
   "has_changes": "Yes",
   "changes_description": "A dry summer led to a lower stocking rate.",
   "risk_update": "None."

@@ -39,27 +39,27 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | --- | --- | --- |
 | True-up Period of 3, 4 or 5 years; Project Period at least 5 years and a multiple of it | p. 9, 47 | Choice in the form; the script refuses other periods |
 | Baseline measurements not before 2019 | p. 51 | Refused |
-| A sampling campaign is finished within a month | p. 4 | Refused when it takes more than 31 days |
+| A sampling campaign takes less than a month | p. 4 | Refused when it takes more than 30 days |
 | The application is sent after the Baseline Sampling | p. 14 | Refused |
-| Practice not required by law | p. 18 | "Yes" is required in the application. A law that starts later: see the readings below |
-| Credits considered before the start, common practice, barriers | p. 18; Additionality Framework 1.0, steps 1 to 4 | Refused at 50 % or more; reason needed between 20 and 50 %; at least one barrier |
-| Notice, meeting and comment time | Consultation Standard 1.0, 4 and 5 | Comments open for at least 15 days after the meeting; notice at least 30 days before the validation |
+| Practice not required by law | p. 17, 18 | "Yes" is required in the application. Each yearly report and Final Report asks again. A law that starts later: see the readings below |
+| Credits considered before the start, common practice, barriers | p. 17, 18; Additionality Framework 1.0, steps 1 to 4 | Refused at 50 % or more; reason needed between 20 and 50 %; at least one barrier |
+| Notice, meeting and comment time | Consultation Standard 1.0, 4 and 5 | Comments open for at least 15 days after the meeting; the application is sent after the comments have closed; notice at least 30 days before the validation |
 | Depth of at least 30 cm in layers without gaps | p. 32, 42 | Refused |
 | Same layers at the end | p. 42 | "Yes" is required; the layers are read from the application |
-| GPS survey, soil health plan, only soil carbon, coarse fragments recorded, sieve of 2 mm | p. 32 to 46 | "Yes" or the value 2 is required |
+| GPS survey, practices that keep or improve soil health, only soil carbon, coarse fragments recorded, sieve of 2 mm | p. 8, 9, 32, 43, 45 | "Yes" or the value 2 is required |
 | Composite of 5 to 10 cores | p. 44 | Refused outside the range |
 | Flail grinder: at least 10 % of the samples tested again | p. 43 | Refused |
 | Statistical power of at least 60 % | p. 39 | Refused, unless BCarbon agreed to fewer points in the application or in the Final Report (p. 41) |
 | Statistical power below 80 % at the end | p. 39 | Needs a discount |
 | Large change of the herd counted in the emissions | p. 29 | Refused |
-| Commitment to 10 years of minimal disturbance | p. 15, 27 | "Yes" is required; reports after the project |
+| Commitment to 10 years of minimal disturbance | p. 5, 15, 27 | "Yes" is required; reports after the project, only for a Final Report that ended it, for the years 1 to 10 and after the end of the reported period |
 | First Interim Credits one year after the application | p. 51 | Refused |
 | One report for each year, in order, without overlap | p. 14, 16, 51 | Refused |
 | Request not above the limit of the year | p. 56 | Refused; the message shows the limit. With an agreement of BCarbon for a larger issuance (p. 51) the projected gain is the limit; this needs measured data, so it is refused with "Literature only" |
 | Practices remain in effect | p. 24 | Certified each year; a request is refused without it |
 | Interim Credits only for the time after the Baseline Sampling | p. 5 | Refused |
 | True-up Sampling on the anniversary, at the same time of year | p. 7, 8, 47 | Within 31 days of the anniversary, or another season with a reason; never more than 5 years or less than 3 years, with a margin of 31 days |
-| Further True-up Periods after the planned Project Period | p. 15, 26 | Allowed when the last Final Report continues the project |
+| Further True-up Periods, also after the planned Project Period | p. 15, 26, 27 | Refused when the last Final Report ended the project |
 | Same points, within 1 m | p. 40, 42 | More than 1.5 m away (1 m and rounding of the coordinates) is refused, unless the report names the moved points and has a discount for them; more than 10 m also needs an agreement with BCarbon |
 | Points that were not sampled again | p. 40, 42, 47, 61 | Need an agreement with BCarbon (p. 41) and a discount of at least their share of the points, weighted by area. Without both, only as many points can go with removed land as the share of the land. Their baseline values are left out as well |
 | Other laboratory | p. 43, 61 | Needs a reason and a discount |
@@ -78,16 +78,19 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Sources named in the application | p. 29, 30 | Each category (products, leakage and natural sources included) needs a row in the table of emissions, with the quantity 0 if there was none |
 | Carbonates in the baseline | p. 45 | Measured again at the end; a reason is needed when the inorganic carbon of a sub-area is more than 10 % lower at the same points |
 | Samples dried at 60 °C or more | p. 45 | Refused below |
-| Sampling plan | p. 38, 41 | Approved before the sampling; a change to detect above 1.5 tC/ha needs a reason |
+| Sampling plan | p. 38, 41 | If BCarbon approved it, the date is before the sampling; without approval BCarbon decides whether it accepts the results (p. 38); a change to detect above 1.5 tC/ha needs a reason |
 | Baseline more than a year older than the project start | p. 4 | Needs a reason |
-| Items of a positive VVB report | VVB Policy 1.0, 4 | Each item needs a result; "Not applicable" is possible only for co-benefits and, at a verification, for the consultation. No open material finding (level Material or Major); the status is Open or Closed; the carbon found by the VVB is not more than 5 % below the report |
+| Items of a positive VVB report | VVB Policy 1.0, 6 and Annexes B and C (p. 5, 6, 11 to 14) | Each item needs a result; "Not applicable" is possible only for co-benefits and, at a verification, for the consultation. No open material finding (level Material or Major); the status is Open or Closed; the carbon found by the VVB is not more than 5 % below the report |
+| Team, signature, accreditation and conflict of interest in each VVB report | VVB Policy 1.0, 2 to 4 and Annex B (p. 2, 3, 4, 13) | Refused when the second member is the team leader, when another person than the team leader signs, when the accreditation has ended or its yearly proof is missing, or when the disclosure is later than the contract |
+| Another VVB, suspension of a VVB | VVB Policy 1.0, 4 and 7 (p. 4, 6) | BCarbon takes a document back from the VVB, or suspends an approved VVB, each with a reason |
+| Identified risks | Risk Policy 1.0, 3 (p. 5) | Each topic that is not rated "No risk identified" needs a row with risk, likelihood and severity |
 | Reasons and agreements | pages of the fields | At least three words; "-", "n/a" and "not needed" do not count |
 | Forecast for Interim Credits | p. 16, 23, 53 | A rate above 0, its data, its uncertainty and the report are required |
 | Methane of included wetlands | p. 33 | Refused without an account |
 | Removed land | p. 47 | Compared for each sub-area with the earlier reports; land that comes back needs a reason |
 | Business-as-Usual gain below that of the last Final Report | p. 18 | Needs a reason |
 | Project of at least 5 years | p. 6, 8 | The Final Report of year 3 or 4 must continue the project |
-| Law named in the last Final Report | Additionality Framework 1.0, p. 3 | No Interim Credits from that day; the next Final Report repeats the date |
+| Law named in a yearly report or in the last Final Report | Additionality Framework 1.0, p. 3, 7 | No Interim Credits from that day; the next Final Report repeats the date |
 | Laboratory in the United States certified by NAPT | p. 42 | Refused without it |
 | Earlier credits taken off | p. 7, 11, 14 | Read from the issued reports; nobody types them |
 | Site visit at a verification | p. 17 | A positive opinion is refused without it |
@@ -113,6 +116,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | `needHigh` | Number of points needed (power analysis) | Points for a power of 80 %, strongly preferred (8.3.1.2, p. 39) |
 | `sAcres` | Totals | Net project area, acres |
 | `sStock` | Totals | Organic carbon in the project area at the start, tC |
+| `sVolume` | Totals | Soil volume of the accrual zone, m3: net hectares x 10,000 x depth in m (5.1, p. 20) |
 
 ### Interim Report, `interim_calculation`
 
@@ -192,7 +196,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Project name | The name used for the project in all later submissions. (p. 15) |
 | Project developer | The person or organization that designs, runs and answers for the project. (p. 6) |
 | Role of the developer | The developer may own the land or work with the landowners. (p. 6) |
-| Contact person | The person that BCarbon and the validator write to. (p. 15) |
+| Contact person | The person that BCarbon and the validator write to. (p. 5) |
 | Contact email | Contact information is part of the basic project data. (p. 5) |
 | Date of submission of the application | The day the application goes to BCarbon. It is compared with the start date for additionality. (p. 17) |
 | Project description | Describe the project, its land and its planned management. (p. 15) |
@@ -219,7 +223,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Planned management activities | Describe the management activities that are meant to add soil carbon. (p. 28) |
 | Evidence that the practices change soil organic carbon | Cite studies or field data that show the practice changes soil organic carbon. (p. 8) |
 | The practices keep or improve soil health | The practice must keep or improve soil health. (p. 8) |
-| Credits are asked for soil organic carbon only | Only soil organic carbon is credited, not inorganic carbon or biomass above ground. (p. 9) |
+| Credits are asked for soil organic carbon only | Only soil organic carbon is credited, not inorganic carbon or biomass above ground. (p. 7, 9) |
 | The project is to be combined with another BCarbon protocol | Tell BCarbon if the project is to be combined with another BCarbon protocol. (p. 10) |
 | Other protocol | Name the other protocol and what it would cover. (p. 10) |
 | Alternative methods are proposed | Other methods need comparison data and BCarbon approval before use. (p. 9) |
@@ -259,7 +263,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | --- | --- |
 | Date carbon credits were first considered | When carbon revenue was first considered. Needed if the application comes more than two years after the start. (p. 17) |
 | Type of proof of prior consideration | What shows that carbon revenue was part of the decision. (p. 17) |
-| Proof of prior consideration | Letter of intent, contract, consultation record or similar proof. (p. 17) |
+| Proof of prior consideration | Letter of intent, contract, consultation record or similar proof. (Additionality Framework p. 2) |
 | No law or rule requires the project activities | No law or rule may require the project activities. (p. 17) |
 | Signed attestation of regulatory surplus | Signed statement of the developer that no legal duty exists. (p. 17) |
 | Related laws that are not enforced | Name any related law that exists but is not enforced, with proof. (Additionality Framework p. 3) |
@@ -333,7 +337,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Form of the meeting | The meeting can be in person or online. (Consultation Standard p. 4) |
 | Place or platform | An in-person meeting is held in or within 100 miles of the project area. (Consultation Standard p. 4) |
 | End of the comment period | Comments stay open at least 15 days after the meeting. (Consultation Standard p. 4) |
-| Response matrix | One row per comment with the answer and follow-up; write "none" if there was no comment. (Consultation Standard p. 4) |
+| Response matrix | One row per comment with the answer and follow-up; write "none" if there was no comment. (Consultation Standard p. 4, 7) |
 | Feedback changed the project | Say if feedback changed the project, its safeguards or monitoring. (Consultation Standard p. 4) |
 | Changes made | Describe the changes. (Consultation Standard p. 4) |
 | Stakeholder register | Record of affected and interested parties and of all outreach. (Consultation Standard p. 3) |
@@ -355,14 +359,14 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Gender equality | Rate the risk to gender equality. (p. 31; Risk Policy p. 5) |
 | Human rights | Rate the risk to human rights. (p. 31; Risk Policy p. 5) |
 | Local communities | Rate the risk to access and livelihoods of local communities. (p. 31) |
-| Indigenous peoples and cultural sites | Rate the risk to indigenous peoples, including cultural and archaeological sites. (p. 31) |
+| Indigenous peoples and cultural sites | Rate the risk to indigenous peoples, including cultural and archaeological sites. (p. 31; Risk Policy p. 5) |
 | Marginalized or vulnerable groups | Rate the risk to marginalized or vulnerable groups. (p. 31; Risk Policy p. 5) |
 | Other risks | Any further risk of this project. (p. 31; Risk Policy p. 5) |
-| Identified risks | One row per identified risk with term, likelihood, severity, measures and monitoring; write "none" if there is none. (p. 31; Risk Policy p. 5) |
+| Identified risks | One row for each topic that is not rated "No risk identified", with the name of the topic as above, term, likelihood, severity, measures and monitoring; write "none" if there is none. (p. 31; Risk Policy p. 5) |
 | Consent or grievance route | Record consent of affected indigenous peoples or offer a project grievance mechanism. (p. 31; Risk Policy p. 5) |
 | Process and result | Describe the consent process and result, or how complaints are received and answered. (Risk Policy p. 5) |
 | Risk monitoring and records | How risks are checked and recorded during the project. (Risk Policy p. 5) |
-| Reassessment and controls | When risks are assessed again, with controls for contractors and emergencies. (Risk Policy p. 5) |
+| Reassessment and controls | When risks are assessed again, with controls for contractors and emergencies. (Risk Policy p. 4, 5) |
 | Safeguard systems assessment form | Completed safeguard systems assessment form. (p. 31; Risk Policy p. 4) |
 
 ### BCarbon Soil 3.0 Co-benefits
@@ -501,7 +505,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Proposed stratification method | Proposed way to define sub-areas. (p. 15) |
 | Proposed samples | Proposed number and spread of samples. (p. 15) |
 | Intended True-up Period | A True-up Period lasts 3 to 5 years, 5 by default. (p. 8) |
-| Resampling frequency | How often full sampling is repeated, at least every 5 years. (p. 15) |
+| Resampling frequency | How often full sampling is repeated, at least every 5 years. (p. 8, 15) |
 | Wanted Interim Credits per year | Optional: wanted Interim Credits per year. (p. 15) |
 | Evidence for the volume | Evidence for the wanted volume. (p. 15) |
 | Pilot sampling | Pilot results come with this report or before baseline sampling. (p. 15) |
@@ -514,9 +518,14 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Field | Rule and source |
 | --- | --- |
 | Materiality | Errors and omissions must not exceed 5 %. (VVB Policy p. 5) |
+| Procedure | Objective, scope, criteria, activities and sampling approach. (VVB Policy p. 5, 10, 11) |
 | Years of this body on this project | At most 5 years in a row for one project, and 5 of 7 years. (VVB Policy p. 4) |
 | Projects in a row for this developer, this one included | No more than 10 projects in a row for the same developer. (VVB Policy p. 4) |
+| Accreditation valid until | The accreditation must be valid on the day of the report. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
+| Yearly proof of good standing | Proof of good standing of the accreditation, not older than one year. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
 | Conflict of interest disclosure | Conflict of interest disclosure for this project. (VVB Policy p. 4) |
+| Date of the disclosure | The disclosure is sent before the contract for the project. (VVB Policy p. 4) |
+| Date of the contract | Day the contract for this project was signed. (VVB Policy p. 4) |
 | A site visit was made | At least one site visit is required for verification. (p. 17) |
 | Date of the site visit | Day of the site visit. (p. 17) |
 | What was checked on site | Sampling points, boundaries, records, interviews and permanence checks. (VVB Policy p. 15) |
@@ -532,7 +541,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Stratification and maps | Maps, exclusions and sub-areas are sound. (p. 17) |
 | Sampling | Sample numbers, places, depth and handling follow the protocol. (p. 38) |
 | Laboratory and methods | Laboratory, procedures and quality control are acceptable. (p. 42) |
-| Calculations | Stocks, statistics and credits were recalculated independently. (p. 17) |
+| Calculations | Stocks, statistics and credits were recalculated independently. (p. 17; VVB Policy p. 12) |
 | Project emissions and leakage | Project emissions, products and leakage are assessed. (p. 28) |
 | Permanence and buffer | Reversal risks, buffer and commitment are adequate. (p. 30) |
 | Environmental and social risks | Environmental and social risks are identified and handled. (p. 31) |
@@ -577,6 +586,8 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Field | Rule and source |
 | --- | --- |
 | The practices remain in effect in the full project area | Each year the developer confirms in writing that the practices remain in the whole area. (p. 24) |
+| No law or rule requires the practices | New laws are reported at once. From the date of the duty the project earns no credits. (Additionality Framework p. 3, 7) |
+| Date from which the practices are required | Credits stop on this day. (Additionality Framework p. 3) |
 | Management choices | Describe the management choices of the year. (p. 16) |
 | Photographs | Photographs of fields or pastures. (p. 16) |
 | Management details by field | Details by field such as stocking, crops and treatments. (p. 16) |
@@ -608,9 +619,14 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Field | Rule and source |
 | --- | --- |
 | Materiality | Errors and omissions must not exceed 5 %. (VVB Policy p. 5) |
+| Procedure | Objective, scope, criteria, activities and sampling approach. (VVB Policy p. 5, 10, 11) |
 | Years of this body on this project | At most 5 years in a row for one project, and 5 of 7 years. (VVB Policy p. 4) |
 | Projects in a row for this developer, this one included | No more than 10 projects in a row for the same developer. (VVB Policy p. 4) |
+| Accreditation valid until | The accreditation must be valid on the day of the report. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
+| Yearly proof of good standing | Proof of good standing of the accreditation, not older than one year. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
 | Conflict of interest disclosure | Conflict of interest disclosure for this project. (VVB Policy p. 4) |
+| Date of the disclosure | The disclosure is sent before the contract for the project. (VVB Policy p. 4) |
+| Date of the contract | Day the contract for this project was signed. (VVB Policy p. 4) |
 | A site visit was made | At least one site visit is required for verification. (p. 17) |
 | Date of the site visit | Day of the site visit. (p. 17) |
 | What was checked on site | Sampling points, boundaries, records, interviews and permanence checks. (VVB Policy p. 15) |
@@ -638,6 +654,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Date of the report | Day the report is submitted. (p. 14) |
 | True-up Period number | Which True-up Period of the project this belongs to, starting at 1. (p. 9) |
 | Report year reviewed | Year within the True-up Period, 1 to 4. The fifth year is covered by the Final Report. (p. 52) |
+| Credit vintage | Year or years the removals belong to. (VVB Policy p. 6) |
 | Opinion | Positive accepts, Return for corrections sends it back, Negative rejects. (p. 17) |
 | Statement | State the conclusion and its grounds against ISO 14064-3 and this protocol. (VVB Policy p. 13) |
 | Confirmed Interim Credits | Whole credits confirmed for issue, 0 without a positive opinion. (p. 14) |
@@ -671,7 +688,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | New Business-as-Usual scenario | What would happen now without the project, and from which date. (p. 18) |
 | The Business-as-Usual changes in the table follow the new scenario | The changes per sub-area in the next part must come from the new scenario. (p. 18) |
 | Re-evaluation | Cover common practice, adoption, technology and legal duties or incentives. (p. 26) |
-| No law or rule requires the practices | New legal duties must be reported (p. 26). From the date of the duty the project earns no credits (Additionality Framework p. 3). |
+| No law or rule requires the practices | New legal duties must be reported (p. 26; Additionality Framework p. 7). From the date of the duty the project earns no credits (Additionality Framework p. 3). |
 | Date from which the practices are required | Credits stop on this day. The share of the time after it is taken off with the discount New legal requirement. (Additionality Framework p. 3) |
 | Updated common practice share | Share of comparable land already using the practice. Up to 20 % passes and 50 % or more fails. (Additionality Framework p. 4) |
 | Business-as-Usual results | Counterfactual samples, model output or literature for the business-as-usual rates. (p. 16) |
@@ -698,7 +715,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Reason for another laboratory | Justify the change; extra discounting may apply. (p. 43) |
 | Laboratory used | The laboratory used at true-up. (p. 43) |
 | It uses the same preparation and analysis methods | The other laboratory must be shown to use the same methods. (p. 43) |
-| Why no sample has inorganic carbon any more | Needed when the inorganic carbon of a sub-area is more than 10 % lower than in the baseline. (p. 45) |
+| Why the inorganic carbon is more than 10 % lower than in the baseline | Needed when the inorganic carbon of a sub-area is more than 10 % lower than in the baseline. (p. 45) |
 | Bulk density and soil mass | A change of mean bulk density above 5 % needs a correction for equal soil mass. (p. 48) |
 | Sampling and laboratory report | Numbers and locations, handling, custody, methods, equipment and raw results. (p. 48) |
 
@@ -734,7 +751,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Date of the report | Day the report is submitted. (p. 14) |
 | True-up Period number | Which True-up Period of the project this belongs to, starting at 1. (p. 9) |
 | The project continues with a new period | A project may continue with a new period; the first baseline stays (p. 26). After 3 or 4 years it must continue, because a project lasts at least 5 years (p. 6, 8). |
-| Start of the 10-year commitment | The 10-year commitment starts when the last period ends. (p. 15) |
+| Start of the 10-year commitment | Planned date. The 10 years begin after the last issue of credits. (p. 5, 15, 27) |
 | Results | Calculated by the policy. (application p. 40, 46, 59; yearly report p. 56; Final Report p. 59 to 61) |
 | Project name | The name used for the project in all later submissions. (p. 15) |
 
@@ -753,10 +770,15 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Field | Rule and source |
 | --- | --- |
 | Materiality | Errors and omissions must not exceed 5 %. (VVB Policy p. 5) |
+| Procedure | Objective, scope, criteria, activities and sampling approach. (VVB Policy p. 5, 10, 11) |
 | Years of this body on this project | At most 5 years in a row for one project, and 5 of 7 years. (VVB Policy p. 4) |
 | Projects in a row for this developer, this one included | No more than 10 projects in a row for the same developer. (VVB Policy p. 4) |
+| Accreditation valid until | The accreditation must be valid on the day of the report. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
+| Yearly proof of good standing | Proof of good standing of the accreditation, not older than one year. Empty only with a conditional approval. (VVB Policy p. 2, 3) |
 | Conflict of interest disclosure | Conflict of interest disclosure for this project. (VVB Policy p. 4) |
-| A site visit was made | At least one site visit is required for verification. (p. 17) |
+| Date of the disclosure | The disclosure is sent before the contract for the project. (VVB Policy p. 4) |
+| Date of the contract | Day the contract for this project was signed. (VVB Policy p. 4) |
+| A physical site visit was made | At least one site visit is required for verification. (p. 17; VVB Policy p. 7) |
 | Date of the site visit | Day of the site visit. (p. 17) |
 | What was checked on site | Sampling points, boundaries, records, interviews and permanence checks. (VVB Policy p. 15) |
 
@@ -771,7 +793,7 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 | Sub-areas and exclusions | Maps, exclusions and sub-areas are sound. (p. 17) |
 | True-up sampling | Sample numbers, places, depth and handling follow the protocol. (p. 38) |
 | Laboratory and methods | Laboratory, procedures and quality control are acceptable. (p. 42) |
-| Calculations | Stocks, statistics and credits were recalculated independently. (p. 17) |
+| Calculations | Stocks, statistics and credits were recalculated independently. (p. 17; VVB Policy p. 12) |
 | Project emissions, products and leakage | Project emissions, products and leakage are assessed. (p. 28) |
 | Permanence and buffer | Reversal risks, buffer and commitment are adequate. (p. 30) |
 | Environmental and social risks | Environmental and social risks are identified and handled. (p. 31) |
@@ -803,9 +825,9 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 
 | Field | Rule and source |
 | --- | --- |
-| Date of the report | Day the report is submitted. (p. 14) |
+| Date of the report | Day the report is submitted. (p. 15, 27) |
 | Report number | Number of this periodic report. (p. 27) |
-| Start of the commitment | The 10-year commitment starts when the last period ends. (p. 15) |
+| Start of the commitment | The 10 years begin after the last issue of credits. (p. 5, 15, 27) |
 | Year of the commitment | Year of the 10-year commitment covered. (p. 27) |
 | Start of the period | First day covered by this report. (p. 16; during the commitment p. 27) |
 | End of the period | Last day covered by this report. (p. 16; during the commitment p. 27) |
@@ -834,18 +856,18 @@ Formula names are the names in the math blocks `application_calculation`, `inter
 9. **Emissions.** Net project emissions are never below zero (p. 29). In a second True-up Period the tables hold the totals since the baseline, because the first baseline stays the baseline (p. 22, 26). Net emissions of a year are also taken off the Interim Credits, so that these are not above the later result.
 10. **Points that were not sampled again.** The protocol wants the same points both times (p. 40, 42). A lost point is left out of both means and needs a discount. BCarbon must agree, because the protocol leaves a lower number of points to an agreement (p. 41). The smallest discount is the share of the lost points, weighted by the area of the sub-areas. It may not offset the loss of poor points, so the report explains why each point is missing, and BCarbon and the VVB check it. When land is removed, its points go without a discount, but not more of them than the share of the land.
 11. **Points that moved (p. 40, 42).** The protocol wants the same places, "ideally within 1 meter", and names no largest distance. The policy accepts up to 1.5 m, asks for a reason and a discount above it, and for an agreement with BCarbon above 10 m. The 10 m are a choice of this policy.
-12. **A law that starts during the project.** The project earns no credits from that day (Additionality Framework, p. 3), but the protocol does not say how to divide a measured gain. The policy asks for a discount of at least the share of the time after that day.
+12. **A law that starts during the project.** The project earns no credits from that day (Additionality Framework, p. 3). Each yearly report and each Final Report asks for such a law, and no Interim Credits are given for the time after its date. The protocol does not say how to divide a measured gain. The policy asks for a discount of at least the share of the time after that day.
 13. **Confidence in Eq. 3.** The caption speaks of a 90 % margin of error (p. 59), the text of Eq. 5 of 50 percent (p. 60). Eq. 3 is only a mean, so the 50 percent of Eq. 5 are used.
 14. **Estimate with a model only.** Section 9.5 (p. 56) names a share for literature, partial and full resampling, but none for a model without resampling. The lowest share, 50 %, applies.
 15. **Discounts (Eq. 8, p. 61)** are not applied to a loss, because they would make it smaller. The protocol gives no scale; the developer proposes the percentage and the VVB checks it. Only lost points and a new law have a smallest value in the policy.
-16. **Start of the 10-year commitment.** Page 5 and page 15 differ. The Final Report states the date and the VVB checks it.
+16. **Start of the 10-year commitment.** Page 15 starts it at the end of the final True-up, pages 5 and 27 after the last issue of credits. The later date counts: the Final Report states the planned date, and a commitment report cannot begin before it. BCarbon checks that the date is not before the last issue.
 17. **Qualified opinion.** The protocol names no step for it. The VVB can choose positive, negative or corrections needed.
 18. **Insignificant products (p. 28).** The protocol names 1 % as an example. The policy asks for the reason and does not compare the amount with 1 %; the VVB checks it.
 19. **Paired t-test that is not significant (p. 25).** The protocol asks for the test but does not say that credits stop. The value is shown; the deduction of Eq. 5 covers the sampling error.
 20. **Removing a sub-area that lost carbon (p. 47).** Land can leave the project. The developer gives the reason, and the VVB checks that the reason is not the poor result.
 21. **Shortfall at the end of a project.** The protocol has no rule for it. The Final Report shows it to BCarbon.
 22. **Dates in the future.** Typed dates are compared with each other, not with the date of today, because the invented test projects end after today.
-23. **Accreditation of the VVB.** BCarbon checks its end date when it approves the VVB. The limit of five years within seven belongs to a project, so BCarbon checks it at each report of the VVB; the policy refuses more than five years in a row.
+23. **Accreditation of the VVB.** Each report of a VVB states the end date and has the yearly proof of good standing; the policy refuses a report after the end date. The date and the proof may be empty only with a conditional approval, which BCarbon checks. The VVB enters its years on the project and the policy refuses more than five. BCarbon compares this number, and the limit of five years within seven, with the earlier reports of the project.
 24. **Carbonates (p. 45).** Inorganic carbon hardly changes, so a lower value would count as a gain of organic carbon. The policy asks for a reason when it is more than 10 % lower. The 10 % are a choice of this policy.
 25. **Where BCarbon "may" ask.** The policy always asks for photographs, field sheets and field notes (p. 16), for natural emissions after a large change of the herd (p. 29), for a retest of 10 % of the samples with a flail grinder (p. 43), and for a discount for another laboratory or season (p. 43, 48).
 26. **One set of depth layers.** All sub-areas use the same layers. Page 32 asks for the same depth at both samplings in each sub-area; different depths per sub-area, or samples by soil horizon (p. 44), are not possible in this version.
