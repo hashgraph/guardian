@@ -1,170 +1,159 @@
-# VMR0015 v3.1: Run Guide (who fills what, where, in which order)
+# How to fill VMR0015 version 4.2
 
-One complete run from account creation to VCU issuance, using the seven sample files in `sample-data/`.
+Use v5.0A if the project start date is before 1 July 2027. Use v5.0B if it is on or after 1 July 2027. Do not mix the two files.
 
-**Which file:** import `VMR0015_Safe_Drinking_Water_dMRV_v3.1_VCS-v5.0B_with_integrity_test.policy` (or the copy without the test in `policy/without_integrity_test/`) with the files in `sample-data/v5.0B/` (the sample project starts on 1 January 2027). `..._VCS-v5.0A.policy` goes with `sample-data/v5.0A/`. That sample is the same project but starts on 1 October 2026, as a v5.0A project must start before 1 January 2027; its crediting period runs from 1 October 2026 to 30 September 2031, so the ex-ante estimate has six calendar-year vintages (2026 and 2031 are part years). The annual estimate, the total, the 2027 monitoring report and the mint are the same as for v5.0B.
+## Roles and what each one fills
 
-The PD, MR, Validation and Verification forms also carry every table of Verra's v5.0 templates (audit history, other entities, consultation and FPIC rows, vintage columns and so on). Those fields are optional and do not feed the calculation; the samples fill them all.
-
-For a school or other institution under QPW option 2.2, fill "days present" (school days with in-person attendance) and enter QPW_pp pro-rated to the hours present (CDM clarifications SSC_792 and SSC_795). Leave it empty for households.
-The sample is a **test scenario with fictional entities**: Kilimanjaro Safe Water Project, Tanzania. It has 3,000 household filters in four zones and runs on VCS v5.0B dates, starting 1 January 2027.
-
-**Expected results:**
-
-| Step | Expected value |
+| Role | Forms |
 |---|---|
-| Ex-ante (PD) | **1666.620262 tCO2e per year**, 8333.101312 tCO2e in total; v5.0B: 5 vintages (2027-2031); v5.0A: 6 vintages (420.079628 for Oct-Dec 2026, 1666.620262 for 2027-2030, 1246.540635 for Jan-Sep 2031) |
-| Ex-post (MR, 2027) | **1556.947181 tCO2e** |
-| Mint | **1556 VCU** to the Project Proponent |
+| Project Proponent | Account, project description, monitoring report, VCU request |
+| VVB | Account, validation report, verification report |
+| Admin | Listing, registration, issue. No project form. |
 
-## Before you start
+## Project description
 
-- **Roles.** The Standard Registry (SR) is the policy owner and appears as **Administrator**. Create two more users: one selects **Project Proponent** (PP), the other selects **VVB**.
-- **Loading a sample.** Guardian gives every schema a new ID on import, so a sample only loads after its header matches your instance.
-  1. Open the form and click **Save draft** without filling anything.
-  2. Open `tools/draft_builder.html`.
-  3. Pick that blank draft and the matching sample, then download the result.
-  4. Use **Load draft** in the form.
-- **Never use "Fill with test data".** It writes 1 or "Yes" into every field, and the results become meaningless.
-- **Read-only (preset) fields are left out of the samples on purpose.** Guardian fills them from the row you opened the form on (project ID, PD reference, MR ID, calculated ER). Do not type over them.
-- **The pages only show documents that were assigned to you.** If a VVB or PP page looks empty, the "Assign" step was skipped. The steps below include every assignment.
+1. Create the project proponent account and wait until it is approved.
+2. Open Project Description. The form is the VCS template for this file (v5.0A or v5.0B).
+3. On each template section, set Section status to Completed or Not applicable. Not applicable needs a justification. Completed needs the section filled. Submission is refused when a required section is empty and has no not-applicable justification. Section 3.5.1 needs the three regulatory-surplus answers.
+4. In the quantification section, fill the VMR0015 methodology records: project sections, baseline fuels, fNRB determinations, baseline survey households, survey device-use rows, and the appendix parameters. Fuels, loads and survey rows are tables. A CSV can be uploaded.
+5. For option 2.1, one row may stand for many units. Put that count in `functionalUnits`. Do not type one row per household when `t` comes from a 90/10 sample.
+6. For one purpose-built wheeling plant that serves several loads, put each load on its own row and put the same PBWA id and the same generation on those rows. The calculation applies equation (9) once.
+7. Save a draft if the form is not finished. Submit when it is. The policy rejects a crediting end date before the start date, a failed applicability condition, a duplicate id, and a value outside its range.
+8. Status becomes Waiting for Approval. The registry must list it before a VVB can open it.
 
-## The run
+## Monitoring report
 
-| # | Who | Page (left menu) | Action | Sample file | Check after the step |
-|---|---|---|---|---|---|
-| 1 | PP | Select role → **Project Proponent** | Fill the account form, submit | `1_PP_account.json` | "Waiting for approval" |
-| 2 | VVB | Select role → **VVB** | Fill the account form, submit | `2_VVB_account.json` | "Waiting for approval" |
-| 3 | SR | **Project proponent accounts**, then **Verifier accounts** | **Approve** each row | none | Status "Registry approved"; PP and VVB now see their menus |
-| 4 | PP | **Project descriptions** | **Create** → load PD → submit. Then, in the row's **Assign** column, choose the VVB | `3_Project_Description.json` | PD "Waiting for Approval". In **Emission reductions (ERR)** an *Ex Ante* row shows **1666.620262** per year, no calculation flags. (on MGS this row was missing until the 21 Oct fix, README item 40) |
-| 5 | VVB | **Project descriptions** | **Approve** the PD row | none | "Third-party verifier approved" |
-| 6 | VVB | **Project descriptions** → the same row, **Validation Report** column | Load the report → submit. Then, on **Validation reports**, **Assign** it to the PP | `5_Validation_Report.json` | Report "Waiting for Approval"; the PP sees it under **Validation reports** |
-| 7 | SR | **Validation reports** | **Approve** | none | "Registry approved" (opinion "Validated" is needed later for issuance) |
-| 8 | SR | **Project descriptions** | **Approve** | none | PD "Registered". Registration is refused until the validation report of step 7 is "Registry approved" with the opinion **Validated** |
-| 9 | PP | **Project descriptions** → registered row, **Monitoring report** column | Load the MR → submit. Then, on **Monitoring reports**, **Assign** it to the VVB | `4_Monitoring_Report.json` | MR "Waiting for Approval". **Emission reductions (ERR)** shows an *Ex Post* row (see the table below) |
-| 10 | PP | **Emission reductions (ERR)** | **Assign** the *Ex Post* row to the VVB | none | The VVB sees the row under **Emission reductions (ERR)** |
-| 11 | VVB | **Monitoring reports** | **Approve** | none | "Third-party verifier approved" |
-| 12 | VVB | **Emission reductions (ERR)** → *Ex Post* row, **Verification Report** column | Load the report → submit. Then, on **Verification reports**, **Assign** it to the PP | `6_Verification_Report.json` | Report "Waiting for Approval". ER calculated is preset to 1556.947181 and ER verified is pre-filled with the same value. The ERR becomes "Verification submitted" |
-| 13 | SR | **Monitoring reports**, then **Verification reports** | **Approve** both | none | Both "Registry approved" |
-| 14 | PP | **Verification reports** → **Request VCU issuance** | Load the request → submit | `7_VCU_Issuance_Request.json` | Verification Report "VCU requested"; the request shows under **VCU requests** as "Waiting for issuance" |
-| 15 | SR | **Issue VCUs** | **Issue VCUs** on the request row | none | **1556 VCU** minted to the PP; request "Issued". Trust chain and VPs show the full chain |
+1. Open Monitoring Report and point it at the registered project.
+2. Enter the monitored tables: functionality checks, water quantity, water quality, devices, sampling records, fuels and grid loads. Baseline-survey household rows stay on the registered project description. The monitoring report does not have a baseline-survey table.
+3. On each monitoring section, the sampling table can hold a record for `m`, `X_boil` and `BL_fuel`. The sample size for `X_boil` and `BL_fuel` is the number of baseline-survey household rows on the matching registered project-description section. A typed sample size that disagrees with those rows is not used. A section is not credited when the registered project description has no survey rows and the monitoring section has no sampling record for that parameter. A valid sampling record together with the registered project-description survey rows can credit the section.
+4. Submit. The calculation fills baseline, project and leakage results and the monitoring summary. Do not type those results by hand.
 
-### Ex-post ERR row (step 9)
+## Validation and verification
 
-| Column | Value |
-|---|---|
-| BE total | 1558.271693 |
-| PE total | 1.324512 |
-| Ex-post ER final | **1556.947181** |
-| Ex-ante for the period | 1666.620262 |
-| Difference | −6.58 % |
-| Calculation flags | empty |
+1. The VVB opens a Listed project description, writes the validation report, and approves or rejects. The validation report cover and the verification report appendix each ask for the VVB ID. Enter the same ID as the approved VVB account. The report is refused when that ID is missing or does not match.
+2. A rejected project description, monitoring report, validation report or verification report is revised from that row with the Revise action. The previous answers stay. It is sent again. The form is not created from scratch. The same project ID is accepted on that revision. A revised validation or verification report is checked against the approved VVB account again.
+3. After verification, the project proponent requests issuance. The registry issues the lower of the verified amount and the calculated amount, floored to a whole tonne.
 
-### If something is rejected
+## UI evidence in this package
 
-Every **Reject** button (VVB and Standard Registry, on PDs, MRs, Validation and Verification Reports) asks for a reason. The reason appears in the **Reviewer comment** column of that document's grid, for the author and for the reviewer.
+The screenshots in `docs/ui/` show a dry-run of both files: role choice, account approval, the opened project-description form, section 3.5.1, quantification, and the empty monitoring, validation and verification grids. The videos [docs/ui/walkthrough.mp4](ui/walkthrough.mp4) and [docs/ui/submitted-walkthrough.mp4](ui/submitted-walkthrough.mp4) compile the UI captures in sequence (including the clean v5.0A/v5.0B charcoal submissions and the VCS 5771 public-registry test run in `90-a` through `93-a`). They are not separate camera recordings.
 
-### Monitoring period length
+The recorder files `evidence/VMR0015_v4.2_VCS-v5.0A.record` and `evidence/VMR0015_v4.2_VCS-v5.0B.record` contain the accounts, the charcoal project description with its year-1 calculation, and the rejection of that project. Each replays to integrity total 100. Screenshots `docs/ui/51-a-pd-document.png` and `docs/ui/61-b-pd-document.png` show the submitted project-description documents. Screenshots `docs/ui/52-a-err-calculated.png` and `docs/ui/62-b-err-calculated.png` show the calculated emission-reduction documents. Screenshots `docs/ui/54-a-vcu-issued.png` and `docs/ui/64-b-vcu-issued.png` show the registry Issue VCUs grid for each file with status `Issued` and verified reductions 83.641685221 t CO2e, from which 83 VCUs are minted.
 
-The MR engine counts the days from the period start and end dates, inclusive. For the sample, 2027-01-01 to 2027-12-31 gives 365 days. If the typed number of days differs, the dates are used and a calculation flag says so.
-
-### Appendix 2 "Single value" fields
-
-Some parameters are entered twice: per section or per fuel in "Appendix 2 (continued): VMR0015 data and parameters by project section and fuel" (the last part of the PD and MR), and as one "Single value" in Appendix 2 (m, P_y, QPW_y, fNRB, Adj_LE, the fuel factors, COEF, the SDW checks). The calculation uses the records. If the Appendix 2 value differs (by more than 0.5 %), a calculation flag names both numbers; the ER does not change. The sample values agree, so no flag appears.
-
-### Several fuels, loads or plants (TOOL03 and VT0010)
-
-Appendix 2 A2.2.2 has a table **"TOOL03 per fuel and source"**. Enter one row per fuel i and combustion source j, with its COEF option: A (carbon fraction, Eq.(2) mass or Eq.(3) volume) or B (NCV × EF_CO2, Eq.(4)). PE_FF is the sum over the rows (TOOL03 Eq.(1)). A dedicated generator that supplies the project (VT0010 Scenario D, off-grid or back-up) is entered here as a source, because VT0010 s5.4.1.1 calculates it with TOOL03.
-
-A2.2.3 has two tables:
-- **"VT0010 per grid load"**: one row per load L, giving EC_Grid,L, TDL and, for a purpose-built wheeling arrangement, EG_PBWA, TDL_PE,B and EF_PE,B (Eq.(5), (7)-(9)). An empty EF_PE,A,L uses the value in A2.1.3.
-- **"VT0010 per shared plant and fuel"**: one row per fuel f of each plant n (Eq.(11), (13), (14)). The plant values (EC_PE,SPP,n, EG_n, HG_n, η_cogen) are read from the plant's first row.
-
-When a table is filled it replaces the single values above it, and a flag appears if both are filled. EC_PE,B is calculated from EG_PBWA (Eq.(9)). A typed EC_PE,B without EG_PBWA is not used, and a flag says so.
-
-### Water metered on a sample (QPW option 1)
-
-AMS-III.AV table 10 allows metering of all appliances, a statistically valid sample (continuously or over a representative period), or a kiosk meter. On each option 1 record, choose the **sampling basis**. For a sample record, also give the **appliances covered**, and for a representative period the **days measured**. In the MR section, give the **appliances in service** and, optionally, the appliance-days in service (the default is appliances × days in the period).
-
-The section volume is calculated as follows:
-- **Continuous sample:** metered litres × appliances in service / appliances metered.
-- **Representative period:** metered litres / metered appliance-days × appliance-days in service.
-- **All appliances, or a kiosk:** added as measured.
-
-Use one basis per section; a section that mixes bases is not credited until it is corrected. Add a sampling record for the parameter QPW_y.
-
-### Interactive effects and survey values (VMR0015 s9.3)
-
-Enter the interactive-effects survey result in the baseline survey (PD) and in the project survey (MR): households surveyed and households reporting an interactive effect. The calculation reduces baseline emissions by that share, BE × (1 − share). With two surveys, the larger share applies. η_wb and X_boil come from each section's own baseline-survey rows. A section without rows uses the whole survey, and with no survey rows at all, the Appendix 2 values apply.
-
-### Public network (AMS-III.AV table 13)
-
-When a section's network check finds a public safe-water network, give the persons connected and the **date of supply**. Those persons are excluded from that date to the end of the period. Without a date, they are excluded for the whole period.
-
-### Typed figures
-
-The PD 1.1 estimates, the 1.10 vintage table and totals, the 4.5.2 table and the MR 5.5.2 and 5.5.3 tables are typed by the proponent. The calculation checks them against its own results and flags any difference above 1 t or 0.5 %; it never uses the typed figure.
-
-### Shared power plant (VT0010)
-
-If the project draws electricity from a shared plant and Appendix 2 gives the plant's fuel use, NCV, CO2 factor and generation (Q_n,f, NCV_f, EF_CO2,f, EG_n), the plant's emission factor is calculated with VT0010 Eq.(13), and with Eq.(14) when cogeneration heat (HG_n, η_cogen,n) is given. A typed factor that differs by more than 1 % is flagged. The sample uses no shared plant.
-
-### If "Issue VCUs" refuses
-
-The validator names the failed condition. Issuance needs all of the following:
-
-| Document | Required state |
-|---|---|
-| Verification Report | "VCU requested", conclusion **Verified** |
-| VCU request | ER verified > 0 and ER calculated > 0, matching the Verification Report |
-| PD | "Registered" |
-| Validation Report | "Registry approved" with opinion **Validated** |
-| MR | "Registry approved" |
-| ERR | "Verification submitted", with ER_final_total equal to the ER calculated on the request |
-
-The mint amount is `floor(min(ER verified, ER calculated))`.
-
-**Once only:**
-- VCUs are issued at most once per monitoring report. The issuance check refuses a request when VCUs were already issued for the same MR, and the request form refuses a second request while one is waiting or issued.
-- After a verification report is written, the ERR leaves "Calculated", so a second verification of the same MR is not possible. The Administrator can re-open the ERR only after its verification was rejected, and only while no other verification report of that MR is pending, approved or used for issuance.
-- A monitoring period may not overlap another report of the same project that is approved or still under review, and a monitoring report ID, a verification report ID and a project ID can each be used once.
-- The prechecks of the verification report and the VCU request run before anything is saved, so a refused form changes no status.
-
-## Hand calculation of the sample
-
-These are VMR0015 Eq.(1) and AMS-III.AV Eq.(5), with VT0010 for grid electricity.
-
-| Term | Value | Source |
+| Variant | What the files show | Files |
 |---|---|---|
-| SEC = 357.48 / n_wb | 357.48 / 0.15 = **2383.2 kJ/L** | AMS-III.AV Eq.(5), defaults |
-| Fuel term = BL × (EF_CO2 × fNRB + EF_nonCO2) | 0.85 × (112 × 0.62 + 9.46) = **67.065** | VMR0015 Eq.(1); EF 112 and 9.46 from VMR0015 s9.1. fNRB 0.62 is a test value chosen for this sample, not a published TOOL33 figure; a real PD enters the current TOOL33 value for its country (s9.2 option 3) |
-| Factor per litre (without m) = X_boil × SEC × fuel × 10⁻⁹ × Adj_LE | 0.88 × 2383.2 × 67.065 × 10⁻⁹ × 0.95 = **0.000133617301** | Adj_LE 0.95 is the AMS-I.E default. VMR0015 s8.3 and AMS-III.AV s5.4 (para 21) only send leakage to AMS-I.E; VMR0015 requires the factor to be set at validation |
-| PE = EC × EF_grid × (1 + TDL) | 2.92 MWh × 0.42 × 1.08 = **1.324512 t** | VT0010 scenario A |
+| v5.0A | Account approval, the opened VCS v5.0A project description, section 3.5.1, and quantification. The grids were opened and were empty. | `evidence/VMR0015_v4.2_VCS-v5.0A.record`, `docs/ui/08` through `docs/ui/28` |
+| v5.0B | The same account path, then the opened VCS v5.0B project description. | `evidence/VMR0015_v4.2_VCS-v5.0B.record`, `docs/ui/40` through `docs/ui/47` |
 
-| Zone | PD: Q (L) × m 0.95 → BE | MR: Q (L) × m 0.93 → BE | MR cap: P × 5.5 L × 365 |
-|---|---|---|---|
-| S1 Kibosho | 4,000,000 → 507.745746 | 3,960,000 → 492.085798 | 2,955 × 5.5 × 365 = 5,932,162 L (not binding) |
-| S2 Uru | 3,500,000 → 444.277527 | 3,410,000 → 423.740548 | not binding |
-| S3 Old Moshi | 3,140,000 → 398.580410 | 2,880,000 → 357.880580 | not binding |
-| S4 Mbokomu | 2,500,000 → 317.341091 | 2,290,000 → 284.564767 | not binding |
-| **Total BE** | **1667.944774** | **1558.271693** | |
-| **ER = BE − PE** | **1666.620262** | **1556.947181** | LE = 0 (s8.3) |
+v5.0A, choosing a role:
 
-The MR monitoring factor m comes from a random sample of 100 appliances per zone. In each zone, 93 met all three AMS-III.AV table 11 criteria: 5 were not operating and 2 failed E. coli. So m = 0.93.
+![v5.0A role choice](ui/08-select-role.png)
 
-The E. coli failure share is 2/95 = 2.1 %, below the 10 % gate. The policy divides by the appliances that were tested (95), not all 100 checked; table 11 does not set the denominator, and the smaller one gives the higher, more cautious share. With 100 it would be 2.0 %; the result is the same. The 90/10 sampling target was met (4.5 % attained), so no discount applies. The public-network check found 0 persons, and the table 14 water-quality checks passed in all zones.
+v5.0A, the three regulatory-surplus questions in section 3.5.1:
 
-## Trying other cases
+![v5.0A regulatory surplus](ui/23b-regulatory-three-fields.png)
 
-`tools/regression.py` changes the sample MR and compares the policy's own calculation with an independent implementation. It covers:
-- E. coli failures above 10 % in one section, and over 10 % of the whole project
-- a working appliance with no E. coli result
-- a failed table 14 check in one section (the whole period is voided: "if project activity fails")
-- a public network that supplies 739 persons (a quarter) of one zone: those persons are excluded under table 13; 25 % is only the test input, not a rule
-- the 5.5 L cap
-- the sampling discount in survey years 1–2, and in year 3 no credit for the submitted sample: the discount is not available after year 2 (Sampling standard para 18(c)), so the proponent must collect a supplemental or new sample (para 18(a)) and the section is credited once that sample meets 90/10
-- a sample size below 30
-- an unknown section ID
-- a duplicate section ID
+v5.0B, the project description template:
 
-To see any of these in the UI, edit the same field in `4_Monitoring_Report.json`.
+![v5.0B project description](ui/45-b-pd-template.png)
+
+## Dry-run issuance evidence
+
+Immediately after verification submission, the ERR grid endpoint returned HTTP 503 for a few seconds on both policies; a follow-up read returned status `Verification submitted`, and `Issue VCUs` then minted token amount `83` with status `Issued`. That transient 503 was a read error during state propagation, not a mint failure.
+
+The screenshots numbered 70 to 77 are the v5.0A dry run, and those numbered 80 to 87 are the v5.0B dry run. For each file they show the policy in dry run, the three Yes/No questions in section 3.5.1, the project description with status Listed, the ex-post emission-reduction document with `ER_final_total` 83.641685221, the monitoring-report document, the verification report with verified reductions 83.641685221, the Issue VCUs grid with status `Issued`, and the trust-chain view of the minted verifiable presentation with token amount 83 and minted 83 / 83.
+
+The video [docs/ui/issuance-walkthrough.mp4](ui/issuance-walkthrough.mp4) is these screenshots in sequence. It is not a separate camera recording. For v5.0A, and then for v5.0B, the order is: dry run, the three section 3.5.1 regulatory questions, calculation, listing, monitoring report, verification, the Issue VCUs grid with status `Issued`, and the trust-chain view with token amount 83.
+
+| Step | v5.0A | v5.0B |
+|---|---|---|
+| Dry run | `docs/ui/70-a-dry-run.png` | `docs/ui/80-b-dry-run.png` |
+| Section 3.5.1 regulatory questions | `docs/ui/71-a-351-regulatory.png` | `docs/ui/81-b-351-regulatory.png` |
+| Calculation | `docs/ui/73-a-calculation.png` | `docs/ui/83-b-calculation.png` |
+| Listing | `docs/ui/72-a-listing.png` | `docs/ui/82-b-listing.png` |
+| Monitoring report | `docs/ui/74-a-mr.png` | `docs/ui/84-b-mr.png` |
+| Verification | `docs/ui/75-a-verification.png` | `docs/ui/85-b-verification.png` |
+| Issue VCUs, status Issued | `docs/ui/76-a-vcu-issued.png` | `docs/ui/86-b-vcu-issued.png` |
+| Trust chain, token amount 83 | `docs/ui/77-a-token-grid-83.png` | `docs/ui/87-b-token-grid-83.png` |
+
+v5.0A, the trust-chain view with token amount 83:
+
+![v5.0A trust chain token amount 83](ui/77-a-token-grid-83.png)
+
+v5.0B, the trust-chain view with token amount 83:
+
+![v5.0B trust chain token amount 83](ui/87-b-token-grid-83.png)
+
+## Complete index of UI evidence
+
+- **Account registration and project-description form:** [01-after-login.png](ui/01-after-login.png), [02-policies.png](ui/02-policies.png), [03-dry-run-a.png](ui/03-dry-run-a.png), [04-recorder-started.png](ui/04-recorder-started.png), [05-recorder-now.png](ui/05-recorder-now.png), [06-acting-as-menu.png](ui/06-acting-as-menu.png), [07-vu1-role.png](ui/07-vu1-role.png), [08-select-role.png](ui/08-select-role.png), [09-pp-account-form.png](ui/09-pp-account-form.png), [10-after-continue.png](ui/10-after-continue.png), [11-pp-account-filled.png](ui/11-pp-account-filled.png), [12-pp-account-result.png](ui/12-pp-account-result.png), [13-admin-pp-waiting.png](ui/13-admin-pp-waiting.png), [14-admin-pp-approved.png](ui/14-admin-pp-approved.png), [15-admin-pp-approved.png](ui/15-admin-pp-approved.png), [16-vu2-select-role.png](ui/16-vu2-select-role.png), [17-vvb-account-filled.png](ui/17-vvb-account-filled.png), [18-vvb-account-result.png](ui/18-vvb-account-result.png), [19-admin-vvb-approved.png](ui/19-admin-vvb-approved.png), [20-pd-form-top.png](ui/20-pd-form-top.png), [21-pd-methodology.png](ui/21-pd-methodology.png), [22-pd-additionality.png](ui/22-pd-additionality.png), [23-pd-regulatory-surplus.png](ui/23-pd-regulatory-surplus.png), [23b-regulatory-three-fields.png](ui/23b-regulatory-three-fields.png), [24-pd-quantification.png](ui/24-pd-quantification.png), [25-pd-calc-inputs.png](ui/25-pd-calc-inputs.png), [26-mr-grid.png](ui/26-mr-grid.png), [27-vvb-validation-grid.png](ui/27-vvb-validation-grid.png), [28-vvb-verification-grid.png](ui/28-vvb-verification-grid.png), [29-stop-recording-dialog.png](ui/29-stop-recording-dialog.png), [30-save-record-dialog.png](ui/30-save-record-dialog.png), [31-after-save-record.png](ui/31-after-save-record.png), [32-a-recorded-pd.png](ui/32-a-recorded-pd.png), [33-a-recorded-351.png](ui/33-a-recorded-351.png)
+- **v5.0B form and sub-calculations:** [40-b-recorder.png](ui/40-b-recorder.png), [41-b-pp-account.png](ui/41-b-pp-account.png), [42-b-pp-approved.png](ui/42-b-pp-approved.png), [43-b-vvb-account.png](ui/43-b-vvb-account.png), [44-b-vvb-approved.png](ui/44-b-vvb-approved.png), [45-b-pd-template.png](ui/45-b-pd-template.png), [46-b-pd-methodology.png](ui/46-b-pd-methodology.png), [47-b-pd-calc.png](ui/47-b-pd-calc.png), [48-subcalculations.png](ui/48-subcalculations.png)
+- **v5.0A submissions:** [50-a-pd-submitted.png](ui/50-a-pd-submitted.png), [51-a-pd-document.png](ui/51-a-pd-document.png), [52-a-err-calculated.png](ui/52-a-err-calculated.png), [53-a-mr-submitted.png](ui/53-a-mr-submitted.png), [54-a-vcu-issued.png](ui/54-a-vcu-issued.png)
+- **v5.0B submissions:** [60-b-pd-submitted.png](ui/60-b-pd-submitted.png), [61-b-pd-document.png](ui/61-b-pd-document.png), [62-b-err-calculated.png](ui/62-b-err-calculated.png), [63-b-mr-submitted.png](ui/63-b-mr-submitted.png), [64-b-vcu-issued.png](ui/64-b-vcu-issued.png)
+- **v5.0A issuance:** [70-a-dry-run.png](ui/70-a-dry-run.png), [71-a-351-regulatory.png](ui/71-a-351-regulatory.png), [72-a-listing.png](ui/72-a-listing.png), [73-a-calculation.png](ui/73-a-calculation.png), [74-a-mr.png](ui/74-a-mr.png), [75-a-verification.png](ui/75-a-verification.png), [76-a-vcu-issued.png](ui/76-a-vcu-issued.png), [77-a-token-grid-83.png](ui/77-a-token-grid-83.png)
+- **v5.0B issuance:** [80-b-dry-run.png](ui/80-b-dry-run.png), [81-b-351-regulatory.png](ui/81-b-351-regulatory.png), [82-b-listing.png](ui/82-b-listing.png), [83-b-calculation.png](ui/83-b-calculation.png), [84-b-mr.png](ui/84-b-mr.png), [85-b-verification.png](ui/85-b-verification.png), [86-b-vcu-issued.png](ui/86-b-vcu-issued.png), [87-b-token-grid-83.png](ui/87-b-token-grid-83.png)
+- **VCS 5771 public-registry test run (not an issuance claim):** [90-a-vcs5771-pd.png](ui/90-a-vcs5771-pd.png), [91-a-vcs5771-err.png](ui/91-a-vcs5771-err.png), [92-a-vcs5771-vcu-issued.png](ui/92-a-vcs5771-vcu-issued.png), [93-a-vcs5771-token-grid.png](ui/93-a-vcs5771-token-grid.png)
+- **Videos:** [issuance-walkthrough.mp4](ui/issuance-walkthrough.mp4), [subcalculations.mp4](ui/subcalculations.mp4), [submitted-walkthrough.mp4](ui/submitted-walkthrough.mp4), [walkthrough.mp4](ui/walkthrough.mp4)
+
+## Testnet publication evidence
+
+Both policy variants were imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
+
+### Published policies and tokens
+
+| Variant | Version | Status | Policy ID | Policy Topic (HashScan) | Message ID | Token ID (HashScan) | Token Type | Mirror-Node Supply | PP Account Balance |
+|---|---|---|---|---|---|---|---|---|---|
+| VCS v5.0A | `4.2.2` | `PUBLISH` | `6b38e1c8aac1fe9952e949c1` | [`0.0.12135486`](https://hashscan.io/testnet/topic/0.0.12135486) | `1798889956.187494157` | [`0.0.12135495`](https://hashscan.io/testnet/token/0.0.12135495) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `793` | `793` |
+| VCS v5.0B | `4.2.3` | `PUBLISH` | `6b38e4daaac1fe9952e96032` | [`0.0.12135597`](https://hashscan.io/testnet/topic/0.0.12135597) | `1798890738.192749104` | [`0.0.12135604`](https://hashscan.io/testnet/token/0.0.12135604) | `NON_FUNGIBLE_UNIQUE` (`VCU VMR0015`) | `793` | `793` |
+
+### Roles exercised on testnet
+
+- **Standard Registry (`Administrator`):** `0.0.12046651` — imported and published both policies, assigned users, approved accounts, listed and registered project descriptions, approved validation, monitoring, and verification reports, and executed VCU issuance.
+- **Project Proponent:** `0.0.12099949` — associated both HTS tokens, selected role, registered account, submitted project descriptions, monitoring reports, and VCU requests, and received `83` minted NFTs per variant.
+- **VVB:** `0.0.12099950` — selected role, registered account, approved project descriptions and monitoring reports, and submitted validation and verification reports.
+
+### Published workflow figures (API output)
+
+- **Reference case (both v5.0A `PD-CHAR-V50A-003` / `MR-CHAR-V50A-2028-3` and v5.0B `PD-CHAR-V50B-002` / `MR-CHAR-V50B-2028-2`):**
+  - Ex-ante ERR: `creditedBaseline = 84.8514194352`, `projectEmissions = 5.6666666667`, `emissionReduction = 79.1847527685` tCO2e.
+  - Ex-post ERR: `BE_total = 89.308351888`, `PE_total = 5.666666667`, `ER_final_total = 83.641685221` tCO2e.
+  - Minted and transferred on Hedera testnet: `83` VCU NFTs per variant (VP hashes `GYAVCowD1T1xtmXye7ZMuVp7sMRsKTbrAPZqh3qBKRZi` for v5.0A and `BYXT549XPotr2hLMJ6wv3kXPBvXado5884BoXizYHssJ` for v5.0B), confirmed via `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12135495` and `https://testnet.mirrornode.hedera.com/api/v1/tokens/0.0.12135604`.
+
+### Verra templates and Guardian methodology best practices
+
+- All 12 Verra VCS v5.0A and v5.0B template files are included in `verra-templates/` (4 active forms per variant plus 4 joint templates retained as reference files).
+- Calculations use readable declared formulas with no JavaScript fallback, template advisory text is preserved, repeating records use tables with CSV upload, and multi-section forms use collapsible sections.
+
+### Published-mode UI screenshots and walkthrough
+
+- **Walkthrough video:** [vmr0015-testnet-walkthrough.mp4](ui/vmr0015-testnet-walkthrough.mp4)
+- [testnet-01-published-policies.png](ui/testnet-01-published-policies.png) — Guardian Policies list showing VMR0015 v5.0A (`4.2.2`) and v5.0B (`4.2.3`) in `Published` status.
+- [testnet-02-a-pp-pd-mr-err.png](ui/testnet-02-a-pp-pd-mr-err.png) — Project Proponent view on published v5.0A showing calculated Ex-Ante and Ex-Post Emission Reductions (ERR).
+- [testnet-03-a-vvb-val-ver.png](ui/testnet-03-a-vvb-val-ver.png) — VVB view on published v5.0A showing the VCS Validation/Verification Report workflow.
+- [testnet-04-a-sr-vcu-issued-vp.png](ui/testnet-04-a-sr-vcu-issued-vp.png) — Standard Registry `Issue VCUs` view on published v5.0A showing `VER-CHAR-V50A-003` (`ER verified = 83.641685221`, `Issued`).
+- [testnet-04b-a-sr-vps.png](ui/testnet-04b-a-sr-vps.png) — Standard Registry `VPs` view on published v5.0A showing the minted VP hash and TrustChain link.
+- [testnet-05-b-sr-vcu-issued-vp.png](ui/testnet-05-b-sr-vcu-issued-vp.png) — Standard Registry view on published v5.0B (`4.2.3`).
+- [testnet-06-tokens-onchain.png](ui/testnet-06-tokens-onchain.png) — Guardian Hedera Tokens page showing live testnet tokens `0.0.12135495` (v5.0A) and `0.0.12135604` (v5.0B).
+
+
+### VCS 5771 published run on testnet (v5.0A)
+
+The public-registry VCS 5771 case was run end to end on the published v5.0A policy (`6b38e1c8aac1fe9952e949c1`, version `4.2.2`) with the same Standard Registry, Project Proponent and VVB testnet accounts, using the same inputs as the dry-run in [SUBCALCULATIONS.md](SUBCALCULATIONS.md).
+
+| Step | Document | Result |
+|---|---|---|
+| Project description | `VCS-5771-PUBLISHED` (`6b355096806e3be126e3abce`) | Registered |
+| Ex-ante ERR | — | `BE = 5883.383327003271`, `PE = 0`, `ER = 5883.383327003271` tCO2e |
+| Ex-post ERR | `MR-VCS-5771-PUBLISHED` (`6b3550cb806e3be126e3ac09`) | `BE = 710.9497881450714`, `PE = 0`, `ER_final_total = 710.949788145` tCO2e |
+| VCU request | `VER-VCS-5771-PUBLISHED` (`6b3550ee806e3be126e3ac2d`) | `ER verified = 710.949788145`, `Issued` |
+| Mint | VP `ADT5wyY3i2mSue63HYZYR2y54mgz1UvXYeFsmB4qeZjh` | `710` VCU NFTs minted and transferred to the Project Proponent |
+
+- The ex-post `BE` of `710.949788145` matches the public monitoring workbook. Equations were not changed for this run.
+- Token [`0.0.12135495`](https://hashscan.io/testnet/token/0.0.12135495): mirror-node total supply rose from `83` to `793`, and the Project Proponent account `0.0.12099949` holds `793`.
+- VP message `1798656251.472623411` on the instance topic [`0.0.12099969`](https://hashscan.io/testnet/topic/0.0.12099969) (sequence `88`).
+- Screenshots (published mode):
+  - [testnet-94-a-vcs5771-pd.png](ui/testnet-94-a-vcs5771-pd.png) — Project Proponent view of the `VCS-5771-PUBLISHED` project description.
+  - [testnet-95-a-vcs5771-err.png](ui/testnet-95-a-vcs5771-err.png) — Emission reductions (ERR) with the VCS 5771 ex-post row, `BE total = 710.949788145`.
+  - [testnet-96-a-vcs5771-vcu-issued.png](ui/testnet-96-a-vcs5771-vcu-issued.png) — Standard Registry `Issue VCUs` view, `VER-VCS-5771-PUBLISHED` with `ER verified = 710.949788145`, `Issued`.
+  - [testnet-97-a-vcs5771-vps.png](ui/testnet-97-a-vcs5771-vps.png) — Standard Registry `VPs` view with both minted VP hashes.
+  - [testnet-98-a-vcs5771-trustchain.png](ui/testnet-98-a-vcs5771-trustchain.png) — Trust chain of the VCS 5771 VP: token `0.0.12135495`, recipient `PPTestnet1`, token amount `710`, minted `710 / 710`, transferred `710 / 710`.
