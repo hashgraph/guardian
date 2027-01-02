@@ -98,16 +98,24 @@ Verified on fresh imports into local Guardian 3.8.1 (Hedera testnet):
 
 ## Testnet Publication Evidence
 
-> The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. They keep the `4.12.6` / `4.12.7` calculation and the removal of the 46 standalone section documents. They add two gates that those files left unwired: `require_validation_report` before the VVB status change, `require_validation_report_sr` before registry Validate, and `validate_pd_resubmit_start_date` on rejected-project revise.
+> The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. They keep the `4.12.6` / `4.12.7` calculation and the removal of the 46 standalone section documents. They add two gates that those files left unwired: `require_validation_report` before the VVB status change, `require_validation_report_sr` before registry Validate, and `validate_pd_resubmit_start_date` on rejected-project revise. Both current files are published on Hedera testnet.
 
-### Current Hedera testnet publications (2 January 2027)
+### Current Hedera Testnet Publications
 
-| Variant | Policy ID | Version | Policy topic | Instance topic | VCU token | Message |
-| --- | --- | --- | --- | --- | --- | --- |
-| v5.0A | `6b37b3c31cc33c1111c929ee` | 4.12.8 | [`0.0.12124122`](https://hashscan.io/testnet/topic/0.0.12124122) | [`0.0.12128280`](https://hashscan.io/testnet/topic/0.0.12128280) | [`0.0.12128278`](https://hashscan.io/testnet/token/0.0.12128278) | 1798840185.930044958 |
-| v5.0B | `6b37b5541cc33c1111c93ed3` | 4.12.9 | [`0.0.12124185`](https://hashscan.io/testnet/topic/0.0.12124185) | [`0.0.12128274`](https://hashscan.io/testnet/topic/0.0.12128274) | [`0.0.12128271`](https://hashscan.io/testnet/token/0.0.12128271) | 1798840181.265149104 |
+Both current policy files are published on Hedera testnet.
 
-Integrity on these exact published files: Rehab case ER 7,188 / mint 7,188 (both variants); VCS 1774 solar case ER 25,986.5344 / mint 25,986 (v5.0B). Date guard refuses out-of-range start dates. Earlier publications (4.12.6 / 4.12.7 topics 0.0.12119836 / 0.0.12119843 and prior) are superseded.
+| Variant | Policy file | Policy ID | Version | Policy topic | Instance topic | VCU token | Publish message |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| v5.0A | `VMR0017_v4.12.8_VCS-v5.0A.policy` | `6b37b3c31cc33c1111c929ee` | `4.12.8` | [`0.0.12124122`](https://hashscan.io/testnet/topic/0.0.12124122) | [`0.0.12128280`](https://hashscan.io/testnet/topic/0.0.12128280) | [`0.0.12128278`](https://hashscan.io/testnet/token/0.0.12128278) | `1798840185.930044958` |
+| v5.0B | `VMR0017_v4.12.9_VCS-v5.0B.policy` | `6b37b5541cc33c1111c93ed3` | `4.12.9` | [`0.0.12124185`](https://hashscan.io/testnet/topic/0.0.12124185) | [`0.0.12128274`](https://hashscan.io/testnet/topic/0.0.12128274) | [`0.0.12128271`](https://hashscan.io/testnet/token/0.0.12128271) | `1798840181.265149104` |
+
+Integrity test results (dry-run) for the current files:
+
+- Rehab case (EG_PJ 12,000 MWh), on both v5.0A `4.12.8` and v5.0B `4.12.9`: ER **7,188** tCO2e, mint **7,188** VCUs.
+- Solar case VCS 1774 Bokhol (EG_PJ 40,808 MWh, EF_CM 0.6798), on v5.0B `4.12.9`: ER **25,986.5344** tCO2e, mint **25,986** VCUs.
+
+Date guard refuses out-of-range start dates.
+
 
 The policy was imported fresh into Guardian 3.8.1 and published to the Hedera testnet with real testnet role accounts.
 
@@ -195,7 +203,7 @@ To enforce Verra's **1 July 2027** VCS v5.0A/v5.0B template cutover and ensure m
 - `methodology/VMR0017-Rehab-Case-Dataset.xlsx` — Excel workbook with live formulas for the Rehabilitation Hydropower case (`EG_PJ=12,000`, `BE=7,440`, `PE=0`, `LE=252`, `ER=7,188`)
 - `methodology/VMR0017-VCS1774-Dataset.xlsx` — Excel workbook with live formulas for the VCS 1774 Bokhol Solar PV public-registry test run (`EG_PJ=40,808`, `BE=27,741.2784`, `LE=1,754.744`, `ER=25,986.5344`, `25,986` VCUs)
 
-## Capacity-Addition Rule & Published Versions `4.12.2` / `4.12.3`
+## Capacity-Addition Rule & Superseded Published Versions `4.12.2` / `4.12.3`
 
 Both policy files determine `EG_PJ,y` for capacity additions exactly as ACM0002 v22.0 section 5.5.1 prescribes (VMR0017 v1.0 section 8.1 leaves the ACM0002 baseline unchanged):
 
@@ -204,14 +212,11 @@ Both policy files determine `EG_PJ,y` for capacity additions exactly as ACM0002 
 
 The earlier capacity-share apportionment is removed because neither methodology defines it. Details are in `docs/SUBCALCULATIONS.md`; test cases 8A-8C are in `docs/TEST-DATA.md`.
 
+Superseded history: the following table records the earlier `4.12.2` / `4.12.3` publications.
+
 | Published version | Policy ID | Policy Topic | Instance Topic | Token | Rehab mint | PP `0.0.12099949` balance |
 | --- | --- | --- | --- | --- | --- | --- |
 | VCS v5.0A `4.12.2` | `6b3589673995f2433b1f8b01` | [`0.0.12102953`](https://hashscan.io/testnet/topic/0.0.12102953) | [`0.0.12102962`](https://hashscan.io/testnet/topic/0.0.12102962) | [`0.0.12102961`](https://hashscan.io/testnet/token/0.0.12102961) | `7,188` | **`7,188`** |
 | VCS v5.0B `4.12.3` | `6b358baa3995f2433b1f9f8e` | [`0.0.12103039`](https://hashscan.io/testnet/topic/0.0.12103039) | [`0.0.12103045`](https://hashscan.io/testnet/topic/0.0.12103045) | [`0.0.12103043`](https://hashscan.io/testnet/token/0.0.12103043) | `7,188` | **`7,188`** |
 
-`4.12.4` and `4.12.5` corrected the start-date path, v5.0B conditional fields, and rejected-tab revise bindings, and were published on Hedera testnet. `4.12.6` and `4.12.7` removed the 46 standalone section documents and were published with token supply 0. `4.12.8` and `4.12.9` are the current files: the same calculation, plus the validation-report gate and the rejected-project date validator. The Rehab mint of `7,188` was not repeated on the `4.12.4` / `4.12.5` publications.
-
-| Published version | Policy ID | Policy Topic | Instance Topic | Token |
-| --- | --- | --- | --- | --- |
-| VCS v5.0A `4.12.4` | `6b3606fc1cc33c1111c87d9c` | [`0.0.12107698`](https://hashscan.io/testnet/topic/0.0.12107698) | [`0.0.12107709`](https://hashscan.io/testnet/topic/0.0.12107709) | [`0.0.12107708`](https://hashscan.io/testnet/token/0.0.12107708) |
-| VCS v5.0B `4.12.5` | `6b35a2f61cc33c1111c83d41` | [`0.0.12103922`](https://hashscan.io/testnet/topic/0.0.12103922) | [`0.0.12107685`](https://hashscan.io/testnet/topic/0.0.12107685) | [`0.0.12107684`](https://hashscan.io/testnet/token/0.0.12107684) |
+Superseded history: `4.12.4` and `4.12.5` corrected the start-date path, v5.0B conditional fields, and rejected-tab revise bindings. `4.12.6` and `4.12.7` removed the 46 standalone section documents. `4.12.8` and `4.12.9` are the current published files: the same calculation, plus the validation-report gate and the rejected-project date validator. Their Hedera testnet details and integrity results are listed under [Current Hedera Testnet Publications](#current-hedera-testnet-publications).

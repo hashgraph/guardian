@@ -1,6 +1,8 @@
 # VMR0017 Test Data, Real Registry Comparison & Verification Evidence
 
-The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. Their 97 formulas are byte-identical to `4.12.6` / `4.12.7`. Those two files were published on Hedera testnet with token supply 0 and did not wire the validation-report gate or the rejected-project date validator. `4.12.8` / `4.12.9` wire both. The calculation cases below are unchanged.
+The runs in sections 1 to 4 were executed on fresh imports of the earlier v5.0A policy published as `v4.12.0`, and section 5 covers the earlier v5.0B policy published as `v4.12.1`. Both publications are superseded. The current files are `VMR0017_v4.12.8_VCS-v5.0A.policy` and `VMR0017_v4.12.9_VCS-v5.0B.policy`. Their 97 formulas are byte-identical to `4.12.6` / `4.12.7`. Those two superseded files were published on Hedera testnet with token supply 0 and did not wire the validation-report gate or the rejected-project date validator. `4.12.8` / `4.12.9` wire both. The calculation cases below are unchanged.
+
+See [Current Hedera testnet publications](#current-hedera-testnet-publications) for the current publication details and integrity results.
 
 ## 1. Real Registered Verra VCS Project Test Run (VCS 1774 — Bokhol Solar PV, Senegal)
 
@@ -65,7 +67,7 @@ No project is currently registered under VMR0017 v1.0 itself on the Verra Regist
 - **Excel calculation datasets:** `methodology/VMR0017-Rehab-Case-Dataset.xlsx` and `methodology/VMR0017-VCS1774-Dataset.xlsx` reproduce every intermediate and final output (`BE`, `PE`, `LE`, `ER`, minted VCUs) with live spreadsheet formulas.
 
 
-## 6. Capacity-Addition Rule and Published Versions `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B)
+## 6. Capacity-Addition Rule and Superseded Published Versions `4.12.2` (VCS v5.0A) and `4.12.3` (VCS v5.0B)
 
 The capacity-share apportionment previously used for capacity additions whose added units are not separately metered is removed from both policy files. Capacity additions now follow ACM0002 v22.0 section 5.5.1: para 60 and Eq. (13) for solar PV, wind, wave or tidal plants (directly metered `EG_PJ_Add,y`; an unmetered addition does not issue), and para 61 with the section 5.5.1.4 historical approach, Eqs. (14) and (16), for hydro or geothermal plants. VMR0017 v1.0 section 8.1 makes no change to the ACM0002 baseline determination.
 
@@ -81,7 +83,7 @@ Dry-run results on fresh imports into local Guardian 3.8.1, identical for both f
 | 8C Hydro addition, unmetered | `EG_PJ=12,000`, **`ER=7,188`** | `EG_PJ=12,000`, **`ER=7,188`** |
 | Integrity replay | `records/vmr0017-v4.12.0-integrity.record`: **`total: 100`** (5/5, `error: null`) | `records/vmr0017-v4.12.1-v5.0B-integrity.record`: **`total: 100`** (5/5, `error: null`) |
 
-Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
+Superseded history: published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
 
 | Item | VCS v5.0A `4.12.2` | VCS v5.0B `4.12.3` |
 | --- | --- | --- |
@@ -106,7 +108,7 @@ Published Hedera testnet runs of the Rehab Hydro case (PP -> VVB -> SR -> mint):
 
 ## 7. Gates added in 4.12.8 / 4.12.9
 
-No new mint. The Rehab `7,188` and VCS 1774 `25,986` figures are the same formulas as `4.12.6` / `4.12.7`.
+The Rehab `7,188` and VCS 1774 `25,986` figures are the same formulas as `4.12.6` / `4.12.7`. Dry-run integrity tests of the current files confirmed both figures; see the current publications below.
 
 | Check | 4.12.6 / 4.12.7 | 4.12.8 / 4.12.9 |
 | --- | --- | --- |
@@ -115,12 +117,12 @@ No new mint. The Rehab `7,188` and VCS 1774 `25,986` figures are the same formul
 | Registry Reject | Unchanged | Unchanged |
 | Revise rejected project | `save_resubmit_project` with no date check | Date validator runs first. A refused date is not listed |
 | Formula bodies | 97 formulas | Byte-identical |
-- Internal policy versions are `4.12.4` and `4.12.5`. Integrity records `vmr0017-v4.12.0-integrity.record` and `vmr0017-v4.12.1-v5.0B-integrity.record` stay under those names because they replay the superseded `4.12.0` and `4.12.1` publications.
-- The Rehab case was not minted again on these Methodology Service policies. The Hedera testnet mints of `7,188` on `4.12.2` and `4.12.3` remain the on-chain record.
+- Internal policy versions of the current files are `4.12.8` and `4.12.9`. Integrity records `vmr0017-v4.12.0-integrity.record` and `vmr0017-v4.12.1-v5.0B-integrity.record` stay under those names because they replay the superseded `4.12.0` and `4.12.1` publications.
+- Superseded history: the Rehab case was not minted again on the earlier `4.12.4` / `4.12.5` Methodology Service policies.
 
-### Methodology Service dry-run (31 Dec 2026)
+### Superseded history: Methodology Service dry-run of 4.12.4 / 4.12.5 (31 Dec 2026)
 
-MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. The dry-run date results below are unchanged. The later Hedera publication of these versions is in the next section. v5.0A was published from a fresh import of the same file. v5.0B was published from the dry-run policy after it was returned to draft.
+MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draft so v5.0B could be tested. The dry-run date results below are unchanged. Those versions were later superseded by the current publications in the next section. v5.0A was published from a fresh import of the same file. v5.0B was published from the dry-run policy after it was returned to draft.
 
 | | VCS v5.0A `4.12.4` | VCS v5.0B `4.12.5` |
 | --- | --- | --- |
@@ -131,15 +133,16 @@ MGS allows one dry-run policy at a time. v5.0A was tested, then returned to draf
 | Accepted start date | `2026-06-01` — HTTP 200, project grid `Listed`, no cycle error | `2027-07-01` — HTTP 200, project grid `Listed`, no cycle error |
 | Refused start date | `2027-07-01` — HTTP 422, `projectStartDate` is not less than `2027-07-01`, grid unchanged | `2026-06-01` — HTTP 422, `startDate` is not greater than or equal to `2027-07-01`, grid unchanged |
 
-### Hedera testnet publication (31 Dec 2026)
+### Current Hedera testnet publications
 
-The corrected files were published from the Methodology Service. On-chain schema and policy messages carry versions `4.12.4` and `4.12.5`. The Rehab mint of `7,188` was not repeated.
+Both current policy files are published on Hedera testnet.
 
-| | VCS v5.0A `4.12.4` | VCS v5.0B `4.12.5` |
-| --- | --- | --- |
-| Policy id | `6b3606fc1cc33c1111c87d9c` | `6b35a2f61cc33c1111c83d41` |
-| Policy topic | `0.0.12107698` | `0.0.12103922` |
-| Instance topic | `0.0.12107709` | `0.0.12107685` |
-| Token | `0.0.12107708` | `0.0.12107684` |
-| On-chain version | `4.12.4` | `4.12.5` |
+| Variant | Policy file | Policy ID | Version | Policy topic | Instance topic | VCU token | Publish message |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| v5.0A | `VMR0017_v4.12.8_VCS-v5.0A.policy` | `6b37b3c31cc33c1111c929ee` | `4.12.8` | [`0.0.12124122`](https://hashscan.io/testnet/topic/0.0.12124122) | [`0.0.12128280`](https://hashscan.io/testnet/topic/0.0.12128280) | [`0.0.12128278`](https://hashscan.io/testnet/token/0.0.12128278) | `1798840185.930044958` |
+| v5.0B | `VMR0017_v4.12.9_VCS-v5.0B.policy` | `6b37b5541cc33c1111c93ed3` | `4.12.9` | [`0.0.12124185`](https://hashscan.io/testnet/topic/0.0.12124185) | [`0.0.12128274`](https://hashscan.io/testnet/topic/0.0.12128274) | [`0.0.12128271`](https://hashscan.io/testnet/token/0.0.12128271) | `1798840181.265149104` |
 
+Integrity test results (dry-run) for the current files:
+
+- Rehab case (EG_PJ 12,000 MWh), on both v5.0A `4.12.8` and v5.0B `4.12.9`: ER **7,188** tCO2e, mint **7,188** VCUs.
+- Solar case VCS 1774 Bokhol (EG_PJ 40,808 MWh, EF_CM 0.6798), on v5.0B `4.12.9`: ER **25,986.5344** tCO2e, mint **25,986** VCUs.
