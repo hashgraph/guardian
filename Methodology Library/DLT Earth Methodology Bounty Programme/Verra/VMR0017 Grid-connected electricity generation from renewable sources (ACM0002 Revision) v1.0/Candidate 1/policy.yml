@@ -1,19 +1,21 @@
 id: verra-vmr0017-acm0002
 name: VMR0017 Grid-connected electricity generation from renewable sources
-version: 4.12.9
+version: 4.12.11
 description: >
   Guardian policy package for Verra VMR0017 v1.0 (ACM0002 Revision) used with CDM ACM0002 v22.0,
   VT0011 v1.0, VT0010 v1.1, VT0008 v1.0, and CDM TOOL07/TOOL03/TOOL05. Current files are VCS v5.0A
-  4.12.8 (start dates before 1 July 2027) and VCS v5.0B 4.12.9 (start dates on or after 1 July 2027).
+  4.12.10 (start dates before 1 July 2027) and VCS v5.0B 4.12.11 (start dates on or after 1 July 2027).
   The VCS template sections are inside the Project Description and Monitoring Report. The 46 standalone
   section documents are not in these files. A Positive VCS Validation Report linked to the project is
   required before the VVB can submit validation and before the registry can validate. Revising a
-  rejected project runs the start-date validator again. Calculation is unchanged from 4.12.6 / 4.12.7.
+  rejected project runs the start-date validator again.
   Current Hedera testnet publications:
-  v5.0A 4.12.8 policy 6b37b3c31cc33c1111c929ee topic 0.0.12124122 instance 0.0.12128280 token 0.0.12128278 publish message 1798840185.930044958,
-  v5.0B 4.12.9 policy 6b37b5541cc33c1111c93ed3 topic 0.0.12124185 instance 0.0.12128274 token 0.0.12128271 publish message 1798840181.265149104.
-  Dry-run integrity results: Rehab case (EG_PJ 12,000 MWh) ER 7,188 and mint 7,188 on both A and B;
-  VCS 1774 Bokhol solar case (EG_PJ 40,808 MWh, EF_CM 0.6798) on B, ER 25,986.5344 and mint 25,986.
+  v5.0A 4.12.10 policy 6b38ab68250c0a7ab11db059 topic 0.0.12133448 instance 0.0.12133473 token 0.0.12133472 publish message 1798876149.443036104,
+  v5.0B 4.12.11 policy 6b38af05250c0a7ab11dc4cf topic 0.0.12133577 instance 0.0.12133582 token 0.0.12133581 publish message 1798876955.283261979.
+  On-chain mints: Rehab case ER 7,188 and mint 7,188 on both A and B;
+  VCS 1774 Bokhol solar case (EG_PJ 40,808 MWh, EF_CM 0.6798) ER 25,986.5344 and mint 25,986 on both A and B.
+  Mirror-node supplies: v5.0A 33,174; v5.0B 85,144, including two additional 25,985 mints that tested deduction of
+  a prior negative balance of 1 tCO2e under the carry-forward rule. All minted VCUs are held by PP 0.0.12099949.
   The package keeps date-range applicability guards, 97 declared LaTeX formulas (0 JS fallback),
   CSV table wiring, VVB validation/verification gating, and direct Project Participant VCU delivery.
 policy_type: standard-implementation
@@ -45,12 +47,12 @@ roles:
   - Project Participant
   - VVB
 policy_files:
-  - file: VMR0017_v4.12.8_VCS-v5.0A.policy
-    version: "4.12.8"
+  - file: VMR0017_v4.12.10_VCS-v5.0A.policy
+    version: "4.12.10"
     template_variant: VCS-v5.0A
     applicability: "Project start date before 1 July 2027"
-  - file: VMR0017_v4.12.9_VCS-v5.0B.policy
-    version: "4.12.9"
+  - file: VMR0017_v4.12.11_VCS-v5.0B.policy
+    version: "4.12.11"
     template_variant: VCS-v5.0B
     applicability: "Project start date on or after 1 July 2027"
 resources:
@@ -60,6 +62,9 @@ resources:
   - type: methodology
     label: CDM ACM0002 v22.0
     url: https://cdm.unfccc.int/methodologies/DB/XB1TX7TAZ6SLWM9B7BC67THHVD16JV
+  - type: documentation
+    label: Compliance Audit
+    path: AUDIT.md
   - type: documentation
     label: Best-Practices Conformance
     path: docs/BEST_PRACTICES.md
